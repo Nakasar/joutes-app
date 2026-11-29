@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { FacetChip } from "@/components/cards/CardFacetFilters.tsx";
@@ -228,22 +229,14 @@ export function DeckLibraryClient({
         {!lockedGameId && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="library-game">Jeu</Label>
-            <Select
+            <SearchableSelect
+              id="library-game"
+              label="Jeu"
               value={filters.gameId}
               onValueChange={(value) => update({ gameId: value, format: "all", legendCardId: "" })}
-            >
-              <SelectTrigger id="library-game">
-                <SelectValue placeholder="Tous les jeux" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les jeux</SelectItem>
-                {games.map((game) => (
-                  <SelectItem key={game.id} value={game.id}>
-                    {game.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              allLabel="Tous les jeux"
+              options={games.map((game) => ({ value: game.id, label: game.name }))}
+            />
           </div>
         )}
 

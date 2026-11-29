@@ -1842,6 +1842,7 @@
           "allTypes": "All types",
           "language": "Language",
           "allLanguages": "All languages",
+          "anyValue": "Any",
           "sort": "Sort",
           "sortAsc": "{field} ascending",
           "sortDesc": "{field} descending",
@@ -8827,5 +8828,14 @@
     "autosaveHint": "Every change is saved to Joutes.",
     "waiting": "Loading deck…",
     "error": "The deck could not be loaded."
+  },
+  "SearchableSelect": {
+    "placeholder": "Choose…",
+    "search": "Search…",
+    "empty": "No results.",
+    "selected": "{count} selected",
+    "clear": "Clear all",
+    "game": "Game",
+    "type": "Type"
   }
 }

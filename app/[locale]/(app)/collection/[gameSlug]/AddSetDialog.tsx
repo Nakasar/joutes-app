@@ -20,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
+import { setName } from "@/lib/cards/set-names.ts";
 import { undoBatch } from "./undo-batch.ts";
 
 type QuickAddSet = {
@@ -224,20 +226,21 @@ export default function AddSetDialog({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
                 <div className="space-y-2">
                   <Label htmlFor="quick-add-set">{t("set")}</Label>
-                  <Select value={setCode} onValueChange={(value) => { setSetCode(value); setExcluded([]); }}>
-                    <SelectTrigger id="quick-add-set">
-                      <SelectValue placeholder={t("setPlaceholder")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sets.map((set) => (
-                        <SelectItem key={set.setCode} value={set.setCode}>
-                          <span className="font-mono text-xs">{set.setCode}</span>
-                          {set.name ? ` · ${set.name}` : ""}
-                          <span className="text-muted-foreground"> · {t("setSize", { count: set.masterTotal })}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    id="quick-add-set"
+                    label={t("set")}
+                    placeholder={t("setPlaceholder")}
+                    value={setCode}
+                    onValueChange={(value) => { setSetCode(value); setExcluded([]); }}
+                    options={sets.map((set) => ({
+                      value: set.setCode,
+                      label: set.setCode,
+                      hint: [set.name ?? setName(gameSlug, set.setCode), t("setSize", { count: set.masterTotal })]
+                        .filter(Boolean)
+                        .join(" · "),
+                    }))}
+                    mono
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="quick-add-copies">{t("copies")}</Label>

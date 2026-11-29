@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   countActiveFacetFilters,
   withRangeBound,
@@ -12,6 +13,17 @@ import {
   type CardFilterFacet,
   type CardSearchCriteria,
 } from "@/lib/cards/search-filters";
+
+/** Au-delà, les valeurs d'un attribut se cherchent dans une liste plutôt qu'en pastilles. */
+const MAX_CHIPS = 12;
+
+/** Remplace d'un coup les valeurs retenues d'un attribut. */
+function withValues(criteria: CardSearchCriteria, key: string, next: string[]): CardSearchCriteria {
+  const values = { ...criteria.values };
+  if (next.length > 0) values[key] = next;
+  else delete values[key];
+  return { ...criteria, values };
+}
 
 /** Un attribut se lit mieux capitalisé : les clés sont brutes en base (`energy`). */
 export function facetLabel(key: string): string {
@@ -140,6 +152,33 @@ export function CardFacetFilters({
                 <span className="text-[11px] text-muted-foreground">
                   {t("cards.search.filters.range", { min: facet.min, max: facet.max })}
                 </span>
+              </>
+            ) : facet.values.length > MAX_CHIPS ? (
+              // Une longue liste (traits, artistes…) ferait un mur de pastilles :
+              // on la cherche dans une liste déroulante, et seules les valeurs
+              // retenues restent en pastilles, pour les retirer d'un geste.
+              <>
+                <SearchableSelect
+                  multiple
+                  label={facetLabel(facet.key)}
+                  placeholder={t("cards.search.filters.anyValue")}
+                  value={criteria.values[facet.key] ?? []}
+                  onValueChange={(next) => onChange(withValues(criteria, facet.key, next))}
+                  options={facet.values.map((value) => ({ value, label: value }))}
+                />
+                {(criteria.values[facet.key] ?? []).length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(criteria.values[facet.key] ?? []).map((value) => (
+                      <FacetChip
+                        key={value}
+                        active
+                        onClick={() => onChange(withToggledValue(criteria, facet.key, value))}
+                      >
+                        {value}
+                      </FacetChip>
+                    ))}
+                  </div>
+                ) : null}
               </>
             ) : (
               <div className="flex flex-wrap gap-1.5">
