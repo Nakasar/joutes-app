@@ -7,7 +7,8 @@ import db from "@/lib/mongodb";
 import type { CardGlossaryEntry } from "@/lib/cards/translations";
 import { getCardGlossary } from "@/lib/db/card-translations";
 import { getCardPrices } from "@/lib/db/card-prices";
-import { getCardsByNames } from "@/lib/db/cards";
+import { getCardsByNames, getOtherPrintings } from "@/lib/db/cards";
+import type { OtherPrinting, PrintedCardKey } from "@/lib/cards/other-printings";
 import { getErratasByCardId } from "@/lib/db/erratas";
 import type { BoosterCard } from "@/lib/types/booster";
 import type { CardPrinting } from "@/lib/types/card";
@@ -104,4 +105,12 @@ export async function readCardsByNames(gameId: string, names: string[]) {
   cacheLife("hours");
 
   return toPlain(await getCardsByNames(new ObjectId(gameId), names));
+}
+
+/** Les autres impressions de la carte (SWU, Riftbound : cf. lib/cards/other-printings.ts). */
+export async function readOtherPrintings(gameId: string, card: PrintedCardKey): Promise<OtherPrinting[]> {
+  "use cache: remote";
+  cacheLife("hours");
+
+  return toPlain(await getOtherPrintings(new ObjectId(gameId), card));
 }

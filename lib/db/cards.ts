@@ -10,6 +10,7 @@ import { getGameLanguages } from "@/lib/constants/card-languages";
 import type { Game } from "@/lib/types/Game";
 import { readCardTranslations, type CardTranslations } from "@/lib/cards/translations";
 import { escapeRegex } from "@/lib/utils/regex";
+import { otherPrintingsFilter, sortPrintings, type OtherPrinting, type PrintedCardKey } from "@/lib/cards/other-printings";
 
 export type CardNameMatch = {
   id: string;
@@ -512,6 +513,27 @@ export async function getCardsByNames(gameId: ObjectId, names: string[]): Promis
     )
     .collation({ locale: "en", strength: 2 })
     .toArray();
+}
+
+/**
+ * Les autres impressions d'une carte publiées comme des cartes à part (cf.
+ * lib/cards/other-printings.ts) : même nom, même type, même langue. Servi par
+ * l'index `gameId_1_name_1`.
+ */
+export async function getOtherPrintings(gameId: ObjectId, card: PrintedCardKey): Promise<OtherPrinting[]> {
+  const printings = await db
+    .collection<OtherPrinting & { gameId: ObjectId }>("cards")
+    .find(
+      { gameId, ...otherPrintingsFilter(card) },
+      {
+        projection: { _id: 0, id: 1, name: 1, image: 1, setCode: 1, collectorNumber: 1, rarity: 1, variant: 1, foil: 1, orientation: 1 },
+        limit: 60,
+      }
+    )
+    .toArray();
+  // Un identifiant ne compte qu'une fois, même si la base en porte deux copies.
+  const unique = [...new Map(printings.map((printing) => [printing.id, printing])).values()];
+  return sortPrintings(unique);
 }
 
 export async function getCardsByIds(gameId: ObjectId, ids: string[]): Promise<CardNameMatch[]> {

@@ -58,8 +58,11 @@ import {
   readCardPrices,
   readCardsByNames,
   readCatalogCard,
+  readOtherPrintings,
   type CatalogCard,
 } from "@/lib/cards/public-card.ts";
+import {getOtherPrintings} from "@/lib/db/cards.ts";
+import {hasSameNamePrintings} from "@/lib/cards/other-printings.ts";
 import {glossaryLookup, publishedTranslation, readCardTranslations, translateAttributeValue} from "@/lib/cards/translations.ts";
 
 function hasNegativeVoteRatio(errata: Errata): boolean {
@@ -205,6 +208,16 @@ async function CardDetail({
     : false;
 
   const printings = card.printings ?? [];
+
+  // Les impressions que la source publie comme des cartes à part — hyperespace,
+  // showcase, promos de SWU, illustrations alternatives de Riftbound — : même
+  // nom, même type, même langue (cf. lib/cards/other-printings.ts).
+  const printingKey = {id: card.id, name: card.name, type: card.type, lang: card.lang};
+  const otherPrintings = hasSameNamePrintings(game.slug)
+    ? userId
+      ? await getOtherPrintings(new ObjectId(game.id), printingKey)
+      : await readOtherPrintings(game.id, printingKey)
+    : [];
 
   // La fiche est le seul écran qui montre tous les relevés d'une carte : dans
   // une grille, un prix est un chiffre à côté d'un nom, et deux chiffres ne s'y
@@ -516,6 +529,44 @@ async function CardDetail({
                   {printing.foil && !printing.image ? " · " : null}
                   {!printing.image ? t("cards.detail.printingsBaseImage") : null}
                 </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {otherPrintings.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("cards.detail.otherPrintingsTitle")} · {otherPrintings.length}
+          </span>
+          <ul className="grid grid-cols-3 gap-2">
+            {otherPrintings.map((printing) => (
+              <li key={printing.id}>
+                <Link
+                  href={`/games/${game.slug ?? gameSlugOrId}/cards/${encodeURIComponent(printing.id)}`}
+                  className="group flex flex-col gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div
+                    className={`relative overflow-hidden rounded-md border transition group-hover:border-primary ${printing.foil ? "foil-shine" : ""}`}
+                  >
+                    <CardImage
+                      src={printing.image}
+                      alt={`${printing.name} — ${printing.setCode}-${printing.collectorNumber}`}
+                      orientation={printing.orientation}
+                      loading="lazy"
+                      className="w-full"
+                    />
+                  </div>
+                  <span className="font-mono text-[11px] leading-tight group-hover:underline">
+                    #{printing.setCode}-{printing.collectorNumber}
+                  </span>
+                  {(printing.variant || printing.rarity) && (
+                    <span className="text-[10px] leading-tight text-muted-foreground">
+                      {printing.variant && printing.variant !== "Standard" ? printing.variant : printing.rarity}
+                    </span>
+                  )}
+                </Link>
               </li>
             ))}
           </ul>
