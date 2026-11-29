@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import {
   Dialog,
   DialogContent,
@@ -109,6 +110,7 @@ export default function WishlistDetailClient({
   cardnexusOrder: WishlistCardnexusOrder;
 }) {
   const t = useTranslations("Wishlists");
+  const tSelect = useTranslations("SearchableSelect");
   const router = useRouter();
 
   const [wishlist, setWishlist] = useState(initialWishlist);
@@ -340,19 +342,14 @@ export default function WishlistDetailClient({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {gamesFacet.length > 0 && (
-            <Select value={gameFilter} onValueChange={setGameFilter}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder={t("detail.allGames")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("detail.allGames")}</SelectItem>
-                {gamesFacet.map((g) => (
-                  <SelectItem key={g.gameId} value={g.gameId}>
-                    {g.gameName ?? g.gameId}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              label={tSelect("game")}
+              value={gameFilter}
+              onValueChange={setGameFilter}
+              allLabel={t("detail.allGames")}
+              options={gamesFacet.map((g) => ({ value: g.gameId, label: g.gameName ?? g.gameId }))}
+              className="w-[160px]"
+            />
           )}
           {isLoggedIn && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-1.5">

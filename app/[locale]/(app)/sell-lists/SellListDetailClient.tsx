@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import {
   Dialog,
   DialogContent,
@@ -61,6 +62,7 @@ export default function SellListDetailClient({
   locale: string;
 }) {
   const t = useTranslations("SellLists");
+  const tSelect = useTranslations("SearchableSelect");
 
   const [sellList, setSellList] = useState(initialSellList);
   const [items, setItems] = useState(initialItems.items);
@@ -217,34 +219,24 @@ export default function SellListDetailClient({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {gamesFacet.length > 0 && (
-            <Select value={gameFilter} onValueChange={setGameFilter}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder={t("detail.allGames")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("detail.allGames")}</SelectItem>
-                {gamesFacet.map((g) => (
-                  <SelectItem key={g.gameId} value={g.gameId}>
-                    {g.gameName ?? g.gameId}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              label={tSelect("game")}
+              value={gameFilter}
+              onValueChange={setGameFilter}
+              allLabel={t("detail.allGames")}
+              options={gamesFacet.map((g) => ({ value: g.gameId, label: g.gameName ?? g.gameId }))}
+              className="w-[160px]"
+            />
           )}
           {typesFacet.length > 0 && (
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder={t("detail.allTypes")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("detail.allTypes")}</SelectItem>
-                {typesFacet.map((ty) => (
-                  <SelectItem key={ty} value={ty}>
-                    {ty}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              label={tSelect("type")}
+              value={typeFilter}
+              onValueChange={setTypeFilter}
+              allLabel={t("detail.allTypes")}
+              options={typesFacet.map((ty) => ({ value: ty, label: ty }))}
+              className="w-[150px]"
+            />
           )}
           {conditionsFacet.length > 0 && (
             <Select value={conditionFilter} onValueChange={setConditionFilter}>

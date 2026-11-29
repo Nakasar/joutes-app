@@ -35,6 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
+import { setOptions as namedSetOptions } from "@/lib/cards/set-names.ts";
 import type { Booster, BoosterCard, BoosterValue } from "@/lib/types/booster.ts";
 import { CardPriceTag } from "@/components/cards/CardPriceTag.tsx";
 import { formatCardPrice } from "@/lib/prices/display.ts";
@@ -1019,30 +1021,26 @@ export default function BoosterEditor({
           {boosterCards.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               {typeOptions.length > 0 ? (
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="w-auto min-w-[130px]" aria-label={t("boosters.filterByType")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>{t("boosters.allTypes")}</SelectItem>
-                    {typeOptions.map((type) => (
-                      <SelectItem key={type} value={type}>{type}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  label={t("boosters.filterByType")}
+                  value={typeFilter}
+                  onValueChange={setTypeFilter}
+                  allLabel={t("boosters.allTypes")}
+                  allValue={ALL}
+                  options={typeOptions.map((type) => ({ value: type, label: type }))}
+                  className="w-auto min-w-[130px]"
+                />
               ) : null}
               {domainOptions.length > 0 ? (
-                <Select value={domainFilter} onValueChange={setDomainFilter}>
-                  <SelectTrigger className="w-auto min-w-[130px]" aria-label={t("boosters.filterByDomain")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>{t("boosters.allDomains")}</SelectItem>
-                    {domainOptions.map((domain) => (
-                      <SelectItem key={domain} value={domain}>{domain}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  label={t("boosters.filterByDomain")}
+                  value={domainFilter}
+                  onValueChange={setDomainFilter}
+                  allLabel={t("boosters.allDomains")}
+                  allValue={ALL}
+                  options={domainOptions.map((domain) => ({ value: domain, label: domain }))}
+                  className="w-auto min-w-[130px]"
+                />
               ) : null}
               <Select
                 value={sortKey}
@@ -1210,16 +1208,14 @@ export default function BoosterEditor({
               }
             }}
           >
-            <Select value={selectedSet} onValueChange={setSelectedSet}>
-              <SelectTrigger className="w-full sm:w-[130px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {setOptions.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              label={t("boosters.set")}
+              value={selectedSet}
+              onValueChange={setSelectedSet}
+              options={namedSetOptions(gameSlug, setOptions)}
+              mono
+              className="w-full sm:w-[130px]"
+            />
           </CardSearchToolbar>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Info className="size-3.5 shrink-0" />

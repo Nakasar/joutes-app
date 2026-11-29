@@ -1842,6 +1842,7 @@
           "allTypes": "Tutti i tipi",
           "language": "Lingua",
           "allLanguages": "Tutte le lingue",
+          "anyValue": "Tutti",
           "sort": "Ordinamento",
           "sortAsc": "{field} crescente",
           "sortDesc": "{field} decrescente",
@@ -8827,5 +8828,14 @@
     "autosaveHint": "Ogni modifica viene salvata su Joutes.",
     "waiting": "Caricamento del mazzo…",
     "error": "Impossibile caricare il mazzo."
+  },
+  "SearchableSelect": {
+    "placeholder": "Scegli…",
+    "search": "Cerca…",
+    "empty": "Nessun risultato.",
+    "selected": "{count, plural, one {# selezionato} other {# selezionati}}",
+    "clear": "Rimuovi tutto",
+    "game": "Gioco",
+    "type": "Tipo"
   }
 }

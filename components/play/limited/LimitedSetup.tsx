@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   writeLimitedSave,
@@ -307,18 +308,13 @@ export function LimitedSetup({
   );
 
   const setSelect = (index: number, label: string) => (
-    <Select value={packOf(index)} onValueChange={(code) => setPack(index, code)}>
-      <SelectTrigger aria-label={label} className="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {sets.map((set) => (
-          <SelectItem key={set.code} value={set.code}>
-            {set.name} ({set.code})
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchableSelect
+      label={label}
+      value={packOf(index)}
+      onValueChange={(code) => setPack(index, code)}
+      options={sets.map((set) => ({ value: set.code, label: set.code, hint: set.name }))}
+      mono
+    />
   );
 
   return (

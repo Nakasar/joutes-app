@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { CardFacetFilters, FilterSection, facetLabel } from "@/components/cards/CardFacetFilters";
 import { PRODUCT_KIND_KEYS } from "@/lib/constants/product-kinds";
 import { ALL_EDITIONS } from "@/lib/constants/product-editions";
@@ -247,37 +248,26 @@ export function ProductFilters({
 
       {setCodes.length > 0 ? (
         <FilterSection title={t("filters.set")}>
-          <Select value={state.setCode} onValueChange={(value) => onChange({ setCode: value })}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("filters.allSets")}</SelectItem>
-              {setCodes.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            label={t("filters.set")}
+            value={state.setCode}
+            onValueChange={(value) => onChange({ setCode: value })}
+            allLabel={t("filters.allSets")}
+            options={setCodes.map((code) => ({ value: code, label: code }))}
+          />
         </FilterSection>
       ) : null}
 
       {showEdition && editions.length > 0 ? (
         <FilterSection title={t("filters.edition")}>
-          <Select value={state.edition} onValueChange={(value) => onChange({ edition: value })}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_EDITIONS}>{t("filters.allEditions")}</SelectItem>
-              {editions.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {value}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            label={t("filters.edition")}
+            value={state.edition}
+            onValueChange={(value) => onChange({ edition: value })}
+            allLabel={t("filters.allEditions")}
+            allValue={ALL_EDITIONS}
+            options={editions.map((value) => ({ value, label: value }))}
+          />
         </FilterSection>
       ) : null}
 
