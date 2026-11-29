@@ -112,6 +112,9 @@ export async function importCardDatabase() {
       price: cardRaw.price,
       foilPrice: cardRaw.foilPrice,
       rarity: cardRaw.rarity,
+      // Hyperspace, Showcase… : la fiche nomme ainsi les autres impressions de
+      // la carte, que la source publie comme des cartes à part.
+      ...(cardRaw.variant ? { variant: cardRaw.variant } : {}),
       cost: cardRaw.cost,
       hp: cardRaw.hp,
       power: cardRaw.power,
