@@ -78,6 +78,7 @@ async function PlayGroupCollectionPageContent({
         subtitle={t("subtitle")}
         emptyTitle={t("emptyTitle")}
         emptyDescription={t("emptyDescription")}
+        showProductGames={false}
       />
     </div>
   );

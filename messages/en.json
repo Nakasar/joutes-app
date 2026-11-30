@@ -1846,6 +1846,10 @@
           "sort": "Sort",
           "sortAsc": "{field} ascending",
           "sortDesc": "{field} descending",
+          "facetLabels": {
+            "lang": "Language",
+            "category": "Category"
+          },
           "sortFields": {
             "collectorNumber": "Collector number",
             "name": "Name"
@@ -5589,6 +5593,7 @@
         "cards": "Card games",
         "miniatures": "Miniatures games",
         "books": "Roleplaying games",
+        "other": "Other product games",
         "booksHint": "{count, plural, one {# line} other {# lines}}"
       },
       "game": {
@@ -6467,6 +6472,7 @@
         "BoardGame": "Board game",
         "VideoGame": "Video game",
         "Miniatures": "Miniatures",
+        "RolePlaying": "Roleplaying",
         "Other": "Other"
       },
       "name": {

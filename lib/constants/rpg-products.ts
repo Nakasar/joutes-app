@@ -31,8 +31,9 @@ export const RPG_ATTRIBUTES = {
 /**
  * Attributs qui **identifient** un produit plutôt qu'ils ne le classent : chacun
  * a presque autant de valeurs que de produits, et une pastille « ESSWE07FR »
- * dans la colonne de filtres ne servirait à personne. Ils restent cherchables
- * dans la barre de recherche (`isbn:…`), mais ne deviennent pas des facettes.
+ * dans la colonne de filtres ne servirait à personne. Ils restent des champs
+ * de la recherche (`isbn:…`), relevés comme facettes cachées (`hidden`), mais
+ * n'apparaissent pas dans la colonne de filtres.
  */
 export const IDENTITY_ATTRIBUTES: readonly string[] = [
   RPG_ATTRIBUTES.work,
@@ -41,16 +42,6 @@ export const IDENTITY_ATTRIBUTES: readonly string[] = [
   RPG_ATTRIBUTES.releaseDate,
   RPG_ATTRIBUTES.pages,
 ];
-
-/**
- * Intitulés des attributs de jeu de rôle dans la colonne de filtres. Les clés
- * sont ASCII et anglaises (`category`) ; sans cette table, la colonne
- * afficherait « Category » au-dessus de « Livre de base ».
- */
-export const PRODUCT_ATTRIBUTE_LABELS: Readonly<Record<string, string>> = {
-  [RPG_ATTRIBUTES.lang]: "Langue",
-  [RPG_ATTRIBUTES.category]: "Catégorie",
-};
 
 /**
  * Catégories d'un produit de jeu de rôle, écrites telles quelles en attribut :

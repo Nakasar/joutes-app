@@ -1846,6 +1846,10 @@
           "sort": "Ordinamento",
           "sortAsc": "{field} crescente",
           "sortDesc": "{field} decrescente",
+          "facetLabels": {
+            "lang": "Lingua",
+            "category": "Categoria"
+          },
           "sortFields": {
             "collectorNumber": "Numero di collezione",
             "name": "Nome"
@@ -5589,6 +5593,7 @@
         "cards": "Giochi di carte",
         "miniatures": "Giochi di miniature",
         "books": "Giochi di ruolo",
+        "other": "Altri giochi a prodotti",
         "booksHint": "{count, plural, one {# linea} other {# linee}}"
       },
       "game": {
@@ -6467,6 +6472,7 @@
         "BoardGame": "Gioco da tavolo",
         "VideoGame": "Videogioco",
         "Miniatures": "Miniature",
+        "RolePlaying": "Gioco di ruolo",
         "Other": "Altro"
       },
       "name": {

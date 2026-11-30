@@ -15,6 +15,7 @@ import { DEFAULT_BOOK_FORMAT, hasPrint, type BookConditionKey, type BookFormatKe
 import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
 import { bookCompletion, type BookCompletion } from "@/lib/collection/book-completion";
 import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
+import { entryPatchError } from "@/lib/products/entry-fields";
 import type { CollectionProductDb, CollectionProductEntry, ProductContent } from "@/lib/types/product";
 import type { CollectionCurrency } from "@/lib/schemas/collection.schema";
 import { productSearchFilter } from "@/lib/collection/search";
@@ -948,6 +949,9 @@ export type UpdateProductEntryInput = {
  *  - **détacher est à sens unique.** Il n'existe pas de rattachement : la
  *    provenance décrit d'où une figurine est sortie, pas où elle est rangée.
  */
+/** Une modification d'exemplaire qui mélange les champs des deux mondes : l'API répond 400. */
+export class ProductEntryPatchError extends Error {}
+
 export async function updateProductEntry(
   owner: CollectionOwner,
   entryId: string,
@@ -958,6 +962,18 @@ export async function updateProductEntry(
   }
 
   const _id = new ObjectId(entryId);
+  const entry = await db
+    .collection(ENTRIES)
+    .findOne({ _id, ...ownerMatch(owner) }, { projection: { gameId: 1, format: 1 } });
+  if (!entry) {
+    return false;
+  }
+
+  const refusal = entryPatchError(await profileOfGame(entry.gameId as ObjectId), entry.format as BookFormatKey | undefined, input);
+  if (refusal) {
+    throw new ProductEntryPatchError(refusal);
+  }
+
   const set: Record<string, unknown> = {};
   const unset: Record<string, string> = {};
 

@@ -153,11 +153,15 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
     .toArray();
 
   return rows.flatMap((row): ProductFacet[] => {
-    // L'édition a son propre sélecteur ; les attributs d'identité (ISBN,
-    // référence, titre commun à une VO et sa VF) ne classent rien.
-    if (row._id === PRODUCT_EDITION_ATTRIBUTE || IDENTITY_ATTRIBUTES.includes(row._id)) {
+    // L'édition a son propre sélecteur.
+    if (row._id === PRODUCT_EDITION_ATTRIBUTE) {
       return [];
     }
+    // Les attributs d'identité (ISBN, référence, titre commun à une VO et sa
+    // VF) ne classent rien : cachés dans la colonne de filtres, ils restent
+    // des champs de la recherche (`sku:…`).
+    const identity = IDENTITY_ATTRIBUTES.includes(row._id);
+    const hidden = identity ? { hidden: true } : {};
 
     const types = row.types.filter((type) => type !== "null" && type !== "missing");
     if (types.length === 0) {
@@ -170,7 +174,7 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
       // Une plage sans étendue ne filtre rien : tous les produits portent la
       // même valeur, et les deux bornes du formulaire seraient identiques.
       return Number.isFinite(min) && Number.isFinite(max) && min < max
-        ? [{ key: row._id, type: "number", min, max }]
+        ? [{ key: row._id, type: "number", min, max, ...hidden }]
         : [];
     }
 
@@ -178,6 +182,11 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
       ...new Set(row.values.filter((value): value is string => typeof value === "string" && value.length > 0)),
     ].sort((a, b) => a.localeCompare(b));
 
+    // Un attribut d'identité a presque une valeur par produit : la borne des
+    // listes de filtres ne s'applique pas à un champ qui ne s'affiche pas.
+    if (identity) {
+      return values.length > 0 ? [{ key: row._id, type: "value", values, hidden: true }] : [];
+    }
     return values.length > 1 && values.length <= MAX_FACET_VALUES
       ? [{ key: row._id, type: "value", values }]
       : [];

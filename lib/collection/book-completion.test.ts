@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { bookCompletion } from "./book-completion.ts";
 import { productProfileOf } from "../products/profile.ts";
 import { hasPrint } from "../constants/book-copies.ts";
+import { entryPatchError } from "../products/entry-fields.ts";
 
 const catalog = [
   { id: "EOTE-core-fr", setCode: "EOTE", work: "eote-core", category: "Livre de base" },
@@ -61,5 +62,22 @@ describe("hasPrint", () => {
     assert.equal(hasPrint("printAndPdf"), true);
     assert.equal(hasPrint("pdf"), false);
     assert.equal(hasPrint(undefined), true);
+  });
+});
+
+describe("entryPatchError", () => {
+  it("keeps each copy to the fields of its world", () => {
+    assert.ok(entryPatchError("books", "print", { paintState: "painted" }));
+    assert.ok(entryPatchError("miniatures", undefined, { format: "pdf" }));
+    assert.ok(entryPatchError("miniatures", undefined, { condition: "worn" }));
+    assert.equal(entryPatchError("books", "print", { paintState: null }), null);
+    assert.equal(entryPatchError("miniatures", undefined, { paintState: "painted" }), null);
+  });
+
+  it("refuses a condition on a PDF, stored or requested", () => {
+    assert.ok(entryPatchError("books", "pdf", { condition: "worn" }));
+    assert.ok(entryPatchError("books", "print", { format: "pdf", condition: "worn" }));
+    assert.equal(entryPatchError("books", "pdf", { format: "print", condition: "worn" }), null);
+    assert.equal(entryPatchError("books", undefined, { condition: "good" }), null);
   });
 });

@@ -36,7 +36,7 @@ import {
   parseSearchSyntax,
   removeSearchWord,
 } from "@/lib/cards/search-syntax.ts";
-import { CardFacetFilters, FilterSection, facetLabel } from "@/components/cards/CardFacetFilters.tsx";
+import { CardFacetFilters, FilterSection, useFacetLabel } from "@/components/cards/CardFacetFilters.tsx";
 import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
 import { CardPriceTag } from "@/components/cards/CardPriceTag.tsx";
 import { bareCollectorNumber } from "@/lib/cards/search-query.ts";
@@ -149,6 +149,7 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
   const pendingRequestKeyRef = useRef<string | null>(null);
   const activeControllerRef = useRef<AbortController | null>(null);
   const t = useTranslations("Games");
+  const facetLabel = useFacetLabel();
 
   // Ids des cartes déjà présentes dans une wishlist de l'utilisateur (cœur
   // rouge sur les tuiles). Chargés une fois par session/jeu.

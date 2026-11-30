@@ -626,7 +626,14 @@ paths:
             schema: { $ref: "#/components/schemas/CollectionProductPatch" }
       responses:
         "200": { description: Copy updated. }
-        "400": { $ref: "#/components/responses/ValidationError" }
+        "400":
+          description: >
+            Invalid body, or fields from the wrong world: a paint state on a
+            roleplaying book, a format or condition on a miniature, or a
+            condition on a PDF-only copy.
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/ServerError" }
@@ -701,6 +708,24 @@ paths:
                   setCode: { type: string }
                   image: { type: string }
                   quantity: { type: integer }
+                  profile:
+                    type: string
+                    enum: [miniatures, books]
+                    description: "`books` for a roleplaying game: copies carry format and condition instead of a paint state."
+                  attributes:
+                    type: object
+                    additionalProperties: true
+                    description: "The product's attributes (for a roleplaying book: lang, category, work, sku, isbn, releaseDate, pages, publisher)."
+                  translations:
+                    type: array
+                    description: "Other printings of the same title (same `work` attribute), each with how many copies are owned. Empty outside roleplaying games."
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        lang: { type: string }
+                        owned: { type: integer }
                   content: { $ref: "#/components/schemas/ContentCompletion" }
                   contents:
                     type: array
@@ -6605,6 +6630,12 @@ components:
         min: { type: number, description: "Numeric facets only." }
         max: { type: number, description: "Numeric facets only." }
         values: { type: array, items: { type: string }, description: "Value facets only." }
+        hidden:
+          type: boolean
+          description: >
+            Product catalogs only. An identity attribute (sku, isbn, work, release
+            date, pages): searchable in the query syntax (`sku:ESSWE07FR`) but not
+            offered as a filter.
 
     MarketPrice:
       type: object

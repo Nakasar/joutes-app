@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { CardFacetFilters, FilterSection, facetLabel } from "@/components/cards/CardFacetFilters";
+import { CardFacetFilters, FilterSection, useFacetLabel } from "@/components/cards/CardFacetFilters";
 import { PRODUCT_KIND_KEYS } from "@/lib/constants/product-kinds";
 import { ALL_EDITIONS } from "@/lib/constants/product-editions";
 import {
@@ -57,6 +57,7 @@ export function ProductFilterChips({
   // Les avertissements de syntaxe sont ceux de la recherche de cartes : c'est la
   // même syntaxe, elle s'explique de la même façon.
   const tSyntax = useTranslations("Games.cards.search.syntax");
+  const facetLabel = useFacetLabel();
 
   const parsed = parseSearchSyntax(search, fields);
   // Le mot en cours de frappe est forcément incomplet : l'annoncer comme
@@ -318,7 +319,7 @@ export function ProductFilters({
           une facette se filtre de la même façon qu'on cherche une carte ou une
           figurine. */}
       <CardFacetFilters
-        facets={facets}
+        facets={facets.filter((facet) => !facet.hidden)}
         criteria={state.criteria}
         onChange={(criteria) => onChange({ criteria })}
       />

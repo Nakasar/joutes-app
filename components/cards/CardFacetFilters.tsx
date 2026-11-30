@@ -13,7 +13,6 @@ import {
   type CardFilterFacet,
   type CardSearchCriteria,
 } from "@/lib/cards/search-filters";
-import { PRODUCT_ATTRIBUTE_LABELS } from "@/lib/constants/rpg-products";
 
 /** Au-delà, les valeurs d'un attribut se cherchent dans une liste plutôt qu'en pastilles. */
 const MAX_CHIPS = 12;
@@ -27,12 +26,13 @@ function withValues(criteria: CardSearchCriteria, key: string, next: string[]): 
 }
 
 /**
- * Un attribut se lit mieux capitalisé : les clés sont brutes en base (`energy`).
- * Les attributs des gammes de jeu de rôle ont un intitulé propre, leurs clés
- * ASCII ne pouvant porter l'accent de « Catégorie ».
+ * Intitulé d'un attribut. Une clé connue (`lang`, `category` des gammes de jeu
+ * de rôle) a sa traduction dans `Games.cards.search.filters.facetLabels` ; les
+ * autres se lisent capitalisées, telles qu'elles sont en base (`energy`).
  */
-export function facetLabel(key: string): string {
-  return PRODUCT_ATTRIBUTE_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+export function useFacetLabel(): (key: string) => string {
+  const t = useTranslations("Games.cards.search.filters.facetLabels");
+  return (key) => (t.has(key) ? t(key) : key.charAt(0).toUpperCase() + key.slice(1));
 }
 
 /** Une section de filtres : un intitulé discret, puis ses contrôles. */
@@ -104,6 +104,7 @@ export function CardFacetFilters({
   layout?: "column" | "grid";
 }) {
   const t = useTranslations("Games");
+  const facetLabel = useFacetLabel();
   const activeCount = countActiveFacetFilters(criteria);
 
   return (

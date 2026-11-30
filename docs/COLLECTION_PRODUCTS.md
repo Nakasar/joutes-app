@@ -418,8 +418,19 @@ bon, Bon, Abîmé). Jamais d'état de peinture. Il peut être **prêté** : c'es
 | `sku`, `isbn`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
 
 `work`, `sku`, `isbn`, `releaseDate` et `pages` identifient un produit plus
-qu'ils ne le classent : ils restent cherchables (`sku:ESSWE07FR`) mais ne
-deviennent pas des facettes (`IDENTITY_ATTRIBUTES`).
+qu'ils ne le classent (`IDENTITY_ATTRIBUTES`) : ils sont relevés comme facettes
+`hidden`, si bien qu'ils restent des champs de la recherche (`sku:ESSWE07FR`)
+sans devenir des pastilles de la colonne de filtres.
+
+Un exemplaire porte les champs de son monde, jamais ceux de l'autre : le
+`PATCH` refuse (400) un état de peinture sur un livre, un format ou un état sur
+une figurine, et un état sur un exemplaire en PDF seul
+(`entryPatchError`, `lib/products/entry-fields.ts`).
+
+Dans la vue d'ensemble de la collection, les jeux à produits se rangent en
+trois sections : figurines (type « Jeu de Figurines »), jeux de rôle, et les
+autres jeux qui auraient des produits, sans barre de peinture. La collection
+d'un groupe de jeu ne les montre pas encore : elle n'a pas de page produits.
 
 **La complétion se compte en titres** (`bookCompletion`,
 `lib/collection/book-completion.ts`) : un titre est possédé dès qu'une de ses

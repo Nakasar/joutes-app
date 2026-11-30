@@ -201,9 +201,15 @@ function GameCard({ game, basePath }: { game: GameCollectionStats; basePath: str
  * reprend la carte d'un jeu de cartes, avec les complétions de son monde —
  * figurines et peinture, ou titres et livres de base.
  */
+function productSectionOf(game: ProductCollectionStats): "miniatures" | "books" | "other" {
+  if (game.profile === "books") return "books";
+  return game.type === "Miniatures" ? "miniatures" : "other";
+}
+
 function ProductGameCard({ game, basePath }: { game: ProductCollectionStats; basePath: string }) {
   const t = useTranslations("Collection");
   const books = game.books;
+  const paintable = productSectionOf(game) === "miniatures";
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border bg-card">
@@ -259,13 +265,15 @@ function ProductGameCard({ game, basePath }: { game: ProductCollectionStats; bas
               tone="game"
               icon={<Package className="size-4 text-emerald-500" />}
             />
-            <CompletionBar
-              label={t("products.stats.paint")}
-              owned={game.paintedCopies}
-              total={game.paintableCopies}
-              tone="paint"
-              icon={<Brush className="size-4 text-amber-500" />}
-            />
+            {paintable && (
+              <CompletionBar
+                label={t("products.stats.paint")}
+                owned={game.paintedCopies}
+                total={game.paintableCopies}
+                tone="paint"
+                icon={<Brush className="size-4 text-amber-500" />}
+              />
+            )}
           </>
         )}
       </div>
@@ -291,12 +299,19 @@ type CollectionOverviewProps = {
   emptyDescription?: string;
   /** Liens vers les autres écrans de la collection (decks, wishlists…), sous le titre. */
   shortcuts?: React.ReactNode;
+  /**
+   * Affiche les jeux à produits (figurines, jeu de rôle). Seule la collection
+   * personnelle a leurs pages : la collection d'un groupe de jeu n'en a pas
+   * encore, et ses cartes mèneraient à une 404.
+   */
+  showProductGames?: boolean;
 };
 
 export default function CollectionOverview({
   initialOverview,
   basePath = "/collection",
   apiBasePath = "/api/collection",
+  showProductGames = true,
   valuePath,
   title,
   subtitle,
@@ -358,13 +373,17 @@ export default function CollectionOverview({
 
   const hasAnyItems =
     initialOverview.games.some((g) => g.copies > 0) ||
-    (initialOverview.productGames ?? []).some((g) => g.copies > 0);
+    (showProductGames && (initialOverview.productGames ?? []).some((g) => g.copies > 0));
 
-  // Les jeux à produits se rangent par monde : figurines d'un côté, gammes de
-  // jeu de rôle de l'autre. Les jeux de cartes gardent la grille du haut.
-  const productGames = (overview.productGames ?? []).filter((game) => includeEmpty || game.copies > 0);
-  const productSections = (["miniatures", "books"] as const)
-    .map((profile) => ({ profile, games: productGames.filter((game) => (game.profile ?? "miniatures") === profile) }))
+  // Les jeux à produits se rangent par monde : figurines, gammes de jeu de
+  // rôle, et les autres (les coffrets d'un jeu de cartes, d'un jeu de
+  // plateau) à part, sans barre de peinture. Les jeux de cartes gardent la
+  // grille du haut.
+  const productGames = showProductGames
+    ? (overview.productGames ?? []).filter((game) => includeEmpty || game.copies > 0)
+    : [];
+  const productSections = (["miniatures", "books", "other"] as const)
+    .map((section) => ({ profile: section, games: productGames.filter((game) => productSectionOf(game) === section) }))
     .filter((section) => section.games.length > 0);
 
   return (
@@ -464,6 +483,8 @@ export default function CollectionOverview({
                   <h2 className="flex items-center gap-2 text-lg font-semibold">
                     {section.profile === "books" ? (
                       <BookOpen className="size-5 text-primary" />
+                    ) : section.profile === "other" ? (
+                      <Package className="size-5 text-primary" />
                     ) : (
                       <Swords className="size-5 text-primary" />
                     )}
