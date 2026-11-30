@@ -1846,6 +1846,10 @@
           "sort": "Sortierung",
           "sortAsc": "{field} aufsteigend",
           "sortDesc": "{field} absteigend",
+          "facetLabels": {
+            "lang": "Sprache",
+            "category": "Kategorie"
+          },
           "sortFields": {
             "collectorNumber": "Sammlernummer",
             "name": "Name"
@@ -4502,6 +4506,27 @@
         "subtitle": "Deine Schachteln und Miniaturen für {game}.",
         "backToCollection": "Zurück zu {game}",
         "nav": "Produkte",
+        "facts": {
+          "category": "Kategorie",
+          "lang": "Sprache",
+          "publisher": "Verlag",
+          "releaseDate": "Erschienen",
+          "pages": "Seiten",
+          "isbn": "ISBN",
+          "sku": "Artikelnummer",
+          "translations": "Auch im Katalog"
+        },
+        "conditions": {
+          "new": "Neu",
+          "veryGood": "Sehr gut",
+          "good": "Gut",
+          "worn": "Abgenutzt"
+        },
+        "formats": {
+          "print": "Gedruckt",
+          "pdf": "PDF",
+          "printAndPdf": "Gedruckt + PDF"
+        },
         "kinds": {
           "box": "Schachtel",
           "unit": "Miniatur",
@@ -4520,6 +4545,12 @@
           "based": "Base fertig"
         },
         "stats": {
+          "titles": "Titel",
+          "titlesHint": "jede Übersetzung zählt einmal",
+          "core": "Grundregelwerke",
+          "coreHint": "alle Sprachen",
+          "prints": "Ausgaben",
+          "printsHint": "jede Sprache einzeln",
           "catalog": "Katalog",
           "catalogHint": "Referenzen im Besitz",
           "units": "Miniaturen",
@@ -4531,6 +4562,13 @@
           "allEditions": "Gezählt für den gesamten Katalog, alle Editionen"
         },
         "filters": {
+          "line": "Linie",
+          "allLines": "Alle Linien",
+          "shapeBooks": {
+            "all": "Alle",
+            "containers": "Boxen",
+            "units": "Bücher"
+          },
           "searchPlaceholder": "Suchen — Name oder Attribut:Wert",
           "title": "Filter",
           "reset": "Alles zurücksetzen",
@@ -4567,6 +4605,10 @@
           "edition": "Edition {edition}"
         },
         "add": {
+          "format": "Format",
+          "condition": "Zustand",
+          "withContentsItems": "{count, plural, =0 {Auch den Inhalt hinzufügen} one {Auch den Inhalt hinzufügen (# Teil)} other {Auch den Inhalt hinzufügen (# Teile)}}",
+          "submitWithContentsItems": "{count, plural, =0 {Hinzufügen} one {Mit # Teil hinzufügen} other {Mit # Teilen hinzufügen}}",
           "trigger": "Exemplar hinzufügen",
           "paintState": "Bemalungsstand",
           "sealed": "Noch versiegelt",
@@ -4584,6 +4626,11 @@
           "presentIn": "Enthalten in"
         },
         "copies": {
+          "lentTo": "Verliehen an {name}",
+          "lend": "Verleihen",
+          "lendPlaceholder": "Name der ausleihenden Person",
+          "lendConfirm": "Verleihen",
+          "returned": "Zurück",
           "title": "Meine Exemplare",
           "loading": "Wird geladen…",
           "owned": "{count, plural, =0 {Exemplare} one {Exemplar} other {Exemplare}}",
@@ -4645,6 +4692,13 @@
         "label": "Game Set",
         "hint": "einzigartige Karten",
         "short": "Game"
+      },
+      "productSections": {
+        "cards": "Kartenspiele",
+        "miniatures": "Tabletop-Spiele",
+        "books": "Rollenspiele",
+        "other": "Weitere Produktspiele",
+        "booksHint": "{count, plural, one {# Reihe} other {# Reihen}}"
       },
       "game": {
         "copies": "{count, plural, =0 {Keine Exemplare} one {# Exemplar} other {# Exemplare}}",
@@ -6418,6 +6472,7 @@
         "BoardGame": "Brettspiel",
         "VideoGame": "Videospiel",
         "Miniatures": "Tabletop",
+        "RolePlaying": "Rollenspiel",
         "Other": "Sonstiges"
       },
       "name": {

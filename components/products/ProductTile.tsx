@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Boxes, Minus, Package, PackageCheck, PackageOpen, Plus } from "lucide-react";
+import { BookOpen, Boxes, Minus, Package, PackageCheck, PackageOpen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { suggestsRedundantPurchase, type ProductOwnership } from "@/lib/collection/product-ownership";
+import type { ProductProfile } from "@/lib/products/profile";
 
 export type TileProduct = {
   id: string;
@@ -12,6 +13,8 @@ export type TileProduct = {
   kind: string;
   setCode?: string;
   edition?: string;
+  /** Langue de l'impression d'un livre (`FR`, `EN`). */
+  lang?: string;
   image?: string;
   quantity: number;
   content: { owned: number; total: number; complete: boolean };
@@ -29,7 +32,8 @@ export type TileProduct = {
  *    où l'indicateur change une décision, et il ne s'allume que là.
  *
  * L'image est carrée, quand celle d'une carte est en 3/4 : une boîte n'est pas
- * une carte, et la différence de gabarit suffit à le dire.
+ * une carte, et la différence de gabarit suffit à le dire. Un livre de jeu de
+ * rôle (profil `books`) garde le gabarit de sa couverture, en 2/3.
  */
 export default function ProductTile({
   product,
@@ -39,8 +43,10 @@ export default function ProductTile({
   onAdd,
   onRemove,
   busy = false,
+  profile = "miniatures",
 }: {
   product: TileProduct;
+  profile?: ProductProfile;
   kindLabel: string;
   /**
    * Édition du produit, **seulement lorsqu'elle n'est pas celle en cours** :
@@ -64,6 +70,7 @@ export default function ProductTile({
   };
   const redundant = suggestsRedundantPurchase(ownership);
   const isContainer = product.content.total > 0;
+  const books = profile === "books";
 
   const ring = owned
     ? "ring-1 ring-emerald-500/40"
@@ -78,7 +85,7 @@ export default function ProductTile({
       <button
         type="button"
         onClick={onManage}
-        className="relative block aspect-square w-full overflow-hidden bg-muted"
+        className={`relative block w-full overflow-hidden bg-muted ${books ? "aspect-[2/3]" : "aspect-square"}`}
         aria-label={t("tile.manage", { name: product.name })}
       >
         {product.image ? (
@@ -96,6 +103,8 @@ export default function ProductTile({
           <span className="flex h-full w-full items-center justify-center">
             {isContainer ? (
               <Boxes className="size-10 text-muted-foreground" />
+            ) : books ? (
+              <BookOpen className="size-10 text-muted-foreground" />
             ) : (
               <Package className="size-10 text-muted-foreground" />
             )}
@@ -151,9 +160,14 @@ export default function ProductTile({
           <p className="truncate text-sm font-medium leading-tight" title={product.name}>
             {product.name}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {product.setCode ? `${product.setCode} · ` : ""}
-            {kindLabel}
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="truncate">
+              {product.setCode ? `${product.setCode} · ` : ""}
+              {kindLabel}
+            </span>
+            {product.lang ? (
+              <span className="shrink-0 rounded border px-1 font-mono text-[10px] leading-4">{product.lang}</span>
+            ) : null}
           </p>
         </div>
 

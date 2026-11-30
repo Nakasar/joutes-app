@@ -37,6 +37,18 @@ describe("product search", () => {
   });
 
   describe("parseProductQuery", () => {
+    it("searches an identity attribute that is hidden from the filter column", () => {
+      const facets: ProductFacet[] = [
+        ...FACETS,
+        { key: "sku", type: "value", values: ["ESSWE07EN", "ESSWE07FR"], hidden: true },
+      ];
+      const query = parseProductQuery({ search: "sku:ESSWE07FR", facets });
+
+      assert.equal(query.search, undefined);
+      assert.deepEqual(query.criteria.values.sku, ["ESSWE07FR"]);
+      assert.deepEqual(productFacetMatch(query.criteria, facets), { "attributes.sku": { $in: ["ESSWE07FR"] } });
+    });
+
     it("reads the tokens and leaves the rest as the searched name", () => {
       const query = parseProductQuery({
         search: 'faction:Rebelles points<=8 commando',

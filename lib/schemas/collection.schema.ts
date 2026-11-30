@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PAINT_STATE_KEYS } from "@/lib/constants/paint-states";
+import { BOOK_CONDITION_KEYS, BOOK_FORMAT_KEYS } from "@/lib/constants/book-copies";
 
 export const cardCondition = z.enum(["Damaged", "Played", "Good", "Near Mint", "Mint"]);
 export const collectionLanguage = z.enum(["FR", "EN", "ZH", "IT", "JA", "KO"]);
@@ -39,6 +40,8 @@ export const collectionCardBorrowSchema = z.strictObject({
 });
 
 export const productPaintState = z.enum(PAINT_STATE_KEYS);
+export const productBookFormat = z.enum(BOOK_FORMAT_KEYS);
+export const productBookCondition = z.enum(BOOK_CONDITION_KEYS);
 
 /**
  * Ajout d'un exemplaire de produit à une collection.
@@ -61,6 +64,9 @@ export const collectionProductSchema = z.strictObject({
      */
     contents: z.array(z.string().min(1).max(64)).max(200).optional(),
     paintState: productPaintState.optional(),
+    /** Livres de jeu de rôle : remplacent `paintState`, ignorés pour un jeu de figurines. */
+    format: productBookFormat.optional(),
+    condition: productBookCondition.optional(),
     sealed: z.boolean().optional(),
     obtainedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     acquisitionPrice: z.number().min(0).optional(),
@@ -75,6 +81,8 @@ export const collectionProductSchema = z.strictObject({
  */
 export const collectionProductPatchSchema = z.strictObject({
     paintState: productPaintState.nullable().optional(),
+    format: productBookFormat.nullable().optional(),
+    condition: productBookCondition.nullable().optional(),
     sealed: z.boolean().optional(),
     obtainedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     acquisitionPrice: z.number().min(0).nullable().optional(),

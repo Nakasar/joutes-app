@@ -15,6 +15,10 @@ import {
   Boxes,
   Gamepad2,
   Loader2,
+  BookOpen,
+  Library,
+  Brush,
+  Swords,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -22,6 +26,7 @@ import CollectionValueSection from "./CollectionValueSection.tsx";
 import { formatCardPrice } from "@/lib/prices/display.ts";
 import type { CollectionValue } from "@/lib/collection/value.ts";
 import type { CollectionOverview as CollectionOverviewData, GameCollectionStats } from "@/lib/db/collection.ts";
+import type { ProductCollectionStats } from "@/lib/db/products-collection.ts";
 
 export function pct(owned: number, total: number): number {
   if (total <= 0) return 0;
@@ -191,6 +196,91 @@ function GameCard({ game, basePath }: { game: GameCollectionStats; basePath: str
   );
 }
 
+/**
+ * Carte d'un jeu à produits : une gamme de figurines ou de jeu de rôle. Elle
+ * reprend la carte d'un jeu de cartes, avec les complétions de son monde —
+ * figurines et peinture, ou titres et livres de base.
+ */
+function productSectionOf(game: ProductCollectionStats): "miniatures" | "books" | "other" {
+  if (game.profile === "books") return "books";
+  return game.type === "Miniatures" ? "miniatures" : "other";
+}
+
+function ProductGameCard({ game, basePath }: { game: ProductCollectionStats; basePath: string }) {
+  const t = useTranslations("Collection");
+  const books = game.books;
+  const paintable = productSectionOf(game) === "miniatures";
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl border bg-card">
+      <div className="flex items-center gap-3 border-b p-4">
+        <div
+          className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted"
+          style={game.color ? { backgroundColor: `${game.color}20` } : undefined}
+        >
+          {game.icon ? (
+            <Image src={game.icon} alt={game.name} width={44} height={44} unoptimized className="size-11 object-contain" />
+          ) : books ? (
+            <BookOpen className="size-5 text-muted-foreground" />
+          ) : (
+            <Swords className="size-5 text-muted-foreground" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold leading-tight">{game.name}</h3>
+          <p className="text-xs text-muted-foreground">
+            {t("game.copies", { count: game.copies })}
+            {game.edition ? ` · ${game.edition}` : ""}
+          </p>
+        </div>
+        <Button asChild size="sm" variant="secondary" className="shrink-0">
+          <Link href={`${basePath}/${game.slug ?? game.gameId}/products`}>{t("game.open")}</Link>
+        </Button>
+      </div>
+
+      <div className="space-y-3 p-4">
+        {books ? (
+          <>
+            <CompletionBar
+              label={t("products.stats.titles")}
+              owned={books.titlesOwned}
+              total={books.titlesTotal}
+              tone="master"
+              icon={<Library className="size-4 text-primary" />}
+            />
+            <CompletionBar
+              label={t("products.stats.core")}
+              owned={books.coreOwned}
+              total={books.coreTotal}
+              tone="paint"
+              icon={<BookOpen className="size-4 text-amber-500" />}
+            />
+          </>
+        ) : (
+          <>
+            <CompletionBar
+              label={t("products.stats.units")}
+              owned={game.unitsOwned}
+              total={game.unitsTotal}
+              tone="game"
+              icon={<Package className="size-4 text-emerald-500" />}
+            />
+            {paintable && (
+              <CompletionBar
+                label={t("products.stats.paint")}
+                owned={game.paintedCopies}
+                total={game.paintableCopies}
+                tone="paint"
+                icon={<Brush className="size-4 text-amber-500" />}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 type CollectionOverviewProps = {
   initialOverview: CollectionOverviewData;
   /** Link prefix for per-game pages. Override for a play-group's collection. */
@@ -209,12 +299,19 @@ type CollectionOverviewProps = {
   emptyDescription?: string;
   /** Liens vers les autres écrans de la collection (decks, wishlists…), sous le titre. */
   shortcuts?: React.ReactNode;
+  /**
+   * Affiche les jeux à produits (figurines, jeu de rôle). Seule la collection
+   * personnelle a leurs pages : la collection d'un groupe de jeu n'en a pas
+   * encore, et ses cartes mèneraient à une 404.
+   */
+  showProductGames?: boolean;
 };
 
 export default function CollectionOverview({
   initialOverview,
   basePath = "/collection",
   apiBasePath = "/api/collection",
+  showProductGames = true,
   valuePath,
   title,
   subtitle,
@@ -274,7 +371,20 @@ export default function CollectionOverview({
     }));
   }, []);
 
-  const hasAnyItems = initialOverview.games.some((g) => g.copies > 0);
+  const hasAnyItems =
+    initialOverview.games.some((g) => g.copies > 0) ||
+    (showProductGames && (initialOverview.productGames ?? []).some((g) => g.copies > 0));
+
+  // Les jeux à produits se rangent par monde : figurines, gammes de jeu de
+  // rôle, et les autres (les coffrets d'un jeu de cartes, d'un jeu de
+  // plateau) à part, sans barre de peinture. Les jeux de cartes gardent la
+  // grille du haut.
+  const productGames = showProductGames
+    ? (overview.productGames ?? []).filter((game) => includeEmpty || game.copies > 0)
+    : [];
+  const productSections = (["miniatures", "books", "other"] as const)
+    .map((section) => ({ profile: section, games: productGames.filter((game) => productSectionOf(game) === section) }))
+    .filter((section) => section.games.length > 0);
 
   return (
     <div className="space-y-6">
@@ -348,14 +458,51 @@ export default function CollectionOverview({
           </div>
 
           {/* Games grid */}
-          {overview.games.length === 0 ? (
+          {overview.games.length === 0 && productSections.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">{t("empty.noGames")}</p>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {overview.games.map((game) => (
-                <GameCard key={game.gameId} game={game} basePath={basePath} />
+            <>
+              {overview.games.length > 0 && (
+                <section className="space-y-3">
+                  {productSections.length > 0 && (
+                    <h2 className="flex items-center gap-2 text-lg font-semibold">
+                      <Layers className="size-5 text-primary" />
+                      {t("productSections.cards")}
+                    </h2>
+                  )}
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {overview.games.map((game) => (
+                      <GameCard key={game.gameId} game={game} basePath={basePath} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {productSections.map((section) => (
+                <section key={section.profile} className="space-y-3">
+                  <h2 className="flex items-center gap-2 text-lg font-semibold">
+                    {section.profile === "books" ? (
+                      <BookOpen className="size-5 text-primary" />
+                    ) : section.profile === "other" ? (
+                      <Package className="size-5 text-primary" />
+                    ) : (
+                      <Swords className="size-5 text-primary" />
+                    )}
+                    {t(`productSections.${section.profile}`)}
+                    {section.profile === "books" && (
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {t("productSections.booksHint", { count: section.games.length })}
+                      </span>
+                    )}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {section.games.map((game) => (
+                      <ProductGameCard key={game.gameId} game={game} basePath={basePath} />
+                    ))}
+                  </div>
+                </section>
               ))}
-            </div>
+            </>
           )}
         </>
       )}

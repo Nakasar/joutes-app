@@ -28,8 +28,12 @@ import {
  *    Meilisearch : le catalogue de produits n'est pas indexé.
  */
 
-/** Une facette de produit a la même forme que celle d'une carte : rien ne la distingue. */
-export type ProductFacet = CardFilterFacet;
+/**
+ * Une facette de produit a la forme de celle d'une carte, plus `hidden` : un
+ * attribut qui identifie un produit (référence, ISBN) se cherche dans la barre
+ * (`sku:ESSWE07FR`) sans devenir une pastille de la colonne de filtres.
+ */
+export type ProductFacet = CardFilterFacet & { hidden?: boolean };
 
 /**
  * Le vocabulaire de la saisie pour un jeu : ses attributs, plus `set` et `kind`.

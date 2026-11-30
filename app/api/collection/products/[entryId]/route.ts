@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { removeProductEntry, updateProductEntry } from "@/lib/db/products-collection";
+import { ProductEntryPatchError, removeProductEntry, updateProductEntry } from "@/lib/db/products-collection";
 import { collectionProductPatchSchema } from "@/lib/schemas/collection.schema";
 
 /**
@@ -36,6 +36,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof ProductEntryPatchError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error("Error updating product entry:", error);
     return NextResponse.json({ error: "Failed to update entry" }, { status: 500 });
   }

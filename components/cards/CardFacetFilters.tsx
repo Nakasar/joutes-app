@@ -25,9 +25,14 @@ function withValues(criteria: CardSearchCriteria, key: string, next: string[]): 
   return { ...criteria, values };
 }
 
-/** Un attribut se lit mieux capitalisé : les clés sont brutes en base (`energy`). */
-export function facetLabel(key: string): string {
-  return key.charAt(0).toUpperCase() + key.slice(1);
+/**
+ * Intitulé d'un attribut. Une clé connue (`lang`, `category` des gammes de jeu
+ * de rôle) a sa traduction dans `Games.cards.search.filters.facetLabels` ; les
+ * autres se lisent capitalisées, telles qu'elles sont en base (`energy`).
+ */
+export function useFacetLabel(): (key: string) => string {
+  const t = useTranslations("Games.cards.search.filters.facetLabels");
+  return (key) => (t.has(key) ? t(key) : key.charAt(0).toUpperCase() + key.slice(1));
 }
 
 /** Une section de filtres : un intitulé discret, puis ses contrôles. */
@@ -99,6 +104,7 @@ export function CardFacetFilters({
   layout?: "column" | "grid";
 }) {
   const t = useTranslations("Games");
+  const facetLabel = useFacetLabel();
   const activeCount = countActiveFacetFilters(criteria);
 
   return (

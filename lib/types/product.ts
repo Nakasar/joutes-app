@@ -2,6 +2,7 @@ import { ObjectId } from "bson";
 import type { Game } from "@/lib/types/Game";
 import type { ProductKindKey } from "@/lib/constants/product-kinds";
 import type { PaintStateKey } from "@/lib/constants/paint-states";
+import type { BookConditionKey, BookFormatKey } from "@/lib/constants/book-copies";
 import type { CollectionCurrency } from "@/lib/schemas/collection.schema";
 
 /** Valeur d'un attribut de produit : mêmes formes que pour une carte. */
@@ -83,6 +84,13 @@ export type CollectionProductDb = {
   kind: ProductKindKey;
   setCode?: string;
   paintState?: PaintStateKey;
+  /**
+   * Format et état d'un livre de jeu de rôle (`lib/constants/book-copies.ts`).
+   * Ils remplacent l'état de peinture pour les jeux de type « Jeu de rôle » :
+   * un exemplaire n'en porte jamais les deux.
+   */
+  format?: BookFormatKey;
+  condition?: BookConditionKey;
   /** Écrit seulement lorsqu'il vaut `true`, comme le `foil` d'une carte. */
   sealed?: boolean;
   obtainedAt?: string;
@@ -103,6 +111,8 @@ export type CollectionProductEntry = {
   kind: ProductKindKey;
   setCode?: string;
   paintState?: PaintStateKey;
+  format?: BookFormatKey;
+  condition?: BookConditionKey;
   sealed?: boolean;
   obtainedAt?: string;
   acquisitionPrice?: number;

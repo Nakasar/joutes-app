@@ -42,7 +42,11 @@ export type ImportedProduct = {
    * intacts à côté.
    */
   attributes?: Record<string, ProductAttributeValue>;
-  /** URL de l'image chez l'éditeur, à recopier sur le Blob. */
+  /**
+   * URL de l'image chez l'éditeur, à recopier sur le Blob. Vide quand la
+   * source n'en publie pas : le produit est écrit sans image, plutôt qu'avec
+   * celle d'un autre.
+   */
   sourceImage: string;
   /**
    * Chemin de destination sur le Blob. Il doit être **déterministe** : c'est
@@ -217,6 +221,10 @@ async function uploadImages(
   let reused = 0;
 
   await mapWithConcurrency(products, CONCURRENCY, async (product) => {
+    if (!product.sourceImage) {
+      return;
+    }
+
     const known = existing.get(product.imagePath);
     if (known && !refresh) {
       images.set(product.id, known);

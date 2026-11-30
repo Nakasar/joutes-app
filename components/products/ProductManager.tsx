@@ -22,6 +22,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PAINT_STATE_KEYS, type PaintStateKey } from "@/lib/constants/paint-states";
+import {
+  BOOK_CONDITION_KEYS,
+  BOOK_FORMAT_KEYS,
+  DEFAULT_BOOK_FORMAT,
+  hasPrint,
+  type BookConditionKey,
+  type BookFormatKey,
+} from "@/lib/constants/book-copies";
+import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import type { ProductProfile } from "@/lib/products/profile";
 import PaintStateBadge from "./PaintStateBadge";
 
 const CURRENCIES = ["EUR", "USD", "GBP", "JPY", "CNY"] as const;
@@ -40,6 +50,9 @@ type Completion = { owned: number; total: number; complete: boolean };
 type Entry = {
   id: string;
   paintState?: PaintStateKey;
+  format?: BookFormatKey;
+  condition?: BookConditionKey;
+  borrowedBy?: string;
   sealed?: boolean;
   obtainedAt?: string;
   acquisitionPrice?: number;
@@ -51,6 +64,9 @@ type Entry = {
 };
 
 export type ProductDetail = {
+  profile: ProductProfile;
+  translations: { id: string; name: string; lang?: string; owned: number }[];
+  attributes: Record<string, unknown>;
   id: string;
   name: string;
   kind: string;
@@ -93,6 +109,10 @@ export default function ProductManager({
 
   // Formulaire d'ajout
   const [paintState, setPaintState] = useState<PaintStateKey | "">("");
+  const [format, setFormat] = useState<BookFormatKey>(DEFAULT_BOOK_FORMAT);
+  const [condition, setCondition] = useState<BookConditionKey | "">("");
+  const [lendingEntry, setLendingEntry] = useState<string | null>(null);
+  const [borrower, setBorrower] = useState("");
   const [sealed, setSealed] = useState(false);
   const [addContents, setAddContents] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -123,6 +143,7 @@ export default function ProductManager({
   }, [load]);
 
   const isContainer = (detail?.contents.length ?? 0) > 0;
+  const books = detail?.profile === "books";
 
   const addOne = async (targetProductId: string, options?: { withContents?: boolean }) => {
     setBusy(true);
@@ -138,7 +159,11 @@ export default function ProductManager({
           productId: targetProductId,
           ...(options?.withContents === false ? { addContents: false } : {}),
           ...(options?.withContents && kept && excluded.size > 0 ? { contents: kept } : {}),
-          ...(paintState ? { paintState } : {}),
+          ...(books
+            ? { format, ...(condition && hasPrint(format) ? { condition } : {}) }
+            : paintState
+              ? { paintState }
+              : {}),
           ...(sealed ? { sealed: true } : {}),
           ...(obtainedAt ? { obtainedAt } : {}),
           ...(price ? { acquisitionPrice: Number(price), acquisitionCurrency: currency } : {}),
@@ -215,6 +240,8 @@ export default function ProductManager({
 
   return (
     <div className="space-y-4">
+      {books && <BookFacts detail={detail} />}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
           <span className="font-semibold tabular-nums">{detail.quantity}</span>{" "}
@@ -229,6 +256,26 @@ export default function ProductManager({
 
       {showAdd && (
         <div className="space-y-3 rounded-lg border p-3">
+          {books ? (
+            <>
+              <ChipChoice
+                label={t("add.format")}
+                values={BOOK_FORMAT_KEYS}
+                active={format}
+                onChange={(value) => setFormat(value)}
+                labelOf={(value) => t(`formats.${value}`)}
+              />
+              {hasPrint(format) && (
+                <ChipChoice
+                  label={t("add.condition")}
+                  values={BOOK_CONDITION_KEYS}
+                  active={condition}
+                  onChange={(value) => setCondition((current) => (current === value ? "" : value))}
+                  labelOf={(value) => t(`conditions.${value}`)}
+                />
+              )}
+            </>
+          ) : (
           <div>
             <Label className="mb-1.5 block text-xs">{t("add.paintState")}</Label>
             <div className="flex flex-wrap gap-1">
@@ -247,6 +294,7 @@ export default function ProductManager({
               ))}
             </div>
           </div>
+          )}
 
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
@@ -269,7 +317,7 @@ export default function ProductManager({
                   checked={addContents}
                   onCheckedChange={(checked) => setAddContents(checked === true)}
                 />
-                {t("add.withContents", { count: keptCount })}
+                {t(books ? "add.withContentsItems" : "add.withContents", { count: keptCount })}
               </label>
               {addContents && (
                 <>
@@ -337,7 +385,9 @@ export default function ProductManager({
             onClick={() => void addOne(detail.id, { withContents: isContainer && addContents })}
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            {isContainer && addContents ? t("add.submitWithContents", { count: keptCount }) : t("add.submit")}
+            {isContainer && addContents
+              ? t(books ? "add.submitWithContentsItems" : "add.submitWithContents", { count: keptCount })
+              : t("add.submit")}
           </Button>
         </div>
       )}
@@ -358,7 +408,21 @@ export default function ProductManager({
               {detail.entries.map((entry) => (
                 <li key={entry.id} className="space-y-1.5 rounded-lg border p-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <PaintStateBadge state={entry.paintState} sealed={entry.sealed} />
+                    {books ? (
+                      <>
+                        <Badge variant="outline">{t(`formats.${entry.format ?? DEFAULT_BOOK_FORMAT}`)}</Badge>
+                        {entry.condition && hasPrint(entry.format) && (
+                          <Badge variant="secondary">{t(`conditions.${entry.condition}`)}</Badge>
+                        )}
+                      </>
+                    ) : (
+                      <PaintStateBadge state={entry.paintState} sealed={entry.sealed} />
+                    )}
+                    {entry.borrowedBy && (
+                      <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-300">
+                        {t("copies.lentTo", { name: entry.borrowedBy })}
+                      </Badge>
+                    )}
                     {entry.sealed && <Badge variant="outline">{t("copies.sealed")}</Badge>}
                     {entry.obtainedAt && (
                       <span className="text-xs text-muted-foreground">
@@ -387,6 +451,37 @@ export default function ProductManager({
                     )}
                   </div>
 
+                  {books ? (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {BOOK_FORMAT_KEYS.map((value) => (
+                        <ChipButton
+                          key={value}
+                          active={(entry.format ?? DEFAULT_BOOK_FORMAT) === value}
+                          disabled={busy}
+                          onClick={() => void patchEntry(entry.id, { format: value })}
+                        >
+                          {t(`formats.${value}`)}
+                        </ChipButton>
+                      ))}
+                      {hasPrint(entry.format) && (
+                        <>
+                          <span className="mx-1 h-3 w-px bg-border" aria-hidden />
+                          {BOOK_CONDITION_KEYS.map((value) => (
+                            <ChipButton
+                              key={value}
+                              active={entry.condition === value}
+                              disabled={busy}
+                              onClick={() =>
+                                void patchEntry(entry.id, { condition: entry.condition === value ? null : value })
+                              }
+                            >
+                              {t(`conditions.${value}`)}
+                            </ChipButton>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  ) : (
                   <div className="flex flex-wrap items-center gap-1">
                     {PAINT_STATE_KEYS.map((state) => (
                       <button
@@ -406,8 +501,57 @@ export default function ProductManager({
                       </button>
                     ))}
                   </div>
+                  )}
+
+                  {lendingEntry === entry.id && (
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = borrower.trim();
+                        if (!name) return;
+                        setLendingEntry(null);
+                        void patchEntry(entry.id, { borrowedBy: name });
+                      }}
+                    >
+                      <Input
+                        autoFocus
+                        value={borrower}
+                        maxLength={100}
+                        onChange={(event) => setBorrower(event.target.value)}
+                        placeholder={t("copies.lendPlaceholder")}
+                        aria-label={t("copies.lendPlaceholder")}
+                        className="h-8"
+                      />
+                      <Button type="submit" size="sm" disabled={busy || borrower.trim().length === 0}>
+                        {t("copies.lendConfirm")}
+                      </Button>
+                    </form>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {entry.borrowedBy ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void patchEntry(entry.id, { borrowedBy: null })}
+                      >
+                        {t("copies.returned")}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setBorrower("");
+                          setLendingEntry((current) => (current === entry.id ? null : entry.id));
+                        }}
+                      >
+                        {t("copies.lend")}
+                      </Button>
+                    )}
                     {entry.sealed && (
                       <Button
                         variant="outline"
@@ -536,6 +680,137 @@ export default function ProductManager({
       )}
 
       {error && <p className="text-sm text-destructive">{t("empty.loadError")}</p>}
+    </div>
+  );
+}
+
+function ChipButton({
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-pressed={active}
+      className={`rounded-full border px-1.5 py-0.5 text-[10px] transition-colors disabled:opacity-40 ${
+        active ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ChipChoice<T extends string>({
+  label,
+  values,
+  active,
+  onChange,
+  labelOf,
+}: {
+  label: string;
+  values: readonly T[];
+  active: T | "";
+  onChange: (value: T) => void;
+  labelOf: (value: T) => string;
+}) {
+  return (
+    <div>
+      <Label className="mb-1.5 block text-xs">{label}</Label>
+      <div className="flex flex-wrap gap-1">
+        {values.map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => onChange(value)}
+            aria-pressed={active === value}
+            className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
+              active === value ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
+            }`}
+          >
+            {labelOf(value)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Ce que la source dit d'un livre : catégorie, langue, ISBN, sortie, pages, et
+ * les autres impressions du même titre. Une ligne n'apparaît que si l'import
+ * l'a renseignée — rien n'est deviné.
+ */
+function BookFacts({ detail }: { detail: ProductDetail }) {
+  const t = useTranslations("Collection.products");
+  const read = (key: string) => {
+    const value = detail.attributes[key];
+    return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
+  };
+
+  const rows = [
+    ["category", read(RPG_ATTRIBUTES.category)],
+    ["lang", read(RPG_ATTRIBUTES.lang)],
+    ["publisher", read(RPG_ATTRIBUTES.publisher)],
+    ["releaseDate", read(RPG_ATTRIBUTES.releaseDate)],
+    ["pages", read(RPG_ATTRIBUTES.pages)],
+    ["isbn", read(RPG_ATTRIBUTES.isbn)],
+    ["sku", read(RPG_ATTRIBUTES.sku)],
+  ].filter((row): row is [string, string] => row[1] !== undefined);
+
+  if (rows.length === 0 && detail.translations.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex gap-4">
+      {detail.image ? (
+        <Image
+          src={detail.image}
+          alt=""
+          width={96}
+          height={144}
+          unoptimized
+          className="hidden aspect-[2/3] w-24 shrink-0 rounded-md object-cover sm:block"
+        />
+      ) : null}
+      <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        {rows.map(([key, value]) => (
+          <div key={key} className="contents">
+            <dt className="text-muted-foreground">{t(`facts.${key}`)}</dt>
+            <dd className={`min-w-0 break-words ${key === "isbn" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>{value}</dd>
+          </div>
+        ))}
+        {detail.translations.length > 0 && (
+          <div className="contents">
+            <dt className="text-muted-foreground">{t("facts.translations")}</dt>
+            <dd className="min-w-0">
+              {detail.translations.map((other) => (
+                <span key={other.id} className="mr-2 inline-flex items-center gap-1">
+                  {other.lang ? (
+                    <span className="rounded border px-1 font-mono text-[10px] leading-4">{other.lang}</span>
+                  ) : null}
+                  <span>{other.name}</span>
+                  {other.owned > 0 ? (
+                    <span className="text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                      ×{other.owned}
+                    </span>
+                  ) : null}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
+      </dl>
     </div>
   );
 }

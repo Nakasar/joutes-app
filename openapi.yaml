@@ -626,7 +626,14 @@ paths:
             schema: { $ref: "#/components/schemas/CollectionProductPatch" }
       responses:
         "200": { description: Copy updated. }
-        "400": { $ref: "#/components/responses/ValidationError" }
+        "400":
+          description: >
+            Invalid body, or fields from the wrong world: a paint state on a
+            roleplaying book, a format or condition on a miniature, or a
+            condition on a PDF-only copy.
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/ServerError" }
@@ -701,6 +708,24 @@ paths:
                   setCode: { type: string }
                   image: { type: string }
                   quantity: { type: integer }
+                  profile:
+                    type: string
+                    enum: [miniatures, books]
+                    description: "`books` for a roleplaying game: copies carry format and condition instead of a paint state."
+                  attributes:
+                    type: object
+                    additionalProperties: true
+                    description: "The product's attributes (for a roleplaying book: lang, category, work, sku, isbn, releaseDate, pages, publisher)."
+                  translations:
+                    type: array
+                    description: "Other printings of the same title (same `work` attribute), each with how many copies are owned. Empty outside roleplaying games."
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        lang: { type: string }
+                        owned: { type: integer }
                   content: { $ref: "#/components/schemas/ContentCompletion" }
                   contents:
                     type: array
@@ -720,6 +745,9 @@ paths:
                       properties:
                         id: { type: string }
                         paintState: { type: string }
+                        format: { type: string, enum: [print, pdf, printAndPdf], description: "Roleplaying books only." }
+                        condition: { type: string, enum: [new, veryGood, good, worn], description: "Roleplaying books with a print copy only." }
+                        borrowedBy: { type: string }
                         sealed: { type: boolean }
                         obtainedAt: { type: string }
                         acquisitionPrice: { type: number }
@@ -6602,6 +6630,12 @@ components:
         min: { type: number, description: "Numeric facets only." }
         max: { type: number, description: "Numeric facets only." }
         values: { type: array, items: { type: string }, description: "Value facets only." }
+        hidden:
+          type: boolean
+          description: >
+            Product catalogs only. An identity attribute (sku, isbn, work, release
+            date, pages): searchable in the query syntax (`sku:ESSWE07FR`) but not
+            offered as a filter.
 
     MarketPrice:
       type: object
@@ -8092,6 +8126,28 @@ components:
         paintedCopies: { type: integer }
         paintableCopies: { type: integer, description: "Copies of leaf products, the denominator of the painting ratio." }
         sets: { type: array, items: { $ref: "#/components/schemas/ProductSetCompletion" } }
+        profile:
+          type: string
+          enum: [miniatures, books]
+          description: "What the game collects: miniatures, or roleplaying books (games of type `RolePlaying`)."
+        books:
+          type: object
+          description: >
+            Roleplaying lines only. Completion counted in *titles*: printings that
+            share the `work` attribute (a book and its translations) count once.
+          properties:
+            titlesOwned: { type: integer }
+            titlesTotal: { type: integer }
+            coreOwned: { type: integer }
+            coreTotal: { type: integer }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  setCode: { type: string }
+                  titlesOwned: { type: integer }
+                  titlesTotal: { type: integer }
 
     ProductContent:
       type: object
@@ -8117,6 +8173,7 @@ components:
         kind: { type: string, enum: [box, unit, starter, bundle, accessory, book, other] }
         setCode: { type: string }
         edition: { type: string, description: "Game edition the product belongs to, when the range has editions." }
+        lang: { type: string, description: "Printing language of a roleplaying book (`FR`, `EN`)." }
         image: { type: string }
         contents: { type: array, items: { $ref: "#/components/schemas/ProductContent" } }
         quantity: { type: integer }
@@ -8140,6 +8197,7 @@ components:
         editions: { type: array, items: { type: string }, description: "Editions present in the catalogue, sorted by label in reverse alphabetical order. Empty when the game has none." }
         facets: { type: array, items: { $ref: "#/components/schemas/ProductFilterFacet" }, description: "Filterable attributes carried by the game's products; what `min_*`, `max_*` and `in_*` accept." }
         stats: { $ref: "#/components/schemas/ProductCollectionStats" }
+        profile: { type: string, enum: [miniatures, books] }
 
     ProductFilterFacet:
       type: object
@@ -8170,7 +8228,9 @@ components:
           type: array
           items: { type: string }
           description: "Subset of the contents to add, when the buyer is missing part of a second-hand box. Absent means all of it."
-        paintState: { type: string, enum: [unassembled, assembled, primed, partial, painted, based] }
+        paintState: { type: string, enum: [unassembled, assembled, primed, partial, painted, based], description: "Miniatures games only; ignored for roleplaying books." }
+        format: { type: string, enum: [print, pdf, printAndPdf], description: "Roleplaying books only; defaults to `print`." }
+        condition: { type: string, enum: [new, veryGood, good, worn], description: "Roleplaying books with a print copy only." }
         sealed: { type: boolean }
         obtainedAt: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         acquisitionPrice: { type: number, minimum: 0 }
@@ -8182,6 +8242,8 @@ components:
       description: "A `null` value clears the field. `detach` is one-way: there is no re-attach."
       properties:
         paintState: { type: string, enum: [unassembled, assembled, primed, partial, painted, based], nullable: true }
+        format: { type: string, enum: [print, pdf, printAndPdf], nullable: true, description: "Setting `pdf` also clears the condition: a PDF has none." }
+        condition: { type: string, enum: [new, veryGood, good, worn], nullable: true }
         sealed: { type: boolean, description: "Unsealing a container also unseals what it brought and is still sealed." }
         obtainedAt: { type: string, nullable: true }
         acquisitionPrice: { type: number, nullable: true }

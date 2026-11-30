@@ -1846,6 +1846,10 @@
           "sort": "Tri",
           "sortAsc": "{field} croissant",
           "sortDesc": "{field} décroissant",
+          "facetLabels": {
+            "lang": "Langue",
+            "category": "Catégorie"
+          },
           "sortFields": {
             "collectorNumber": "Numéro de collection",
             "name": "Nom"
@@ -5398,6 +5402,27 @@
         "subtitle": "Vos boîtes et vos figurines pour {game}.",
         "backToCollection": "Retour à {game}",
         "nav": "Produits",
+        "facts": {
+          "category": "Catégorie",
+          "lang": "Langue",
+          "publisher": "Éditeur",
+          "releaseDate": "Sortie",
+          "pages": "Pages",
+          "isbn": "ISBN",
+          "sku": "Référence",
+          "translations": "Aussi au catalogue"
+        },
+        "conditions": {
+          "new": "Neuf",
+          "veryGood": "Très bon",
+          "good": "Bon",
+          "worn": "Abîmé"
+        },
+        "formats": {
+          "print": "Papier",
+          "pdf": "PDF",
+          "printAndPdf": "Papier + PDF"
+        },
         "kinds": {
           "box": "Boîte",
           "unit": "Figurine",
@@ -5416,6 +5441,12 @@
           "based": "Socle terminé"
         },
         "stats": {
+          "titles": "Titres",
+          "titlesHint": "VF et VO comptées une fois",
+          "core": "Livres de base",
+          "coreHint": "toutes langues",
+          "prints": "Impressions",
+          "printsHint": "chaque langue à part",
           "catalog": "Catalogue",
           "catalogHint": "références possédées",
           "units": "Figurines",
@@ -5427,6 +5458,13 @@
           "allEditions": "Comptée sur tout le catalogue, éditions confondues"
         },
         "filters": {
+          "line": "Ligne",
+          "allLines": "Toutes les lignes",
+          "shapeBooks": {
+            "all": "Tout",
+            "containers": "Coffrets",
+            "units": "Livres"
+          },
           "searchPlaceholder": "Rechercher — nom, ou attribut:valeur",
           "title": "Filtres",
           "reset": "Tout réinitialiser",
@@ -5463,6 +5501,10 @@
           "edition": "Édition {edition}"
         },
         "add": {
+          "format": "Format",
+          "condition": "État",
+          "withContentsItems": "{count, plural, =0 {Ajouter aussi le contenu} one {Ajouter aussi le contenu (# élément)} other {Ajouter aussi le contenu (# éléments)}}",
+          "submitWithContentsItems": "{count, plural, =0 {Ajouter} one {Ajouter avec # élément} other {Ajouter avec # éléments}}",
           "trigger": "Ajouter un exemplaire",
           "paintState": "État de peinture",
           "sealed": "Encore sous blister",
@@ -5480,6 +5522,11 @@
           "presentIn": "Présente dans"
         },
         "copies": {
+          "lentTo": "Prêté à {name}",
+          "lend": "Prêter",
+          "lendPlaceholder": "Nom de l'emprunteur",
+          "lendConfirm": "Prêter",
+          "returned": "Rendu",
           "title": "Mes exemplaires",
           "loading": "Chargement…",
           "owned": "{count, plural, =0 {exemplaire} one {exemplaire} other {exemplaires}}",
@@ -5541,6 +5588,13 @@
         "label": "Game Set",
         "hint": "cartes uniques",
         "short": "Game"
+      },
+      "productSections": {
+        "cards": "Jeux de cartes",
+        "miniatures": "Jeux de figurines",
+        "books": "Jeux de rôle",
+        "other": "Autres jeux à produits",
+        "booksHint": "{count, plural, one {# gamme} other {# gammes}}"
       },
       "game": {
         "copies": "{count, plural, =0 {Aucun exemplaire} one {# exemplaire} other {# exemplaires}}",
@@ -6418,6 +6472,7 @@
         "BoardGame": "Jeu de plateau",
         "VideoGame": "Jeu vidéo",
         "Miniatures": "Figurines",
+        "RolePlaying": "Jeu de rôle",
         "Other": "Autre"
       },
       "name": {
