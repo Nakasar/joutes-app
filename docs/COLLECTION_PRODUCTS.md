@@ -486,7 +486,7 @@ Pour les activer en production :
 1. Mettre le jeu générique « Jeu de Role » et les jeux des gammes dans le
    type « Jeu de Rôle » depuis `/admin/games`, en cochant **Produits** pour ces
    derniers. Les scripts cherchent les slugs `sw-rpg`, `l5r`, `dnd`,
-   `appel-de-cthulhu`, `anneau-unique` et `witcher-jdr` (ou celui passé par `--game`) et ne
+   `cthulhu`, `one-ring` et `witcher-rpg` (ou celui passé par `--game`) et ne
    créent jamais de jeu.
 2. `npm run indexes`.
 3. Lancer chaque import avec `--dry-run`, lire le bilan, puis sans.

@@ -11,7 +11,7 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-one-ring.ts [--dry-run] [--force] \
- *     [--game anneau-unique] [--refresh-images] [--skip-barcodes]
+ *     [--game one-ring] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
@@ -19,11 +19,11 @@ import { buildEdgeProducts } from "./edge-products.ts";
 import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
-const BLOB_PREFIX = "products/anneau-unique";
+const BLOB_PREFIX = "products/one-ring";
 
 async function main() {
   const args = process.argv.slice(2);
-  const slug = argValue(args, "--game") ?? "anneau-unique";
+  const slug = argValue(args, "--game") ?? "one-ring";
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const refreshImages = args.includes("--refresh-images");
