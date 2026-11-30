@@ -3,14 +3,14 @@
  *
  * Ce sont des **attributs** de produit, pas des champs : ils héritent ainsi de
  * la saisie, du relevé des facettes et de la syntaxe de recherche du catalogue
- * (`lang:FR`, `category:"Livre de base"`), et une correction manuelle survit
+ * (`language:FR`, `category:"Livre de base"`), et une correction manuelle survit
  * aux imports, qui n'écrivent que les attributs qu'ils connaissent.
  *
  * Les clés respectent `cardAttributeKeySchema` (ASCII, sans accent).
  */
 export const RPG_ATTRIBUTES = {
   /** Langue de l'impression, en majuscules : `FR`, `EN`. */
-  lang: "lang",
+  lang: "language",
   /** Catégorie lisible, l'une de `RPG_CATEGORIES`. */
   category: "category",
   /**
