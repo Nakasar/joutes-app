@@ -6,6 +6,7 @@ import type {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { RESOURCE_URI_META_KEY } from "@modelcontextprotocol/ext-apps/server";
+import { isAdminUserId } from "@/lib/admin/access";
 
 /**
  * Ce que chaque outil MCP exige et ce qu'il touche, en un seul tableau.
@@ -34,8 +35,12 @@ import { RESOURCE_URI_META_KEY } from "@modelcontextprotocol/ext-apps/server";
  * - `account` : exige un compte Joutes (clé API `jts_…` ou jeton OAuth). Les
  *   droits plus fins — propriétaire du lieu, organisateur du tournoi,
  *   modérateur des erratas — restent vérifiés par l'outil lui-même.
+ * - `admin` : réservé aux administrateurs (ceux qui ouvrent `/admin`). Ces
+ *   outils ne sont **même pas listés** pour les autres : `route.ts` ne les
+ *   enregistre que sur le serveur servi à un administrateur. Chaque appel
+ *   revérifie tout de même le droit, au cas où.
  */
-export type ToolAccess = "public" | "optional" | "account";
+export type ToolAccess = "public" | "optional" | "account" | "admin";
 
 /**
  * - `read` : ne modifie rien.
@@ -158,14 +163,55 @@ export const TOOL_POLICIES = {
     get_news: { access: "public", effect: "read" },
     create_news: { access: "account", effect: "create" },
     update_news: { access: "account", effect: "update" },
+
+    // Administration (tools-admin-*.ts) : invisibles hors des comptes admin.
+    // Catalogue : jeux, produits, cartes
+    admin_create_game: { access: "admin", effect: "create" },
+    admin_update_game: { access: "admin", effect: "update" },
+    admin_list_products: { access: "admin", effect: "read" },
+    admin_create_product: { access: "admin", effect: "create" },
+    admin_update_product: { access: "admin", effect: "update" },
+    admin_delete_product: { access: "admin", effect: "delete" },
+    admin_create_card: { access: "admin", effect: "create" },
+    admin_update_card: { access: "admin", effect: "update" },
+    admin_add_card_printing: { access: "admin", effect: "update" },
+    admin_reindex_cards: { access: "admin", effect: "update" },
+    // Modération
+    admin_get_inbox: { access: "admin", effect: "read" },
+    admin_list_reports: { access: "admin", effect: "read" },
+    admin_resolve_report: { access: "admin", effect: "delete", idempotent: false },
+    admin_list_contributions: { access: "admin", effect: "read" },
+    // Communauté
+    admin_search_users: { access: "admin", effect: "read" },
+    admin_create_lair: { access: "admin", effect: "create" },
+    admin_update_lair: { access: "admin", effect: "update" },
+    // Va lire les agendas des boutiques : hors de Joutes.
+    admin_refresh_lair_events: { access: "admin", effect: "update", openWorld: true },
+    admin_set_tournament_defaults: { access: "admin", effect: "update" },
+    admin_create_achievement: { access: "admin", effect: "create" },
+    admin_update_achievement: { access: "admin", effect: "update" },
+    admin_delete_achievement: { access: "admin", effect: "delete" },
+    admin_save_card_translation: { access: "admin", effect: "update" },
+    admin_update_glossary: { access: "admin", effect: "update" },
 } as const satisfies Record<string, ToolPolicy>;
 
 export type JoutesToolName = keyof typeof TOOL_POLICIES;
 
-/** Les outils qu'un appel anonyme ne peut pas atteindre. */
+/**
+ * Les outils qu'un appel anonyme ne peut pas atteindre, et pour lesquels
+ * `route.ts` répond 401 avec le chemin de la connexion. Pas les outils
+ * `admin` : un appel anonyme ne les trouve pas (« outil inconnu »), et lui
+ * répondre « connectez-vous » trahirait qu'ils existent.
+ */
 export function requiresAccount(toolName: string): boolean {
     const policy = (TOOL_POLICIES as Record<string, ToolPolicy>)[toolName];
     return policy?.access === "account";
+}
+
+/** Les noms des outils réservés aux administrateurs. */
+export function isAdminTool(toolName: string): boolean {
+    const policy = (TOOL_POLICIES as Record<string, ToolPolicy>)[toolName];
+    return policy?.access === "admin";
 }
 
 /**
@@ -199,6 +245,7 @@ export function toolSecuritySchemes(access: ToolAccess) {
         case "optional":
             return [{ type: "noauth" }, { type: "oauth2" }];
         case "account":
+        case "admin":
             return [{ type: "oauth2" }];
     }
 }
@@ -207,6 +254,7 @@ const ACCESS_NOTE: Record<ToolAccess, string | null> = {
     public: null,
     optional: "Connexion facultative : connecté, l'outil tient compte du compte de l'utilisateur.",
     account: "Nécessite un compte Joutes connecté.",
+    admin: "Réservé aux administrateurs de Joutes.",
 };
 
 export type ToolResult = CallToolResult;
@@ -216,14 +264,20 @@ export const AUTH_REQUIRED: ToolResult = {
     isError: true,
 };
 
+export const ADMIN_REQUIRED: ToolResult = {
+    content: [{ type: "text", text: "Outil réservé aux administrateurs de Joutes." }],
+    isError: true,
+};
+
 export function userIdFrom(ctx: ServerContext): string | undefined {
     return ctx.http?.authInfo?.extra?.userId as string | undefined;
 }
 
 /**
  * Enregistre un outil avec ce que dit sa politique : annotations, schémas de
- * sécurité, mention de la connexion dans la description, et refus de l'appel
- * anonyme pour un outil `account`.
+ * sécurité, mention de la connexion dans la description, refus de l'appel
+ * anonyme pour un outil `account`, et de tout compte non administrateur pour
+ * un outil `admin`.
  */
 export function registerJoutesTool<Shape extends z.ZodRawShape>(
     server: McpServer,
@@ -279,6 +333,11 @@ export function registerJoutesTool<Shape extends z.ZodRawShape>(
         },
     }, async (args, ctx) => {
         if (policy.access === "account" && !userIdFrom(ctx)) return AUTH_REQUIRED;
+        if (policy.access === "admin") {
+            const userId = userIdFrom(ctx);
+            if (!userId) return AUTH_REQUIRED;
+            if (!(await isAdminUserId(userId))) return ADMIN_REQUIRED;
+        }
         return handler(args as z.output<z.ZodObject<Shape>>, ctx);
     });
 }

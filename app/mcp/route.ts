@@ -1,4 +1,4 @@
-import type { ServerContext, TextContent } from "@modelcontextprotocol/server";
+import type { McpServer, ServerContext, TextContent } from "@modelcontextprotocol/server";
 import { createMcpHandler, getPublicOrigin } from 'mcp-handler';
 import { NextResponse } from "next/server";
 import { getEventsForUser, getAllEvents } from "@/lib/db/events";
@@ -25,6 +25,8 @@ import { registerNewsTools } from "./tools-news";
 import { registerDeckTools } from "./tools-decks";
 import { registerPlayGroupGameTools } from "./tools-play-group-game";
 import { registerJoutesTool, requiresAccount, userIdFrom } from "./tool-policy";
+import { registerAdminTools } from "./tools-admin";
+import { isAdminUserId } from "@/lib/admin/access";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import { nanoid } from "nanoid";
 import { httpUrl } from "@/lib/schemas/http-url";
@@ -615,7 +617,7 @@ const HANDLER_TIMEOUT_MS = 55_000;
 // Ce que chaque outil exige (compte ou non) et ce qu'il touche (lecture,
 // écriture, suppression) est déclaré dans `TOOL_POLICIES` (./tool-policy.ts),
 // pas ici : `registerJoutesTool` en tire les annotations du protocole.
-const handler = createMcpHandler(server => {
+function registerTools(server: McpServer) {
     registerJoutesTool(server, "search_events", {
         title: "Search events",
         description: "Rechercher des évènements sur la plateforme Joutes. Supporte la personnalisation pour l'utilisateur authentifié et le filtrage par jeux.",
@@ -708,7 +710,9 @@ const handler = createMcpHandler(server => {
     registerNewsTools(server);
     registerDeckTools(server);
     registerPlayGroupGameTools(server);
-}, {
+}
+
+const HANDLER_OPTIONS = {
     // Partagé avec la carte du serveur : ce que dit la poignée de main et ce
     // que dit `/.well-known/mcp/server-card.json` ne peuvent pas diverger.
     serverInfo: MCP_SERVER_INFO,
@@ -719,7 +723,23 @@ const handler = createMcpHandler(server => {
     // facturée du site, 1 455 « Task timed out » en sept jours). À zéro, la
     // demande est refusée dans la réponse, sans ouvrir de flux.
     maxSubscriptions: 0,
-});
+};
+
+const handler = createMcpHandler(registerTools, HANDLER_OPTIONS);
+
+/**
+ * Le même serveur, avec en plus les outils d'administration.
+ *
+ * Deux serveurs plutôt qu'un filtre sur `tools/list` : un compte qui n'est pas
+ * administrateur reçoit un serveur où ces outils **n'existent pas**. Il ne les
+ * voit pas dans la liste, et les appeler par leur nom répond « outil inconnu »
+ * comme pour n'importe quel nom inventé. Le serveur est de toute façon
+ * reconstruit à chaque requête (mode sans état) : choisir lequel ne coûte rien.
+ */
+const adminHandler = createMcpHandler(server => {
+    registerTools(server);
+    registerAdminTools(server);
+}, HANDLER_OPTIONS);
 
 // Durée max de la fonction serverless. Sans cet export, Vercel applique sa
 // limite de plateforme (300s) : une requête bloquée y restait jusqu'au 504.
@@ -839,8 +859,12 @@ async function authHandler(req: Request) {
         }
     }
 
+    // Seul un administrateur reçoit le serveur qui porte les outils `admin_*`.
+    const userId = req.auth?.extra?.userId as string | undefined;
+    const serve = userId && (await isAdminUserId(userId).catch(() => false)) ? adminHandler : handler;
+
     try {
-        return await withTimeout(handler(req));
+        return await withTimeout(serve(req));
     } catch (error) {
         console.error("[MCP] Erreur non gérée lors du traitement de la requête:", error);
         return NextResponse.json(

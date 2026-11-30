@@ -64,6 +64,31 @@ export const mcpLinks = {
      */
     errata: (errataId: string, gameSlugOrId: string, cardId: string, env?: Env) =>
         joutesUrl(`/games/${segment(gameSlugOrId)}/cards/${segment(cardId)}#errata-${segment(errataId)}`, env),
+    /** La fiche publique d'une carte. */
+    card: (gameSlugOrId: string, cardId: string, env?: Env) =>
+        joutesUrl(`/games/${segment(gameSlugOrId)}/cards/${segment(cardId)}`, env),
+    /** Un profil joueur ; `path` vient de `adminUserProfilePath`. */
+    user: (path: string, env?: Env) => joutesUrl(path, env),
+    // Les écrans d'administration, où vérifier ce qu'un outil `admin_*` a écrit.
+    adminGame: (gameSlugOrId: string, env?: Env) => joutesUrl(`/admin/games/${segment(gameSlugOrId)}`, env),
+    adminProduct: (gameId: string, productId?: string, env?: Env) =>
+        joutesUrl(`/admin/products?gameId=${segment(gameId)}${productId ? `&productId=${segment(productId)}` : ""}`, env),
+    adminCard: (gameId: string, cardId?: string, env?: Env) =>
+        joutesUrl(`/admin/cards?gameId=${segment(gameId)}${cardId ? `&cardId=${segment(cardId)}` : ""}`, env),
+    adminTranslations: (gameId: string, lang: string, cardId?: string, env?: Env) =>
+        joutesUrl(
+            `/admin/translations?gameId=${segment(gameId)}&lang=${segment(lang)}${cardId ? `&cardId=${segment(cardId)}` : ""}`,
+            env,
+        ),
+    adminGlossary: (gameId: string, lang: string, env?: Env) =>
+        joutesUrl(`/admin/translations/glossary?gameId=${segment(gameId)}&lang=${segment(lang)}`, env),
+    adminLair: (lairId: string, env?: Env) => joutesUrl(`/admin/lairs/${segment(lairId)}`, env),
+    adminTournamentDefaults: (gameId: string, env?: Env) => joutesUrl(`/admin/tournaments/${segment(gameId)}`, env),
+    adminAchievement: (achievementId: string, env?: Env) =>
+        joutesUrl(`/admin/achievements/${segment(achievementId)}/edit`, env),
+    adminAchievements: (env?: Env) => joutesUrl(`/admin/achievements`, env),
+    adminReports: (env?: Env) => joutesUrl(`/admin/reports`, env),
+    adminContributions: (env?: Env) => joutesUrl(`/admin/contributions`, env),
 };
 
 /** La ligne ajoutée au texte de la réponse, à la manière de `check_deck`. */
