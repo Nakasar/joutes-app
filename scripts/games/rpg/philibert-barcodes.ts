@@ -22,6 +22,7 @@
 import type { ImportedProduct } from "../product-import.ts";
 import { fetchText } from "../product-import.ts";
 import { RPG_ATTRIBUTES, RPG_CATEGORIES } from "../../../lib/constants/rpg-products.ts";
+import { variantDraft, variantProductId } from "../../../lib/products/variants.ts";
 
 const SITEMAP_INDEX = "https://www.philibertnet.com/sitemaps/sitemap_1.xml";
 
@@ -55,7 +56,31 @@ export type PhilibertRange = {
    * d'Aux confins de l'Empire ne ressemble pas à celui de Force et Destinée.
    */
   lineNames?: Record<string, string[]>;
+  /**
+   * Variantes que Philibert vend sous leur propre fiche : les mots qui les
+   * annoncent dans l'adresse (`limited edition`) et la variante qu'elles
+   * deviennent (« Édition limitée »), et ce qui suit le nom du livre dans le
+   * nom de la variante (« Limited Edition », dans la langue du livre). Ces fiches ne donnent pas leur code à
+   * l'impression standard : elles deviennent des produits à part (`addVariants`).
+   */
+  variants?: { phrase: string; label: string; suffix: string }[];
 };
+
+/** La variante qu'une fiche annonce, et les mots de son titre sans elle. */
+function variantOf(
+  entry: PhilibertEntry,
+  range: PhilibertRange
+): { label: string; suffix: string; words: string[] } | null {
+  for (const { phrase, label, suffix } of range.variants ?? []) {
+    const marker = words(phrase);
+    for (let start = 0; start + marker.length <= entry.words.length; start++) {
+      if (marker.every((word, offset) => entry.words[start + offset] === word)) {
+        return { label, suffix, words: [...entry.words.slice(0, start), ...entry.words.slice(start + marker.length)] };
+      }
+    }
+  }
+  return null;
+}
 
 /** Minuscules, sans accent, apostrophes et ponctuation retirées : des mots comme ceux d'une adresse. */
 export function words(text: string): string[] {
@@ -180,6 +205,7 @@ export function addBarcodes(products: ImportedProduct[], entries: PhilibertEntry
   const candidates = entries
     .filter((entry) => entry.shelf in range.shelves)
     .filter((entry) => !entry.words.includes("pdf"))
+    .filter((entry) => !variantOf(entry, range))
     .map((entry) => ({ ...entry, lang: range.shelves[entry.shelf], title: titleWords(entry.words, rangeWords) }));
 
   const report: BarcodeReport = { matched: [], unmatched: [] };
@@ -214,6 +240,96 @@ export function addBarcodes(products: ImportedProduct[], entries: PhilibertEntry
   return report;
 }
 
+export type VariantReport = {
+  /** Variantes créées, avec l'impression standard dont elles dérivent. */
+  added: { id: string; base: string; barcode: string; score: number }[];
+  /** Fiches de variante sans impression standard assez proche dans l'import. */
+  orphans: string[];
+};
+
+/**
+ * Crée les variantes que Philibert vend sous leur propre fiche (« Limited
+ * Edition » de D&D) : chacune devient un produit à part, qui partage l'ouvrage
+ * de l'impression standard dont le titre lui ressemble (même règle que pour
+ * les codes-barres), avec le code de sa fiche. Une variante sans standard dans
+ * l'import (un livre 2014 pour un import 2024) est laissée de côté et nommée.
+ *
+ * Une variante vendue sous deux fiches garde celle qui porte un ISBN : l'autre
+ * est un code maison de Philibert.
+ */
+export function addVariants(products: ImportedProduct[], entries: PhilibertEntry[], range: PhilibertRange): VariantReport {
+  const rangeWords = new Set(range.rangeWords.flatMap(words));
+  const report: VariantReport = { added: [], orphans: [] };
+  const bases = products.filter(
+    (product) =>
+      !product.attributes?.[RPG_ATTRIBUTES.variant] &&
+      product.attributes?.[RPG_ATTRIBUTES.category] !== RPG_CATEGORIES.dice
+  );
+  const byId = new Map<string, ImportedProduct>();
+
+  for (const entry of entries) {
+    if (!(entry.shelf in range.shelves) || entry.words.includes("pdf")) continue;
+    const variant = variantOf(entry, range);
+    if (!variant) continue;
+
+    const title = titleWords(variant.words, rangeWords);
+    const lang = range.shelves[entry.shelf];
+    const scored = bases
+      .filter((base) => lang === "both" || base.attributes?.[RPG_ATTRIBUTES.lang] === lang)
+      .map((base) => ({ base, score: similarity(title, titleWords(words(base.name), rangeWords)) }))
+      .sort((a, b) => b.score - a.score);
+    const [best, second] = scored;
+    if (!best || best.score < THRESHOLD || (second && best.score - second.score < MARGIN)) {
+      report.orphans.push(`${entry.words.join(" ")} (${entry.barcode})`);
+      continue;
+    }
+
+    const id = variantProductId(best.base.id, variant.label);
+    const isbn = /^97[89]/.test(entry.barcode);
+    const existing = byId.get(id);
+    if (existing && (existing.attributes?.[RPG_ATTRIBUTES.isbn] || !isbn)) continue;
+
+    const draft = variantDraft({
+      id: best.base.id,
+      name: best.base.name,
+      kind: best.base.kind,
+      setCode: best.base.setCode,
+      attributes: best.base.attributes ?? {},
+    });
+    byId.set(id, {
+      id,
+      name: `${best.base.name} – ${variant.suffix}`,
+      kind: best.base.kind,
+      setCode: best.base.setCode,
+      contents: [],
+      attributes: {
+        ...draft.attributes,
+        [RPG_ATTRIBUTES.variant]: variant.label,
+        [isbn ? RPG_ATTRIBUTES.isbn : RPG_ATTRIBUTES.ean]: entry.barcode,
+      },
+      // Pas de couverture : celle du standard n'est pas celle de la variante,
+      // et les fiches de Philibert ne sont pas lues.
+      sourceImage: "",
+      imagePath: "",
+    });
+    report.added = report.added.filter((added) => added.id !== id);
+    report.added.push({ id, base: best.base.id, barcode: entry.barcode, score: best.score });
+  }
+
+  products.push(...byId.values());
+  return report;
+}
+
+export function reportVariants(report: VariantReport): void {
+  console.info(`Variantes (Philibert) : ${report.added.length} créées, ${report.orphans.length} sans standard.`);
+  for (const added of report.added) {
+    console.info(`    ${added.id.padEnd(40)} ${added.barcode}  ← ${added.base} (${added.score.toFixed(2)})`);
+  }
+  if (report.orphans.length > 0) {
+    console.info(`  sans standard dans l'import : ${report.orphans.join(", ")}`);
+  }
+}
+
 export function reportBarcodes(report: BarcodeReport): void {
   console.info(`Codes-barres (Philibert) : ${report.matched.length} trouvés, ${report.unmatched.length} sans fiche.`);
   for (const match of report.matched) {
@@ -234,5 +350,9 @@ export async function addPhilibertBarcodes(products: ImportedProduct[], range: P
     return;
   }
   console.info("Lecture du plan du site de Philibert, pour les codes-barres...");
-  reportBarcodes(addBarcodes(products, await readPhilibertIndex(), range));
+  const entries = await readPhilibertIndex();
+  reportBarcodes(addBarcodes(products, entries, range));
+  if (range.variants) {
+    reportVariants(addVariants(products, entries, range));
+  }
 }

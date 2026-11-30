@@ -100,6 +100,8 @@ export type ProductCollectionItem = {
   edition?: string;
   /** Langue de l'impression, pour les gammes de jeu de rôle (`FR`, `EN`). */
   lang?: string;
+  /** Variante d'un ouvrage (« Collector ») ; absente pour l'impression standard. */
+  variant?: string;
   image?: string;
   contents: ProductContent[];
   quantity: number;
@@ -509,6 +511,7 @@ export async function getProductCollection({
         contents: 1,
         [PRODUCT_EDITION_FIELD]: 1,
         [`attributes.${RPG_ATTRIBUTES.lang}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.variant}`]: 1,
       },
     })
     .sort({ setCode: 1, name: 1 })
@@ -525,6 +528,7 @@ export async function getProductCollection({
       setCode: doc.setCode as string | undefined,
       edition: editionOf(doc.attributes as Record<string, unknown> | undefined),
       lang: stringAttribute(doc.attributes, RPG_ATTRIBUTES.lang),
+      variant: stringAttribute(doc.attributes, RPG_ATTRIBUTES.variant),
       image: doc.image as string | undefined,
       contents,
       quantity: copies[doc.id as string] ?? 0,
@@ -622,7 +626,11 @@ export type ProductDetail = {
    * Les autres impressions du même titre (VF d'une VO, VO d'une VF), pour une
    * gamme de jeu de rôle. Vide ailleurs.
    */
-  translations: { id: string; name: string; lang?: string; owned: number }[];
+  /**
+   * Les autres impressions du même ouvrage (`work`) : traductions et variantes.
+   * La fiche les range en « Autres versions » (même langue) et « Traductions ».
+   */
+  translations: { id: string; name: string; lang?: string; variant?: string; barcode?: string; owned: number }[];
   id: string;
   name: string;
   kind: ProductKindKey;
@@ -686,7 +694,17 @@ export async function getProductDetail(
           .collection(PRODUCTS)
           .find(
             { gameId: gameObjId, [`attributes.${RPG_ATTRIBUTES.work}`]: work, id: { $ne: productId } },
-            { projection: { _id: 0, id: 1, name: 1, [`attributes.${RPG_ATTRIBUTES.lang}`]: 1 } }
+            {
+              projection: {
+                _id: 0,
+                id: 1,
+                name: 1,
+                [`attributes.${RPG_ATTRIBUTES.lang}`]: 1,
+                [`attributes.${RPG_ATTRIBUTES.variant}`]: 1,
+                [`attributes.${RPG_ATTRIBUTES.ean}`]: 1,
+                [`attributes.${RPG_ATTRIBUTES.isbn}`]: 1,
+              },
+            }
           )
           .sort({ name: 1 })
           .toArray()
@@ -716,6 +734,9 @@ export async function getProductDetail(
       id: doc.id as string,
       name: doc.name as string,
       lang: stringAttribute(doc.attributes, RPG_ATTRIBUTES.lang),
+      variant: stringAttribute(doc.attributes, RPG_ATTRIBUTES.variant),
+      barcode:
+        stringAttribute(doc.attributes, RPG_ATTRIBUTES.isbn) ?? stringAttribute(doc.attributes, RPG_ATTRIBUTES.ean),
       owned: copies[doc.id as string] ?? 0,
     })),
     id: product.id as string,

@@ -31,7 +31,8 @@ import {
   type BookConditionKey,
   type BookFormatKey,
 } from "@/lib/constants/book-copies";
-import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import { RPG_ATTRIBUTES, RPG_STANDARD_VARIANT } from "@/lib/constants/rpg-products";
+import { splitPrintings } from "@/lib/products/printings";
 import type { ProductProfile } from "@/lib/products/profile";
 import PaintStateBadge from "./PaintStateBadge";
 
@@ -66,7 +67,7 @@ type Entry = {
 
 export type ProductDetail = {
   profile: ProductProfile;
-  translations: { id: string; name: string; lang?: string; owned: number }[];
+  translations: { id: string; name: string; lang?: string; variant?: string; barcode?: string; owned: number }[];
   attributes: Record<string, unknown>;
   id: string;
   name: string;
@@ -753,6 +754,10 @@ function ChipChoice<T extends string>({
  * Ce que la source dit d'un livre : catégorie, langue, ISBN, sortie, pages, et
  * les autres impressions du même titre. Une ligne n'apparaît que si l'import
  * l'a renseignée — rien n'est deviné.
+ *
+ * Les autres impressions se rangent en deux lignes : les **autres versions**
+ * (même langue, une autre variante : le collector du livre standard, et
+ * inversement) et les **traductions**.
  */
 function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode?: string }) {
   const t = useTranslations("Collection.products");
@@ -763,6 +768,7 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
 
   const rows = [
     ["category", read(RPG_ATTRIBUTES.category)],
+    ["variant", read(RPG_ATTRIBUTES.variant)],
     ["lang", read(RPG_ATTRIBUTES.lang)],
     ["publisher", read(RPG_ATTRIBUTES.publisher)],
     ["releaseDate", read(RPG_ATTRIBUTES.releaseDate)],
@@ -771,6 +777,9 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
     ["ean", read(RPG_ATTRIBUTES.ean)],
     ["sku", read(RPG_ATTRIBUTES.sku)],
   ].filter((row): row is [string, string] => row[1] !== undefined);
+
+  const lang = read(RPG_ATTRIBUTES.lang);
+  const { versions, translations } = splitPrintings(detail.translations, lang);
 
   if (rows.length === 0 && detail.translations.length === 0) {
     return null;
@@ -804,21 +813,47 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
             </dd>
           </div>
         ))}
-        {detail.translations.length > 0 && (
+        {versions.length > 0 && (
+          <div className="contents">
+            <dt className="text-muted-foreground">{t("facts.otherVersions")}</dt>
+            <dd className="flex min-w-0 flex-col gap-0.5">
+              {versions.map((other) => (
+                <span key={other.id} className="inline-flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`rounded-full border px-1.5 text-[10px] font-semibold leading-4 ${
+                      other.variant
+                        ? "border-violet-500/40 bg-violet-500/15 text-violet-800 dark:text-violet-200"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {other.variant ?? RPG_STANDARD_VARIANT}
+                  </span>
+                  <span>{other.name}</span>
+                  {other.barcode ? (
+                    <span className="font-mono text-xs text-muted-foreground">{other.barcode}</span>
+                  ) : null}
+                  <OwnedCount owned={other.owned} />
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
+        {translations.length > 0 && (
           <div className="contents">
             <dt className="text-muted-foreground">{t("facts.translations")}</dt>
             <dd className="min-w-0">
-              {detail.translations.map((other) => (
+              {translations.map((other) => (
                 <span key={other.id} className="mr-2 inline-flex items-center gap-1">
                   {other.lang ? (
                     <span className="rounded border px-1 font-mono text-[10px] leading-4">{other.lang}</span>
                   ) : null}
                   <span>{other.name}</span>
-                  {other.owned > 0 ? (
-                    <span className="text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                      ×{other.owned}
+                  {other.variant ? (
+                    <span className="rounded-full border border-violet-500/40 bg-violet-500/15 px-1.5 text-[10px] font-semibold leading-4 text-violet-800 dark:text-violet-200">
+                      {other.variant}
                     </span>
                   ) : null}
+                  <OwnedCount owned={other.owned} />
                 </span>
               ))}
             </dd>
@@ -827,4 +862,10 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
       </dl>
     </div>
   );
+}
+
+function OwnedCount({ owned }: { owned: number }) {
+  return owned > 0 ? (
+    <span className="text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">×{owned}</span>
+  ) : null;
 }

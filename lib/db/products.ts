@@ -9,6 +9,7 @@ import { normalizeContents, type ReferencedProduct } from "@/lib/products/conten
 import type { ProductFacet } from "@/lib/products/search";
 import { PRODUCT_EDITION_ATTRIBUTE, PRODUCT_EDITION_FIELD } from "@/lib/constants/product-editions";
 import { IDENTITY_ATTRIBUTES, RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import { withStandardVariant } from "@/lib/products/search";
 import { escapeRegex } from "@/lib/utils/regex";
 import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
 
@@ -179,9 +180,12 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
         : [];
     }
 
-    const values = [
+    const sorted = [
       ...new Set(row.values.filter((value): value is string => typeof value === "string" && value.length > 0)),
     ].sort((a, b) => a.localeCompare(b));
+    // Les variantes d'un ouvrage se filtrent aussi par leur absence : un seul
+    // « Collector » relevé suffit à faire une facette, avec « Standard » à côté.
+    const values = row._id === RPG_ATTRIBUTES.variant ? withStandardVariant(sorted) : sorted;
 
     // Un attribut d'identité a presque une valeur par produit : la borne des
     // listes de filtres ne s'applique pas à un champ qui ne s'affiche pas.
