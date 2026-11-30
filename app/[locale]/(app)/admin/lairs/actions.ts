@@ -6,9 +6,6 @@ import { revalidatePath } from "next/cache";
 import {
   lairSchema,
   lairIdSchema,
-  lairDetailsSchema,
-  lairGamesSchema,
-  lairEventSourcesSchema,
   eventSourceSchema,
 } from "@/lib/schemas/lair.schema.ts";
 import { z } from "zod";
@@ -17,14 +14,23 @@ import {
   findHobbynextOwner,
   findRiftboundOrganizer,
   previewEventSource,
-  refreshEvents as refreshEventsService,
-  RefreshEventsResult,
+  type RefreshEventsResult,
 } from "@/lib/services/refresh-events.ts";
 import type { SourceEvent } from "@/lib/events/source-events.ts";
 import { parseHobbynextEventRef } from "@/lib/events/hobbynext-source.ts";
 import { parseRiftboundEventRef } from "@/lib/events/riftbound-source.ts";
 import { getUserById } from "@/lib/db/users.ts";
 import { notifyManagerSourceReady } from "@/lib/services/event-source-requests.ts";
+import {
+  createLairAs,
+  refreshEventsAs,
+  revalidateLair,
+  updateCalendarModeAs,
+  updateLairEventSourcesAs,
+  updateLairGamesAs,
+  updateLairIdentityAs,
+  type LairWriteInput,
+} from "@/lib/admin/lairs.ts";
 
 /** Ce que le bouton « Tester » d'une source rend au formulaire. */
 export type EventSourcePreview = {
@@ -42,43 +48,6 @@ export async function getLairs(): Promise<Lair[]> {
     return await lairsDb.getAllLairs();
   } catch (error) {
     throw new Error("Non autorisé");
-  }
-}
-
-export async function createLair(data: { 
-  name: string; 
-  banner?: string; 
-  games: string[]; 
-  eventsSourceUrls: EventSource[];
-  eventsSourceInstructions?: string;
-  location?: { type: "Point"; coordinates: [number, number] };
-  address?: string;
-  website?: string;
-}) {
-  try {
-    await requireAdmin();
-    
-    // Valider les données avec Zod
-    const validatedData = lairSchema.parse(data);
-    
-    const newLair = await lairsDb.createLair({
-      ...validatedData,
-      owners: [],
-    });
-
-    revalidatePath("/admin/lairs");
-    revalidatePath("/lairs");
-    
-    return { success: true, lair: newLair };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { 
-        success: false, 
-        error: error.issues[0]?.message || "Données invalides" 
-      };
-    }
-    console.error("Erreur lors de la création du lieu:", error);
-    return { success: false, error: "Erreur lors de la création du lieu" };
   }
 }
 
@@ -124,130 +93,6 @@ export async function updateLair(id: string, data: {
   }
 }
 
-/** Les chemins que touche une écriture sur un lieu. */
-function revalidateLair(id: string) {
-  revalidatePath("/admin/lairs");
-  revalidatePath(`/admin/lairs/${id}`);
-  revalidatePath("/lairs");
-  revalidatePath(`/lairs/${id}`);
-}
-
-/**
- * Identité d'un lieu : nom, bannière, adresse, point sur la carte, site.
- *
- * `lairDetailsSchema` plutôt que `lairSchema`, et c'est ce qui compte ici : le
- * second ramènerait ses valeurs par défaut dans la charge écrite — `isPrivate`
- * à `false`, un lieu privé redevenu public en enregistrant son nom, et
- * `eventsSourceUrls` à `[]`, ses sources effacées. Ce que l'onglet n'envoie pas
- * ne doit pas être réécrit.
- */
-export async function updateLairIdentity(
-  id: string,
-  data: {
-    name: string;
-    banner?: string;
-    location?: { type: "Point"; coordinates: [number, number] };
-    address?: string;
-    website?: string;
-  }
-) {
-  try {
-    await requireAdmin();
-
-    const validatedId = lairIdSchema.parse(id);
-    const validated = lairDetailsSchema.omit({ games: true }).parse(data);
-
-    const updated = await lairsDb.updateLair(validatedId, validated);
-
-    if (!updated) {
-      return { success: false, error: "Lieu non trouvé" };
-    }
-
-    revalidateLair(validatedId);
-
-    return { success: true };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.issues[0]?.message || "Données invalides" };
-    }
-    console.error("Erreur lors de la mise à jour du lieu:", error);
-    return { success: false, error: "Erreur lors de la mise à jour du lieu" };
-  }
-}
-
-/** Les jeux déclarés par un lieu. */
-export async function updateLairGames(id: string, games: string[]) {
-  try {
-    await requireAdmin();
-
-    const validatedId = lairIdSchema.parse(id);
-    const validated = lairGamesSchema.parse({ games });
-
-    const updated = await lairsDb.updateLair(validatedId, validated);
-
-    if (!updated) {
-      return { success: false, error: "Lieu non trouvé" };
-    }
-
-    revalidateLair(validatedId);
-    // La fiche d'un jeu liste ses lieux : elle change avec cette déclaration.
-    revalidatePath("/games");
-
-    return { success: true };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.issues[0]?.message || "Données invalides" };
-    }
-    console.error("Erreur lors de la mise à jour des jeux du lieu:", error);
-    return { success: false, error: "Erreur lors de la mise à jour des jeux du lieu" };
-  }
-}
-
-/**
- * Sources d'événements d'un lieu.
- *
- * L'interdiction faite aux lieux privés est vérifiée ici plutôt que dans le
- * schéma : celui-ci ne reçoit pas `isPrivate`, et le lire depuis la charge du
- * client reviendrait à laisser celui-ci décider s'il a le droit d'écrire.
- */
-export async function updateLairEventSources(id: string, eventsSourceUrls: unknown) {
-  try {
-    await requireAdmin();
-
-    const validatedId = lairIdSchema.parse(id);
-    const validated = lairEventSourcesSchema.parse({ eventsSourceUrls });
-
-    const lair = await lairsDb.getLairById(validatedId);
-
-    if (!lair) {
-      return { success: false, error: "Lieu non trouvé" };
-    }
-
-    if (lair.isPrivate && validated.eventsSourceUrls.length > 0) {
-      return {
-        success: false,
-        error: "Les lieux privés ne peuvent pas avoir d'URL de scraping d'événements",
-      };
-    }
-
-    const updated = await lairsDb.updateLair(validatedId, validated);
-
-    if (!updated) {
-      return { success: false, error: "Lieu non trouvé" };
-    }
-
-    revalidateLair(validatedId);
-
-    return { success: true };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.issues[0]?.message || "Données invalides" };
-    }
-    console.error("Erreur lors de la mise à jour des sources d'événements:", error);
-    return { success: false, error: "Erreur lors de la mise à jour des sources d'événements" };
-  }
-}
-
 export async function deleteLair(id: string) {
   try {
     await requireAdmin();
@@ -274,33 +119,6 @@ export async function deleteLair(id: string) {
     }
     console.error("Erreur lors de la suppression du lieu:", error);
     return { success: false, error: "Erreur lors de la suppression du lieu" };
-  }
-}
-
-export async function refreshEvents(lairId: string): Promise<RefreshEventsResult> {
-  try {
-    await requireAdmin();
-
-    // Valider l'ID
-    const validatedId = lairIdSchema.parse(lairId);
-
-    // Appeler le service de rafraîchissement des événements
-    const result = await refreshEventsService(validatedId);
-
-    // Les agendas du lieu changent avec ses événements.
-    revalidateLair(validatedId);
-    revalidatePath("/events");
-
-    return result;
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { 
-        success: false, 
-        error: error.issues[0]?.message || "ID invalide" 
-      };
-    }
-    console.error("Erreur lors du rafraîchissement des événements:", error);
-    return { success: false, error: "Erreur lors du rafraîchissement des événements" };
   }
 }
 
@@ -399,36 +217,6 @@ export async function markEventSourceRequestDone(lairId: string) {
   }
 }
 
-export async function updateCalendarMode(lairId: string, mode: 'CALENDAR' | 'AGENDA' | 'CONFERENCE') {
-  try {
-    await requireAdmin();
-    
-    // Valider l'ID
-    const validatedId = lairIdSchema.parse(lairId);
-
-    // Écriture ciblée : le reste de `options` — thème, sections, annonces,
-    // horaires — n'a pas à disparaître parce qu'on change la vue du calendrier.
-    const updated = await lairsDb.setLairCalendarMode(validatedId, mode);
-
-    if (!updated) {
-      return { success: false, error: "Lieu non trouvé" };
-    }
-
-    revalidateLair(validatedId);
-
-    return { success: true };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { 
-        success: false, 
-        error: error.issues[0]?.message || "ID invalide" 
-      };
-    }
-    console.error("Erreur lors de la mise à jour du mode du calendrier:", error);
-    return { success: false, error: "Erreur lors de la mise à jour du mode du calendrier" };
-  }
-}
-
 /**
  * L'identifiant Hobbynext d'un lieu, depuis le lien — ou le numéro — d'un de
  * ses événements : Hobbynext ne montre nulle part celui du lieu.
@@ -502,4 +290,43 @@ export async function lookupRiftboundOrganizer(
     console.error("Erreur lors de la recherche d'un lieu Riftbound:", error);
     return { success: false, error: "Riftbound n'a pas pu être interrogé" };
   }
+}
+
+/** Vrai si la session est celle d'un administrateur. */
+async function isAdminSession(): Promise<boolean> {
+  try {
+    await requireAdmin();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const FORBIDDEN = { success: false, error: "Accès non autorisé" } as const;
+
+export async function createLair(data: LairWriteInput) {
+  return (await isAdminSession()) ? createLairAs(data) : FORBIDDEN;
+}
+
+/** Voir `updateLairIdentityAs` (`lib/admin/lairs.ts`). */
+export async function updateLairIdentity(id: string, data: Parameters<typeof updateLairIdentityAs>[1]) {
+  return (await isAdminSession()) ? updateLairIdentityAs(id, data) : FORBIDDEN;
+}
+
+/** Les jeux déclarés par un lieu. */
+export async function updateLairGames(id: string, games: string[]) {
+  return (await isAdminSession()) ? updateLairGamesAs(id, games) : FORBIDDEN;
+}
+
+/** Voir `updateLairEventSourcesAs` (`lib/admin/lairs.ts`). */
+export async function updateLairEventSources(id: string, eventsSourceUrls: unknown) {
+  return (await isAdminSession()) ? updateLairEventSourcesAs(id, eventsSourceUrls) : FORBIDDEN;
+}
+
+export async function refreshEvents(lairId: string): Promise<RefreshEventsResult> {
+  return (await isAdminSession()) ? refreshEventsAs(lairId) : FORBIDDEN;
+}
+
+export async function updateCalendarMode(lairId: string, mode: 'CALENDAR' | 'AGENDA' | 'CONFERENCE') {
+  return (await isAdminSession()) ? updateCalendarModeAs(lairId, mode) : FORBIDDEN;
 }
