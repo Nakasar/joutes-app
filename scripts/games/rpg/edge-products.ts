@@ -28,8 +28,15 @@ export type EdgeLine = {
 };
 
 export type EdgeRange = {
-  /** Préfixe de référence de la gamme, sans le `ES` d'Edge (`SW`, `L5R`). */
-  skuPrefix: string;
+  /**
+   * Préfixes de référence de la gamme, sans le `ES` d'Edge (`SW`, `L5R`). Une
+   * référence en est quand son préfixe est suivi d'une lettre de ligne ou d'un
+   * chiffre : `SW` prend `SWE07`, `OR` prend `OR202` sans prendre une gamme
+   * `ORX` qui viendrait à paraître.
+   */
+  skuPrefixes: string[];
+  /** Lettres de ligne admises après le préfixe (`E`, `A`, `F`, `R` pour Star Wars). Aucune par défaut. */
+  lineLetters?: string;
   /** Ligne d'une référence, d'après son préfixe (`SWE` → Aux confins de l'Empire). */
   lineOf: (work: string) => EdgeLine;
   /** Dossier des images sur le Blob. */
@@ -54,6 +61,14 @@ const GENERIC_TITLES: { pattern: RegExp; title: Record<EdgeLang, string> }[] = [
   {
     pattern: /^(le )?livre de r[eéè]gles$|^core ?rulebook$/i,
     title: { FR: "Livre de règles", EN: "Core Rulebook" },
+  },
+  {
+    pattern: /^(la )?bo[iî]te d.initiation$/i,
+    title: { FR: "Boîte d'initiation", EN: "Starter Set" },
+  },
+  {
+    pattern: /^(la )?bo[iî]te de base$/i,
+    title: { FR: "Boîte de base", EN: "Starter Set" },
   },
   {
     pattern: /^(le )?kit d.initiation$|^beginner game$/i,
@@ -85,10 +100,19 @@ export type EdgeBuild = {
   enOnly: string[];
 };
 
+function inRange(work: string, range: EdgeRange): boolean {
+  return range.skuPrefixes.some((prefix) => {
+    if (!work.startsWith(prefix)) return false;
+    const rest = work.slice(prefix.length);
+    const body = range.lineLetters?.includes(rest[0]) ? rest.slice(1) : rest;
+    return /^\d/.test(body);
+  });
+}
+
 export function buildEdgeProducts(sheets: EdgeSheet[], range: EdgeRange): EdgeBuild {
   const parsed = sheets.flatMap((sheet) => {
     const split = splitEdgeSku(sheet.sku);
-    return split && split.work.startsWith(range.skuPrefix) ? [{ sheet, ...split }] : [];
+    return split && inRange(split.work, range) ? [{ sheet, ...split }] : [];
   });
 
   // Une fiche du site français peut décrire un produit anglais (des dés sans
@@ -129,7 +153,11 @@ export function buildEdgeProducts(sheets: EdgeSheet[], range: EdgeRange): EdgeBu
       ...(entry.neutral ? [[entry.neutral, undefined] as [EdgeSheet, undefined]] : []),
     ];
 
-    for (const [sheet, lang] of printings) {
+    for (const [sheet, printed] of printings) {
+      // Une référence sans langue est un produit sans texte (des dés)… sauf
+      // quand Edge a oublié la langue d'un livre (`ESOR204`) : il est alors
+      // dans la langue du site qui le vend.
+      const lang = printed ?? (category === "dice" ? undefined : sheet.site);
       const pages = sheet.pages && /^\d+$/.test(sheet.pages) ? Number(sheet.pages) : undefined;
       products.push({
         id: sheet.sku,

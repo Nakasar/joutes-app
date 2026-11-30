@@ -14,7 +14,7 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-l5r.ts [--dry-run] [--force] \
- *     [--game l5a-jdr] [--refresh-images]
+ *     [--game l5r] [--refresh-images]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
@@ -25,7 +25,7 @@ const BLOB_PREFIX = "products/l5a-jdr";
 
 async function main() {
   const args = process.argv.slice(2);
-  const slug = argValue(args, "--game") ?? "l5a-jdr";
+  const slug = argValue(args, "--game") ?? "l5r";
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const refreshImages = args.includes("--refresh-images");
@@ -37,7 +37,7 @@ async function main() {
   const { sheets, failed } = await readEdgeCatalog();
 
   const build = buildEdgeProducts(sheets, {
-    skuPrefix: "L5R",
+    skuPrefixes: ["L5R"],
     // Une seule ligne : la gamme n'a pas de barre par ligne à afficher.
     lineOf: () => ({
       setCode: "L5R",

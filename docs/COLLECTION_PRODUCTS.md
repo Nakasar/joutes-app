@@ -283,6 +283,9 @@ node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
 | Star Wars, jeu de rôle (FFG/Edge) | `scripts/games/rpg/import-star-wars.ts` | le catalogue d'Edge Studio, sites français et anglais |
 | La Légende des Cinq Anneaux, 5e édition | `scripts/games/rpg/import-l5r.ts` | le catalogue d'Edge Studio, sites français et anglais |
 | Dungeons & Dragons, révision 2024 | `scripts/games/rpg/import-dnd.ts` | les fiches des livres d'AideDD |
+| L'Appel de Cthulhu, 7e édition (Chaosium/Edge), VF | `scripts/games/rpg/import-cthulhu.ts` | le catalogue d'Edge Studio (`CTH`, `CMT`, `CTMT`) |
+| L'Anneau Unique, 2e édition, VF | `scripts/games/rpg/import-one-ring.ts` | le catalogue d'Edge Studio (`OR2`) |
+| The Witcher, VF | `scripts/games/rpg/import-witcher.ts` | la page de gamme de la boutique d'Arkhane Asylum |
 
 Chacun ne fait que **bâtir sa liste de produits** ; le reste — recopie des
 images, protection de la saisie manuelle, écriture, bilan — vit une seule fois
@@ -450,12 +453,28 @@ annoncés sont nommés dans le bilan et entrent à l'exécution qui suit leur
 sortie. *Aventures à Rokugan* (L5A sur les règles de D&D 5e) est un autre jeu
 et n'est pas importé.
 
+Edge ne publie que la VF de L'Appel de Cthulhu et de L'Anneau Unique : leurs
+VO (Chaosium, Free League) n'ont pas de catalogue lisible en ligne. Une gamme
+Edge peut avoir plusieurs préfixes de référence (`skuPrefixes`) ; Edge écrit
+parfois un tiret avant la langue (`ESCTH20-FR`), oublie la langue d'un livre
+(`ESOR204`, rangé alors dans la langue du site) ou marque `ML` un produit sans
+langue (`ESOR200ML`, des dés).
+
+Arkhane Asylum ne publie que des VF ; un produit y prend le numéro de sa fiche
+(`arkhane-177`), et les fiches « PDF » ne font pas un produit de plus.
+
+Les gammes sans catalogue lisible en ligne (Sans Détour v6 et v7, les VO de
+Chaosium, Free League et R. Talsorian, Te Deum pour un Massacre, Alien, Dune,
+Trudvang Chronicles) se saisissent depuis `/admin/products`, comme tout
+produit : c'est le choix de Kevin (2026-11-30).
+
 Pour les activer en production :
 
-1. Mettre le jeu générique « Jeu de Role » et les trois nouveaux jeux dans le
+1. Mettre le jeu générique « Jeu de Role » et les jeux des gammes dans le
    type « Jeu de Rôle » depuis `/admin/games`, en cochant **Produits** pour ces
-   derniers. Les scripts cherchent les slugs `star-wars-jdr`, `l5a-jdr` et
-   `dnd` (ou celui passé par `--game`) et ne créent jamais de jeu.
+   derniers. Les scripts cherchent les slugs `sw-rpg`, `l5r`, `dnd`,
+   `appel-de-cthulhu`, `anneau-unique` et `witcher-jdr` (ou celui passé par `--game`) et ne
+   créent jamais de jeu.
 2. `npm run indexes`.
 3. Lancer chaque import avec `--dry-run`, lire le bilan, puis sans.
 
