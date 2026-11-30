@@ -15,12 +15,6 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog.tsx";
 import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import { CompletionBar } from "@/app/[locale]/(app)/collection/CollectionOverview.tsx";
 import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
@@ -38,10 +32,14 @@ import { countActiveFacetFilters, serializeCardSearchCriteria } from "@/lib/card
 import { buildProductSearchFields } from "@/lib/products/search.ts";
 import type { ProductCollectionItem, ProductCollectionResult } from "@/lib/db/products-collection.ts";
 import ProductTile from "@/components/products/ProductTile.tsx";
-import ProductManager from "@/components/products/ProductManager.tsx";
+import ProductSheetDialog, { type OpenProduct } from "@/components/products/ProductSheetDialog.tsx";
+import ProductScanner from "@/components/products/ProductScanner.tsx";
+import type { OpenedProduct } from "@/lib/products/opened-product.ts";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 export default function ProductsBrowser({
+  gameId,
+  opened,
   gameSlug,
   gameName,
   initialData,
@@ -50,6 +48,9 @@ export default function ProductsBrowser({
   basePath = "/collection",
   apiBasePath = "/api/collection",
 }: {
+  gameId: string;
+  /** Fiche demandée par l'adresse (`?product=`), ouverte dès le rendu. */
+  opened?: OpenedProduct | null;
   gameSlug: string;
   gameName: string;
   initialData: ProductCollectionResult;
@@ -77,12 +78,19 @@ export default function ProductsBrowser({
   // Ce que la grille montre — ou est en train de charger —, recopié dans
   // l'adresse : revenir d'une fiche rouvre la même recherche, à la même page.
   const [shown, setShown] = useState<ProductBrowseState>({ ...initialState, page: initialData.page });
-  useUrlQuerySync(writeProductBrowseState(shown, currentEdition));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
-  const [managed, setManaged] = useState<ProductCollectionItem | null>(null);
+  const [managed, setManaged] = useState<OpenProduct | null>(() =>
+    opened ? { ...opened.product, code: opened.code } : null
+  );
+  const [from, setFrom] = useState(opened?.from ?? null);
+
+  // La fiche ouverte fait partie de l'adresse : le lien se partage.
+  const urlState = writeProductBrowseState(shown, currentEdition);
+  if (managed) urlState.set("product", managed.id);
+  useUrlQuerySync(urlState);
 
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -194,6 +202,7 @@ export default function ProductsBrowser({
 
   const closeManager = () => {
     setManaged(null);
+    setFrom(null);
     if (dirtyRef.current) {
       dirtyRef.current = false;
       void fetchPage({ search, filters, page });
@@ -336,6 +345,19 @@ export default function ProductsBrowser({
               />
             </div>
 
+            <ProductScanner
+              gameId={gameId}
+              gameSlug={gameSlug}
+              gameName={gameName}
+              signedIn={true}
+              basePath="/collection"
+              apiBasePath={apiBasePath}
+              onOpenProduct={(product, code) => setManaged({ ...product, code })}
+              onAdded={() => {
+                dirtyRef.current = true;
+              }}
+            />
+
             <Button
               type="button"
               variant="outline"
@@ -397,7 +419,7 @@ export default function ProductsBrowser({
                       ? t("tile.edition", { edition: item.edition })
                       : undefined
                   }
-                  onManage={() => setManaged(item)}
+                  onManage={() => setManaged({ id: item.id, name: item.name })}
                 />
               ))}
             </div>
@@ -429,23 +451,16 @@ export default function ProductsBrowser({
         </div>
       </div>
 
-      <Dialog open={managed !== null} onOpenChange={(open) => !open && closeManager()}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          {managed && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{managed.name}</DialogTitle>
-              </DialogHeader>
-              <ProductManager
-                gameSlug={gameSlug}
-                productId={managed.id}
-                apiBasePath={apiBasePath}
-                onChanged={(quantity) => refreshQuantity(managed.id, quantity)}
-              />
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ProductSheetDialog
+        product={managed}
+        gameSlug={gameSlug}
+        gameName={gameName}
+        apiBasePath={apiBasePath}
+        from={from}
+        backHref={from ? `/collection/${encodeURIComponent(from.slug)}/products` : undefined}
+        onClose={closeManager}
+        onChanged={(quantity) => managed && refreshQuantity(managed.id, quantity)}
+      />
     </div>
   );
 }

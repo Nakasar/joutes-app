@@ -12,6 +12,7 @@ import {
   GameToolsNavBarSkeleton,
 } from "@/components/games/GameToolSkeletons.tsx";
 import ProductsExplorer from "./ProductsExplorer.tsx";
+import { readOpenedProduct } from "@/lib/products/opened-product.ts";
 import { getGameProductFacets } from "@/lib/db/products.ts";
 import { productCollectionQuery, readProductBrowseState } from "@/lib/products/browse-state.ts";
 import { toURLSearchParams, type RawSearchParams } from "@/lib/navigation/url-query.ts";
@@ -89,7 +90,8 @@ async function ProductsContent({ params, searchParams }: { params: GameParams; s
   // l'édition en cours qui s'applique dès le premier rendu — la barre de
   // filtres ne doit pas annoncer autre chose que ce que la grille montre.
   const facets = await getGameProductFacets(new ObjectId(game.id));
-  const initialState = readProductBrowseState(toURLSearchParams(await searchParams), {
+  const query = toURLSearchParams(await searchParams);
+  const initialState = readProductBrowseState(query, {
     currentEdition: game.currentProductEdition,
     facets,
   });
@@ -105,8 +107,13 @@ async function ProductsContent({ params, searchParams }: { params: GameParams; s
     limit: 48,
   });
 
+  // Sans compte, pas de fiche : elle montre la possession.
+  const opened = session?.user?.id ? await readOpenedProduct(game.id, query) : null;
+
   return (
     <ProductsExplorer
+      gameId={game.id}
+      opened={opened}
       gameSlug={game.slug ?? game.id}
       gameName={game.name}
       initialData={initial}

@@ -491,6 +491,35 @@ Pour les activer en production :
 2. `npm run indexes`.
 3. Lancer chaque import avec `--dry-run`, lire le bilan, puis sans.
 
+## Scanner un code-barres
+
+Le bouton **Scanner** du catalogue (`/games/:jeu/products`) et de la
+collection (`/collection/:jeu/products`) lit à la caméra le code-barres d'un
+produit, ou le QR code d'une fiche Joutes (issue #456).
+
+- **Codes lus** : EAN-13 (ISBN compris), UPC-A et EAN-8, normalisés par
+  `lib/products/barcode.ts` (tirets retirés, UPC-A → EAN-13, ISBN-10 →
+  ISBN-13, clé de contrôle vérifiée). Un QR code ne compte que s'il pointe vers
+  une fiche Joutes (`?product=`).
+- **Recherche** : `GET /api/products/by-code/:code?game=<slug>`, publique,
+  cherche `attributes.isbn` et `attributes.ean` sur **tous** les jeux dont le
+  catalogue est ouvert (index `attributes_isbn` et `attributes_ean`). Elle
+  rend le code normalisé, les produits (jeu, profil, exemplaires possédés si
+  connecté) et `canCreate` (admin).
+- **Fiche adressable** : `?product=<id>` ouvre la fiche dès le rendu (lien
+  partageable) ; le scanner y ajoute `code` (mis en évidence) et `from` quand
+  le produit est dans un autre jeu (bandeau « Revenir à … »).
+- **Rafale** : « Ajouter directement à ma collection » garde la caméra ouverte
+  et ajoute un exemplaire par code (format Papier par défaut, réglable pour la
+  série), avec « Annuler ». Un même code relu dans les 3 secondes est ignoré.
+- **Code inconnu** : saisie manuelle, recherche par titre, et pour un admin
+  `/admin/products?gameId=…&barcode=…` qui crée le produit avec le code
+  rempli.
+- **Lecture** : `BarcodeDetector` du navigateur quand il lit les EAN (Chrome
+  Android, macOS), sinon le ponyfill `barcode-detector` (zxing-wasm, dont le
+  `.wasm` vient de jsDelivr), chargé à l'ouverture. La saisie manuelle sert aux
+  douchettes USB.
+
 ## Ce qui n'est pas branché
 
 Les produits ne sont **pas** dans les wishlists, les listes de vente ni les

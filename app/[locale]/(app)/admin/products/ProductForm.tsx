@@ -21,6 +21,11 @@ type Props = {
   product?: GameProductDetail;
   /** Produits composant le contenu, pour les afficher par leur nom. */
   contentProducts?: GameProductSummary[];
+  /**
+   * Code-barres d'un produit scanné mais absent du catalogue : un nouveau
+   * produit le porte d'avance, sous `isbn` ou `ean` selon son préfixe.
+   */
+  initialBarcode?: { code: string; attribute: "isbn" | "ean" };
 };
 
 type CustomAttribute = { key: string; type: CardAttributeFieldType; value: string | boolean };
@@ -71,7 +76,14 @@ function attributeTypeOf(value: CardAttributeValue): CardAttributeFieldType {
   return "string";
 }
 
-export default function ProductForm({ gameId, gameName, attributeFields, product, contentProducts }: Props) {
+export default function ProductForm({
+  gameId,
+  gameName,
+  attributeFields,
+  product,
+  contentProducts,
+  initialBarcode,
+}: Props) {
   const router = useRouter();
   const isEdit = Boolean(product);
   const [isPending, startTransition] = useTransition();
@@ -91,16 +103,23 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
 
   const knownKeys = useMemo(() => new Set(attributeFields.map((field) => field.key)), [attributeFields]);
 
+  const startingAttributes = useMemo<Record<string, CardAttributeValue>>(
+    () =>
+      product?.attributes ??
+      (initialBarcode ? { [initialBarcode.attribute]: initialBarcode.code } : {}),
+    [product, initialBarcode]
+  );
+
   const [attributes, setAttributes] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
-      Object.entries(product?.attributes ?? {})
+      Object.entries(startingAttributes)
         .filter(([key]) => knownKeys.has(key))
         .map(([key, value]) => [key, toFormValue(value)])
     )
   );
 
   const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>(() =>
-    Object.entries(product?.attributes ?? {})
+    Object.entries(startingAttributes)
       .filter(([key]) => !knownKeys.has(key))
       .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
   );

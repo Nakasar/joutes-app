@@ -13,6 +13,7 @@ import { productCollectionQuery, readProductBrowseState } from "@/lib/products/b
 import { toURLSearchParams, type RawSearchParams } from "@/lib/navigation/url-query.ts";
 import { ObjectId } from "mongodb";
 import ProductsBrowser from "./ProductsBrowser.tsx";
+import { readOpenedProduct } from "@/lib/products/opened-product.ts";
 
 export async function generateMetadata({
   params,
@@ -55,7 +56,8 @@ async function ProductCollectionPageContent({
   // La recherche est relue de l'adresse : revenir d'une fiche, ou ouvrir un
   // lien partagé, rend la grille qu'on avait sous les yeux.
   const facets = await getGameProductFacets(new ObjectId(game.id));
-  const initialState = readProductBrowseState(toURLSearchParams(await searchParams), {
+  const query = toURLSearchParams(await searchParams);
+  const initialState = readProductBrowseState(query, {
     currentEdition: game.currentProductEdition,
     facets,
   });
@@ -68,9 +70,13 @@ async function ProductCollectionPageContent({
     limit: 48,
   });
 
+  const opened = await readOpenedProduct(game.id, query);
+
   return (
     <div className="container mx-auto p-4 sm:p-6">
       <ProductsBrowser
+        gameId={game.id}
+        opened={opened}
         gameSlug={game.slug ?? game.id}
         gameName={game.name}
         initialData={initial}

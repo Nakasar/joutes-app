@@ -92,11 +92,14 @@ export default function ProductManager({
   productId,
   apiBasePath = "/api/collection",
   onChanged,
+  scannedCode,
 }: {
   gameSlug: string;
   productId: string;
   apiBasePath?: string;
   onChanged?: (quantity: number) => void;
+  /** Code-barres qui a ouvert la fiche : il est mis en évidence. */
+  scannedCode?: string;
 }) {
   const t = useTranslations("Collection.products");
 
@@ -240,7 +243,7 @@ export default function ProductManager({
 
   return (
     <div className="space-y-4">
-      {books && <BookFacts detail={detail} />}
+      {books && <BookFacts detail={detail} scannedCode={scannedCode} />}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
@@ -750,7 +753,7 @@ function ChipChoice<T extends string>({
  * les autres impressions du même titre. Une ligne n'apparaît que si l'import
  * l'a renseignée — rien n'est deviné.
  */
-function BookFacts({ detail }: { detail: ProductDetail }) {
+function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode?: string }) {
   const t = useTranslations("Collection.products");
   const read = (key: string) => {
     const value = detail.attributes[key];
@@ -788,7 +791,16 @@ function BookFacts({ detail }: { detail: ProductDetail }) {
         {rows.map(([key, value]) => (
           <div key={key} className="contents">
             <dt className="text-muted-foreground">{t(`facts.${key}`)}</dt>
-            <dd className={`min-w-0 break-words ${key === "isbn" || key === "ean" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>{value}</dd>
+            <dd className={`min-w-0 break-words ${key === "isbn" || key === "ean" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>
+              {scannedCode && (key === "isbn" || key === "ean") && value.replace(/[\s-]/g, "") === scannedCode ? (
+                <>
+                  <mark className="rounded bg-primary/15 px-1 text-foreground">{value}</mark>{" "}
+                  <span className="font-sans text-xs text-muted-foreground">{t("scan.scannedMark")}</span>
+                </>
+              ) : (
+                value
+              )}
+            </dd>
           </div>
         ))}
         {detail.translations.length > 0 && (

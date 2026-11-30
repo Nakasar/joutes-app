@@ -218,6 +218,18 @@ export const CARD_INDEXES: IndexDefinition[] = [
     why: "« Présent dans » : les boîtes dont le contenu cite une figurine",
   },
   {
+    collection: "products",
+    keys: { "attributes.isbn": 1 },
+    options: { name: "attributes_isbn", sparse: true },
+    why: "Le scan d'un code-barres (/api/products/by-code), tous jeux confondus — une branche du $or",
+  },
+  {
+    collection: "products",
+    keys: { "attributes.ean": 1 },
+    options: { name: "attributes_ean", sparse: true },
+    why: "Le scan d'un code-barres (/api/products/by-code), tous jeux confondus — l'autre branche du $or",
+  },
+  {
     collection: "collection-products",
     keys: { userId: 1, gameId: 1 },
     options: { name: "userId_gameId" },
