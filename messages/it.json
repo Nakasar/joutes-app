@@ -1847,7 +1847,7 @@
           "sortAsc": "{field} crescente",
           "sortDesc": "{field} decrescente",
           "facetLabels": {
-            "lang": "Lingua",
+            "language": "Lingua",
             "category": "Categoria"
           },
           "sortFields": {

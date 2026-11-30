@@ -4,6 +4,8 @@ import { bookCompletion } from "./book-completion.ts";
 import { productProfileOf } from "../products/profile.ts";
 import { hasPrint } from "../constants/book-copies.ts";
 import { entryPatchError } from "../products/entry-fields.ts";
+import { RPG_ATTRIBUTES } from "../constants/rpg-products.ts";
+import { cardAttributeKeySchema } from "../schemas/card.schema.ts";
 
 const catalog = [
   { id: "EOTE-core-fr", setCode: "EOTE", work: "eote-core", category: "Livre de base" },
@@ -79,5 +81,14 @@ describe("entryPatchError", () => {
     assert.ok(entryPatchError("books", "print", { format: "pdf", condition: "worn" }));
     assert.equal(entryPatchError("books", "pdf", { format: "print", condition: "worn" }), null);
     assert.equal(entryPatchError("books", undefined, { condition: "good" }), null);
+  });
+});
+
+describe("RPG_ATTRIBUTES", () => {
+  it("only uses keys a product attribute may carry", () => {
+    // `lang` est réservé aux champs communs d'une carte : l'import l'aurait refusé.
+    for (const key of Object.values(RPG_ATTRIBUTES)) {
+      assert.ok(cardAttributeKeySchema.safeParse(key).success, key);
+    }
   });
 });

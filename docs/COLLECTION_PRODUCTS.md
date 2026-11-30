@@ -412,7 +412,7 @@ bon, Bon, Abîmé). Jamais d'état de peinture. Il peut être **prêté** : c'es
 
 | Clé | Contenu |
 | --- | --- |
-| `lang` | `FR` ou `EN` : la langue de l'impression |
+| `language` | `FR` ou `EN` : la langue de l'impression |
 | `category` | Livre de base, Supplément, Aventure, Écran, Boîte d'initiation, Dés… |
 | `work` | le **titre commun** à une VF et à sa VO |
 | `sku`, `isbn`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
