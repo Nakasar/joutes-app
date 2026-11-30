@@ -45,6 +45,12 @@ async function main() {
     // et n'en reçoit aucune.
     shelves: { "dungeons-dragons": "both" },
     rangeWords: ["dungeons dragons", "dungeons and dragons", "dd", "donjons dragons"],
+    // Les éditions limitées (couverture alternative) et collector de la VO
+    // ont leur propre fiche et leur propre ISBN : elles deviennent des variantes.
+    variants: [
+      { phrase: "limited edition", label: "Édition limitée", suffix: "Limited Edition" },
+      { phrase: "collector s edition", label: "Collector", suffix: "Collector's Edition" },
+    ],
   }, args);
   if (build.upcoming.length > 0) {
     console.info(`  pas encore sortis en VO, importés à une prochaine exécution : ${build.upcoming.join(", ")}`);

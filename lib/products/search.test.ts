@@ -4,6 +4,7 @@ import {
   buildProductSearchFields,
   parseProductQuery,
   productFacetMatch,
+  withStandardVariant,
   type ProductFacet,
 } from "@/lib/products/search";
 import { EMPTY_CRITERIA } from "@/lib/cards/search-filters";
@@ -128,6 +129,23 @@ describe("product search", () => {
       );
 
       assert.deepEqual(match, {});
+    });
+
+    it("reads Standard as a product without variant", () => {
+      const facets: ProductFacet[] = [{ key: "variant", type: "value", values: withStandardVariant(["Collector"]) }];
+
+      assert.deepEqual(productFacetMatch({ ranges: {}, values: { variant: ["Standard"] } }, facets), {
+        "attributes.variant": { $in: ["Standard", null] },
+      });
+      assert.deepEqual(productFacetMatch({ ranges: {}, values: { variant: ["Collector"] } }, facets), {
+        "attributes.variant": { $in: ["Collector"] },
+      });
+    });
+  });
+
+  describe("withStandardVariant", () => {
+    it("puts Standard first, once", () => {
+      assert.deepEqual(withStandardVariant(["Collector", "Standard", "Deluxe"]), ["Standard", "Collector", "Deluxe"]);
     });
   });
 });

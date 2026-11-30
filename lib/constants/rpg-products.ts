@@ -32,7 +32,34 @@ export const RPG_ATTRIBUTES = {
   publisher: "publisher",
   /** Référence de l'éditeur (`ESSWE07FR`), quand la source en donne une. */
   sku: "sku",
+  /**
+   * Variante d'impression d'un ouvrage : « Collector », « Édition limitée »…
+   * Une variante est un produit à part qui partage le `work` de l'impression
+   * standard : elle se possède et se scanne à part (son propre code-barres),
+   * mais compte pour le même titre dans la complétion. Un produit sans
+   * variante est l'impression standard.
+   *
+   * Ce n'est pas l'**édition** (`edition`), qui dit à quelle version des règles
+   * un produit appartient et règle l'« édition en cours » du jeu.
+   */
+  variant: "variant",
 } as const;
+
+/**
+ * Valeur de filtre qui désigne l'impression standard, c'est-à-dire les produits
+ * **sans** attribut `variant` : la colonne de filtres la propose à côté des
+ * variantes relevées, et `productFacetMatch` la traduit en absence d'attribut.
+ */
+export const RPG_STANDARD_VARIANT = "Standard";
+
+/** Variantes proposées à la saisie dans l'admin ; toute autre valeur reste permise. */
+export const RPG_VARIANT_SUGGESTIONS = [
+  "Collector",
+  "Édition limitée",
+  "Couverture alternative",
+  "Deluxe",
+  "Kickstarter",
+] as const;
 
 /**
  * Attributs qui **identifient** un produit plutôt qu'ils ne le classent : chacun

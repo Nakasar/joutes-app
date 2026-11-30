@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button.tsx";
 import { buildProductId } from "@/lib/constants/product-ids.ts";
 import { PRODUCT_KIND_OPTIONS } from "@/lib/constants/product-kinds.ts";
 import { MAX_PRODUCT_CONTENTS } from "@/lib/schemas/product.schema.ts";
+import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products.ts";
+import { variantDraft, variantProductId } from "@/lib/products/variants.ts";
 import type { CardAttributeFieldType, CardAttributeValue } from "@/lib/db/cards.ts";
 import type { GameProductDetail, GameProductSummary, ProductAttributeField } from "@/lib/db/products.ts";
 import type { ProductContent } from "@/lib/types/product.ts";
 import ProductContentsEditor from "./ProductContentsEditor.tsx";
+import ProductVariantFields from "./ProductVariantFields.tsx";
 import { checkProductIdAvailability, createGameProduct, deleteGameProduct, updateGameProduct } from "./actions.ts";
 
 type Props = {
@@ -22,6 +25,9 @@ type Props = {
   /** Produits composant le contenu, pour les afficher par leur nom. */
   contentProducts?: GameProductSummary[];
 };
+
+/** La variante a son propre champ : elle n'apparaît pas parmi les autres attributs. */
+const VARIANT_KEY = RPG_ATTRIBUTES.variant;
 
 type CustomAttribute = { key: string; type: CardAttributeFieldType; value: string | boolean };
 
@@ -71,7 +77,12 @@ function attributeTypeOf(value: CardAttributeValue): CardAttributeFieldType {
   return "string";
 }
 
-export default function ProductForm({ gameId, gameName, attributeFields, product, contentProducts }: Props) {
+export default function ProductForm({ gameId, gameName, attributeFields: allAttributeFields, product, contentProducts }: Props) {
+  const attributeFields = useMemo(
+    () => allAttributeFields.filter((field) => field.key !== VARIANT_KEY),
+    [allAttributeFields]
+  );
+  const knownVariants = allAttributeFields.find((field) => field.key === VARIANT_KEY)?.suggestions ?? [];
   const router = useRouter();
   const isEdit = Boolean(product);
   const [isPending, startTransition] = useTransition();
@@ -91,6 +102,13 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
 
   const knownKeys = useMemo(() => new Set(attributeFields.map((field) => field.key)), [attributeFields]);
 
+  const [variant, setVariant] = useState(() => {
+    const value = product?.attributes[VARIANT_KEY];
+    return typeof value === "string" ? value : "";
+  });
+  // L'impression standard choisie dans « Variante de », à la création.
+  const [base, setBase] = useState<GameProductDetail | null>(null);
+
   const [attributes, setAttributes] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
       Object.entries(product?.attributes ?? {})
@@ -101,12 +119,39 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
 
   const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>(() =>
     Object.entries(product?.attributes ?? {})
-      .filter(([key]) => !knownKeys.has(key))
+      .filter(([key]) => !knownKeys.has(key) && key !== VARIANT_KEY)
       .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
   );
 
+  /** « Variante de » : la variante reprend ce que l'impression standard a de commun avec elle. */
+  const pickBase = (picked: GameProductDetail | null) => {
+    setBase(picked);
+    if (!picked) return;
+    const draft = variantDraft(picked);
+    setName(draft.name);
+    setKind(draft.kind as typeof kind);
+    setSetCode(draft.setCode ?? "");
+    setAttributes(
+      Object.fromEntries(
+        Object.entries(draft.attributes)
+          .filter(([key]) => knownKeys.has(key))
+          .map(([key, value]) => [key, toFormValue(value)])
+      )
+    );
+    setCustomAttributes(
+      Object.entries(draft.attributes)
+        .filter(([key]) => !knownKeys.has(key))
+        .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
+    );
+  };
+
   const derivedId = useMemo(() => buildProductId(setCode, name), [setCode, name]);
-  const effectiveId = productIdTouched ? productId.trim() : derivedId;
+  // Une variante prend l'identifiant de son standard, suffixé : `ESOR202FR-collector`.
+  const effectiveId = productIdTouched
+    ? productId.trim()
+    : base
+      ? variantProductId(base.id, variant || "variante")
+      : derivedId;
 
   // Vérification à la saisie, comme pour les cartes : l'admin voit tout de suite
   // qu'un identifiant est pris, sans attendre l'échec de l'envoi (qui reste la
@@ -145,6 +190,8 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
     setContents([]);
     setAttributes({});
     setCustomAttributes([]);
+    setVariant("");
+    setBase(null);
     setAvailability("idle");
   };
 
@@ -182,11 +229,15 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
     }
     for (const custom of customAttributes) {
       const key = custom.key.trim();
-      if (!key) continue;
+      if (!key || key === VARIANT_KEY) continue;
       const value = toAttributeValue(custom.type, custom.value);
       if (value !== null) {
         payloadAttributes[key] = value;
       }
+    }
+
+    if (variant.trim()) {
+      payloadAttributes[VARIANT_KEY] = variant.trim();
     }
 
     const payload = {
@@ -207,6 +258,23 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
       if (!result.success) {
         setError(result.error ?? "Erreur lors de l'enregistrement du produit");
         return;
+      }
+
+      // Un standard saisi sans ouvrage le reçoit : son identifiant, que la
+      // variante vient de prendre pour le sien.
+      if (!product && base && variantDraft(base).baseNeedsWork) {
+        const linked = await updateGameProduct(gameId, base.id, {
+          id: base.id,
+          name: base.name,
+          kind: base.kind,
+          setCode: base.setCode,
+          image: base.image,
+          contents: base.contents,
+          attributes: { ...base.attributes, [RPG_ATTRIBUTES.work]: base.id },
+        });
+        if (!linked.success) {
+          setError(`Variante ajoutée, mais « ${base.id} » n'a pas reçu d'ouvrage : ${linked.error ?? "erreur"}`);
+        }
       }
 
       if (product) {
@@ -354,6 +422,16 @@ export default function ProductForm({ gameId, gameName, attributeFields, product
           </div>
         )}
       </div>
+
+      <ProductVariantFields
+        gameId={gameId}
+        currentProductId={product?.id}
+        base={base}
+        onPickBase={pickBase}
+        variant={variant}
+        onVariantChange={setVariant}
+        knownVariants={knownVariants}
+      />
 
       <ProductContentsEditor
         gameId={gameId}

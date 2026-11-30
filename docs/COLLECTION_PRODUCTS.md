@@ -421,6 +421,7 @@ bon, Bon, Abîmé). Jamais d'état de peinture. Il peut être **prêté** : c'es
 | `isbn` | l'ISBN-13 (code-barres `978`/`979`) |
 | `ean` | le code-barres EAN-13 d'un produit sans ISBN (Edge imprime des EAN maison `3558380…`, `8435407…`) |
 | `sku`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
+| `variant` | la variante d'impression (« Collector », « Édition limitée »…) ; absente pour l'impression standard |
 
 `work`, `sku`, `isbn`, `ean`, `releaseDate` et `pages` identifient un produit plus
 qu'ils ne le classent (`IDENTITY_ATTRIBUTES`) : ils sont relevés comme facettes
@@ -443,6 +444,25 @@ impressions l'est, si bien qu'un livre eu en VF et en VO ne compte qu'une fois.
 La page de collection montre trois barres — titres, livres de base,
 impressions — et une par ligne quand la gamme en a plusieurs (les trois lignes
 de Star Wars). La fiche d'un livre liste ses autres langues.
+
+**Les variantes** (collector, édition limitée, couverture alternative) sont
+des produits à part : chacune a son propre code-barres, se possède et se
+scanne à part, mais partage le `work` de l'impression standard et compte donc
+pour le même titre. L'attribut `variant` les nomme ; ce n'est pas `edition`,
+qui règle l'édition en cours du jeu. La tuile porte un badge violet, la
+colonne de filtres une facette « Variante » dont la valeur **Standard**
+désigne les produits sans variante (`withStandardVariant`, traduit en
+`$in: [..., null]` par `productFacetMatch`). La fiche range les autres
+impressions du titre en « Autres versions » (même langue) et « Traductions »
+(`splitPrintings`, `lib/products/printings.ts`).
+
+Dans `/admin/products`, **Variante de** choisit l'impression standard et en
+reprend le nom, la ligne, le type et les attributs, sauf code-barres,
+référence, date et variante (`variantDraft`, `lib/products/variants.ts`) ;
+l'identifiant proposé est celui du standard suffixé (`ESOR202FR-collector`).
+Un standard qui n'avait pas de `work` reçoit son propre identifiant comme
+ouvrage. Les collectors vendus par Kickstarter (L'Anneau Unique) ne sont dans
+aucun catalogue : ils se saisissent ainsi.
 
 **Les imports.** Edge Studio numérote chaque livre une fois et ne change que le
 suffixe de langue (`ESSWE07EN` / `ESSWE07FR`) : la référence relie la VF et la
@@ -475,6 +495,15 @@ n'en est aussi proche (deux tirages du même livre, 2014 et 2024 sous le même
 nom) ; sinon le produit est nommé dans le bilan, et son code se saisit à la
 main. Philibert ne vend plus la plupart des VO d'Edge : elles restent souvent
 sans code. `--skip-barcodes` saute cette étape.
+
+Les fiches Philibert d'une **variante** (`variants` de la gamme : `limited
+edition`, `collector s edition` pour D&D) ne donnent pas leur code au
+standard : `addVariants` en fait des produits à part, rattachés au standard
+dont le titre leur ressemble selon la même règle, sans couverture (celle du
+standard n'est pas la leur). Une variante sans standard dans l'import (un
+livre 2014, ou un titre que Philibert allonge) est nommée dans le bilan. Les
+coffrets VO de Cthulhu (*Masks of Nyarlathotep*, *Malleus Monstrorum*) n'ont
+pas de standard importé : ils se saisissent dans l'admin.
 
 Les gammes sans catalogue lisible en ligne (Sans Détour v6 et v7, les VO de
 Chaosium, Free League et R. Talsorian, Te Deum pour un Massacre, Alien, Dune,
