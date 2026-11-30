@@ -4513,6 +4513,7 @@
           "releaseDate": "Erschienen",
           "pages": "Seiten",
           "isbn": "ISBN",
+          "ean": "EAN",
           "sku": "Artikelnummer",
           "translations": "Auch im Katalog"
         },

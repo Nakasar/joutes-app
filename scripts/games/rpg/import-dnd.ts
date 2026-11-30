@@ -11,10 +11,11 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-dnd.ts [--dry-run] [--force] \
- *     [--game dnd] [--refresh-images]
+ *     [--game dnd] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { buildDndProducts, readAideddCatalog } from "./aidedd-catalog.ts";
+import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
 const BLOB_PREFIX = "products/dnd";
@@ -38,6 +39,13 @@ async function main() {
     today: new Date().toISOString().slice(0, 10),
   });
   reportBuild(build, failed);
+  await addPhilibertBarcodes(build.products, {
+    // Un seul rayon, VF et VO, 2014 et 2024 mêlés : un titre qui existe dans
+    // les deux révisions sans porter « 2024 » ressemble autant aux deux fiches,
+    // et n'en reçoit aucune.
+    shelves: { "dungeons-dragons": "both" },
+    rangeWords: ["dungeons dragons", "dungeons and dragons", "dd", "donjons dragons"],
+  }, args);
   if (build.upcoming.length > 0) {
     console.info(`  pas encore sortis en VO, importés à une prochaine exécution : ${build.upcoming.join(", ")}`);
   }

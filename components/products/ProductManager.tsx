@@ -764,6 +764,7 @@ function BookFacts({ detail }: { detail: ProductDetail }) {
     ["releaseDate", read(RPG_ATTRIBUTES.releaseDate)],
     ["pages", read(RPG_ATTRIBUTES.pages)],
     ["isbn", read(RPG_ATTRIBUTES.isbn)],
+    ["ean", read(RPG_ATTRIBUTES.ean)],
     ["sku", read(RPG_ATTRIBUTES.sku)],
   ].filter((row): row is [string, string] => row[1] !== undefined);
 
@@ -787,7 +788,7 @@ function BookFacts({ detail }: { detail: ProductDetail }) {
         {rows.map(([key, value]) => (
           <div key={key} className="contents">
             <dt className="text-muted-foreground">{t(`facts.${key}`)}</dt>
-            <dd className={`min-w-0 break-words ${key === "isbn" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>{value}</dd>
+            <dd className={`min-w-0 break-words ${key === "isbn" || key === "ean" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>{value}</dd>
           </div>
         ))}
         {detail.translations.length > 0 && (

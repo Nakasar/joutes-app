@@ -20,6 +20,12 @@ export const RPG_ATTRIBUTES = {
    */
   work: "work",
   isbn: "isbn",
+  /**
+   * Code-barres EAN-13 d'un produit qui n'a pas d'ISBN : Edge imprime sur ses
+   * livres un EAN maison (`3558380…`, `8435407…`). Un code `978`/`979` est un
+   * ISBN et va dans `isbn`.
+   */
+  ean: "ean",
   /** Date de sortie, `AAAA-MM-JJ` ou `AAAA-MM` selon ce que la source donne. */
   releaseDate: "releaseDate",
   pages: "pages",
@@ -38,6 +44,7 @@ export const RPG_ATTRIBUTES = {
 export const IDENTITY_ATTRIBUTES: readonly string[] = [
   RPG_ATTRIBUTES.work,
   RPG_ATTRIBUTES.isbn,
+  RPG_ATTRIBUTES.ean,
   RPG_ATTRIBUTES.sku,
   RPG_ATTRIBUTES.releaseDate,
   RPG_ATTRIBUTES.pages,

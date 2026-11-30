@@ -14,11 +14,12 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-l5r.ts [--dry-run] [--force] \
- *     [--game l5r] [--refresh-images]
+ *     [--game l5r] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
 import { buildEdgeProducts } from "./edge-products.ts";
+import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
 const BLOB_PREFIX = "products/l5a-jdr";
@@ -46,6 +47,11 @@ async function main() {
     blobPrefix: BLOB_PREFIX,
   });
   reportBuild(build, failed);
+  await addPhilibertBarcodes(build.products, {
+    // Philibert range la VF et la VO de L5A dans le même rayon.
+    shelves: { "la-legende-des-cinq-anneaux": "both" },
+    rangeWords: ["la legende des cinq anneaux", "legend of the five rings"],
+  }, args);
 
   await importProducts({ gameId, products: build.products, blobPrefix: BLOB_PREFIX, dryRun, force, refreshImages });
 }
