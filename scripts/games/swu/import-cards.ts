@@ -1,9 +1,13 @@
 import {readFileSync, writeFileSync} from "node:fs";
 import path from "node:path";
+import {dirname} from 'path';
+import {fileURLToPath} from 'url';
 import {ObjectId} from "mongodb";
 import db from "../../../lib/mongodb.ts";
 import meilisearch, {indexes} from "../../../lib/meilisearch.ts";
 import {readCardTranslations, searchableTranslations, type CardTranslations} from "../../../lib/cards/translations.ts";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export type Card = {
   id: string;
@@ -80,7 +84,7 @@ export async function importCardDatabase() {
     gameId: new ObjectId('68f108675fdfb9c53ba3387d'),
   });
 
-  const cardsRaw = await getCardsListFromFile();
+  const cardsRaw = await getCardsListFromOfficialWebSite();
   const englishNames = await getEnglishNames();
 
   let cards = [];
