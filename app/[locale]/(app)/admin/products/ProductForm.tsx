@@ -24,6 +24,11 @@ type Props = {
   product?: GameProductDetail;
   /** Produits composant le contenu, pour les afficher par leur nom. */
   contentProducts?: GameProductSummary[];
+  /**
+   * Code-barres d'un produit scanné mais absent du catalogue : un nouveau
+   * produit le porte d'avance, sous `isbn` ou `ean` selon son préfixe.
+   */
+  initialBarcode?: { code: string; attribute: "isbn" | "ean" };
 };
 
 /** La variante a son propre champ : elle n'apparaît pas parmi les autres attributs. */
@@ -77,7 +82,14 @@ function attributeTypeOf(value: CardAttributeValue): CardAttributeFieldType {
   return "string";
 }
 
-export default function ProductForm({ gameId, gameName, attributeFields: allAttributeFields, product, contentProducts }: Props) {
+export default function ProductForm({
+  gameId,
+  gameName,
+  attributeFields: allAttributeFields,
+  product,
+  contentProducts,
+  initialBarcode,
+}: Props) {
   const attributeFields = useMemo(
     () => allAttributeFields.filter((field) => field.key !== VARIANT_KEY),
     [allAttributeFields]
@@ -102,6 +114,13 @@ export default function ProductForm({ gameId, gameName, attributeFields: allAttr
 
   const knownKeys = useMemo(() => new Set(attributeFields.map((field) => field.key)), [attributeFields]);
 
+  const startingAttributes = useMemo<Record<string, CardAttributeValue>>(
+    () =>
+      product?.attributes ??
+      (initialBarcode ? { [initialBarcode.attribute]: initialBarcode.code } : {}),
+    [product, initialBarcode]
+  );
+
   const [variant, setVariant] = useState(() => {
     const value = product?.attributes[VARIANT_KEY];
     return typeof value === "string" ? value : "";
@@ -111,14 +130,14 @@ export default function ProductForm({ gameId, gameName, attributeFields: allAttr
 
   const [attributes, setAttributes] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
-      Object.entries(product?.attributes ?? {})
+      Object.entries(startingAttributes)
         .filter(([key]) => knownKeys.has(key))
         .map(([key, value]) => [key, toFormValue(value)])
     )
   );
 
   const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>(() =>
-    Object.entries(product?.attributes ?? {})
+    Object.entries(startingAttributes)
       .filter(([key]) => !knownKeys.has(key) && key !== VARIANT_KEY)
       .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
   );

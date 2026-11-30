@@ -14,13 +14,16 @@ import EditionSettings from "./EditionSettings.tsx";
 import ProductForm from "./ProductForm.tsx";
 import ProductBrowser from "./ProductBrowser.tsx";
 import { AdminPage } from "../_components/AdminPage.tsx";
+import { normalizeBarcode } from "@/lib/products/barcode.ts";
 
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ gameId?: string; productId?: string }>;
+  searchParams: Promise<{ gameId?: string; productId?: string; barcode?: string }>;
 }) {
-  const { gameId, productId } = await searchParams;
+  const { gameId, productId, barcode } = await searchParams;
+  // Arrivé du scanner sur un code inconnu : le nouveau produit le porte d'avance.
+  const initialBarcode = !productId && barcode ? normalizeBarcode(barcode) ?? undefined : undefined;
 
   const games = (await getAllGames()).sort((a, b) => a.name.localeCompare(b.name));
   const selectedGame = games.find((game) => game.id === gameId);
@@ -109,12 +112,13 @@ export default async function AdminProductsPage({
           <ProductForm
             // Le formulaire garde son état localement : changer de jeu ou de
             // produit doit le remonter à neuf.
-            key={`${selectedGame.id}:${product?.id ?? "new"}`}
+            key={`${selectedGame.id}:${product?.id ?? "new"}:${initialBarcode?.code ?? ""}`}
             gameId={selectedGame.id}
             gameName={selectedGame.name}
             attributeFields={attributeFields}
             product={product ?? undefined}
             contentProducts={contentProducts}
+            initialBarcode={initialBarcode}
           />
         </>
       ) : (

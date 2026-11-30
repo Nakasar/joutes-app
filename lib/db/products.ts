@@ -11,6 +11,7 @@ import { PRODUCT_EDITION_ATTRIBUTE, PRODUCT_EDITION_FIELD } from "@/lib/constant
 import { IDENTITY_ATTRIBUTES, RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
 import { withStandardVariant } from "@/lib/products/search";
 import { escapeRegex } from "@/lib/utils/regex";
+import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
 
 const COLLECTION = "products";
 
@@ -569,3 +570,121 @@ export function toProduct(gameId: string, detail: GameProductDetail): Product {
 }
 
 export type { ProductDb };
+
+/** Un produit trouvé par son code-barres, avec le jeu où il se range. */
+export type ProductByBarcode = {
+  id: string;
+  name: string;
+  kind: ProductKindKey;
+  image?: string;
+  setCode?: string;
+  language?: string;
+  category?: string;
+  game: { id: string; slug: string; name: string };
+  /** Ce qu'on en collectionne : un livre a un format, une figurine un état de peinture. */
+  profile: ProductProfile;
+  /** Exemplaires possédés, quand la recherche est faite pour quelqu'un. */
+  owned?: number;
+};
+
+/** Produits rendus au plus pour un code, et lus au plus avant d'écarter les catalogues fermés. */
+const MAX_BARCODE_PRODUCTS = 20;
+const MAX_BARCODE_CANDIDATES = 200;
+
+/**
+ * Les produits qui portent ce code, sur **tous** les jeux : un ISBN est unique,
+ * et le scanner ne sait pas d'avance de quelle gamme vient le livre. Seuls les
+ * jeux dont le catalogue est ouvert aux joueurs sont retenus.
+ *
+ * Le code est cherché sous les deux attributs, `isbn` et `ean` : un produit
+ * saisi à la main a pu ranger un EAN sous `isbn`.
+ */
+export async function findProductsByBarcode(
+  values: string[],
+  ownerUserId?: string
+): Promise<ProductByBarcode[]> {
+  if (values.length === 0) {
+    return [];
+  }
+
+  const found = await db
+    .collection(COLLECTION)
+    .find(
+      {
+        $or: [
+          { [`attributes.${RPG_ATTRIBUTES.isbn}`]: { $in: values } },
+          { [`attributes.${RPG_ATTRIBUTES.ean}`]: { $in: values } },
+        ],
+      },
+      { projection: { _id: 0, gameId: 1, id: 1, name: 1, kind: 1, image: 1, setCode: 1, attributes: 1 } }
+    )
+    .sort({ gameId: 1, id: 1 })
+    .limit(MAX_BARCODE_CANDIDATES)
+    .toArray();
+
+  if (found.length === 0) {
+    return [];
+  }
+
+  const gameIds = [...new Set(found.map((doc) => (doc.gameId as ObjectId).toString()))].map(
+    (id) => new ObjectId(id)
+  );
+  const games = await db
+    .collection("games")
+    .find({ _id: { $in: gameIds }, "features.products": true }, { projection: { name: 1, slug: 1, type: 1 } })
+    .toArray();
+  const gameById = new Map(games.map((game) => [game._id.toString(), game]));
+
+  // Les jeux au catalogue fermé sont écartés avant de limiter : ils ne
+  // prennent pas la place des produits visibles.
+  const docs = found
+    .filter((doc) => gameById.has((doc.gameId as ObjectId).toString()))
+    .slice(0, MAX_BARCODE_PRODUCTS);
+  if (docs.length === 0) {
+    return [];
+  }
+
+  const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : undefined);
+
+  // Possession comptée d'un coup pour tous les produits trouvés : ils sont
+  // une poignée, et le mode rafale annonce un deuxième exemplaire.
+  const ownedByKey = new Map<string, number>();
+  if (ownerUserId && ObjectId.isValid(ownerUserId)) {
+    const counts = await db
+      .collection("collection-products")
+      .aggregate<{ _id: { gameId: ObjectId; productId: string }; count: number }>([
+        {
+          $match: {
+            userId: new ObjectId(ownerUserId),
+            productId: { $in: docs.map((doc) => doc.id as string) },
+          },
+        },
+        { $group: { _id: { gameId: "$gameId", productId: "$productId" }, count: { $sum: 1 } } },
+      ])
+      .toArray();
+    for (const row of counts) {
+      ownedByKey.set(`${row._id.gameId.toString()}:${row._id.productId}`, row.count);
+    }
+  }
+
+  return docs.flatMap((doc) => {
+    const gameId = (doc.gameId as ObjectId).toString();
+    const game = gameById.get(gameId);
+    if (!game) return [];
+    const attributes = (doc.attributes as Record<string, unknown>) ?? {};
+    return [
+      {
+        id: doc.id as string,
+        name: doc.name as string,
+        kind: doc.kind as ProductKindKey,
+        image: text(doc.image),
+        setCode: text(doc.setCode),
+        language: text(attributes[RPG_ATTRIBUTES.lang]),
+        category: text(attributes[RPG_ATTRIBUTES.category]),
+        game: { id: gameId, slug: (game.slug as string) ?? gameId, name: game.name as string },
+        profile: productProfileOf(game.type as string | undefined),
+        ...(ownerUserId ? { owned: ownedByKey.get(`${gameId}:${doc.id as string}`) ?? 0 } : {}),
+      },
+    ];
+  });
+}
