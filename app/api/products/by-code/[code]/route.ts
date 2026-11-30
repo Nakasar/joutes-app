@@ -22,8 +22,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const limited = await rateLimitResponse(request, RATE_LIMITS.scannerMatch);
   if (limited) return limited;
 
+  // Next a déjà décodé le segment : le redécoder ferait lever `%`.
   const { code: raw } = await params;
-  const barcode = normalizeBarcode(decodeURIComponent(raw));
+  const barcode = normalizeBarcode(raw);
   if (!barcode) {
     return NextResponse.json({ error: "Invalid barcode" }, { status: 400 });
   }

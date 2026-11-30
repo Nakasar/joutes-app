@@ -161,13 +161,18 @@ export default function ProductsExplorer({
     setFilters({ ...EMPTY_PRODUCT_FILTERS, edition: currentEdition ?? ALL_EDITIONS });
   };
 
-  const closeManager = () => {
-    setManaged(null);
-    setFrom(null);
+  /** Relit la grille si une fiche ou le scanner a changé la collection. */
+  const refreshIfDirty = () => {
     if (dirtyRef.current) {
       dirtyRef.current = false;
       void fetchPage({ search, filters, page });
     }
+  };
+
+  const closeManager = () => {
+    setManaged(null);
+    setFrom(null);
+    refreshIfDirty();
   };
 
   const activeFilterCount = countActiveFacetFilters(filters.criteria);
@@ -231,6 +236,7 @@ export default function ProductsExplorer({
               onAdded={() => {
                 dirtyRef.current = true;
               }}
+              onClose={refreshIfDirty}
             />
 
             <Button

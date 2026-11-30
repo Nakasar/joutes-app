@@ -3,9 +3,9 @@
   "version": "0.3.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/build-mcp-apps.mjs && node scripts/build-engine.mjs",
+    "predev": "node scripts/build-mcp-apps.mjs && node scripts/build-engine.mjs && node scripts/copy-zxing-wasm.mjs",
     "dev": "next dev --turbopack",
-    "prebuild": "node scripts/check-client-messages.mjs && node scripts/build-mcp-apps.mjs && node scripts/build-engine.mjs",
+    "prebuild": "node scripts/check-client-messages.mjs && node scripts/build-mcp-apps.mjs && node scripts/build-engine.mjs && node scripts/copy-zxing-wasm.mjs",
     "build": "next build --turbopack",
     "build:mcp-apps": "node scripts/build-mcp-apps.mjs",
     "build:engine": "node scripts/build-engine.mjs",

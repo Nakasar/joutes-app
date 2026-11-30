@@ -91,6 +91,16 @@ async function ProductsContent({ params, searchParams }: { params: GameParams; s
   // filtres ne doit pas annoncer autre chose que ce que la grille montre.
   const facets = await getGameProductFacets(new ObjectId(game.id));
   const query = toURLSearchParams(await searchParams);
+  // Sans compte, pas de fiche : un lien vers un produit (QR code d'une fiche)
+  // devient une recherche de son nom, qui montre au moins sa tuile.
+  if (!session?.user?.id && query.get("product")) {
+    const linked = await readOpenedProduct(game.id, query);
+    for (const key of ["product", "code", "from"]) query.delete(key);
+    if (linked) {
+      query.set("search", linked.product.name);
+      query.set("edition", "all");
+    }
+  }
   const initialState = readProductBrowseState(query, {
     currentEdition: game.currentProductEdition,
     facets,

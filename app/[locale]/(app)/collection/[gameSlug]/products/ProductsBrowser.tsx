@@ -200,13 +200,18 @@ export default function ProductsBrowser({
     );
   };
 
-  const closeManager = () => {
-    setManaged(null);
-    setFrom(null);
+  /** Relit la grille si une fiche ou le scanner a changé la collection. */
+  const refreshIfDirty = () => {
     if (dirtyRef.current) {
       dirtyRef.current = false;
       void fetchPage({ search, filters, page });
     }
+  };
+
+  const closeManager = () => {
+    setManaged(null);
+    setFrom(null);
+    refreshIfDirty();
   };
 
   // Une gamme de jeu de rôle n'a pas d'édition à choisir ici, mais ses
@@ -356,6 +361,7 @@ export default function ProductsBrowser({
               onAdded={() => {
                 dirtyRef.current = true;
               }}
+              onClose={refreshIfDirty}
             />
 
             <Button

@@ -516,9 +516,11 @@ produit, ou le QR code d'une fiche Joutes (issue #456).
   `/admin/products?gameId=…&barcode=…` qui crée le produit avec le code
   rempli.
 - **Lecture** : `BarcodeDetector` du navigateur quand il lit les EAN (Chrome
-  Android, macOS), sinon le ponyfill `barcode-detector` (zxing-wasm, dont le
-  `.wasm` vient de jsDelivr), chargé à l'ouverture. La saisie manuelle sert aux
-  douchettes USB.
+  Android, macOS), sinon le ponyfill `barcode-detector` (zxing-wasm). Son
+  `.wasm` est servi par le site, `/vendor/zxing_reader.wasm`, recopié du paquet
+  installé par `scripts/copy-zxing-wasm.mjs` (predev, prebuild ; hors git), et
+  chargé à la première lecture. La saisie manuelle sert aux douchettes USB :
+  un code valide vide le champ pour le suivant.
 
 ## Ce qui n'est pas branché
 

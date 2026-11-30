@@ -19,6 +19,7 @@ import {
 import { BOOK_FORMAT_KEYS, DEFAULT_BOOK_FORMAT, type BookFormatKey } from "@/lib/constants/book-copies.ts";
 import { JOUTES_HOSTS, normalizeBarcode, parseProductLink } from "@/lib/products/barcode.ts";
 import type { ProductByBarcode } from "@/lib/db/products.ts";
+import { BarcodeDetector as ZXingBarcodeDetector, setZXingModuleOverrides } from "barcode-detector/ponyfill";
 
 /** Formats demandés au décodeur : ceux qu'impriment les boîtes et les livres, et le QR d'une fiche Joutes. */
 const FORMATS = ["ean_13", "ean_8", "upc_a", "qr_code"];
@@ -39,9 +40,12 @@ type DetectorConstructor = {
   getSupportedFormats(): Promise<string[]>;
 };
 
+/** Le .wasm de zxing, servi par le site (scripts/copy-zxing-wasm.mjs) plutôt que par jsDelivr. */
+const ZXING_WASM_PATH = "/vendor/zxing_reader.wasm";
+
 /**
  * Le décodeur du navigateur quand il existe et lit les EAN (Chrome sur Android
- * et macOS), sinon zxing-wasm, chargé seulement à l'ouverture du scanner.
+ * et macOS), sinon zxing-wasm, dont le binaire n'est chargé qu'à la première lecture.
  */
 async function createDetector(): Promise<Detector> {
   const native = (window as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
@@ -55,8 +59,10 @@ async function createDetector(): Promise<Detector> {
       // Pas de décodeur utilisable : on retombe sur zxing.
     }
   }
-  const { BarcodeDetector } = await import("barcode-detector/ponyfill");
-  return new BarcodeDetector({ formats: FORMATS as never[] }) as unknown as Detector;
+  setZXingModuleOverrides({
+    locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? ZXING_WASM_PATH : prefix + path),
+  });
+  return new ZXingBarcodeDetector({ formats: FORMATS as never[] }) as unknown as Detector;
 }
 
 type LookupResult = {
@@ -101,6 +107,7 @@ export default function ProductScanner({
   apiBasePath = "/api/collection",
   onOpenProduct,
   onAdded,
+  onClose,
 }: {
   gameId: string;
   gameSlug: string;
@@ -113,6 +120,8 @@ export default function ProductScanner({
   onOpenProduct: (product: ScannedProduct, code?: string) => void;
   /** Un exemplaire a été ajouté (ou retiré) en rafale : la grille est à relire. */
   onAdded?: () => void;
+  /** Le scanner s'est fermé : c'est le moment de relire la grille après une rafale. */
+  onClose?: () => void;
 }) {
   const t = useTranslations("Collection.products");
   const router = useRouter();
@@ -131,7 +140,11 @@ export default function ProductScanner({
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const stopRef = useRef(true);
+  /**
+   * Génération de la caméra : chaque ouverture et chaque fermeture l'avance.
+   * Une ouverture, ou une recherche, d'une génération passée s'arrête d'elle-même.
+   */
+  const generationRef = useRef(0);
   /** Lecture suspendue pendant une recherche ou un choix. */
   const pausedRef = useRef(false);
   const lastCodeRef = useRef<{ code: string; at: number } | null>(null);
@@ -153,7 +166,7 @@ export default function ProductScanner({
   }, [lastHit]);
 
   const stopCamera = useCallback(() => {
-    stopRef.current = true;
+    generationRef.current++;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -164,9 +177,13 @@ export default function ProductScanner({
   const close = () => {
     stopCamera();
     setOpen(false);
+    onClose?.();
   };
 
   const resume = () => {
+    // Le délai d'un même code repart de la reprise : un livre resté sous la
+    // caméra pendant une recherche lente n'est pas relu aussitôt.
+    if (lastCodeRef.current) lastCodeRef.current = { ...lastCodeRef.current, at: Date.now() };
     pausedRef.current = false;
     setPhase("scanning");
     setChoice(null);
@@ -177,6 +194,7 @@ export default function ProductScanner({
     (product: { id: string; name: string; game: { slug: string } }, code?: string) => {
       stopCamera();
       setOpen(false);
+      onClose?.();
 
       if (product.game.slug === gameSlug && signedIn) {
         onOpenProduct({ id: product.id, name: product.name }, code);
@@ -185,8 +203,11 @@ export default function ProductScanner({
 
       if (!signedIn) {
         // Sans compte, pas de fiche à ouvrir : le catalogue du bon jeu, filtré
-        // sur ce produit, montre au moins sa tuile.
-        const params = new URLSearchParams({ search: product.name, edition: "all" });
+        // sur ce produit, montre au moins sa tuile. Le QR code d'une fiche ne
+        // donne pas le nom : la page le retrouve par `?product=`.
+        const params = product.name
+          ? new URLSearchParams({ search: product.name, edition: "all" })
+          : new URLSearchParams({ product: product.id });
         router.push(`/games/${encodeURIComponent(product.game.slug)}/products?${params}`);
         return;
       }
@@ -196,7 +217,7 @@ export default function ProductScanner({
       if (product.game.slug !== gameSlug) params.set("from", gameSlug);
       router.push(`${basePath}/${encodeURIComponent(product.game.slug)}/products?${params}`);
     },
-    [basePath, gameSlug, onOpenProduct, router, signedIn, stopCamera]
+    [basePath, gameSlug, onClose, onOpenProduct, router, signedIn, stopCamera]
   );
 
   const undo = useCallback(
@@ -220,7 +241,9 @@ export default function ProductScanner({
   const addToCollection = useCallback(
     async (product: ProductByBarcode, code: string) => {
       const key = lineKeyRef.current++;
-      const previous = (product.owned ?? 0) + (addedRef.current.get(product.id) ?? 0);
+      // `owned` est relu à chaque recherche et compte déjà les ajouts de la
+      // rafale ; sans lui, on compte ceux de la rafale.
+      const previous = product.owned ?? addedRef.current.get(product.id) ?? 0;
       const bookFormat = product.profile === "books" ? formatRef.current : undefined;
       try {
         const response = await fetch(`${apiBasePath}/products?gameSlug=${encodeURIComponent(product.game.slug)}`, {
@@ -293,6 +316,7 @@ export default function ProductScanner({
       pausedRef.current = true;
       setPhase("looking");
       setManualError(null);
+      const generation = generationRef.current;
 
       let result: LookupResult;
       try {
@@ -302,10 +326,13 @@ export default function ProductScanner({
         if (!response.ok) throw new Error("failed");
         result = await response.json();
       } catch {
+        if (generation !== generationRef.current) return;
         setManualError(t("scan.lookupError"));
         resume();
         return;
       }
+      // Fermé pendant la recherche : la réponse n'ouvre plus rien.
+      if (generation !== generationRef.current) return;
 
       if (burstRef.current && signedIn) {
         if (result.products.length === 1) {
@@ -342,7 +369,8 @@ export default function ProductScanner({
 
   /** Ouvre la caméra et lit l'image en boucle. L'état « starting » est posé par l'ouverture. */
   const startCamera = useCallback(async () => {
-    stopRef.current = false;
+    const generation = ++generationRef.current;
+    const stale = () => generation !== generationRef.current;
     pausedRef.current = false;
 
     let stream: MediaStream;
@@ -356,11 +384,11 @@ export default function ProductScanner({
           })
         : Promise.reject(new Error("unavailable")));
     } catch (error) {
-      setCamera((error as Error).name === "NotAllowedError" ? "denied" : "unavailable");
+      if (!stale()) setCamera((error as Error).name === "NotAllowedError" ? "denied" : "unavailable");
       return;
     }
 
-    if (stopRef.current) {
+    if (stale()) {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -370,33 +398,35 @@ export default function ProductScanner({
     try {
       detector = await createDetector();
     } catch {
+      if (stale()) return;
       stopCamera();
       setCamera("unavailable");
       return;
     }
 
     const video = videoRef.current;
-    if (!video || stopRef.current) {
-      stopCamera();
+    if (!video || stale()) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
     video.srcObject = stream;
     await video.play().catch(() => undefined);
+    if (stale()) return;
     setCamera("on");
 
     const tick = async () => {
-      if (stopRef.current) return;
+      if (stale()) return;
       if (!pausedRef.current && video.readyState >= 2) {
         try {
           const found = await detector.detect(video);
-          if (found.length > 0 && !pausedRef.current && !stopRef.current) {
+          if (found.length > 0 && !pausedRef.current && !stale()) {
             await handleRef.current(found[0].rawValue, "camera");
           }
         } catch {
           // Une image illisible n'arrête pas la lecture.
         }
       }
-      if (!stopRef.current) setTimeout(() => void tick(), SCAN_INTERVAL_MS);
+      if (!stale()) setTimeout(() => void tick(), SCAN_INTERVAL_MS);
     };
     void tick();
   }, [stopCamera]);
@@ -429,6 +459,11 @@ export default function ProductScanner({
   const submitManual = (event: React.FormEvent) => {
     event.preventDefault();
     if (!manual.trim()) return;
+    // Un code valide vide le champ : une douchette tape le suivant dans un champ propre.
+    // Une faute de frappe, elle, reste à corriger.
+    if (normalizeBarcode(manual) || parseProductLink(manual, [...JOUTES_HOSTS, window.location.hostname])) {
+      setManual("");
+    }
     void handle(manual, "manual");
   };
 

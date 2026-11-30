@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PAINT_STATE_KEYS, type PaintStateKey } from "@/lib/constants/paint-states";
+import { normalizeBarcode } from "@/lib/products/barcode";
 import {
   BOOK_CONDITION_KEYS,
   BOOK_FORMAT_KEYS,
@@ -792,7 +793,7 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
           <div key={key} className="contents">
             <dt className="text-muted-foreground">{t(`facts.${key}`)}</dt>
             <dd className={`min-w-0 break-words ${key === "isbn" || key === "ean" || key === "sku" ? "font-mono text-xs leading-5" : ""}`}>
-              {scannedCode && (key === "isbn" || key === "ean") && value.replace(/[\s-]/g, "") === scannedCode ? (
+              {scannedCode && (key === "isbn" || key === "ean") && normalizeBarcode(value)?.code === scannedCode ? (
                 <>
                   <mark className="rounded bg-primary/15 px-1 text-foreground">{value}</mark>{" "}
                   <span className="font-sans text-xs text-muted-foreground">{t("scan.scannedMark")}</span>

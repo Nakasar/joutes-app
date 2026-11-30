@@ -583,6 +583,10 @@ export type ProductByBarcode = {
   owned?: number;
 };
 
+/** Produits rendus au plus pour un code, et lus au plus avant d'écarter les catalogues fermés. */
+const MAX_BARCODE_PRODUCTS = 20;
+const MAX_BARCODE_CANDIDATES = 200;
+
 /**
  * Les produits qui portent ce code, sur **tous** les jeux : un ISBN est unique,
  * et le scanner ne sait pas d'avance de quelle gamme vient le livre. Seuls les
@@ -599,7 +603,7 @@ export async function findProductsByBarcode(
     return [];
   }
 
-  const docs = await db
+  const found = await db
     .collection(COLLECTION)
     .find(
       {
@@ -610,14 +614,15 @@ export async function findProductsByBarcode(
       },
       { projection: { _id: 0, gameId: 1, id: 1, name: 1, kind: 1, image: 1, setCode: 1, attributes: 1 } }
     )
-    .limit(20)
+    .sort({ gameId: 1, id: 1 })
+    .limit(MAX_BARCODE_CANDIDATES)
     .toArray();
 
-  if (docs.length === 0) {
+  if (found.length === 0) {
     return [];
   }
 
-  const gameIds = [...new Set(docs.map((doc) => (doc.gameId as ObjectId).toString()))].map(
+  const gameIds = [...new Set(found.map((doc) => (doc.gameId as ObjectId).toString()))].map(
     (id) => new ObjectId(id)
   );
   const games = await db
@@ -625,6 +630,15 @@ export async function findProductsByBarcode(
     .find({ _id: { $in: gameIds }, "features.products": true }, { projection: { name: 1, slug: 1, type: 1 } })
     .toArray();
   const gameById = new Map(games.map((game) => [game._id.toString(), game]));
+
+  // Les jeux au catalogue fermé sont écartés avant de limiter : ils ne
+  // prennent pas la place des produits visibles.
+  const docs = found
+    .filter((doc) => gameById.has((doc.gameId as ObjectId).toString()))
+    .slice(0, MAX_BARCODE_PRODUCTS);
+  if (docs.length === 0) {
+    return [];
+  }
 
   const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : undefined);
 

@@ -116,7 +116,13 @@ export function parseProductLink(content: string, allowedHosts: readonly string[
   const productId = url.searchParams.get("product");
   if (!match || !productId) return null;
 
-  return { gameSlug: decodeURIComponent(match[1]), productId };
+  let gameSlug: string;
+  try {
+    gameSlug = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+  return { gameSlug, productId };
 }
 
 /** Domaines dont un QR code est lu comme un lien Joutes. */

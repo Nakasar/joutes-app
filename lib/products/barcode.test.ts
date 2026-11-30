@@ -71,6 +71,7 @@ describe("product barcodes", () => {
       assert.equal(parseProductLink("https://joutes.app/fr/games/sw-rpg/products", JOUTES_HOSTS), null);
       assert.equal(parseProductLink("https://joutes.app/fr/events/1?product=y", JOUTES_HOSTS), null);
       assert.equal(parseProductLink("9782843440502", JOUTES_HOSTS), null);
+      assert.equal(parseProductLink("https://joutes.app/games/%E0%A4%A/products?product=y", JOUTES_HOSTS), null);
     });
   });
 });
