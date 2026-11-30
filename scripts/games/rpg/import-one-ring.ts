@@ -11,11 +11,12 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-one-ring.ts [--dry-run] [--force] \
- *     [--game anneau-unique] [--refresh-images]
+ *     [--game anneau-unique] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
 import { buildEdgeProducts } from "./edge-products.ts";
+import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
 const BLOB_PREFIX = "products/anneau-unique";
@@ -40,6 +41,10 @@ async function main() {
     blobPrefix: BLOB_PREFIX,
   });
   reportBuild(build, failed);
+  await addPhilibertBarcodes(build.products, {
+    shelves: { "l-anneau-unique": "FR", "2eme-edition": "FR", "the-one-ring": "EN" },
+    rangeWords: ["l anneau unique", "the one ring"],
+  }, args);
 
   await importProducts({ gameId, products: build.products, blobPrefix: BLOB_PREFIX, dryRun, force, refreshImages });
 }

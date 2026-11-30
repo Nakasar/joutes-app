@@ -14,11 +14,12 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-cthulhu.ts [--dry-run] [--force] \
- *     [--game appel-de-cthulhu] [--refresh-images]
+ *     [--game appel-de-cthulhu] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
 import { buildEdgeProducts } from "./edge-products.ts";
+import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
 const BLOB_PREFIX = "products/appel-de-cthulhu";
@@ -48,6 +49,10 @@ async function main() {
     blobPrefix: BLOB_PREFIX,
   });
   reportBuild(build, failed);
+  await addPhilibertBarcodes(build.products, {
+    shelves: { "appel-de-cthulhu": "FR", "call-of-cthulhu": "EN" },
+    rangeWords: ["l appel de cthulhu", "call of cthulhu"],
+  }, args);
 
   await importProducts({ gameId, products: build.products, blobPrefix: BLOB_PREFIX, dryRun, force, refreshImages });
 }

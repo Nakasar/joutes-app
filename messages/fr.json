@@ -5409,6 +5409,7 @@
           "releaseDate": "Sortie",
           "pages": "Pages",
           "isbn": "ISBN",
+          "ean": "EAN",
           "sku": "Référence",
           "translations": "Aussi au catalogue"
         },

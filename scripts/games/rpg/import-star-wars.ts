@@ -23,7 +23,7 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-star-wars.ts [--dry-run] [--force] \
- *     [--game sw-rpg] [--refresh-images]
+ *     [--game sw-rpg] [--refresh-images] [--skip-barcodes]
  *
  * Les options sont celles de tous les imports de produits (voir
  * `scripts/games/legion/import-products.ts`).
@@ -31,6 +31,7 @@
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
 import { buildEdgeProducts, type EdgeLine } from "./edge-products.ts";
+import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
 const BLOB_PREFIX = "products/star-wars-jdr";
@@ -62,6 +63,18 @@ async function main() {
     blobPrefix: BLOB_PREFIX,
   });
   reportBuild(build, failed);
+  await addPhilibertBarcodes(build.products, {
+    shelves: {
+      "star-wars": "both",
+      "aux-confins-de-l-empire": "FR",
+      "l-ere-de-la-rebellion": "FR",
+      "force-et-destinee": "FR",
+    },
+    rangeWords: ["star wars"],
+    lineNames: Object.fromEntries(
+      Object.values(LINES).map((line) => [line.setCode, [line.names.FR, line.names.EN]])
+    ),
+  }, args);
 
   await importProducts({ gameId, products: build.products, blobPrefix: BLOB_PREFIX, dryRun, force, refreshImages });
 }

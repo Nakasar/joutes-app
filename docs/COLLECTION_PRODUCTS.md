@@ -418,9 +418,11 @@ bon, Bon, Abîmé). Jamais d'état de peinture. Il peut être **prêté** : c'es
 | `language` | `FR` ou `EN` : la langue de l'impression |
 | `category` | Livre de base, Supplément, Aventure, Écran, Boîte d'initiation, Dés… |
 | `work` | le **titre commun** à une VF et à sa VO |
-| `sku`, `isbn`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
+| `isbn` | l'ISBN-13 (code-barres `978`/`979`) |
+| `ean` | le code-barres EAN-13 d'un produit sans ISBN (Edge imprime des EAN maison `3558380…`, `8435407…`) |
+| `sku`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
 
-`work`, `sku`, `isbn`, `releaseDate` et `pages` identifient un produit plus
+`work`, `sku`, `isbn`, `ean`, `releaseDate` et `pages` identifient un produit plus
 qu'ils ne le classent (`IDENTITY_ATTRIBUTES`) : ils sont relevés comme facettes
 `hidden`, si bien qu'ils restent des champs de la recherche (`sku:ESSWE07FR`)
 sans devenir des pastilles de la colonne de filtres.
@@ -462,6 +464,17 @@ langue (`ESOR200ML`, des dés).
 
 Arkhane Asylum ne publie que des VF ; un produit y prend le numéro de sa fiche
 (`arkhane-177`), et les fiches « PDF » ne font pas un produit de plus.
+
+**Les codes-barres.** Ni Edge ni AideDD ne donnent d'ISBN, et la BnF ne
+catalogue pas ces livres. Les imports Edge et D&D les lisent dans le plan du
+site de Philibert (`scripts/games/rpg/philibert-barcodes.ts`), qui termine
+l'adresse de chaque fiche par le code-barres imprimé. L'appariement se fait
+par titre, dans les rayons de la gamme et la langue du produit : une fiche
+n'est retenue que si elle ressemble franchement au titre et qu'aucune autre
+n'en est aussi proche (deux tirages du même livre, 2014 et 2024 sous le même
+nom) ; sinon le produit est nommé dans le bilan, et son code se saisit à la
+main. Philibert ne vend plus la plupart des VO d'Edge : elles restent souvent
+sans code. `--skip-barcodes` saute cette étape.
 
 Les gammes sans catalogue lisible en ligne (Sans Détour v6 et v7, les VO de
 Chaosium, Free League et R. Talsorian, Te Deum pour un Massacre, Alien, Dune,
