@@ -10,17 +10,17 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-witcher.ts [--dry-run] [--force] \
- *     [--game witcher-jdr] [--refresh-images]
+ *     [--game witcher-rpg] [--refresh-images]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { buildArkhaneProducts, readArkhaneRange } from "./arkhane-catalog.ts";
 import { reportBuild } from "./report.ts";
 
-const BLOB_PREFIX = "products/witcher-jdr";
+const BLOB_PREFIX = "products/witcher-rpg";
 
 async function main() {
   const args = process.argv.slice(2);
-  const slug = argValue(args, "--game") ?? "witcher-jdr";
+  const slug = argValue(args, "--game") ?? "witcher-rpg";
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const refreshImages = args.includes("--refresh-images");

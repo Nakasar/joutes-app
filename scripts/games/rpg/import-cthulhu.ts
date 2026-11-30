@@ -14,7 +14,7 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-cthulhu.ts [--dry-run] [--force] \
- *     [--game appel-de-cthulhu] [--refresh-images] [--skip-barcodes]
+ *     [--game cthulhu] [--refresh-images] [--skip-barcodes]
  */
 import { argValue, importProducts, resolveGameId } from "../product-import.ts";
 import { readEdgeCatalog } from "./edge-catalog.ts";
@@ -22,7 +22,7 @@ import { buildEdgeProducts } from "./edge-products.ts";
 import { addPhilibertBarcodes } from "./philibert-barcodes.ts";
 import { reportBuild } from "./report.ts";
 
-const BLOB_PREFIX = "products/appel-de-cthulhu";
+const BLOB_PREFIX = "products/cthulhu";
 
 /** Ligne de l'édition d'Edge : les éditions de Sans Détour auront la leur. */
 export const EDGE_CTHULHU_LINE = {
@@ -32,7 +32,7 @@ export const EDGE_CTHULHU_LINE = {
 
 async function main() {
   const args = process.argv.slice(2);
-  const slug = argValue(args, "--game") ?? "appel-de-cthulhu";
+  const slug = argValue(args, "--game") ?? "cthulhu";
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const refreshImages = args.includes("--refresh-images");
