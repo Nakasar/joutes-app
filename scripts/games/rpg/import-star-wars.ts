@@ -23,7 +23,7 @@
  *
  *   node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
  *     scripts/games/rpg/import-star-wars.ts [--dry-run] [--force] \
- *     [--game star-wars-jdr] [--refresh-images]
+ *     [--game sw-rpg] [--refresh-images]
  *
  * Les options sont celles de tous les imports de produits (voir
  * `scripts/games/legion/import-products.ts`).
@@ -44,7 +44,7 @@ const LINES: Record<string, EdgeLine> = {
 
 async function main() {
   const args = process.argv.slice(2);
-  const slug = argValue(args, "--game") ?? "star-wars-jdr";
+  const slug = argValue(args, "--game") ?? "sw-rpg";
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const refreshImages = args.includes("--refresh-images");
@@ -56,7 +56,8 @@ async function main() {
   const { sheets, failed } = await readEdgeCatalog();
 
   const build = buildEdgeProducts(sheets, {
-    skuPrefix: "SW",
+    skuPrefixes: ["SW"],
+    lineLetters: "AEFR",
     lineOf: (work) => LINES[work.slice(0, 3)] ?? LINES.SWR,
     blobPrefix: BLOB_PREFIX,
   });

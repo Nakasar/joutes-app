@@ -132,14 +132,20 @@ export async function readEdgeCatalog(): Promise<{ sheets: EdgeSheet[]; failed: 
   return { sheets: [...bySku.values()], failed };
 }
 
-/** `ESSWE07FR` → `{ work: "SWE07", lang: "FR" }`. */
+/**
+ * `ESSWE07FR` → `{ work: "SWE07", lang: "FR" }`.
+ *
+ * Edge écrit parfois un tiret avant la langue (`ESCTH20-FR`), et marque `ML`
+ * un produit sans langue (`ESOR200ML`, des dés) : le tiret est ignoré, `ML`
+ * vaut une référence sans langue.
+ */
 export function splitEdgeSku(sku: string): { work: string; lang?: EdgeLang } | null {
-  const match = sku.match(/^ES([A-Z0-9]+?\d+)(FR|EN)?$/);
+  const match = sku.replace(/-/g, "").match(/^ES([A-Z0-9]+?\d+)(FR|EN|ML)?$/);
   if (!match) {
     return null;
   }
 
-  return { work: match[1], lang: match[2] as EdgeLang | undefined };
+  return { work: match[1], lang: match[2] === "ML" ? undefined : (match[2] as EdgeLang | undefined) };
 }
 
 /** Type commercial ramené à une forme comparable : majuscules, sans accent ni pluriel. */
@@ -166,13 +172,22 @@ export type EdgeCategory = "core" | "starter" | "supplement" | "adventure" | "sc
 export function edgeCategory(sheet: EdgeSheet): EdgeCategory | null {
   const type = normalizeType(sheet.type);
 
+  if (type === "ESSENTIEL") {
+    // La gamme Cthulhu range sous « Essentiel » ses livres de base, sa boîte
+    // d'initiation et le kit du Gardien.
+    if (/\bbo[iî]te\b/i.test(sheet.name)) return "starter";
+    if (/\baccessoires\b/i.test(sheet.name)) return "screen";
+    return "core";
+  }
   if (type === "COREBOOK" || type === "LIVRE DE BASE") return "core";
-  if (type === "STARTER SET" || type === "KIT D'INITIATION") return "starter";
+  if (type === "STARTER SET" || type === "KIT D'INITIATION" || type === "BOITE DE BASE") return "starter";
   if (type === "ADVENTURE" || type === "AVENTURE") return "adventure";
   if (type === "EXPANSION" || type === "SOURCEBOOK" || type === "SUPPLEMENT") return "supplement";
   if (type === "ACCESSORIE" || type === "ACCESSOIRE") {
     // Deux accessoires seulement dans ces gammes : les dés, et le kit du
-    // meneur (un écran et son livret).
+    // meneur (un écran et son livret). L'écran se lit d'abord : « L'Écran du
+    // Gardien des Légendes » n'est pas un set de dés.
+    if (/[ée]cran|screen/i.test(sheet.name)) return "screen";
     return /\b(d[ée]s|dice)\b/i.test(sheet.name) ? "dice" : "screen";
   }
 
