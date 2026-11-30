@@ -50,7 +50,7 @@ async function main() {
   });
   reportBuild(build, failed);
   await addPhilibertBarcodes(build.products, {
-    shelves: { "cthulhu": "FR", "call-of-cthulhu": "EN" },
+    shelves: { "appel-de-cthulhu": "FR", "call-of-cthulhu": "EN" },
     rangeWords: ["l appel de cthulhu", "call of cthulhu"],
   }, args);
 
