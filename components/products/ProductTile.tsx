@@ -15,6 +15,8 @@ export type TileProduct = {
   edition?: string;
   /** Langue de l'impression d'un livre (`FR`, `EN`). */
   lang?: string;
+  /** Variante d'un ouvrage (« Collector ») ; absente pour l'impression standard. */
+  variant?: string;
   image?: string;
   quantity: number;
   content: { owned: number; total: number; complete: boolean };
@@ -146,14 +148,26 @@ export default function ProductTile({
         {kindLabel}
       </span>
 
-      {editionLabel ? (
-        <span
-          className="absolute left-1.5 top-7 z-10 rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 shadow dark:text-amber-200"
-          title={editionLabel}
-        >
-          {editionLabel}
-        </span>
-      ) : null}
+      {/* La variante et l'édition hors cours se rangent sous le type, l'une
+          sous l'autre : un collector d'une ancienne édition porte les deux. */}
+      <div className="absolute left-1.5 top-7 z-10 flex flex-col items-start gap-1">
+        {product.variant ? (
+          <span
+            className="max-w-full truncate rounded-full border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 shadow dark:text-violet-200"
+            title={product.variant}
+          >
+            {product.variant}
+          </span>
+        ) : null}
+        {editionLabel ? (
+          <span
+            className="rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 shadow dark:text-amber-200"
+            title={editionLabel}
+          >
+            {editionLabel}
+          </span>
+        ) : null}
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-2">
         <div className="min-w-0">

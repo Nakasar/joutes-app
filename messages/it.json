@@ -1848,7 +1848,8 @@
           "sortDesc": "{field} decrescente",
           "facetLabels": {
             "language": "Lingua",
-            "category": "Categoria"
+            "category": "Categoria",
+            "variant": "Variante"
           },
           "sortFields": {
             "collectorNumber": "Numero di collezione",
@@ -5404,6 +5405,7 @@
         "nav": "Prodotti",
         "facts": {
           "category": "Categoria",
+          "variant": "Variante",
           "lang": "Lingua",
           "publisher": "Editore",
           "releaseDate": "Uscita",
@@ -5411,7 +5413,8 @@
           "isbn": "ISBN",
           "ean": "EAN",
           "sku": "Codice prodotto",
-          "translations": "Anche nel catalogo"
+          "otherVersions": "Altre versioni",
+          "translations": "Traduzioni"
         },
         "conditions": {
           "new": "Nuovo",

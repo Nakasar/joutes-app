@@ -5,8 +5,10 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/middleware/admin.ts";
 import {
   countGameProducts,
+  getGameProduct,
   productIdExists,
   searchGameProducts,
+  type GameProductDetail,
   type GameProductSummary,
 } from "@/lib/db/products.ts";
 import { getGameById, setCurrentProductEdition } from "@/lib/db/games.ts";
@@ -54,6 +56,18 @@ export async function searchProducts(
   } catch (error) {
     console.error("Erreur lors de la recherche de produits:", error);
     return [];
+  }
+}
+
+/** Un produit complet, pour en saisir une variante (« Variante de »). */
+export async function getProductForVariant(gameId: string, productId: string): Promise<GameProductDetail | null> {
+  try {
+    await requireAdmin();
+    const validatedGameId = gameIdSchema.parse(gameId);
+    return await getGameProduct(new ObjectId(validatedGameId), productId);
+  } catch (error) {
+    console.error("Erreur lors de la lecture du produit:", error);
+    return null;
   }
 }
 

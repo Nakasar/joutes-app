@@ -1,4 +1,5 @@
 import { PRODUCT_KIND_KEYS } from "@/lib/constants/product-kinds";
+import { RPG_ATTRIBUTES, RPG_STANDARD_VARIANT } from "@/lib/constants/rpg-products";
 import {
   EMPTY_CRITERIA,
   type CardFilterFacet,
@@ -138,7 +139,12 @@ export function productFacetMatch(
     const facet = lists.get(key);
     if (!facet) continue;
 
-    const kept = values.filter((value) => facet.values.includes(value));
+    const kept: (string | null)[] = values.filter((value) => facet.values.includes(value));
+    // « Standard » désigne les produits sans variante : `null` dans un `$in`
+    // retrouve un attribut absent.
+    if (key === RPG_ATTRIBUTES.variant && kept.includes(RPG_STANDARD_VARIANT)) {
+      kept.push(null);
+    }
     // `$in` retrouve aussi bien une valeur seule qu'une valeur au sein d'une
     // liste : un attribut à valeurs multiples se filtre sans cas particulier.
     if (kept.length > 0) {
@@ -147,4 +153,12 @@ export function productFacetMatch(
   }
 
   return match;
+}
+
+/**
+ * Valeurs de la facette des variantes : « Standard » en tête, pour les
+ * produits qui n'en ont pas, puis les variantes relevées.
+ */
+export function withStandardVariant(values: string[]): string[] {
+  return [RPG_STANDARD_VARIANT, ...values.filter((value) => value !== RPG_STANDARD_VARIANT)];
 }
