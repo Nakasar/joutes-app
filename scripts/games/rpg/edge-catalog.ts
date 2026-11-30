@@ -82,7 +82,11 @@ export function parseEdgeSheet(page: string, url: string, site: EdgeLang): EdgeS
   }
 
   const nameIndex = lines.indexOf(name);
-  const image = page.match(/property="og:image" content="([^"]+)"/)?.[1];
+  // La couverture est l'image du bloc `img-game`, à côté de la fiche. L'image
+  // de partage (`og:image`) est la bannière de la gamme, la même pour tous les
+  // livres d'une ligne : elle ne sert que si la fiche n'a pas de couverture.
+  const cover = page.match(/class="[^"]*\bimg-game\b[^"]*"[^>]*>\s*<img[^>]*\bsrc="([^"]+)"/)?.[1];
+  const image = cover ?? page.match(/property="og:image" content="([^"]+)"/)?.[1];
 
   return {
     url,
