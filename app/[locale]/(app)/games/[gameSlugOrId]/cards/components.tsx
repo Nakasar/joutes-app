@@ -40,6 +40,8 @@ import { CardFacetFilters, FilterSection, facetLabel } from "@/components/cards/
 import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
 import { CardPriceTag } from "@/components/cards/CardPriceTag.tsx";
 import { bareCollectorNumber } from "@/lib/cards/search-query.ts";
+import { setOptions } from "@/lib/cards/set-names.ts";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import type { MarketPrice } from "@/lib/prices/display.ts";
 
 // La recherche renvoie le document de catalogue : il porte aussi les variantes
@@ -613,51 +615,38 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
       </div>
 
       <FilterSection title={t("cards.search.filters.setCode")}>
-        <Select value={selectedSetCode} onValueChange={handleSetCodeChange}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={t("cards.search.filters.allSets")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("cards.search.filters.allSets")}</SelectItem>
-            {setCodes.map((setCode) => (
-              <SelectItem key={setCode} value={setCode}>
-                {setCode}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          label={t("cards.search.filters.setCode")}
+          value={selectedSetCode}
+          onValueChange={handleSetCodeChange}
+          allLabel={t("cards.search.filters.allSets")}
+          options={setOptions(gameSlug, setCodes)}
+          mono
+        />
       </FilterSection>
 
       <FilterSection title={t("cards.search.filters.type")}>
-        <Select value={selectedType} onValueChange={handleTypeChange}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={t("cards.search.filters.allTypes")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("cards.search.filters.allTypes")}</SelectItem>
-            {types.map((type) => (
-              <SelectItem key={type} value={type}>
-                {type}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          label={t("cards.search.filters.type")}
+          value={selectedType}
+          onValueChange={handleTypeChange}
+          allLabel={t("cards.search.filters.allTypes")}
+          options={types.map((type) => ({ value: type, label: type }))}
+        />
       </FilterSection>
 
       <FilterSection title={t("cards.search.filters.language")}>
-        <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={t("cards.search.filters.allLanguages")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("cards.search.filters.allLanguages")}</SelectItem>
-            {languages.map((language) => (
-              <SelectItem key={language} value={language}>
-                {getLanguageLabel(language)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          label={t("cards.search.filters.language")}
+          value={selectedLanguage}
+          onValueChange={handleLanguageChange}
+          allLabel={t("cards.search.filters.allLanguages")}
+          options={languages.map((language) => ({
+            value: language,
+            label: getLanguageLabel(language),
+            keywords: language,
+          }))}
+        />
       </FilterSection>
 
       <CardFacetFilters

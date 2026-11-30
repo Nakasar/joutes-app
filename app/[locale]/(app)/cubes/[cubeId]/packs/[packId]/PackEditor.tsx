@@ -18,13 +18,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
+import { setOptions as namedSetOptions } from "@/lib/cards/set-names.ts";
 import { cardSearchText, parseCardSearch } from "@/lib/cards/search-query.ts";
 import { buildSearchFields, keepFilterTokens } from "@/lib/cards/search-syntax.ts";
 import {
@@ -504,18 +499,19 @@ export default function PackEditor({ cube, pack, packLabel, initialCards, canEdi
                 }
               }}
             >
-              <Select value={selectedSet} onValueChange={setSelectedSet}>
-                <SelectTrigger className="w-full sm:w-[150px]" aria-label={t("filterBySet")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {setOptions.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code === ALL_SETS ? t("allSets") : code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                label={t("filterBySet")}
+                value={selectedSet}
+                onValueChange={setSelectedSet}
+                allLabel={t("allSets")}
+                allValue={ALL_SETS}
+                options={namedSetOptions(
+                  gameSlug,
+                  setOptions.filter((code) => code !== ALL_SETS),
+                )}
+                mono
+                className="w-full sm:w-[150px]"
+              />
             </CardSearchToolbar>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Info className="size-3.5 shrink-0" />

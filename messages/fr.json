@@ -1842,6 +1842,7 @@
           "allTypes": "Tous les types",
           "language": "Langue",
           "allLanguages": "Toutes les langues",
+          "anyValue": "Toutes",
           "sort": "Tri",
           "sortAsc": "{field} croissant",
           "sortDesc": "{field} décroissant",
@@ -1882,6 +1883,7 @@
         "banned": "Bannie",
         "foil": "Foil",
         "printingsTitle": "Variantes d'impression",
+        "otherPrintingsTitle": "Autres impressions",
         "printingsBaseImage": "Illustration de la carte",
         "cardTextTitle": "Texte de la carte",
         "communityTranslation": "Traduction Joutes, non officielle",
@@ -8827,5 +8829,14 @@
     "autosaveHint": "Chaque changement est enregistré sur Joutes.",
     "waiting": "Chargement du deck…",
     "error": "Le deck n'a pas pu être chargé."
+  },
+  "SearchableSelect": {
+    "placeholder": "Choisir…",
+    "search": "Rechercher…",
+    "empty": "Aucun résultat.",
+    "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+    "clear": "Tout retirer",
+    "game": "Jeu",
+    "type": "Type"
   }
 }

@@ -10,13 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select.tsx";
+import { SearchableSelect } from "@/components/ui/searchable-select.tsx";
 import { CompletionBar } from "@/app/[locale]/(app)/collection/CollectionOverview.tsx";
 import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
 import {
@@ -270,19 +264,15 @@ export default function ProductsBrowser({
                       {statsEdition ? t("stats.scopedTo", { edition: statsEdition }) : t("stats.allEditions")}
                     </span>
                   </div>
-                  <Select value={filters.edition} onValueChange={(edition) => changeFilters({ edition })}>
-                    <SelectTrigger className="w-auto min-w-[12rem]" aria-label={t("filters.edition")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_EDITIONS}>{t("filters.allEditions")}</SelectItem>
-                      {editions.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {value}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    label={t("filters.edition")}
+                    value={filters.edition}
+                    onValueChange={(edition) => changeFilters({ edition })}
+                    allLabel={t("filters.allEditions")}
+                    allValue={ALL_EDITIONS}
+                    options={editions.map((value) => ({ value, label: value }))}
+                    className="w-auto min-w-[12rem]"
+                  />
                 </div>
               )}
 

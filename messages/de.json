@@ -1842,6 +1842,7 @@
           "allTypes": "Alle Typen",
           "language": "Sprache",
           "allLanguages": "Alle Sprachen",
+          "anyValue": "Alle",
           "sort": "Sortierung",
           "sortAsc": "{field} aufsteigend",
           "sortDesc": "{field} absteigend",
@@ -1882,6 +1883,7 @@
         "banned": "Gebannt",
         "foil": "Foil",
         "printingsTitle": "Druckvarianten",
+        "otherPrintingsTitle": "Weitere Drucke",
         "printingsBaseImage": "Kartenillustration",
         "cardTextTitle": "Kartentext",
         "communityTranslation": "Joutes-Übersetzung, inoffiziell",
@@ -8827,5 +8829,14 @@
     "autosaveHint": "Jede Änderung wird auf Joutes gespeichert.",
     "waiting": "Deck wird geladen…",
     "error": "Das Deck konnte nicht geladen werden."
+  },
+  "SearchableSelect": {
+    "placeholder": "Auswählen…",
+    "search": "Suchen…",
+    "empty": "Keine Ergebnisse.",
+    "selected": "{count} ausgewählt",
+    "clear": "Alle entfernen",
+    "game": "Spiel",
+    "type": "Typ"
   }
 }
