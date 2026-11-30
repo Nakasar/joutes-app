@@ -15,7 +15,7 @@ import {
   tournamentTiebreakersSchema,
 } from "@/lib/schemas/tournament.schema";
 
-export const gameTypeSchema = z.enum(["TCG", "BoardGame", "VideoGame", "Miniatures", "Other"]);
+export const gameTypeSchema = z.enum(["TCG", "BoardGame", "VideoGame", "Miniatures", "RolePlaying", "Other"]);
 
 /**
  * Fanions de fonctionnalités. Chaque clé est facultative : un fanion absent

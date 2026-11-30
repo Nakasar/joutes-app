@@ -11,6 +11,10 @@ import {
 } from "@/lib/collection/product-ownership";
 import { DEFAULT_PAINT_STATE, isPainted, type PaintStateKey } from "@/lib/constants/paint-states";
 import type { ProductKindKey } from "@/lib/constants/product-kinds";
+import { DEFAULT_BOOK_FORMAT, hasPrint, type BookConditionKey, type BookFormatKey } from "@/lib/constants/book-copies";
+import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import { bookCompletion, type BookCompletion } from "@/lib/collection/book-completion";
+import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
 import type { CollectionProductDb, CollectionProductEntry, ProductContent } from "@/lib/types/product";
 import type { CollectionCurrency } from "@/lib/schemas/collection.schema";
 import { productSearchFilter } from "@/lib/collection/search";
@@ -76,6 +80,13 @@ export type ProductCollectionStats = {
   /** Exemplaires susceptibles d'être peints (les feuilles), dénominateur de la peinture. */
   paintableCopies: number;
   sets: ProductSetCompletion[];
+  /** Ce qu'on collectionne dans ce jeu : figurines ou livres, selon son type. */
+  profile: ProductProfile;
+  /**
+   * Complétion en **titres** d'une gamme de jeu de rôle — la VF et la VO d'un
+   * livre comptent une fois. Présente seulement pour le profil `books`.
+   */
+  books?: BookCompletion;
 };
 
 /** Un produit du catalogue, annoté de ce que le propriétaire en possède. */
@@ -86,6 +97,8 @@ export type ProductCollectionItem = {
   setCode?: string;
   /** Édition du jeu à laquelle le produit appartient, quand la gamme en a. */
   edition?: string;
+  /** Langue de l'impression, pour les gammes de jeu de rôle (`FR`, `EN`). */
+  lang?: string;
   image?: string;
   contents: ProductContent[];
   quantity: number;
@@ -106,6 +119,8 @@ export type ProductCollectionResult = {
   facets: ProductFacet[];
   /** Absentes pour un catalogue consulté sans compte : il n'y a rien à compléter. */
   stats: ProductCollectionStats | null;
+  /** Figurines ou livres : décide du gabarit des tuiles et des champs d'un exemplaire. */
+  profile: ProductProfile;
 };
 
 type EntryDoc = CollectionProductDb & { _id: ObjectId };
@@ -119,6 +134,8 @@ function toEntry(doc: EntryDoc): CollectionProductEntry {
     kind: doc.kind,
     setCode: doc.setCode,
     paintState: doc.paintState,
+    format: doc.format,
+    condition: doc.condition,
     sealed: doc.sealed,
     obtainedAt: doc.obtainedAt,
     acquisitionPrice: doc.acquisitionPrice,
@@ -189,6 +206,9 @@ export async function getProductGamesStats(
   );
 
   const editionOfGame = (gameId: ObjectId) => gameMeta.get(gameId.toString())?.edition;
+  const bookGameIds = gameIds.filter(
+    (gameId) => productProfileOf(gameMeta.get(gameId.toString())?.type) === "books"
+  );
 
   // --- Le catalogue : les dénominateurs ---
   const catalog = await db
@@ -244,6 +264,29 @@ export async function getProductGamesStats(
       },
     ])
     .toArray();
+
+  // Les gammes de jeu de rôle se comptent en titres : il faut, pour chaque
+  // produit, le titre qu'il imprime et sa catégorie. Leurs catalogues sont
+  // petits (quelques centaines de livres), une lecture à plat suffit.
+  const bookCatalog =
+    bookGameIds.length > 0
+      ? await db
+          .collection(PRODUCTS)
+          .find(
+            { $or: bookGameIds.map((gameId) => ({ gameId, ...editionFilter(editionOfGame(gameId)) })) },
+            {
+              projection: {
+                _id: 0,
+                gameId: 1,
+                id: 1,
+                setCode: 1,
+                [`attributes.${RPG_ATTRIBUTES.work}`]: 1,
+                [`attributes.${RPG_ATTRIBUTES.category}`]: 1,
+              },
+            }
+          )
+          .toArray()
+      : [];
 
   const ownedByGame = new Map<string, Map<string, { copies: number; paintedCopies: number }>>();
   for (const row of owned) {
@@ -305,6 +348,22 @@ export async function getProductGamesStats(
       }
     }
 
+    const profile = productProfileOf(meta?.type);
+    const books =
+      profile === "books"
+        ? bookCompletion(
+            bookCatalog
+              .filter((doc) => (doc.gameId as ObjectId).toString() === gid)
+              .map((doc) => ({
+                id: doc.id as string,
+                setCode: doc.setCode as string | undefined,
+                work: stringAttribute(doc.attributes, RPG_ATTRIBUTES.work),
+                category: stringAttribute(doc.attributes, RPG_ATTRIBUTES.category),
+              })),
+            Object.fromEntries([...ownedProducts].map(([id, entry]) => [id, entry.copies]))
+          )
+        : undefined;
+
     results.push({
       gameId: gid,
       name: meta?.name ?? gid,
@@ -321,10 +380,23 @@ export async function getProductGamesStats(
       paintedCopies,
       paintableCopies,
       sets: sets.sort((a, b) => a.setCode.localeCompare(b.setCode)),
+      profile,
+      ...(books ? { books } : {}),
     });
   }
 
   return results;
+}
+
+function stringAttribute(attributes: unknown, key: string): string | undefined {
+  const value = (attributes as Record<string, unknown> | undefined)?.[key];
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+/** Profil d'un jeu, lu de son type. */
+async function profileOfGame(gameId: ObjectId): Promise<ProductProfile> {
+  const game = await db.collection("games").findOne({ _id: gameId }, { projection: { type: 1 } });
+  return productProfileOf(game?.type as string | undefined);
 }
 
 /** Les jeux dans lesquels le propriétaire possède au moins un produit. */
@@ -376,7 +448,7 @@ export async function getProductCollection({
 }): Promise<ProductCollectionResult> {
   const gameObjId = new ObjectId(gameId);
 
-  const [copies, setCodes, editionCensus, gameFacets, stats] = await Promise.all([
+  const [copies, setCodes, editionCensus, gameFacets, stats, profile] = await Promise.all([
     owner ? getProductCopies(owner, gameObjId) : Promise.resolve({} as ProductCopies),
     getGameProductSetCodes(gameObjId),
     getGameProductEditions(gameObjId),
@@ -386,6 +458,7 @@ export async function getProductCollection({
     owner
       ? getProductGamesStats(owner, [gameObjId], { scope: scopeOfEdition(edition) }).then((rows) => rows[0] ?? null)
       : Promise.resolve(null),
+    profileOfGame(gameObjId),
   ]);
 
   // La saisie peut porter des tokens : ils sont lus ici, et non côté navigateur,
@@ -425,7 +498,17 @@ export async function getProductCollection({
     .find(match, {
       // Seule l'édition est lue : ramener tous les attributs d'un produit
       // gonflerait chaque page sans que rien ne s'en serve.
-      projection: { _id: 0, id: 1, name: 1, kind: 1, setCode: 1, image: 1, contents: 1, [PRODUCT_EDITION_FIELD]: 1 },
+      projection: {
+        _id: 0,
+        id: 1,
+        name: 1,
+        kind: 1,
+        setCode: 1,
+        image: 1,
+        contents: 1,
+        [PRODUCT_EDITION_FIELD]: 1,
+        [`attributes.${RPG_ATTRIBUTES.lang}`]: 1,
+      },
     })
     .sort({ setCode: 1, name: 1 })
     .skip((safePage - 1) * limit)
@@ -440,6 +523,7 @@ export async function getProductCollection({
       kind: doc.kind as ProductKindKey,
       setCode: doc.setCode as string | undefined,
       edition: editionOf(doc.attributes as Record<string, unknown> | undefined),
+      lang: stringAttribute(doc.attributes, RPG_ATTRIBUTES.lang),
       image: doc.image as string | undefined,
       contents,
       quantity: copies[doc.id as string] ?? 0,
@@ -457,6 +541,7 @@ export async function getProductCollection({
     editions: editionCensus.editions.map((row) => row.edition),
     facets: gameFacets,
     stats,
+    profile,
   };
 }
 
@@ -530,6 +615,13 @@ export type ProductEntryDetail = CollectionProductEntry & {
 };
 
 export type ProductDetail = {
+  /** Figurines ou livres : décide des champs que l'écran propose pour un exemplaire. */
+  profile: ProductProfile;
+  /**
+   * Les autres impressions du même titre (VF d'une VO, VO d'une VF), pour une
+   * gamme de jeu de rôle. Vide ailleurs.
+   */
+  translations: { id: string; name: string; lang?: string; owned: number }[];
   id: string;
   name: string;
   kind: ProductKindKey;
@@ -561,8 +653,9 @@ export async function getProductDetail(
   }
 
   const contents = Array.isArray(product.contents) ? (product.contents as ProductContent[]) : [];
+  const work = stringAttribute(product.attributes, RPG_ATTRIBUTES.work);
 
-  const [copies, entries, containerDocs, contentDocs] = await Promise.all([
+  const [copies, entries, containerDocs, contentDocs, profile, translationDocs] = await Promise.all([
     getProductCopies(owner, gameObjId),
     db
       .collection<EntryDoc>(ENTRIES)
@@ -586,6 +679,17 @@ export async function getProductDetail(
           )
           .toArray()
       : Promise.resolve([]),
+    profileOfGame(gameObjId),
+    work
+      ? db
+          .collection(PRODUCTS)
+          .find(
+            { gameId: gameObjId, [`attributes.${RPG_ATTRIBUTES.work}`]: work, id: { $ne: productId } },
+            { projection: { _id: 0, id: 1, name: 1, [`attributes.${RPG_ATTRIBUTES.lang}`]: 1 } }
+          )
+          .sort({ name: 1 })
+          .toArray()
+      : Promise.resolve([]),
   ]);
 
   const contentById = new Map(contentDocs.map((doc) => [doc.id as string, doc]));
@@ -606,6 +710,13 @@ export async function getProductDetail(
   const brought = contents.length > 0 ? await getBroughtCopies(owner, entries.map((entry) => entry._id)) : new Map();
 
   return {
+    profile,
+    translations: translationDocs.map((doc) => ({
+      id: doc.id as string,
+      name: doc.name as string,
+      lang: stringAttribute(doc.attributes, RPG_ATTRIBUTES.lang),
+      owned: copies[doc.id as string] ?? 0,
+    })),
     id: product.id as string,
     name: product.name as string,
     kind: product.kind as ProductKindKey,
@@ -641,6 +752,8 @@ export type AddProductInput = {
   /** Sous-ensemble du contenu à verser ; absent = tout le contenu. */
   contents?: string[];
   paintState?: PaintStateKey;
+  format?: BookFormatKey;
+  condition?: BookConditionKey;
   sealed?: boolean;
   obtainedAt?: string;
   acquisitionPrice?: number;
@@ -678,10 +791,24 @@ export async function addProductToCollection(
 ): Promise<AddProductResult | null> {
   const gameObjId = new ObjectId(gameId);
 
-  const product = await db.collection(PRODUCTS).findOne({ gameId: gameObjId, id: input.productId });
+  const [product, profile] = await Promise.all([
+    db.collection(PRODUCTS).findOne({ gameId: gameObjId, id: input.productId }),
+    profileOfGame(gameObjId),
+  ]);
   if (!product) {
     return null;
   }
+
+  // Un exemplaire porte les champs de son monde, jamais ceux de l'autre : une
+  // figurine n'a pas de format, un livre ne se peint pas.
+  const books = profile === "books";
+  const format = books ? (input.format ?? DEFAULT_BOOK_FORMAT) : undefined;
+  const bookFields = books
+    ? {
+        format,
+        ...(input.condition !== undefined && hasPrint(format) ? { condition: input.condition } : {}),
+      }
+    : {};
 
   const ownerFields = {
     ...ownerMatch(owner),
@@ -702,7 +829,8 @@ export async function addProductToCollection(
     ...(product.image ? { image: product.image as string } : {}),
     kind: product.kind as ProductKindKey,
     ...(product.setCode ? { setCode: product.setCode as string } : {}),
-    ...(input.paintState !== undefined && { paintState: input.paintState }),
+    ...(!books && input.paintState !== undefined && { paintState: input.paintState }),
+    ...bookFields,
     ...(input.acquisitionPrice !== undefined && { acquisitionPrice: input.acquisitionPrice }),
     ...(input.acquisitionCurrency !== undefined && { acquisitionCurrency: input.acquisitionCurrency }),
     ...(input.note !== undefined && { note: input.note }),
@@ -746,7 +874,8 @@ export async function addProductToCollection(
       ...(doc.image ? { image: doc.image as string } : {}),
       kind: doc.kind as ProductKindKey,
       ...(doc.setCode ? { setCode: doc.setCode as string } : {}),
-      paintState: input.paintState ?? DEFAULT_PAINT_STATE,
+      // Le contenu d'une boîte d'initiation sort avec elle : même format, même état.
+      ...(books ? bookFields : { paintState: input.paintState ?? DEFAULT_PAINT_STATE }),
       fromProductEntryId: entryId,
       createdAt: new Date(),
     }];
@@ -796,6 +925,8 @@ export async function removeProductEntry(
 
 export type UpdateProductEntryInput = {
   paintState?: PaintStateKey | null;
+  format?: BookFormatKey | null;
+  condition?: BookConditionKey | null;
   sealed?: boolean;
   obtainedAt?: string | null;
   acquisitionPrice?: number | null;
@@ -837,6 +968,13 @@ export async function updateProductEntry(
   };
 
   assign("paintState", input.paintState);
+  assign("format", input.format);
+  assign("condition", input.condition);
+  // Un PDF n'a pas d'état : passer un exemplaire en PDF seul efface le sien.
+  if (input.format === "pdf") {
+    delete set.condition;
+    unset.condition = "";
+  }
   assign("obtainedAt", input.obtainedAt);
   assign("acquisitionPrice", input.acquisitionPrice);
   assign("acquisitionCurrency", input.acquisitionCurrency);

@@ -5398,6 +5398,27 @@
         "subtitle": "Your boxes and miniatures for {game}.",
         "backToCollection": "Back to {game}",
         "nav": "Products",
+        "facts": {
+          "category": "Category",
+          "lang": "Language",
+          "publisher": "Publisher",
+          "releaseDate": "Released",
+          "pages": "Pages",
+          "isbn": "ISBN",
+          "sku": "Product code",
+          "translations": "Also in the catalogue"
+        },
+        "conditions": {
+          "new": "New",
+          "veryGood": "Very good",
+          "good": "Good",
+          "worn": "Worn"
+        },
+        "formats": {
+          "print": "Print",
+          "pdf": "PDF",
+          "printAndPdf": "Print + PDF"
+        },
         "kinds": {
           "box": "Box",
           "unit": "Miniature",
@@ -5416,6 +5437,12 @@
           "based": "Based"
         },
         "stats": {
+          "titles": "Titles",
+          "titlesHint": "each translation counted once",
+          "core": "Core rulebooks",
+          "coreHint": "any language",
+          "prints": "Printings",
+          "printsHint": "each language separately",
           "catalog": "Catalogue",
           "catalogHint": "references owned",
           "units": "Miniatures",
@@ -5427,6 +5454,13 @@
           "allEditions": "Counted on the whole catalogue, all editions"
         },
         "filters": {
+          "line": "Line",
+          "allLines": "All lines",
+          "shapeBooks": {
+            "all": "All",
+            "containers": "Boxed sets",
+            "units": "Books"
+          },
           "searchPlaceholder": "Search — name, or attribute:value",
           "title": "Filters",
           "reset": "Reset everything",
@@ -5463,6 +5497,10 @@
           "edition": "{edition} edition"
         },
         "add": {
+          "format": "Format",
+          "condition": "Condition",
+          "withContentsItems": "{count, plural, =0 {Also add the contents} one {Also add the contents (# item)} other {Also add the contents (# items)}}",
+          "submitWithContentsItems": "{count, plural, =0 {Add} one {Add with # item} other {Add with # items}}",
           "trigger": "Add a copy",
           "paintState": "Painting stage",
           "sealed": "Still sealed",
@@ -5480,6 +5518,11 @@
           "presentIn": "Found in"
         },
         "copies": {
+          "lentTo": "Lent to {name}",
+          "lend": "Lend",
+          "lendPlaceholder": "Borrower's name",
+          "lendConfirm": "Lend",
+          "returned": "Returned",
           "title": "My copies",
           "loading": "Loading…",
           "owned": "{count, plural, =0 {copies} one {copy} other {copies}}",
@@ -5541,6 +5584,12 @@
         "label": "Game Set",
         "hint": "unique cards",
         "short": "Game"
+      },
+      "productSections": {
+        "cards": "Card games",
+        "miniatures": "Miniatures games",
+        "books": "Roleplaying games",
+        "booksHint": "{count, plural, one {# line} other {# lines}}"
       },
       "game": {
         "copies": "{count, plural, =0 {No copies} one {# copy} other {# copies}}",

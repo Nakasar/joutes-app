@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Boxes, Brush, Loader2, Package, PackageX, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  BookMarked,
+  BookOpen,
+  Boxes,
+  Brush,
+  Library,
+  Loader2,
+  Package,
+  PackageX,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -56,6 +67,7 @@ export default function ProductsBrowser({
   const [setCodes] = useState(initialData.setCodes);
   const [editions] = useState(initialData.editions);
   const [facets] = useState(initialData.facets);
+  const profile = initialData.profile;
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(initialData.page);
   const [totalPages, setTotalPages] = useState(initialData.totalPages);
@@ -188,6 +200,10 @@ export default function ProductsBrowser({
     }
   };
 
+  // Une gamme de jeu de rôle n'a pas d'édition à choisir ici, mais ses
+  // statistiques se lisent quand même dans ce cadre.
+  const showStatsBox = stats !== null || editions.length > 0;
+
   const activeSet =
     filters.setCode !== "all" ? stats?.sets.find((row) => row.setCode === filters.setCode) : undefined;
   const productsOwned = activeSet?.productsOwned ?? stats?.productsOwned ?? 0;
@@ -241,6 +257,7 @@ export default function ProductsBrowser({
             editions={editions}
             facets={facets}
             showOwnership
+            profile={profile}
             // L'édition se choisit au-dessus des statistiques : c'est elle qui
             // décide de ce qu'elles comptent, la ranger ici la couperait de ses
             // barres de complétion.
@@ -251,7 +268,7 @@ export default function ProductsBrowser({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {(stats || editions.length > 0) && (
+          {showStatsBox && (
             <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
               {/* Le sélecteur est rendu même sans statistiques : une édition en
                   cours dont le catalogue est vide n'en donne aucune, et sans lui
@@ -276,7 +293,9 @@ export default function ProductsBrowser({
                 </div>
               )}
 
-              {stats && (
+              {stats?.books ? (
+                <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
+              ) : stats && (
                 <div className="grid gap-4 sm:grid-cols-3">
                   <CompletionBar
                     label={t("stats.catalog")}
@@ -338,6 +357,7 @@ export default function ProductsBrowser({
             state={filters}
             onChange={changeFilters}
             editions={editions}
+            profile={profile}
           />
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -370,6 +390,7 @@ export default function ProductsBrowser({
                 <ProductTile
                   key={item.id}
                   product={item}
+                  profile={profile}
                   kindLabel={t(`kinds.${item.kind}`)}
                   editionLabel={
                     item.edition && item.edition !== currentEdition
@@ -425,6 +446,78 @@ export default function ProductsBrowser({
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/**
+ * Complétion d'une gamme de jeu de rôle : en titres, la VF et la VO d'un même
+ * livre comptant une fois. Les impressions — chaque langue à part — restent
+ * lisibles en troisième barre, pour qui collectionne les deux.
+ *
+ * Quand une ligne est filtrée, seule sa barre est mise en avant : les autres
+ * restent visibles, pour situer la ligne dans la gamme.
+ */
+function BookStats({
+  books,
+  activeLine,
+  productsOwned,
+  productsTotal,
+}: {
+  books: NonNullable<NonNullable<ProductCollectionResult["stats"]>["books"]>;
+  activeLine: string;
+  productsOwned: number;
+  productsTotal: number;
+}) {
+  const t = useTranslations("Collection.products");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <CompletionBar
+          label={t("stats.titles")}
+          hint={t("stats.titlesHint")}
+          owned={books.titlesOwned}
+          total={books.titlesTotal}
+          tone="master"
+          icon={<Library className="size-4 text-primary" />}
+        />
+        <CompletionBar
+          label={t("stats.core")}
+          hint={t("stats.coreHint")}
+          owned={books.coreOwned}
+          total={books.coreTotal}
+          tone="paint"
+          icon={<BookMarked className="size-4 text-amber-500" />}
+        />
+        <CompletionBar
+          label={t("stats.prints")}
+          hint={t("stats.printsHint")}
+          owned={productsOwned}
+          total={productsTotal}
+          tone="game"
+          icon={<BookOpen className="size-4 text-emerald-500" />}
+        />
+      </div>
+
+      {books.lines.length > 1 && (
+        <div className="grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-3">
+          {books.lines.map((line) => (
+            <div
+              key={line.setCode}
+              className={activeLine !== "all" && activeLine !== line.setCode ? "opacity-50" : undefined}
+            >
+              <CompletionBar
+                label={line.setCode}
+                owned={line.titlesOwned}
+                total={line.titlesTotal}
+                tone="master"
+                icon={<BookOpen className="size-4 text-muted-foreground" />}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

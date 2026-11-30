@@ -56,6 +56,7 @@ export default function ProductsExplorer({
   const [setCodes] = useState(initialData.setCodes);
   const [editions] = useState(initialData.editions);
   const [facets] = useState(initialData.facets);
+  const profile = initialData.profile;
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(initialData.page);
   const [totalPages, setTotalPages] = useState(initialData.totalPages);
@@ -193,6 +194,7 @@ export default function ProductsExplorer({
             onChange={changeFilters}
             setCodes={setCodes}
             editions={editions}
+            profile={profile}
             facets={facets}
             resettable={resettable}
             onReset={resetAll}
@@ -231,6 +233,7 @@ export default function ProductsExplorer({
             state={filters}
             onChange={changeFilters}
             editions={editions}
+            profile={profile}
           />
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -272,6 +275,7 @@ export default function ProductsExplorer({
                 <ProductTile
                   key={item.id}
                   product={item}
+                  profile={profile}
                   kindLabel={t(`kinds.${item.kind}`)}
                   editionLabel={
                     item.edition && item.edition !== currentEdition

@@ -13,6 +13,7 @@ import {
   type CardFilterFacet,
   type CardSearchCriteria,
 } from "@/lib/cards/search-filters";
+import { PRODUCT_ATTRIBUTE_LABELS } from "@/lib/constants/rpg-products";
 
 /** Au-delà, les valeurs d'un attribut se cherchent dans une liste plutôt qu'en pastilles. */
 const MAX_CHIPS = 12;
@@ -25,9 +26,13 @@ function withValues(criteria: CardSearchCriteria, key: string, next: string[]): 
   return { ...criteria, values };
 }
 
-/** Un attribut se lit mieux capitalisé : les clés sont brutes en base (`energy`). */
+/**
+ * Un attribut se lit mieux capitalisé : les clés sont brutes en base (`energy`).
+ * Les attributs des gammes de jeu de rôle ont un intitulé propre, leurs clés
+ * ASCII ne pouvant porter l'accent de « Catégorie ».
+ */
 export function facetLabel(key: string): string {
-  return key.charAt(0).toUpperCase() + key.slice(1);
+  return PRODUCT_ATTRIBUTE_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
 }
 
 /** Une section de filtres : un intitulé discret, puis ses contrôles. */

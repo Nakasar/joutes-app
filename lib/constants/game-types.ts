@@ -3,6 +3,7 @@ export const GAME_TYPES = {
   BoardGame: "Jeu de Plateau",
   VideoGame: "Jeu Vidéo",
   Miniatures: "Jeu de Figurines",
+  RolePlaying: "Jeu de Rôle",
   Other: "Autre",
 } as const;
 

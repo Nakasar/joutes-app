@@ -8,6 +8,7 @@ import type { Product, ProductAttributeValue, ProductContent, ProductDb } from "
 import { normalizeContents, type ReferencedProduct } from "@/lib/products/contents";
 import type { ProductFacet } from "@/lib/products/search";
 import { PRODUCT_EDITION_ATTRIBUTE, PRODUCT_EDITION_FIELD } from "@/lib/constants/product-editions";
+import { IDENTITY_ATTRIBUTES } from "@/lib/constants/rpg-products";
 import { escapeRegex } from "@/lib/utils/regex";
 
 const COLLECTION = "products";
@@ -104,14 +105,16 @@ const MAX_FACET_VALUES = 40;
  * facettes de leur index Meilisearch, le catalogue de produits n'en a pas et
  * les compte donc en base.
  *
- * Trois familles restent dehors, faute d'un contrôle qui les servirait :
+ * Quatre familles restent dehors, faute d'un contrôle qui les servirait :
  *
  *  - l'**édition**, qui a son propre sélecteur, et qui décide en plus du
  *    périmètre des statistiques ;
  *  - les **booléens**, qu'une pastille à cocher rendrait ambigus (« non coché »
  *    voudrait dire « faux » ou « peu importe » ?) ;
  *  - les attributs à trop de valeurs distinctes, et ceux qui n'en ont qu'une :
- *    un filtre qui ne retire jamais rien n'est pas un filtre.
+ *    un filtre qui ne retire jamais rien n'est pas un filtre ;
+ *  - les attributs qui identifient un produit (`IDENTITY_ATTRIBUTES` : ISBN,
+ *    référence, titre commun d'une VO et de sa VF), qui ne classent rien.
  */
 export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFacet[]> {
   const rows = await db
@@ -150,7 +153,9 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
     .toArray();
 
   return rows.flatMap((row): ProductFacet[] => {
-    if (row._id === PRODUCT_EDITION_ATTRIBUTE) {
+    // L'édition a son propre sélecteur ; les attributs d'identité (ISBN,
+    // référence, titre commun à une VO et sa VF) ne classent rien.
+    if (row._id === PRODUCT_EDITION_ATTRIBUTE || IDENTITY_ATTRIBUTES.includes(row._id)) {
       return [];
     }
 

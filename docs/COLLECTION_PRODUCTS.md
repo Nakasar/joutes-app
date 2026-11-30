@@ -1,4 +1,4 @@
-# Collection de produits — jeux de figurines
+# Collection de produits — figurines et jeux de rôle
 
 Ouverture de la collection aux jeux qui ne se jouent pas avec des cartes. Un
 joueur de figurines ne collectionne pas des numéros de collection : il achète
@@ -280,6 +280,9 @@ node --conditions=react-server --import ./scripts/ts-paths-hook.mjs \
 | Star Wars: Shatterpoint | `scripts/games/shatterpoint/import-products.ts` | l'API de shatterpoint-miniatures.eu |
 | Star Wars: Legion | `scripts/games/legion/import-products.ts` | les pages galerie et notices de montage d'atomicmassgames.com |
 | Star Wars: Legion — contenu des boîtes | `scripts/games/legion/import-contents.ts` | les fiches produit d'atomicmassgames.com et le wiki Fandom |
+| Star Wars, jeu de rôle (FFG/Edge) | `scripts/games/rpg/import-star-wars.ts` | le catalogue d'Edge Studio, sites français et anglais |
+| La Légende des Cinq Anneaux, 5e édition | `scripts/games/rpg/import-l5r.ts` | le catalogue d'Edge Studio, sites français et anglais |
+| Dungeons & Dragons, révision 2024 | `scripts/games/rpg/import-dnd.ts` | les fiches des livres d'AideDD |
 
 Chacun ne fait que **bâtir sa liste de produits** ; le reste — recopie des
 images, protection de la saisie manuelle, écriture, bilan — vit une seule fois
@@ -392,6 +395,58 @@ feuilles, que le bilan nomme une à une — à saisir depuis `/admin/products`, 
 saisie survit aux exécutions suivantes. Le wiki étant une source communautaire
 (CC BY-SA), ce qu'il propose se relit : `--dry-run` montre boîte par boîte ce qui
 serait écrit et d'où ça vient.
+
+## Les gammes de jeu de rôle
+
+Un jeu de type **« Jeu de Rôle »** (`RolePlaying`) a le **profil « livres »**
+(`productProfileOf`, `lib/products/profile.ts`) ; tous les autres gardent le
+profil « figurines ». Le catalogue et la possession sont les mêmes ; seuls
+changent ce que l'on note sur un exemplaire et ce que l'on compte.
+
+**Un exemplaire de livre** porte un `format` (`print`, `pdf`, `printAndPdf`,
+« Papier » par défaut) et, s'il existe sur papier, un `condition` (Neuf, Très
+bon, Bon, Abîmé). Jamais d'état de peinture. Il peut être **prêté** : c'est le
+`borrowedBy` déjà présent, saisi depuis la fiche produit.
+
+**Les attributs** sont ceux de `RPG_ATTRIBUTES` (`lib/constants/rpg-products.ts`) :
+
+| Clé | Contenu |
+| --- | --- |
+| `lang` | `FR` ou `EN` : la langue de l'impression |
+| `category` | Livre de base, Supplément, Aventure, Écran, Boîte d'initiation, Dés… |
+| `work` | le **titre commun** à une VF et à sa VO |
+| `sku`, `isbn`, `releaseDate`, `pages`, `publisher` | ce que la source en dit |
+
+`work`, `sku`, `isbn`, `releaseDate` et `pages` identifient un produit plus
+qu'ils ne le classent : ils restent cherchables (`sku:ESSWE07FR`) mais ne
+deviennent pas des facettes (`IDENTITY_ATTRIBUTES`).
+
+**La complétion se compte en titres** (`bookCompletion`,
+`lib/collection/book-completion.ts`) : un titre est possédé dès qu'une de ses
+impressions l'est, si bien qu'un livre eu en VF et en VO ne compte qu'une fois.
+La page de collection montre trois barres — titres, livres de base,
+impressions — et une par ligne quand la gamme en a plusieurs (les trois lignes
+de Star Wars). La fiche d'un livre liste ses autres langues.
+
+**Les imports.** Edge Studio numérote chaque livre une fois et ne change que le
+suffixe de langue (`ESSWE07EN` / `ESSWE07FR`) : la référence relie la VF et la
+VO, et la référence sans langue (`SWE07`) devient le `work`. La catégorie est
+lue sur la VO, Edge France rangeant ses aventures parmi les suppléments. Pour
+D&D, AideDD donne sur chaque fiche la sortie VO, la sortie VF et le titre
+français ; est retenu ce qui est sorti en VO depuis le 17 septembre 2024
+(Player's Handbook 2024), et une VF n'est créée qu'une fois parue. Les livres
+annoncés sont nommés dans le bilan et entrent à l'exécution qui suit leur
+sortie. *Aventures à Rokugan* (L5A sur les règles de D&D 5e) est un autre jeu
+et n'est pas importé.
+
+Pour les activer en production :
+
+1. Mettre le jeu générique « Jeu de Role » et les trois nouveaux jeux dans le
+   type « Jeu de Rôle » depuis `/admin/games`, en cochant **Produits** pour ces
+   derniers. Les scripts cherchent les slugs `star-wars-jdr`, `l5a-jdr` et
+   `dnd` (ou celui passé par `--game`) et ne créent jamais de jeu.
+2. `npm run indexes`.
+3. Lancer chaque import avec `--dry-run`, lire le bilan, puis sans.
 
 ## Ce qui n'est pas branché
 

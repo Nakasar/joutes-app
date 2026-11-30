@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ProductProfile } from "@/lib/products/profile";
 import { X } from "lucide-react";
 import {
   Select,
@@ -42,7 +43,9 @@ export function ProductFilterChips({
   state,
   onChange,
   editions,
+  profile = "miniatures",
 }: {
+  profile?: ProductProfile;
   search: string;
   onSearchChange: (next: string) => void;
   fields: SearchField[];
@@ -72,7 +75,7 @@ export function ProductFilterChips({
   if (state.setCode !== "all") {
     chips.push({
       key: "set",
-      label: `${t("filters.set")} · ${state.setCode}`,
+      label: `${t(profile === "books" ? "filters.line" : "filters.set")} · ${state.setCode}`,
       remove: () => onChange({ setCode: "all" }),
     });
   }
@@ -93,7 +96,7 @@ export function ProductFilterChips({
   if (state.shape !== "all") {
     chips.push({
       key: "shape",
-      label: t(`filters.shape.${state.shape}`),
+      label: t(`filters.${profile === "books" ? "shapeBooks" : "shape"}.${state.shape}`),
       remove: () => onChange({ shape: "all" }),
     });
   }
@@ -217,7 +220,10 @@ export function ProductFilters({
   showEdition = true,
   resettable,
   onReset,
+  profile = "miniatures",
 }: {
+  /** Une gamme de jeu de rôle parle de lignes et de livres, pas de gammes et de figurines. */
+  profile?: ProductProfile;
   state: ProductFilterState;
   onChange: (next: Partial<ProductFilterState>) => void;
   setCodes: string[];
@@ -230,6 +236,7 @@ export function ProductFilters({
   onReset: () => void;
 }) {
   const t = useTranslations("Collection.products");
+  const books = profile === "books";
 
   return (
     <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
@@ -247,12 +254,12 @@ export function ProductFilters({
       </div>
 
       {setCodes.length > 0 ? (
-        <FilterSection title={t("filters.set")}>
+        <FilterSection title={t(books ? "filters.line" : "filters.set")}>
           <SearchableSelect
-            label={t("filters.set")}
+            label={t(books ? "filters.line" : "filters.set")}
             value={state.setCode}
             onValueChange={(value) => onChange({ setCode: value })}
-            allLabel={t("filters.allSets")}
+            allLabel={t(books ? "filters.allLines" : "filters.allSets")}
             options={setCodes.map((code) => ({ value: code, label: code }))}
           />
         </FilterSection>
@@ -292,7 +299,7 @@ export function ProductFilters({
           values={["all", "containers", "units"] as const}
           active={state.shape}
           onChange={(shape) => onChange({ shape })}
-          label={(value) => t(`filters.shape.${value}`)}
+          label={(value) => t(`filters.${books ? "shapeBooks" : "shape"}.${value}`)}
         />
       </FilterSection>
 

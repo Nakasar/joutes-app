@@ -5398,6 +5398,27 @@
         "subtitle": "Le tue scatole e le tue miniature per {game}.",
         "backToCollection": "Torna a {game}",
         "nav": "Prodotti",
+        "facts": {
+          "category": "Categoria",
+          "lang": "Lingua",
+          "publisher": "Editore",
+          "releaseDate": "Uscita",
+          "pages": "Pagine",
+          "isbn": "ISBN",
+          "sku": "Codice prodotto",
+          "translations": "Anche nel catalogo"
+        },
+        "conditions": {
+          "new": "Nuovo",
+          "veryGood": "Ottimo",
+          "good": "Buono",
+          "worn": "Rovinato"
+        },
+        "formats": {
+          "print": "Cartaceo",
+          "pdf": "PDF",
+          "printAndPdf": "Cartaceo + PDF"
+        },
         "kinds": {
           "box": "Scatola",
           "unit": "Miniatura",
@@ -5416,6 +5437,12 @@
           "based": "Base completata"
         },
         "stats": {
+          "titles": "Titoli",
+          "titlesHint": "ogni traduzione conta una volta",
+          "core": "Manuali base",
+          "coreHint": "tutte le lingue",
+          "prints": "Edizioni",
+          "printsHint": "ogni lingua a parte",
           "catalog": "Catalogo",
           "catalogHint": "referenze possedute",
           "units": "Miniature",
@@ -5427,6 +5454,13 @@
           "allEditions": "Calcolato su tutto il catalogo, tutte le edizioni"
         },
         "filters": {
+          "line": "Linea",
+          "allLines": "Tutte le linee",
+          "shapeBooks": {
+            "all": "Tutto",
+            "containers": "Scatole",
+            "units": "Libri"
+          },
           "searchPlaceholder": "Cerca — nome o attributo:valore",
           "title": "Filtri",
           "reset": "Reimposta tutto",
@@ -5463,6 +5497,10 @@
           "edition": "Edizione {edition}"
         },
         "add": {
+          "format": "Formato",
+          "condition": "Condizione",
+          "withContentsItems": "{count, plural, =0 {Aggiungi anche il contenuto} one {Aggiungi anche il contenuto (# elemento)} other {Aggiungi anche il contenuto (# elementi)}}",
+          "submitWithContentsItems": "{count, plural, =0 {Aggiungi} one {Aggiungi con # elemento} other {Aggiungi con # elementi}}",
           "trigger": "Aggiungi una copia",
           "paintState": "Stato di pittura",
           "sealed": "Ancora sigillato",
@@ -5480,6 +5518,11 @@
           "presentIn": "Presente in"
         },
         "copies": {
+          "lentTo": "Prestato a {name}",
+          "lend": "Presta",
+          "lendPlaceholder": "Nome di chi lo prende in prestito",
+          "lendConfirm": "Presta",
+          "returned": "Restituito",
           "title": "Le mie copie",
           "loading": "Caricamento…",
           "owned": "{count, plural, =0 {copie} one {copia} other {copie}}",
@@ -5541,6 +5584,12 @@
         "label": "Game Set",
         "hint": "carte uniche",
         "short": "Game"
+      },
+      "productSections": {
+        "cards": "Giochi di carte",
+        "miniatures": "Giochi di miniature",
+        "books": "Giochi di ruolo",
+        "booksHint": "{count, plural, one {# linea} other {# linee}}"
       },
       "game": {
         "copies": "{count, plural, =0 {Nessuna copia} one {# copia} other {# copie}}",
