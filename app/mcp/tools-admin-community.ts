@@ -1,5 +1,6 @@
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { ObjectId } from "mongodb";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import {
@@ -16,11 +17,13 @@ import { saveGlossaryAs, saveTranslationAs } from "@/lib/admin/translations";
 import { addOwnerToLair, getLairById, removeOwnerFromLair, searchLairsForAdmin } from "@/lib/db/lairs";
 import { createAchievement, deleteAchievement, getAllAchievements, updateAchievement } from "@/lib/db/achievements";
 import { getCardGlossary } from "@/lib/db/card-translations";
+import { getGameCard } from "@/lib/db/cards";
+import { gameTournamentDefaultsSchema } from "@/lib/schemas/game.schema";
 import { getUserById, searchUsersForAdmin } from "@/lib/db/users";
 import { STATUS_TONE_KEYS, type StatusTone } from "@/lib/achievements/status-tone";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import { adminUserProfilePath, adminUserTag } from "@/lib/users/admin-search";
-import { mergeGlossaryEntries } from "@/lib/mcp/admin";
+import { keepOrClear, mergeCardTranslation, mergeGlossaryEntries, mergeTournamentDefaults } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import type { Achievement } from "@/lib/types/Achievement";
 import type { Lair } from "@/lib/types/Lair";
@@ -124,9 +127,9 @@ async function handleCreateLair(args: {
 async function handleUpdateLair(args: {
   lair: string;
   name?: string;
-  address?: string;
-  website?: string;
-  banner?: string;
+  address?: string | null;
+  website?: string | null;
+  banner?: string | null;
   latitude?: number;
   longitude?: number;
   games?: string[];
@@ -148,25 +151,33 @@ async function handleUpdateLair(args: {
     return errorResult("Donnez la latitude et la longitude ensemble.");
   }
 
+  // Tout ce qui peut être refusé l'est avant la première écriture.
+  const games = args.games ? await resolveGameIds(args.games) : null;
+  if (games && "error" in games) return games.error;
+  const ownerIds: string[] = [];
+  for (const userId of args.addOwners ?? []) {
+    const user = ObjectId.isValid(userId) ? await getUserById(userId) : null;
+    if (!user) return errorResult(`Gérants : aucun compte d'identifiant « ${userId} » (admin_search_users). Rien n'a été modifié.`);
+    ownerIds.push(user.id);
+  }
+
   const identity = [args.name, args.address, args.website, args.banner, args.latitude];
   if (identity.some((value) => value !== undefined)) {
-    // L'écran envoie l'identité entière : ce qui n'est pas donné est relu.
+    // L'écran envoie l'identité entière : ce qui n'est pas donné est relu,
+    // `null` retire le champ. `|| undefined` : un champ jamais rempli peut
+    // valoir `null` en base, que le schéma de la fiche refuserait.
     const result = await updateLairIdentityAs(lair.id, {
-      // `|| undefined` : un champ jamais rempli peut valoir `null` en base,
-      // que le schéma de la fiche refuserait.
       name: args.name ?? lair.name,
-      address: args.address ?? (lair.address || undefined),
-      website: args.website ?? (lair.website || undefined),
-      banner: args.banner ?? (lair.banner || undefined),
+      address: keepOrClear(args.address, lair.address || undefined),
+      website: keepOrClear(args.website, lair.website || undefined),
+      banner: keepOrClear(args.banner, lair.banner || undefined),
       location: pointFrom(args) ?? (lair.location || undefined),
     });
     if (!result.success) return stop("identité", result.error);
     done.push("identité");
   }
 
-  if (args.games) {
-    const games = await resolveGameIds(args.games);
-    if ("error" in games) return games.error;
+  if (games) {
     const result = await updateLairGamesAs(lair.id, games.ids);
     if (!result.success) return stop("jeux", result.error);
     done.push("jeux");
@@ -184,17 +195,13 @@ async function handleUpdateLair(args: {
     done.push("sources d'agenda");
   }
 
-  for (const userId of args.addOwners ?? []) {
-    const user = ObjectId.isValid(userId) ? await getUserById(userId) : null;
-    if (!user) return stop("gérants", `aucun compte d'identifiant « ${userId} » (admin_search_users)`);
-    await addOwnerToLair(lair.id, userId);
-  }
-  for (const userId of args.removeOwners ?? []) {
-    await removeOwnerFromLair(lair.id, userId);
-  }
-  if (args.addOwners?.length || args.removeOwners?.length) {
+  if (ownerIds.length > 0 || args.removeOwners?.length) {
+    const added = (await Promise.all(ownerIds.map((userId) => addOwnerToLair(lair.id, userId)))).filter(Boolean).length;
+    const removed = (await Promise.all((args.removeOwners ?? []).map((userId) => removeOwnerFromLair(lair.id, userId.toLowerCase()))))
+      .filter(Boolean).length;
     revalidateLair(lair.id);
-    done.push("gérants");
+    revalidatePath(`/lairs/${lair.id}/manage`);
+    done.push(`gérants (${added} ajouté(s), ${removed} retiré(s))`);
   }
 
   if (done.length === 0) return errorResult("Rien à modifier : donnez au moins un champ.");
@@ -211,17 +218,31 @@ async function handleRefreshLairEvents(args: { lair: string }): Promise<ToolResu
 
 // --- Règles de tournoi -------------------------------------------------------
 
-async function handleSetTournamentDefaults(args: { game: string; defaults: Record<string, unknown> }): Promise<ToolResult> {
+async function handleSetTournamentDefaults(args: { game: string; defaults: Record<string, unknown>; replace: boolean }): Promise<ToolResult> {
   const resolved = await resolveAdminGame(args.game);
   if ("error" in resolved) return resolved.error;
   const game = resolved.game;
-  const result = await updateGameTournamentDefaultsAs(game.id, args.defaults as never);
+
+  // Strict : une clé mal écrite serait sinon retirée en silence, et un
+  // réglage vide efface ceux du jeu.
+  const known = Object.keys(gameTournamentDefaultsSchema.shape);
+  const unknown = Object.keys(args.defaults).filter((key) => !known.includes(key));
+  if (unknown.length > 0) {
+    return errorResult(`Champ(s) inconnu(s) : ${unknown.join(", ")}. Champs possibles : ${known.join(", ")}.`);
+  }
+
+  const merged = mergeTournamentDefaults(
+    game.tournamentDefaults as Record<string, unknown> | undefined,
+    args.defaults,
+    args.replace,
+  );
+  const result = await updateGameTournamentDefaultsAs(game.id, merged as never);
   const error = failure(result, "Les réglages de tournoi n'ont pas pu être enregistrés.");
   if (error) return error;
-  const keys = Object.keys(args.defaults);
+  const keys = Object.keys(merged);
   return textResult(
     (keys.length > 0
-      ? `Réglages de tournoi par défaut de ${game.name} enregistrés (${keys.join(", ")}). Ils remplacent les précédents.`
+      ? `Réglages de tournoi par défaut de ${game.name} : ${keys.join(", ")}. Le reste suit le preset livré avec le jeu.`
       : `${game.name} revient aux réglages de tournoi livrés avec la plateforme.`) +
       linkLine(mcpLinks.adminTournamentDefaults(game.id)),
   );
@@ -286,25 +307,28 @@ async function handleDeleteAchievement(args: { achievement: string }): Promise<T
 // --- Traductions -------------------------------------------------------------
 
 async function handleSaveCardTranslation(
-  args: { game: string; lang: string; cardId: string; name?: string; text?: string; status: "draft" | "done" },
+  args: { game: string; lang: string; cardId: string; name?: string; text?: string; status?: "draft" | "done" },
   ctx: ServerContext,
 ): Promise<ToolResult> {
   const resolved = await resolveAdminGame(args.game);
   if ("error" in resolved) return resolved.error;
   const game = resolved.game;
-  const result = await saveTranslationAs(adminIdFrom(ctx), game.id, args.lang, args.cardId, {
-    name: args.name,
-    text: args.text,
-    status: args.status,
-  });
+  const card = await getGameCard(new ObjectId(game.id), args.cardId);
+  if (!card) return errorResult(`La carte « ${args.cardId} » n'existe pas pour ${game.name}.`);
+
+  // L'enregistrement réécrit la traduction entière : ce qui n'est pas donné est relu.
+  const merged = mergeCardTranslation(card.translations?.[args.lang], args);
+  if ("error" in merged) return errorResult(merged.error);
+
+  const result = await saveTranslationAs(adminIdFrom(ctx), game.id, args.lang, card.id, merged);
   const error = failure(result, "La traduction n'a pas pu être enregistrée.");
   if (error) return error;
   return textResult(
-    `Traduction ${args.lang} de \`${args.cardId}\` enregistrée (${args.status === "done" ? "terminée" : "brouillon"})` +
+    `Traduction ${args.lang} de \`${card.id}\` enregistrée (${merged.status === "done" ? "terminée" : "brouillon"})` +
       (result.shared ? `, et recopiée sur ${result.shared} autre(s) carte(s) du même nom` : "") +
       "." +
       (result.warning ? `\n\nAttention : ${result.warning}` : "") +
-      linkLine(mcpLinks.adminTranslations(game.id, args.lang, args.cardId)),
+      linkLine(mcpLinks.adminTranslations(game.id, args.lang, card.id)),
   );
 }
 
@@ -361,9 +385,9 @@ export function registerAdminCommunityTools(server: McpServer) {
     inputSchema: {
       lair: z.string().describe("Le lieu : son identifiant ou son nom."),
       name: z.string().optional(),
-      address: z.string().optional(),
-      website: z.string().optional(),
-      banner: z.string().optional(),
+      address: z.string().nullable().optional().describe("null la retire."),
+      website: z.string().nullable().optional().describe("null le retire."),
+      banner: z.string().nullable().optional().describe("URL de la bannière ; null la retire."),
       ...coordinates,
       games: z.array(z.string()).optional().describe("Jeux proposés : noms, slugs ou identifiants. Remplace la liste."),
       calendarMode: z.enum(["CALENDAR", "AGENDA", "CONFERENCE"]).optional(),
@@ -387,14 +411,15 @@ export function registerAdminCommunityTools(server: McpServer) {
   registerJoutesTool(server, "admin_set_tournament_defaults", {
     title: "Régler les tournois d'un jeu",
     description:
-      "Réglages de tournoi par défaut d'un jeu, proposés aux organisateurs. Remplace les réglages précédents ; un champ absent revient au preset livré avec le jeu, et {} remet tout par défaut.",
+      "Réglages de tournoi par défaut d'un jeu, proposés aux organisateurs. Seuls les champs donnés changent ; un champ jamais réglé suit le preset livré avec le jeu.",
     inputSchema: {
       game: gameRef,
       defaults: z
         .record(z.string(), z.unknown())
         .describe(
-          "Champs possibles : statsPresetKey (clé ou null), tiebreakers (liste de départages), fixedScoring { win, loss, draw }, swissPairing, bestOf (1 à 9), resultMode, requireMatchStats (booléen), scenarios (liste).",
+          "Champs à changer : statsPresetKey (clé, ou null pour aucun preset), tiebreakers (liste de départages), fixedScoring { win, loss, draw }, swissPairing, bestOf (1 à 9), resultMode, requireMatchStats (booléen), scenarios (liste). Les autres champs restent ; null en retire un (sauf statsPresetKey).",
         ),
+      replace: z.boolean().default(false).describe("Remplacer tous les réglages par ceux donnés ; {} avec replace remet tout par défaut."),
     },
   }, withToolLogging("admin_set_tournament_defaults", handleSetTournamentDefaults));
 
@@ -432,14 +457,14 @@ export function registerAdminCommunityTools(server: McpServer) {
   registerJoutesTool(server, "admin_save_card_translation", {
     title: "Traduire une carte",
     description:
-      "Enregistrer la traduction du nom et du texte d'une carte, comme /admin/translations. Les autres cartes du même nom reçoivent la même traduction.",
+      "Enregistrer la traduction du nom et du texte d'une carte, comme /admin/translations. Seuls les champs donnés changent. Les autres cartes du même nom reçoivent la même traduction.",
     inputSchema: {
       game: gameRef,
       lang,
       cardId: z.string(),
       name: z.string().optional().describe("Nom traduit."),
       text: z.string().optional().describe("Texte traduit."),
-      status: z.enum(["draft", "done"]).default("done").describe("« draft » : à relire ; « done » : terminée."),
+      status: z.enum(["draft", "done"]).optional().describe("« draft » : à relire ; « done » : terminée. Absent : inchangé (brouillon pour une première traduction)."),
     },
   }, withToolLogging("admin_save_card_translation", handleSaveCardTranslation));
 
@@ -454,9 +479,9 @@ export function registerAdminCommunityTools(server: McpServer) {
       entries: z
         .array(
           z.object({
-            en: z.string().describe("Le terme anglais, tel qu'imprimé."),
-            value: z.string().describe("Sa traduction ; vide pour le laisser tel quel."),
-            reminder: z.string().optional().describe("Mots-clés seulement : le texte de rappel traduit, sans parenthèses."),
+            en: z.string().describe("Le terme anglais, tel qu'imprimé (casse comprise pour un nouveau terme)."),
+            value: z.string().describe("Sa traduction. Vide sans rappel : le terme est retiré du glossaire."),
+            reminder: z.string().optional().describe("Mots-clés seulement : le texte de rappel traduit, sans parenthèses. Absent : inchangé."),
           }),
         )
         .min(1),

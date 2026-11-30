@@ -23,7 +23,7 @@ import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import { DECK_ZONE_KEYS } from "@/lib/decks/zones";
 import { cardAttributeValueSchema } from "@/lib/schemas/card.schema";
 import { gameTypeSchema } from "@/lib/schemas/game.schema";
-import { describeProduct, describeProductLine, mergeAttributes } from "@/lib/mcp/admin";
+import { describeProduct, describeProductLine, keepOrClear, mergeAttributes, mergeFeatureFlags } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import type { Game } from "@/lib/types/Game";
 import { registerJoutesTool, type ToolResult } from "./tool-policy";
@@ -116,7 +116,8 @@ async function handleUpdateGame(args: {
   }
 
   const steps: [string, unknown, () => Promise<{ success: boolean; error?: string }>][] = [
-    ["fonctionnalités", args.features, () => updateGameFeaturesAs(game.id, args.features as Game["features"] ?? {})],
+    // L'écran envoie toutes les cases : une clé absente y vaut « décochée ».
+    ["fonctionnalités", args.features, () => updateGameFeaturesAs(game.id, mergeFeatureFlags(GAME_FEATURE_KEYS, game.features, args.features))],
     ["liens", args.links, () => updateGameLinksAs(game.id, args.links)],
     ["langues", args.languages, () => setGameLanguagesAs(game.id, args.languages)],
     ["types de boosters", args.boosterTypes, () => setGameBoosterTypesAs(game.id, args.boosterTypes)],
@@ -215,8 +216,8 @@ async function handleUpdateProduct(
     productId: string;
     name?: string;
     kind?: string;
-    image?: string;
-    setCode?: string;
+    image?: string | null;
+    setCode?: string | null;
     contents?: { productId: string; quantity: number }[];
     attributes?: Record<string, CardAttributeValue>;
     removeAttributes?: string[];
@@ -232,8 +233,8 @@ async function handleUpdateProduct(
   const result = await updateGameProductAs(adminIdFrom(ctx), game.id, existing.id, {
     name: args.name ?? existing.name,
     kind: args.kind ?? existing.kind,
-    image: args.image ?? existing.image,
-    setCode: args.setCode ?? existing.setCode,
+    image: keepOrClear(args.image, existing.image),
+    setCode: keepOrClear(args.setCode, existing.setCode),
     contents: args.contents ?? existing.contents,
     attributes: mergeAttributes(existing.attributes, args.attributes, args.removeAttributes),
   });
@@ -268,8 +269,8 @@ type CardArgs = {
   setCode?: string;
   collectorNumber?: string;
   lang?: string;
-  image?: string;
-  text?: string;
+  image?: string | null;
+  text?: string | null;
   foil?: boolean;
   printings?: z.infer<typeof printingShape>[];
   attributes?: Record<string, CardAttributeValue>;
@@ -289,8 +290,8 @@ async function handleCreateCard(args: CardArgs & { game: string; id: string; nam
     setCode: args.setCode,
     collectorNumber: args.collectorNumber,
     lang: args.lang,
-    image: args.image,
-    text: args.text,
+    image: args.image ?? undefined,
+    text: args.text ?? undefined,
     foil: args.foil,
     printings: args.printings,
     attributes: args.attributes,
@@ -316,8 +317,8 @@ async function handleUpdateCard(args: CardArgs & { game: string; cardId: string;
     setCode: args.setCode ?? existing.setCode ?? "",
     collectorNumber: args.collectorNumber ?? existing.collectorNumber ?? "",
     lang: args.lang ?? existing.lang ?? "",
-    image: args.image ?? existing.image,
-    text: args.text ?? existing.text,
+    image: keepOrClear(args.image, existing.image),
+    text: keepOrClear(args.text, existing.text),
     foil: args.foil ?? existing.foil,
     printings: args.printings ?? existing.printings,
     attributes: mergeAttributes(existing.attributes, args.attributes, args.removeAttributes),
@@ -470,8 +471,8 @@ export function registerAdminCatalogTools(server: McpServer) {
       productId: z.string(),
       name: z.string().optional(),
       kind: productKind.optional(),
-      image: z.string().optional(),
-      setCode: z.string().optional(),
+      image: z.string().nullable().optional().describe("URL de l'image ; null la retire."),
+      setCode: z.string().nullable().optional().describe("Gamme ; null la retire."),
       contents: productContentsShape.optional().describe("Remplace tout le contenu. Liste vide : le produit n'en contient plus."),
       attributes: attributesShape.optional(),
       removeAttributes: z.array(z.string()).optional().describe("Clés d'attributs à retirer."),
@@ -490,8 +491,8 @@ export function registerAdminCatalogTools(server: McpServer) {
     setCode: z.string().optional().describe("Code d'extension."),
     collectorNumber: z.string().optional().describe("Numéro de collection."),
     lang: z.string().optional().describe("Langue de la fiche (en, fr…)."),
-    image: z.string().optional().describe("URL de l'image."),
-    text: z.string().optional().describe("Texte de règles."),
+    image: z.string().nullable().optional().describe("URL de l'image ; null la retire (modification)."),
+    text: z.string().nullable().optional().describe("Texte de règles ; null le retire (modification)."),
     foil: z.boolean().optional().describe("La carte n'existe qu'en foil."),
     printings: z.array(printingShape).optional().describe("Variantes d'impression. Remplace toute la liste."),
     attributes: attributesShape.optional(),

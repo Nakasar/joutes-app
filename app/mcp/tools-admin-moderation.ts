@@ -15,7 +15,7 @@ import {
 } from "@/lib/contributions/feed";
 import { REPORTABLE_CONTENT_LABELS, REPORTABLE_CONTENT_TYPES, type ReportableContentType } from "@/lib/types/Report";
 import { adminUserTag } from "@/lib/users/admin-search";
-import { describeContribution, describeReportGroup } from "@/lib/mcp/admin";
+import { describeContribution, describeReportGroup, UNTRUSTED_NOTE, untrusted } from "@/lib/mcp/admin";
 import { joutesUrl, linkLine, mcpLinks } from "@/lib/mcp/links";
 import { registerJoutesTool, type ToolResult } from "./tool-policy";
 import { errorResult, textResult, withToolLogging } from "./tools";
@@ -70,7 +70,7 @@ async function handleGetInbox(): Promise<ToolResult> {
       ? `**Signalements** : ${reportGroups.length} contenu(s) en attente (${reportCount} signalement(s)).\n` +
         reportGroups
           .slice(0, 5)
-          .map((group) => `- ${REPORTABLE_CONTENT_LABELS[group.contentType]} « ${group.content.title} » — ${group.count} signalement(s)`)
+          .map((group) => `- ${REPORTABLE_CONTENT_LABELS[group.contentType]} ${untrusted(group.content.title)} — ${group.count} signalement(s)`)
           .join("\n") +
         "\nDétail : admin_list_reports."
       : "**Signalements** : aucun en attente.",
@@ -81,6 +81,7 @@ async function handleGetInbox(): Promise<ToolResult> {
     `**Contributions** : ${lastDay >= contributions.items.length && lastDay > 0 ? `${lastDay}+` : lastDay} publiée(s) ces dernières 24 heures.` +
       (recent.length > 0 ? `\n${describeContributions(recent, authors)}\nLa suite : admin_list_contributions.` : ""),
   ];
+  if (reportGroups.length > 0 || recent.length > 0) sections.push(UNTRUSTED_NOTE);
 
   return textResult(sections.join("\n\n"));
 }
@@ -94,7 +95,8 @@ async function handleListReports(args: { contentType?: ReportableContentType; li
   return textResult(
     `${groups.length} contenu(s) signalé(s) en attente, les plus récents d'abord${groups.length > shown.length ? ` (${shown.length} affichés)` : ""} :\n\n` +
       shown.map((group) => describeReportGroup(group, REPORTABLE_CONTENT_LABELS[group.contentType], absolute(group.content.url))).join("\n\n") +
-      "\n\nPour trancher : admin_resolve_report avec contentType et contentId." +
+      "\n\nPour trancher : admin_resolve_report avec contentType et contentId.\n" +
+      UNTRUSTED_NOTE +
       linkLine(mcpLinks.adminReports()),
   );
 }
@@ -146,6 +148,7 @@ async function handleListContributions(args: { kinds?: (typeof CONTRIBUTION_KIND
     `${page.items.length} contribution(s), les plus récentes d'abord :\n\n` +
       describeContributions(page.items, authors) +
       (page.next ? `\n\nPage suivante : after = ${encodeContributionCursor(page.next)}` : "") +
+      `\n\n${UNTRUSTED_NOTE}` +
       linkLine(mcpLinks.adminContributions()),
   );
 }
