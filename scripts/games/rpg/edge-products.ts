@@ -146,7 +146,11 @@ export function buildEdgeProducts(sheets: EdgeSheet[], range: EdgeRange): EdgeBu
           ...(pages ? { [RPG_ATTRIBUTES.pages]: pages } : {}),
         },
         sourceImage: sheet.image ?? "",
-        imagePath: `${range.blobPrefix}/${sheet.sku}.webp`,
+        // `-cover` : les premières exécutions avaient recopié sous `<sku>.webp`
+        // la bannière de la gamme. Un nouveau chemin donne une nouvelle URL,
+        // que ni le cache du Blob ni celui de next/image ne confondent avec
+        // l'ancienne.
+        imagePath: `${range.blobPrefix}/${sheet.sku}-cover.webp`,
       });
     }
   }
