@@ -140,6 +140,7 @@ describe("textes des outils d'administration", () => {
     assert.match(describeCurrentEdition("Evolved Edition"), /« Evolved Edition »/);
     assert.match(describeCurrentEdition(undefined), /aucune/);
     assert.match(describeCurrentEdition("  "), /aucune/);
+    assert.match(describeCurrentEdition(" Evolved Edition "), /« Evolved Edition »/);
   });
 
   it("dit qu'une fiche n'a pas d'attributs", () => {

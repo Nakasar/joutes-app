@@ -23,7 +23,7 @@ import { PRODUCT_EDITION_ATTRIBUTE } from "@/lib/constants/product-editions";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import { DECK_ZONE_KEYS } from "@/lib/decks/zones";
 import { cardAttributeValueSchema } from "@/lib/schemas/card.schema";
-import { gameTypeSchema } from "@/lib/schemas/game.schema";
+import { currentProductEditionSchema, gameTypeSchema } from "@/lib/schemas/game.schema";
 import { describeCurrentEdition, describeProduct, describeProductLine, keepOrClear, mergeAttributes, mergeFeatureFlags } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import type { Game } from "@/lib/types/Game";
@@ -435,9 +435,7 @@ export function registerAdminCatalogTools(server: McpServer) {
         })
         .optional()
         .describe("Sections d'un deck et leurs bornes. Une liste de zones vide rend le jeu aux zones livrées avec la plateforme."),
-      currentProductEdition: z
-        .string()
-        .max(60)
+      currentProductEdition: currentProductEditionSchema
         .nullable()
         .optional()
         .describe(
