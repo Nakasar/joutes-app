@@ -252,3 +252,28 @@ export function describeContribution(item: ContributionText, kindLabel: string, 
 export function describeIssues(issues: readonly { path: readonly PropertyKey[]; message: string }[]): string {
   return issues.map((issue) => `${issue.path.map(String).join(".") || "valeur"} — ${issue.message}`).join(" ; ");
 }
+
+export type AchievementLineText = {
+  id: string;
+  name: string;
+  points: number;
+  category?: string;
+  isHidden?: boolean;
+  isStatus?: boolean;
+};
+
+/** Un succès dans une liste : de quoi le reconnaître et le désigner. */
+export function describeAchievementLine(
+  achievement: AchievementLineText,
+  details: { holders?: number; unlockedAt?: Date } = {},
+): string {
+  const tags = [
+    `${achievement.points} pt${achievement.points > 1 ? "s" : ""}`,
+    achievement.category,
+    achievement.isStatus ? "statut" : null,
+    achievement.isHidden ? "caché" : null,
+    details.holders !== undefined ? `${details.holders} joueur(s)` : null,
+    details.unlockedAt ? `débloqué le ${details.unlockedAt.toISOString().slice(0, 10)}` : null,
+  ].filter(Boolean);
+  return `- ${achievement.name} — id \`${achievement.id}\` (${tags.join(", ")})`;
+}

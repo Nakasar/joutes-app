@@ -124,6 +124,15 @@ export async function revokeAchievementById(userId: string, achievementId: strin
   return result.deletedCount === 1;
 }
 
+/** Combien de comptes ont débloqué chaque succès, par identifiant de succès. */
+export async function countAchievementHolders(): Promise<Map<string, number>> {
+  const rows = await db
+    .collection(USER_ACHIEVEMENTS_COLLECTION)
+    .aggregate<{ _id: string; count: number }>([{ $group: { _id: "$achievementId", count: { $sum: 1 } } }])
+    .toArray();
+  return new Map(rows.map((row) => [String(row._id), row.count]));
+}
+
 export async function createAchievement(achievement: Omit<Achievement, "id">): Promise<Achievement> {
   const result = await db.collection(ACHIEVEMENTS_COLLECTION).insertOne(achievement);
   return {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  describeAchievementLine,
   describeAttributes,
   describeCurrentEdition,
   describeContribution,
@@ -119,6 +120,18 @@ describe("untrusted", () => {
 });
 
 describe("textes des outils d'administration", () => {
+  it("décrit un succès avec ses joueurs, ou sa date pour un joueur", () => {
+    const achievement = { id: "a1", name: "Fondateur", points: 50, category: "Communauté", isStatus: true };
+    assert.equal(
+      describeAchievementLine(achievement, { holders: 3 }),
+      "- Fondateur — id `a1` (50 pts, Communauté, statut, 3 joueur(s))",
+    );
+    assert.equal(
+      describeAchievementLine({ id: "a2", name: "Premier pas", points: 1, isHidden: true }, { unlockedAt: new Date("2026-11-30T10:00:00Z") }),
+      "- Premier pas — id `a2` (1 pt, caché, débloqué le 2026-11-30)",
+    );
+  });
+
   it("décrit un produit, son contenu et ses attributs", () => {
     const text = describeProduct(
       {
