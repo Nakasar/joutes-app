@@ -19,7 +19,7 @@
  */
 
 /** Lus par le cadre (en-tête) ou trop petits pour mériter un fournisseur à eux. */
-export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Reports", "Location", "Prices", "Printings", "EventHighlights", "EventJoin", "HalloweenSeason", "Login", "AppLogin", "Friends", "SellLists", "SearchableSelect"] as const;
+export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Reports", "Location", "Prices", "Printings", "EventHighlights", "EventJoin", "HalloweenSeason", "Login", "AppLogin", "Friends", "SellLists", "SearchableSelect", "Achievements"] as const;
 
 /** Par section : ce que ses composants client lisent en plus du commun. */
 export const SECTION_NAMESPACES = {

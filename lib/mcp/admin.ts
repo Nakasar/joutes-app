@@ -260,20 +260,33 @@ export type AchievementLineText = {
   category?: string;
   isHidden?: boolean;
   isStatus?: boolean;
+  key?: string;
+  rank?: string;
+  metric?: string;
+  tiers?: { rank: string; threshold: number; points: number }[];
+  retired?: boolean;
 };
+
+const RANK_WORDS: Record<string, string> = { bronze: "bronze", silver: "argent", gold: "or", legendary: "légendaire" };
 
 /** Un succès dans une liste : de quoi le reconnaître et le désigner. */
 export function describeAchievementLine(
   achievement: AchievementLineText,
-  details: { holders?: number; unlockedAt?: Date } = {},
+  details: { holders?: number; unlockedAt?: Date; ranks?: string[] } = {},
 ): string {
   const tags = [
-    `${achievement.points} pt${achievement.points > 1 ? "s" : ""}`,
+    achievement.tiers && achievement.metric
+      ? `auto, ${achievement.metric} : ${achievement.tiers.map((tier) => `${RANK_WORDS[tier.rank] ?? tier.rank} ${tier.threshold}`).join(" / ")}`
+      : `${achievement.points} pt${achievement.points > 1 ? "s" : ""}`,
+    !achievement.tiers && achievement.rank ? RANK_WORDS[achievement.rank] ?? achievement.rank : null,
     achievement.category,
     achievement.isStatus ? "statut" : null,
     achievement.isHidden ? "caché" : null,
+    achievement.retired ? "retiré" : null,
     details.holders !== undefined ? `${details.holders} joueur(s)` : null,
+    details.ranks && details.ranks.length > 0 ? `rangs : ${details.ranks.map((rank) => RANK_WORDS[rank] ?? rank).join(", ")}` : null,
     details.unlockedAt ? `débloqué le ${details.unlockedAt.toISOString().slice(0, 10)}` : null,
   ].filter(Boolean);
-  return `- ${achievement.name} — id \`${achievement.id}\` (${tags.join(", ")})`;
+  const key = achievement.key ? `, clé \`${achievement.key}\`` : "";
+  return `- ${achievement.name} — id \`${achievement.id}\`${key} (${tags.join(", ")})`;
 }

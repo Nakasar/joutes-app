@@ -138,8 +138,13 @@ async function announce(userId: string, unlocks: NewUnlock[]): Promise<void> {
   }).catch((error) => console.error("[succès] notification impossible", error));
 }
 
-/** Ce qui change avec le temps sans action du joueur : évènements passés, ancienneté. */
-export const TIMED_TOPICS: AchievementTopic[] = ["events", "results", "account", "cards", "products"];
+/**
+ * Ce qui change avec le temps sans action du joueur : un évènement passé, un
+ * résultat importé par l'équipe, l'ancienneté. Les cartes et les produits n'y
+ * sont pas : ils ne bougent que quand le joueur agit, et le relire ici
+ * reviendrait à parcourir les collections de tous les visiteurs.
+ */
+export const TIMED_TOPICS: AchievementTopic[] = ["events", "results", "account"];
 const TIMED_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /**

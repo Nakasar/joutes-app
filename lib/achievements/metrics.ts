@@ -42,15 +42,6 @@ async function count(collection: string, filter: Record<string, unknown>): Promi
   return db.collection(collection).countDocuments(filter);
 }
 
-async function gameNames(gameIds: ObjectId[]): Promise<Map<string, { name: string; slug?: string }>> {
-  if (gameIds.length === 0) return new Map();
-  const docs = await db
-    .collection<{ _id: ObjectId; name: string; slug?: string }>("games")
-    .find({ _id: { $in: gameIds } }, { projection: { name: 1, slug: 1 } })
-    .toArray();
-  return new Map(docs.map((doc) => [doc._id.toString(), { name: doc.name, slug: doc.slug }]));
-}
-
 async function setCompletions(userId: string, which: "game" | "master"): Promise<MetricReading[]> {
   const owner = { type: "user" as const, id: userId };
   const gameIds = await getOwnedCardGameIds(owner);

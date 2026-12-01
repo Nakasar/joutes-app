@@ -15,20 +15,21 @@ import {
 import { updateGameTournamentDefaultsAs } from "@/lib/admin/tournaments";
 import { saveGlossaryAs, saveTranslationAs } from "@/lib/admin/translations";
 import { addOwnerToLair, getLairById, removeOwnerFromLair, searchLairsForAdmin } from "@/lib/db/lairs";
-import { grantAchievementAs, revokeAchievementAs } from "@/lib/admin/achievements";
+import { createAchievementFromInput, grantAchievementAs, revokeAchievementAs, updateAchievementFromInput } from "@/lib/admin/achievements";
 import {
   countAchievementHolders,
-  createAchievement,
   deleteAchievement,
   getAllAchievements,
   getUserAchievements,
-  updateAchievement,
 } from "@/lib/db/achievements";
 import { getCardGlossary } from "@/lib/db/card-translations";
 import { getGameCard } from "@/lib/db/cards";
 import { gameTournamentDefaultsSchema } from "@/lib/schemas/game.schema";
 import { getUserById, searchUsersForAdmin } from "@/lib/db/users";
 import { STATUS_TONE_KEYS, type StatusTone } from "@/lib/achievements/status-tone";
+import type { AchievementInput } from "@/lib/achievements/admin-input";
+import { ACHIEVEMENT_METRIC_KEYS, type AchievementMetric } from "@/lib/achievements/metrics-catalog";
+import { ACHIEVEMENT_FAMILY_KEYS, ACHIEVEMENT_RANKS, type AchievementFamily, type AchievementRank } from "@/lib/achievements/model";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import { adminUserProfilePath, adminUserTag, parseAdminUserSearch } from "@/lib/users/admin-search";
 import { describeAchievementLine, keepOrClear, mergeCardTranslation, mergeGlossaryEntries, mergeTournamentDefaults } from "@/lib/mcp/admin";
@@ -258,16 +259,31 @@ async function handleSetTournamentDefaults(args: { game: string; defaults: Recor
 
 // --- Succès ------------------------------------------------------------------
 
+const rankEnum = z.enum(ACHIEVEMENT_RANKS);
 const achievementFields = {
+  key: z.string().max(64).optional().describe("Clé stable (« legacy.beta-tester »), seulement à la création ; manual.<id> sinon. Ne change plus ensuite."),
   name: z.string().min(1).max(100),
   description: z.string().max(500),
-  points: z.number().int().min(0).max(10_000),
-  category: z.string().max(60).optional(),
-  icon: z.string().max(16).optional().describe("Émoji."),
-  iconImage: z.string().url().optional().describe("URL d'une image carrée, prioritaire sur l'émoji."),
-  isHidden: z.boolean().optional().describe("Caché tant qu'il n'est pas débloqué."),
-  isStatus: z.boolean().optional().describe("Statut affiché en badge à côté du pseudonyme (« Fondateur »)."),
+  family: z.enum(ACHIEVEMENT_FAMILY_KEYS as [AchievementFamily, ...AchievementFamily[]]).optional().describe(`Famille : ${ACHIEVEMENT_FAMILY_KEYS.join(", ")}.`),
+  mode: z.enum(["auto", "manual"]).optional().describe("auto : gagné par le moteur sur une mesure et des paliers. manual (défaut) : accordé par l'équipe."),
+  rank: rankEnum.optional().describe("Rang d'un succès manuel (bronze par défaut)."),
+  points: z.number().int().min(0).max(10_000).optional().describe("Points d'un succès manuel ; barème du rang si absent (5, 15, 40, 100). Ignoré pour un succès automatique."),
+  metric: z.enum(ACHIEVEMENT_METRIC_KEYS as [AchievementMetric, ...AchievementMetric[]]).optional().describe("Mesure d'un succès automatique."),
+  tiers: z
+    .array(z.object({ rank: rankEnum, threshold: z.number().int().min(1), points: z.number().int().min(0).optional() }))
+    .max(4)
+    .optional()
+    .describe("Paliers d'un succès automatique : un par rang, seuils croissants. Points au barème si absents."),
+  season: z
+    .object({ month: z.number().int().min(1).max(12), fromDay: z.number().int().min(1).max(31), toDay: z.number().int().min(1).max(31) })
+    .optional()
+    .describe("Pour la mesure events.season : les jours de la saison, chaque année."),
+  emblem: z.string().max(40).optional().describe("Emblème lucide au centre de l'écu (layers, trophy, ghost…)."),
+  iconImage: z.string().url().optional().describe("URL d'une image carrée, prioritaire sur l'emblème."),
+  isHidden: z.boolean().optional().describe("Caché : « succès secret » pour le joueur tant qu'il ne l'a pas, invisible aux autres."),
+  isStatus: z.boolean().optional().describe("Statut affiché en badge à côté du pseudonyme (« Fondateur »). Ne rapporte rien."),
   statusTone: z.enum(STATUS_TONE_KEYS as [StatusTone, ...StatusTone[]]).optional().describe(`Teinte du badge : ${STATUS_TONE_KEYS.join(", ")}.`),
+  retired: z.boolean().optional().describe("Retiré : ne se gagne plus, reste chez ceux qui l'ont."),
 };
 
 /** Un succès désigné par son identifiant ou son nom exact. */
@@ -275,7 +291,9 @@ async function resolveAchievement(ref: string): Promise<{ achievement: Achieveme
   const all = await getAllAchievements();
   const trimmed = ref.trim();
   const achievement =
-    all.find((item) => item.id === trimmed) ?? all.find((item) => item.name.toLowerCase() === trimmed.toLowerCase());
+    all.find((item) => item.id === trimmed) ??
+    all.find((item) => item.key === trimmed) ??
+    all.find((item) => item.name.toLowerCase() === trimmed.toLowerCase());
   if (achievement) return { achievement };
   return {
     error: errorResult(
@@ -284,21 +302,25 @@ async function resolveAchievement(ref: string): Promise<{ achievement: Achieveme
   };
 }
 
-async function handleCreateAchievement(args: Omit<Achievement, "id">): Promise<ToolResult> {
-  const created = await createAchievement(args as Omit<Achievement, "id">);
-  return textResult(`Succès « ${created.name} » créé (id \`${created.id}\`, ${created.points} points).` + linkLine(mcpLinks.adminAchievement(created.id)));
+async function handleCreateAchievement(args: AchievementInput): Promise<ToolResult> {
+  const result = await createAchievementFromInput(args);
+  if (!result.ok) return errorResult(result.error);
+  const created = result.achievement;
+  return textResult(
+    `Succès « ${created.name} » créé (id \`${created.id}\`, clé \`${created.key}\`, ${created.points} points).` +
+      linkLine(mcpLinks.adminAchievement(created.id)),
+  );
 }
 
-async function handleUpdateAchievement(args: { achievement: string } & Partial<Omit<Achievement, "id">>): Promise<ToolResult> {
+async function handleUpdateAchievement(args: { achievement: string } & AchievementInput): Promise<ToolResult> {
   const resolved = await resolveAchievement(args.achievement);
   if ("error" in resolved) return resolved.error;
-  const set = Object.fromEntries(
-    Object.entries(args).filter(([key, value]) => key !== "achievement" && value !== undefined),
-  );
-  if (Object.keys(set).length === 0) return errorResult("Rien à modifier : donnez au moins un champ.");
-  await updateAchievement(resolved.achievement.id, set);
+  const { achievement: _ref, ...input } = args;
+  void _ref;
+  const result = await updateAchievementFromInput(resolved.achievement.id, input);
+  if (!result.ok) return errorResult(result.error);
   return textResult(
-    `Succès « ${(set.name as string | undefined) ?? resolved.achievement.name} » modifié (${Object.keys(set).join(", ")}).` +
+    `Succès « ${result.achievement.name} » modifié (${result.changed.join(", ") || "rien"}).` +
       linkLine(mcpLinks.adminAchievement(resolved.achievement.id)),
   );
 }
@@ -350,12 +372,20 @@ async function handleListAchievements(args: { query?: string; user?: string }): 
   if (args.user) {
     const resolved = await resolveUser(args.user);
     if ("error" in resolved) return resolved.error;
-    const unlocked = new Map((await getUserAchievements(resolved.user.id)).map((item) => [item.achievementId, item.unlockedAt]));
+    const unlocks = await getUserAchievements(resolved.user.id);
+    const unlocked = new Map<string, Date>();
+    const ranks = new Map<string, string[]>();
+    for (const item of unlocks) {
+      const known = unlocked.get(item.achievementId);
+      if (!known || new Date(item.unlockedAt) < new Date(known)) unlocked.set(item.achievementId, new Date(item.unlockedAt));
+      const label = item.scopeLabel ? `${item.rank ?? "bronze"} (${item.scopeLabel})` : item.rank;
+      if (label) ranks.set(item.achievementId, [...(ranks.get(item.achievementId) ?? []), label]);
+    }
     const has = all.filter((item) => unlocked.has(item.id));
     const missing = all.filter((item) => !unlocked.has(item.id));
     return textResult(
       `${resolved.user.label} a ${has.length} succès sur ${all.length}${query ? ` (filtre « ${args.query} »)` : ""}.\n\n` +
-        (has.length > 0 ? `**Débloqués**\n${has.map((item) => describeAchievementLine(item, { unlockedAt: unlocked.get(item.id) })).join("\n")}\n\n` : "") +
+        (has.length > 0 ? `**Débloqués**\n${has.map((item) => describeAchievementLine(item, { unlockedAt: unlocked.get(item.id), ranks: ranks.get(item.id) })).join("\n")}\n\n` : "") +
         (missing.length > 0 ? `**À débloquer**\n${missing.map((item) => describeAchievementLine(item)).join("\n")}\n\n` : "") +
         "Accorder : admin_grant_achievement ; retirer : admin_revoke_achievement." +
         linkLine(mcpLinks.user(resolved.user.profile)),
@@ -374,11 +404,21 @@ async function handleListAchievements(args: { query?: string; user?: string }): 
   );
 }
 
-async function handleGrantAchievement(args: { achievement: string; user: string }): Promise<ToolResult> {
+async function handleGrantAchievement(args: {
+  achievement: string;
+  user: string;
+  rank?: AchievementRank;
+  scope?: string;
+  scopeLabel?: string;
+}): Promise<ToolResult> {
   const [achievement, user] = await Promise.all([resolveAchievement(args.achievement), resolveUser(args.user)]);
   if ("error" in achievement) return achievement.error;
   if ("error" in user) return user.error;
-  const outcome = await grantAchievementAs(user.user.id, achievement.achievement.id);
+  const outcome = await grantAchievementAs(user.user.id, achievement.achievement.id, {
+    rank: args.rank,
+    scope: args.scope,
+    scopeLabel: args.scopeLabel ?? args.scope,
+  });
   if (outcome === "not-found") return errorResult(`Le succès « ${achievement.achievement.name} » n'existe plus.`);
   const kind = achievement.achievement.isStatus ? "Statut" : "Succès";
   return textResult(
@@ -388,11 +428,11 @@ async function handleGrantAchievement(args: { achievement: string; user: string 
   );
 }
 
-async function handleRevokeAchievement(args: { achievement: string; user: string }): Promise<ToolResult> {
+async function handleRevokeAchievement(args: { achievement: string; user: string; rank?: AchievementRank }): Promise<ToolResult> {
   const [achievement, user] = await Promise.all([resolveAchievement(args.achievement), resolveUser(args.user)]);
   if ("error" in achievement) return achievement.error;
   if ("error" in user) return user.error;
-  const revoked = await revokeAchievementAs(user.user.id, achievement.achievement.id);
+  const revoked = await revokeAchievementAs(user.user.id, achievement.achievement.id, args.rank);
   return textResult(
     (revoked
       ? `« ${achievement.achievement.name} » retiré à ${user.user.label}.`
@@ -521,7 +561,8 @@ export function registerAdminCommunityTools(server: McpServer) {
 
   registerJoutesTool(server, "admin_create_achievement", {
     title: "Créer un succès",
-    description: "Créer un succès (ou un statut affiché à côté du pseudonyme), comme /admin/achievements.",
+    description:
+      "Créer un succès (ou un statut affiché à côté du pseudonyme), comme /admin/achievements. Automatique : family, mode auto, metric et tiers. Manuel : family et rank.",
     inputSchema: achievementFields,
   }, withToolLogging("admin_create_achievement", handleCreateAchievement));
 
@@ -529,16 +570,11 @@ export function registerAdminCommunityTools(server: McpServer) {
     title: "Modifier un succès",
     description: "Modifier un succès. Seuls les champs donnés changent.",
     inputSchema: {
-      achievement: z.string().describe("Le succès : son identifiant ou son nom exact."),
+      achievement: z.string().describe("Le succès : son identifiant, sa clé ou son nom exact."),
+      ...achievementFields,
       name: achievementFields.name.optional(),
       description: achievementFields.description.optional(),
-      points: achievementFields.points.optional(),
-      category: achievementFields.category,
-      icon: achievementFields.icon,
-      iconImage: achievementFields.iconImage,
-      isHidden: achievementFields.isHidden,
-      isStatus: achievementFields.isStatus,
-      statusTone: achievementFields.statusTone,
+      key: z.string().max(64).optional().describe("Ne change pas : sert seulement à vérifier."),
     },
   }, withToolLogging("admin_update_achievement", handleUpdateAchievement));
 
@@ -548,7 +584,7 @@ export function registerAdminCommunityTools(server: McpServer) {
     inputSchema: { achievement: z.string().describe("Le succès : son identifiant ou son nom exact.") },
   }, withToolLogging("admin_delete_achievement", handleDeleteAchievement));
 
-  const achievementRef = z.string().describe("Le succès : son identifiant ou son nom exact (admin_list_achievements).");
+  const achievementRef = z.string().describe("Le succès : son identifiant, sa clé ou son nom exact (admin_list_achievements).");
   const userRef = z.string().describe("Le joueur : son identifiant de compte ou son pseudo#1234 (admin_search_users).");
 
   registerJoutesTool(server, "admin_list_achievements", {
@@ -564,13 +600,23 @@ export function registerAdminCommunityTools(server: McpServer) {
   registerJoutesTool(server, "admin_grant_achievement", {
     title: "Accorder un succès à un joueur",
     description: "Accorder un succès ou un statut à un joueur, comme depuis sa page de profil. Sans effet s'il l'a déjà.",
-    inputSchema: { achievement: achievementRef, user: userRef },
+    inputSchema: {
+      achievement: achievementRef,
+      user: userRef,
+      rank: rankEnum.optional().describe("Le rang à accorder ; celui du succès (ou son premier palier) si absent."),
+      scope: z.string().max(60).optional().describe("Le périmètre d'un succès qui se gagne plusieurs fois : riftbound:OGN, 2026…"),
+      scopeLabel: z.string().max(80).optional().describe("Ce que le périmètre désigne, pour le joueur (« Origins · Riftbound »)."),
+    },
   }, withToolLogging("admin_grant_achievement", handleGrantAchievement));
 
   registerJoutesTool(server, "admin_revoke_achievement", {
     title: "Retirer un succès à un joueur",
     description: "Retirer un succès ou un statut à un seul joueur ; le succès reste pour les autres. Sans effet s'il ne l'avait pas.",
-    inputSchema: { achievement: achievementRef, user: userRef },
+    inputSchema: {
+      achievement: achievementRef,
+      user: userRef,
+      rank: rankEnum.optional().describe("Un seul rang à retirer ; tous si absent."),
+    },
   }, withToolLogging("admin_revoke_achievement", handleRevokeAchievement));
 
   const lang = z.string().describe(`Langue de la traduction : ${CARD_LANGUAGES.join(", ")}.`);

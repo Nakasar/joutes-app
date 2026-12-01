@@ -126,7 +126,7 @@ export const BUILTIN_ACHIEVEMENTS: BuiltinAchievement[] = [
   { key: "events.attended", name: "Habitué", description: "Participer à des évènements.", family: "events", emblem: "calendar", metric: "events.attended", tiers: defaultTiers([1, 10, 50, 100]) },
   { key: "results.tournaments", name: "Compétiteur", description: "Avoir des tournois à son palmarès.", family: "events", emblem: "flag", metric: "results.tournaments", tiers: defaultTiers([1, 10, 50]) },
   { key: "results.podiums", name: "Podium", description: "Finir dans les trois premiers d'un tournoi.", family: "events", emblem: "medal", metric: "results.podiums", tiers: defaultTiers([1, 5, 20], "silver") },
-  { key: "results.victories", name: "Champion", description: "Gagner un tournoi.", family: "events", emblem: "trophy", metric: "results.victories", tiers: defaultTiers([1, 5, 20], "gold") },
+  { key: "results.victories", name: "Champion", description: "Gagner un tournoi.", family: "events", emblem: "trophy", metric: "results.victories", tiers: defaultTiers([1, 5], "gold") },
   // Communauté
   { key: "community.friends", name: "Bande d'amis", description: "Ajouter des amis sur Joutes.", family: "community", emblem: "users", metric: "community.friends", tiers: defaultTiers([1, 10, 50]) },
   { key: "community.groups", name: "Groupe de jeu", description: "Rejoindre un groupe de jeu.", family: "community", emblem: "users-round", metric: "community.groups", tiers: defaultTiers([1]) },

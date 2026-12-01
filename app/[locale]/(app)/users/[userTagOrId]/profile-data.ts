@@ -8,6 +8,7 @@ import { connection } from "next/server";
 import { unlockedMostRecentFirst } from "@/lib/achievements/unlocked.ts";
 import { auth } from "@/lib/auth.ts";
 import { getAchievementsForUser } from "@/lib/db/achievements.ts";
+import { readAchievementShowcase } from "@/lib/achievements/board-data.ts";
 import { searchDecks } from "@/lib/db/decks.ts";
 import { areUsersFriends, getPendingRequestBetween } from "@/lib/db/friends.ts";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
@@ -237,6 +238,16 @@ export const readProfileAchievements = cache(async (userTagOrId: string) => {
     total: achievements.length,
     points: unlocked.reduce((sum, achievement) => sum + achievement.points, 0),
   };
+});
+
+/**
+ * Les succès d'un profil vus par un visiteur : seulement ce qui est gagné, et
+ * la vitrine de trois (choisie, ou les plus rares). Le joueur lui-même voit son
+ * tableau complet dans l'onglet « Succès » de son compte.
+ */
+export const readProfileAchievementBoard = cache(async (userTagOrId: string) => {
+  const { user } = await requireProfile(userTagOrId);
+  return readAchievementShowcase(user.id);
 });
 
 /** Les decks publics, le deck épinglé en tête. */

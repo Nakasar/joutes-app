@@ -60,7 +60,7 @@ export async function getAchievementById(id: string): Promise<Achievement | null
   try {
     const doc = await db.collection(ACHIEVEMENTS_COLLECTION).findOne({ _id: new ObjectId(id) });
     return doc ? toAchievement(doc) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -442,4 +442,25 @@ export async function readAchievementsRanking(
   eligibleUserIds: ReadonlySet<string>,
 ): Promise<LeaderboardRow[]> {
   return (await readScores()).filter((row) => eligibleUserIds.has(row.userId));
+}
+
+/* ------------------------------------------------------------------------ */
+/* Vitrine du profil                                                         */
+/* ------------------------------------------------------------------------ */
+
+/** Les succès que le joueur a choisi de mettre en avant sur son profil (vide = les plus rares). */
+export async function getAchievementShowcase(userId: string): Promise<string[]> {
+  if (!ObjectId.isValid(userId)) return [];
+  const doc = await db.collection("user").findOne({ _id: new ObjectId(userId) }, { projection: { achievementShowcase: 1 } });
+  return Array.isArray(doc?.achievementShowcase) ? doc.achievementShowcase.filter((id: unknown) => typeof id === "string") : [];
+}
+
+export async function setAchievementShowcase(userId: string, achievementIds: string[]): Promise<void> {
+  if (!ObjectId.isValid(userId)) return;
+  await db
+    .collection("user")
+    .updateOne(
+      { _id: new ObjectId(userId) },
+      achievementIds.length > 0 ? { $set: { achievementShowcase: achievementIds } } : { $unset: { achievementShowcase: "" } },
+    );
 }
