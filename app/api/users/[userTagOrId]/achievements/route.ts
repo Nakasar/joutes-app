@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { authenticateApiRequest } from "@/lib/api/authenticate";
 import { findUserByParam } from "@/lib/api/users";
 import { readAchievementBoard, readAchievementShowcase } from "@/lib/achievements/board-data";
-import { getAchievementShowcase } from "@/lib/db/achievements";
 
 type Params = Promise<{ userTagOrId: string }>;
 
@@ -36,10 +35,9 @@ export async function GET(request: Request, { params }: { params: Params }) {
       return NextResponse.json({ achievements: [], unlocked: 0, total: 0, points: 0, board: null, showcase: [] });
     }
 
-    const [{ board: visitorBoard, showcase }, ownerBoard, chosen] = await Promise.all([
+    const [{ board: visitorBoard, showcase, chosen }, ownerBoard] = await Promise.all([
       readAchievementShowcase(user.id),
       isOwner ? readAchievementBoard(user.id, "owner") : Promise.resolve(null),
-      isOwner ? getAchievementShowcase(user.id) : Promise.resolve([]),
     ]);
     const board = ownerBoard ?? visitorBoard;
 

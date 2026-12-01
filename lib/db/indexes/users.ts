@@ -154,6 +154,10 @@ export const USER_INDEXES: IndexDefinition[] = [
   {
     collection: "user-achievements",
     keys: { userId: 1, achievementId: 1, rank: 1, scope: 1 },
+    // Unique : deux évaluations qui se croisent ne doivent pas écrire deux fois
+    // le même rang. Un déblocage d'avant la refonte (sans rang ni périmètre)
+    // compte comme rang et périmètre nuls : un seul par compte et par succès.
+    options: { unique: true },
     why: "Le moteur des succès : un déblocage par rang et par périmètre, sans doublon à l'écriture",
   },
   {
@@ -164,7 +168,8 @@ export const USER_INDEXES: IndexDefinition[] = [
   {
     collection: "user-achievement-progress",
     keys: { userId: 1, metric: 1, scope: 1 },
-    why: "La progression d'un joueur vers ses succès",
+    options: { unique: true },
+    why: "La progression d'un joueur vers ses succès, une ligne par mesure et par périmètre",
   },
   {
     collection: "achievements",

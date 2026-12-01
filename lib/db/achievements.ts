@@ -151,8 +151,17 @@ export async function recordUnlock(input: {
       },
     },
     { upsert: true },
-  );
-  return result.upsertedCount === 1;
+  ).catch((error) => {
+    // L'index unique a refusé un doublon écrit au même instant par une autre
+    // évaluation : le déblocage existe, rien de nouveau.
+    if (isDuplicateKey(error)) return null;
+    throw error;
+  });
+  return result?.upsertedCount === 1;
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
 }
 
 export async function unlockAchievementById(
@@ -319,7 +328,11 @@ export async function saveProgress(
       },
     })),
     { ordered: false },
-  );
+  ).catch((error) => {
+    // Deux évaluations simultanées : l'autre a écrit la même ligne, la nôtre est de trop.
+    if (isDuplicateKey(error) || (error as { writeErrors?: { code?: number }[] })?.writeErrors?.every?.((item) => item.code === 11000)) return;
+    throw error;
+  });
 }
 
 export async function getProgress(userId: string): Promise<ProgressRow[]> {
@@ -348,8 +361,13 @@ export async function claimTimedRefresh(userId: string, slot: string, now: Date,
   const metric = `__${slot}`;
   const existing = await collection.findOne({ userId, metric }, { projection: { _id: 1 } });
   if (!existing) {
-    await collection.insertOne({ userId, metric, scope: null, value: 0, updatedAt: now });
-    return true;
+    try {
+      await collection.insertOne({ userId, metric, scope: null, value: 0, updatedAt: now });
+      return true;
+    } catch (error) {
+      if (isDuplicateKey(error)) return false;
+      throw error;
+    }
   }
   const result = await collection.updateOne(
     { _id: existing._id, updatedAt: { $lt: new Date(now.getTime() - everyMs) } },
