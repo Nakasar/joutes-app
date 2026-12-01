@@ -15,7 +15,7 @@ import {
   regenerateEventTicket,
   type EventTicketDocument,
 } from "@/lib/db/event-tickets";
-import { orderParticipants } from "@/lib/events/waitlist";
+import { freeSeats, orderParticipants, reservedSeats } from "@/lib/events/waitlist";
 import {
   canCheckInEvent,
   checkInCounts,
@@ -154,6 +154,29 @@ export async function readCheckInBoard(event: Event): Promise<CheckInBoard> {
 }
 
 /**
+ * Valide une pré-inscription sur place sans dépasser la jauge. Les places
+ * réservées par une offre de liste d'attente en cours comptent comme prises
+ * (`freeSeats`). Le compte d'inscrits se déduit de la liste et ne se prête pas
+ * à une écriture conditionnelle : on relit l'événement, on écrit, puis on
+ * relit encore ; si deux validations simultanées ont pris la dernière place,
+ * celle-ci revient en pré-inscription et l'accueil voit « complet ».
+ */
+async function approveWithinCapacity(eventId: string, participantId: string): Promise<boolean> {
+  const before = await getEventById(eventId);
+  if (!before || freeSeats(before, new Date()) <= 0) return false;
+  await updateParticipantRegistrationStatus(eventId, participantId, "REGISTERED");
+  const after = await getEventById(eventId);
+  if (after?.maxParticipants) {
+    const taken = (after.registeredParticipantsCount ?? 0) + reservedSeats(after, new Date());
+    if (taken > after.maxParticipants) {
+      await updateParticipantRegistrationStatus(eventId, participantId, "PRE_REGISTERED");
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Le compteur seul (onglet « Accueil ») : ni comptes, ni billets chargés, deux
  * requêtes légères. Même règle que `checkInCounts` : exclus et désinscrits ne
  * comptent pas.
@@ -232,10 +255,7 @@ export async function checkInParticipant(
     }
     if (validity === "pending") {
       if (!options.approve) return { kind: "pending", participant };
-      if (event.maxParticipants && (event.registeredParticipantsCount ?? 0) >= event.maxParticipants) {
-        return { kind: "full" };
-      }
-      await updateParticipantRegistrationStatus(event.id, participantId, "REGISTERED");
+      if (!(await approveWithinCapacity(event.id, participantId))) return { kind: "full" };
       participant = { ...participant, registrationStatus: "REGISTERED" };
     }
   }
