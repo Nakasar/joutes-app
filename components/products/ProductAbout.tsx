@@ -144,7 +144,7 @@ export function CommunityLine({ community, adventure }: { community: CommunitySt
   );
 }
 
-/** Cinq étoiles, pleines jusqu'à la note arrondie à la demi-étoile près. */
+/** Cinq étoiles, pleines jusqu'à la note arrondie à l'étoile près. */
 export function Stars({ value, className = "size-3.5" }: { value: number; className?: string }) {
   const rounded = Math.round(value);
   return (

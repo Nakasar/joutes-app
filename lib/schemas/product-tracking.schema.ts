@@ -19,7 +19,7 @@ export const trackingPatchSchema = z
 
 export type TrackingPatch = z.infer<typeof trackingPatchSchema>;
 
-/** Une partie, à l'ajout comme à la modification (où tout redevient facultatif). */
+/** Une partie, à l'ajout comme à la modification : la modification la remplace en entier, rôle et issue compris. */
 export const playInputSchema = z
   .object({
     role: z.enum(PLAY_ROLES),
