@@ -9,6 +9,7 @@ import { getTournamentByEventId } from "@/lib/db/tournaments.ts";
 import { getUsersByIds } from "@/lib/db/users.ts";
 import { getLairById } from "@/lib/db/lairs.ts";
 import { canManageEvent } from "@/lib/events/tournament-link.ts";
+import { readCheckInCounts, viewerCanCheckIn } from "@/lib/events/check-in-service.ts";
 import { Metadata } from "next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -458,6 +459,12 @@ async function EventBody({ params, searchParams }: EventPageProps) {
   const waitlistResult = canManage && event.maxParticipants
     ? await getEventWaitlist(event.id)
     : { success: true, data: [] };
+  // Le compteur de l'onglet « Accueil » (présents / inscrits) : l'onglet relit
+  // la liste complète lui-même.
+  // Les juges et les propriétaires du lieu pointent aussi : ils ont l'onglet
+  // Accueil sans les outils de gestion.
+  const canCheckIn = canManage || await viewerCanCheckIn(event, viewerId);
+  const checkInCounts = canCheckIn ? await readCheckInCounts(event).catch(() => null) : null;
   const waitlistEntries: WaitlistManagerEntry[] = waitlistResult.success && waitlistResult.data
     ? waitlistResult.data
     : [];
@@ -713,11 +720,13 @@ async function EventBody({ params, searchParams }: EventPageProps) {
             </div>
           </div>
           <EventManageTabs
+            eventId={event.id}
             initialState={readEventManageState(toURLSearchParams(search))}
             counts={{
               participants: allParticipants.length,
               waitlist: waitlistCount,
               interested: event.favoritedBy?.length ?? 0,
+              checkIn: checkInCounts ?? { present: 0, total: 0 },
             }}
             overview={overview}
             waitlist={event.maxParticipants ? (
@@ -732,13 +741,19 @@ async function EventBody({ params, searchParams }: EventPageProps) {
             ) : undefined}
             interested={<div className="max-w-3xl"><InterestedUsers event={event} /></div>}
             participants={{
-              eventId: event.id,
               list: allParticipants as Participant[],
               runningState: event.runningState,
               preRegistration: event.preRegistration,
             }}
           />
         </>
+      ) : canCheckIn ? (
+        <EventManageTabs
+          eventId={event.id}
+          initialState={readEventManageState(toURLSearchParams(search))}
+          counts={{ checkIn: checkInCounts ?? { present: 0, total: 0 } }}
+          overview={overview}
+        />
       ) : (
         overview
       )}

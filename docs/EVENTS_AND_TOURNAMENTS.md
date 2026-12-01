@@ -33,7 +33,26 @@ La page se lit de haut en bas :
    se joue.
 5. **Annonces** — pour les inscrits et l'organisation, qui les publie.
 6. **Événements liés** — voir plus bas.
-7. **Organisation** — inscrits, liste d'attente, intéressés (favoris).
+7. **Organisation** — inscrits, accueil (pointage), liste d'attente,
+   intéressés (favoris).
+
+## Billets et accueil
+
+Chaque inscrit (et pré-inscrit) a un billet : un code de huit caractères
+(alphabet de Crockford) dont le QR porte l'adresse `/b/<code>`. Il apparaît
+dans la carte « Inscription » et s'ouvre en grand (`?billet=1`). Le billet est
+créé au premier affichage, rangé dans `event-tickets` avec le pointage, et sa
+validité se relit toujours sur l'événement : un désinscrit, un exclu ou un
+joueur en liste d'attente n'a pas de billet valable. « Régénérer » change le
+code ; l'ancien QR ne vaut plus rien.
+
+L'onglet « Accueil » de l'organisation scanne les billets (caméra, ou code
+tapé) et pointe les joueurs ; un pré-inscrit se valide et se pointe d'un
+geste. Ouvrir `/b/<code>` avec l'appareil photo d'un téléphone pointe aussi le
+joueur, pour qui peut pointer : créateur, organisateurs et juges du staff,
+propriétaires du lieu. Un pointage est recopié sur le joueur du tournoi lié
+(`checkedInAt`). API : `/api/events/{id}/ticket` et `/api/events/{id}/check-in`
+(aussi utilisées par l'app mobile). Règles dans `lib/events/tickets.ts`.
 
 ## Événements liés
 

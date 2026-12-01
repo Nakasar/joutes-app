@@ -2703,6 +2703,29 @@ export async function joinTournament(
   return { player, alreadyJoined: false };
 }
 
+/**
+ * Recopie le pointage de l'accueil d'un événement sur le joueur du tournoi lié
+ * qui porte ce compte. Ne fait rien si le compte n'est pas joueur, et garde
+ * l'heure d'un pointage déjà fait au tournoi.
+ */
+export async function setPlayerCheckInForUser(
+  tournamentId: string,
+  userId: string,
+  checkedIn: boolean
+): Promise<boolean> {
+  const tId = parseObjectId(tournamentId, "Tournoi");
+  const result = checkedIn
+    ? await db.collection<TournamentPlayerDb>(PLAYERS).updateOne(
+        { tournamentId: tId, userId, checkedInAt: { $exists: false } },
+        { $set: { checkedInAt: new Date() } }
+      )
+    : await db.collection<TournamentPlayerDb>(PLAYERS).updateOne(
+        { tournamentId: tId, userId },
+        { $unset: { checkedInAt: "" } }
+      );
+  return result.modifiedCount > 0;
+}
+
 export async function updatePlayer(
   tournamentId: string,
   playerId: string,

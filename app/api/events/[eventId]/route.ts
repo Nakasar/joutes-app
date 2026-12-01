@@ -5,6 +5,7 @@ import { getEventById } from "@/lib/db/events";
 import { canJoinDirectly, isWaitlistOpen, viewerWaitlistStatus } from "@/lib/events/waitlist";
 import { getUserById } from "@/lib/db/users";
 import { withHighlights } from "@/lib/events/highlights-service";
+import { viewerCanCheckIn } from "@/lib/events/check-in-service";
 
 type Params = { params: Promise<{ eventId: string }> };
 
@@ -59,6 +60,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       waitlistOpen: isWaitlistOpen(event, now),
       canJoinDirectly: canJoinDirectly(event, now),
       viewerWaitlist: session?.user ? viewerWaitlistStatus(event, session.user.id, now) : null,
+      // L'app mobile propose le scanner de l'accueil à qui peut pointer.
+      viewerCanCheckIn: await viewerCanCheckIn(event, session?.user?.id),
     });
   } catch (error) {
     console.error("Error fetching event:", error);

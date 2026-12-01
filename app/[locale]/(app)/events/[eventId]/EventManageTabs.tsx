@@ -10,15 +10,19 @@ import {
   type EventManageTab,
 } from "@/lib/events/manage-state.ts";
 import EventParticipantsTable from "./EventParticipantsTable.tsx";
+import CheckInPanel from "./CheckInPanel.tsx";
 import type { Participant } from "./AddParticipantForm.tsx";
 
 /**
  * Les onglets de l'organisation : l'aperçu (la page telle que la voient les
- * joueurs, avec ses outils d'édition), les inscrits, la liste d'attente et les
- * intéressés. L'onglet ouvert et l'état de la liste des inscrits vivent dans
- * l'adresse.
+ * joueurs, avec ses outils d'édition), les inscrits, l'accueil (scan des
+ * billets et pointage), la liste d'attente et les intéressés. L'onglet ouvert et l'état de la liste des inscrits vivent dans
+ * l'adresse. Les juges et les propriétaires du lieu, qui pointent sans gérer
+ * l'événement, n'ont que l'aperçu et l'accueil (`participants` et
+ * `interested` absents).
  */
 export default function EventManageTabs({
+  eventId,
   initialState,
   counts,
   overview,
@@ -26,30 +30,37 @@ export default function EventManageTabs({
   interested,
   participants,
 }: {
+  eventId: string;
   initialState: EventManageState;
-  counts: { participants: number; waitlist: number; interested: number };
+  counts: { participants?: number; waitlist?: number; interested?: number; checkIn: { present: number; total: number } };
   overview: React.ReactNode;
   /** Absent quand l'événement n'a pas de jauge, donc pas de liste d'attente. */
   waitlist?: React.ReactNode;
-  interested: React.ReactNode;
-  participants: {
-    eventId: string;
+  interested?: React.ReactNode;
+  participants?: {
     list: Participant[];
     runningState?: "not-started" | "ongoing" | "completed";
     preRegistration?: boolean;
   };
 }) {
   const t = useTranslations("EventDetail.tabs");
+  const available = (tab: EventManageTab) =>
+    tab === "overview" || tab === "checkin" ||
+    (tab === "participants" && !!participants) ||
+    (tab === "waitlist" && !!waitlist) ||
+    (tab === "interested" && !!interested);
   const [state, setState] = useState<EventManageState>(() =>
-    initialState.tab === "waitlist" && !waitlist ? { ...initialState, tab: "overview" } : initialState
+    available(initialState.tab) ? initialState : { ...initialState, tab: "overview" }
   );
   useUrlQuerySync(writeEventManageState(state));
+  const [checkIn, setCheckIn] = useState(counts.checkIn);
 
-  const tabs: { key: EventManageTab; count?: number }[] = [
+  const tabs: { key: EventManageTab; count?: number | string }[] = [
     { key: "overview" },
-    { key: "participants", count: counts.participants },
+    ...(participants ? [{ key: "participants" as const, count: counts.participants }] : []),
+    { key: "checkin", count: `${checkIn.present}/${checkIn.total}` },
     ...(waitlist ? [{ key: "waitlist" as const, count: counts.waitlist }] : []),
-    { key: "interested", count: counts.interested },
+    ...(interested ? [{ key: "interested" as const, count: counts.interested }] : []),
   ];
 
   return (
@@ -88,9 +99,9 @@ export default function EventManageTabs({
 
       <div role="tabpanel" id={`event-panel-${state.tab}`} aria-labelledby={`event-tab-${state.tab}`}>
         {state.tab === "overview" && overview}
-        {state.tab === "participants" && (
+        {state.tab === "participants" && participants && (
           <EventParticipantsTable
-            eventId={participants.eventId}
+            eventId={eventId}
             participants={participants.list}
             runningState={participants.runningState}
             preRegistration={participants.preRegistration}
@@ -98,6 +109,7 @@ export default function EventManageTabs({
             onStateChange={(patch) => setState((current) => ({ ...current, ...patch }))}
           />
         )}
+        {state.tab === "checkin" && <CheckInPanel eventId={eventId} onCountsChange={setCheckIn} />}
         {state.tab === "waitlist" && waitlist}
         {state.tab === "interested" && interested}
       </div>

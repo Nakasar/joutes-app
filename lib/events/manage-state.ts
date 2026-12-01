@@ -6,7 +6,7 @@ import { readChoice, readPage, writePage } from "@/lib/navigation/url-query";
  * page et sa taille. Revenir sur la page — ou la recharger — rend la même vue.
  */
 
-export const EVENT_MANAGE_TABS = ["overview", "participants", "waitlist", "interested"] as const;
+export const EVENT_MANAGE_TABS = ["overview", "participants", "checkin", "waitlist", "interested"] as const;
 export type EventManageTab = (typeof EVENT_MANAGE_TABS)[number];
 
 export const PARTICIPANT_FILTERS = ["all", "REGISTERED", "PRE_REGISTERED", "EXCLUDED"] as const;
