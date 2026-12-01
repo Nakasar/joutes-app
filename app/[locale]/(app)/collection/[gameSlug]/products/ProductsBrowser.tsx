@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   BookMarked,
   BookOpen,
+  BookOpenCheck,
   Boxes,
+  Clock,
+  Crown,
+  Dices,
   Brush,
   Library,
   Loader2,
@@ -32,6 +36,8 @@ import { countActiveFacetFilters, serializeCardSearchCriteria } from "@/lib/card
 import { buildProductSearchFields } from "@/lib/products/search.ts";
 import type { ProductCollectionItem, ProductCollectionResult } from "@/lib/db/products-collection.ts";
 import ProductTile from "@/components/products/ProductTile.tsx";
+import { formatPlayDuration } from "@/lib/products/play-format.ts";
+import type { PlayLog } from "@/lib/products/tracking.ts";
 import ProductSheetDialog, { type OpenProduct } from "@/components/products/ProductSheetDialog.tsx";
 import ProductScanner from "@/components/products/ProductScanner.tsx";
 import type { OpenedProduct } from "@/lib/products/opened-product.ts";
@@ -43,7 +49,7 @@ export default function ProductsBrowser({
   gameSlug,
   gameName,
   initialData,
-  initialState,
+  initialState: requestedState,
   currentEdition,
   basePath = "/collection",
   apiBasePath = "/api/collection",
@@ -61,10 +67,21 @@ export default function ProductsBrowser({
   basePath?: string;
   apiBasePath?: string;
 }) {
+  // « Mon suivi » est personnel : sans compte, ou dans la collection d'un
+  // groupe, un `?suivi=` d'un lien partagé est ignoré plutôt qu'affiché en
+  // pastille sans effet.
+  const trackingAvailable = apiBasePath === "/api/collection";
+  const initialState: ProductBrowseState =
+    trackingAvailable || requestedState.filters.tracking === "all"
+      ? requestedState
+      : { ...requestedState, filters: { ...requestedState.filters, tracking: "all" } };
   const t = useTranslations("Collection.products");
 
   const [items, setItems] = useState<ProductCollectionItem[]>(initialData.items);
   const [stats, setStats] = useState(initialData.stats);
+  // Le carnet de jeu ne suit aucun filtre : il n'est relu qu'après un
+  // changement de suivi, pas à chaque page ou recherche.
+  const [playLogState, setPlayLog] = useState(initialData.stats?.playLog);
   const [setCodes] = useState(initialData.setCodes);
   const [editions] = useState(initialData.editions);
   const [facets] = useState(initialData.facets);
@@ -102,7 +119,7 @@ export default function ProductsBrowser({
   );
 
   const fetchPage = useCallback(
-    async (next: { search: string; filters: ProductFilterState; page: number }) => {
+    async (next: { search: string; filters: ProductFilterState; page: number }, options?: { withPlayLog?: boolean }) => {
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -120,6 +137,8 @@ export default function ProductsBrowser({
         if (next.filters.kind !== "all") params.set("kind", next.filters.kind);
         if (next.filters.ownership !== "all") params.set("owned", String(next.filters.ownership === "owned"));
         if (next.filters.shape !== "all") params.set("containers", String(next.filters.shape === "containers"));
+        if (next.filters.tracking !== "all") params.set("tracking", next.filters.tracking);
+        if (options?.withPlayLog) params.set("playLog", "1");
         for (const [key, value] of serializeCardSearchCriteria(next.filters.criteria)) {
           params.set(key, value);
         }
@@ -133,6 +152,7 @@ export default function ProductsBrowser({
 
         setItems(data.items);
         setStats(data.stats);
+        if (data.stats?.playLog) setPlayLog(data.stats.playLog);
         setTotal(data.total);
         setPage(data.page);
         setTotalPages(data.totalPages);
@@ -204,7 +224,7 @@ export default function ProductsBrowser({
   const refreshIfDirty = () => {
     if (dirtyRef.current) {
       dirtyRef.current = false;
-      void fetchPage({ search, filters, page });
+      void fetchPage({ search, filters, page }, { withPlayLog: true });
     }
   };
 
@@ -240,6 +260,7 @@ export default function ProductsBrowser({
     filters.kind !== "all" ||
     filters.ownership !== "all" ||
     filters.shape !== "all" ||
+    filters.tracking !== "all" ||
     activeFilterCount > 0;
   const resettable = narrowed || filters.edition !== (currentEdition ?? ALL_EDITIONS);
 
@@ -271,6 +292,8 @@ export default function ProductsBrowser({
             editions={editions}
             facets={facets}
             showOwnership
+            // Le suivi est personnel : pas dans la collection d'un groupe.
+            showTracking={trackingAvailable}
             profile={profile}
             // L'édition se choisit au-dessus des statistiques : c'est elle qui
             // décide de ce qu'elles comptent, la ranger ici la couperait de ses
@@ -308,7 +331,10 @@ export default function ProductsBrowser({
               )}
 
               {stats?.books ? (
-                <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
+                <>
+                  <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
+                  {playLogState ? <PlayLogStats log={playLogState} /> : null}
+                </>
               ) : stats && (
                 <div className="grid gap-4 sm:grid-cols-3">
                   <CompletionBar
@@ -465,6 +491,9 @@ export default function ProductsBrowser({
         from={from}
         backHref={from ? `/collection/${encodeURIComponent(from.slug)}/products` : undefined}
         onClose={closeManager}
+        onTrackingChanged={() => {
+          dirtyRef.current = true;
+        }}
         onChanged={(quantity) => managed && refreshQuantity(managed.id, quantity)}
       />
     </div>
@@ -539,6 +568,67 @@ function BookStats({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Carnet de jeu (issue #460) : ce que la personne a joué, mené et lu dans la
+ * gamme, d'après son suivi. Un titre compte une fois, VF et VO confondues.
+ */
+function PlayLogStats({ log }: { log: PlayLog }) {
+  const t = useTranslations("Collection.products");
+  const locale = useLocale();
+  if (log.adventuresTotal === 0 && log.booksTotal === 0) return null;
+
+  const facts = [
+    log.adventuresInProgress > 0
+      ? { icon: <Dices className="size-3.5" />, text: t("playLog.inProgress", { count: log.adventuresInProgress }) }
+      : null,
+    log.gmAdventures > 0
+      ? { icon: <Crown className="size-3.5" />, text: t("playLog.gm", { count: log.gmAdventures, plays: log.gmPlays }) }
+      : null,
+    log.minutes > 0
+      ? {
+          icon: <Clock className="size-3.5" />,
+          text: t("playLog.time", { duration: formatPlayDuration(log.minutes, locale), sessions: log.sessions }),
+        }
+      : null,
+  ].filter((fact): fact is { icon: React.ReactElement; text: string } => fact !== null);
+
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3">
+      <span className="text-sm font-semibold">{t("playLog.title")}</span>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {log.adventuresTotal > 0 ? (
+          <CompletionBar
+            label={t("playLog.adventures")}
+            owned={log.adventuresPlayed}
+            total={log.adventuresTotal}
+            tone="game"
+            icon={<Dices className="size-4 text-emerald-500" />}
+          />
+        ) : null}
+        {log.booksTotal > 0 ? (
+          <CompletionBar
+            label={t("playLog.books")}
+            owned={log.booksRead}
+            total={log.booksTotal}
+            tone="master"
+            icon={<BookOpenCheck className="size-4 text-primary" />}
+          />
+        ) : null}
+      </div>
+      {facts.length > 0 ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {facts.map((fact) => (
+            <span key={fact.text} className="inline-flex items-center gap-1">
+              {fact.icon}
+              {fact.text}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

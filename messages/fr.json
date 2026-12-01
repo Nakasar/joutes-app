@@ -1935,7 +1935,20 @@
           "facetLabels": {
             "language": "Langue",
             "category": "Catégorie",
-            "variant": "Variante"
+            "variant": "Variante",
+            "summary": "Accroche",
+            "gmSummary": "Résumé MJ",
+            "sessionsMin": "Séances (min.)",
+            "sessionsMax": "Séances",
+            "hoursMin": "Heures (min.)",
+            "hoursMax": "Heures",
+            "playersMin": "Joueurs (min.)",
+            "playersMax": "Joueurs (max.)",
+            "level": "Niveau",
+            "era": "Époque",
+            "themes": "Thèmes",
+            "authors": "Auteurs",
+            "scenarios": "Scénarios"
           },
           "sortFields": {
             "collectorNumber": "Numéro de collection",
@@ -5547,7 +5560,8 @@
           "ean": "EAN",
           "sku": "Référence",
           "otherVersions": "Autres versions",
-          "translations": "Traductions"
+          "translations": "Traductions",
+          "authors": "Auteurs"
         },
         "conditions": {
           "new": "Neuf",
@@ -5626,7 +5640,16 @@
           "retry": "Réessayer",
           "previous": "Précédent",
           "next": "Suivant",
-          "pageOf": "Page {page} / {totalPages}"
+          "pageOf": "Page {page} / {totalPages}",
+          "trackingTitle": "Mon suivi",
+          "tracking": {
+            "all": "Tout",
+            "toPlay": "À jouer",
+            "inProgress": "En cours",
+            "done": "Joué ou lu",
+            "abandoned": "Abandonné",
+            "none": "Sans statut"
+          }
         },
         "tile": {
           "manage": "Gérer {name}",
@@ -5635,7 +5658,11 @@
           "contentComplete": "Vous possédez tout le contenu",
           "contentCompleteHint": "Vous possédez déjà tout le contenu de ce produit",
           "contentPartialHint": "Références du contenu que vous possédez",
-          "edition": "Édition {edition}"
+          "edition": "Édition {edition}",
+          "sessions": "{range} {max, plural, one {séance} other {séances}}",
+          "hours": "{range} h",
+          "players": "{range} j.",
+          "members": "{count, plural, one {# membre de Joutes l'a joué ou lu} other {# membres de Joutes l'ont joué ou lu}}"
         },
         "add": {
           "format": "Format",
@@ -5681,6 +5708,111 @@
           "noResults": "Aucun produit ne correspond à vos filtres.",
           "noEdition": "Aucun produit de cette édition. Choisissez « Toutes les éditions » pour voir le reste du catalogue.",
           "loadError": "Le chargement des produits a échoué."
+        },
+        "about": {
+          "duration": "Durée",
+          "sessions": "{range} {max, plural, one {séance} other {séances}}",
+          "hours": "{range} h au total",
+          "players": "Joueurs",
+          "level": "Niveau",
+          "era": "Époque",
+          "themes": "Thèmes",
+          "scenarios": "{count, plural, one {# scénario :} other {# scénarios :}}",
+          "gmSummary": "Résumé pour le MJ (révèle l'intrigue)",
+          "reveal": "Afficher",
+          "hide": "Masquer"
+        },
+        "community": {
+          "title": "Sur Joutes",
+          "playedBy": "{count, plural, one {Joué par # membre} other {Joué par # membres}}",
+          "readBy": "{count, plural, one {Lu par # membre} other {Lu par # membres}}",
+          "gms": "{count, plural, one {dont # en MJ} other {dont # en MJ}}",
+          "sessions": "{value} {count, plural, one {séance} other {séances}}",
+          "average": "En moyenne : {duration}",
+          "perSession": "{duration} par séance",
+          "basedOn": "{count, plural, one {d'après # partie} other {d'après # parties}}",
+          "reviews": "{count, plural, one {# avis} other {# avis}}"
+        },
+        "tracking": {
+          "title": "Mon suivi",
+          "private": "Visible par vous seul",
+          "status": "Statut",
+          "statuses": {
+            "toPlay": "À jouer",
+            "inProgress": "En cours",
+            "done": "Joué",
+            "read": "Lu",
+            "abandoned": "Abandonné"
+          },
+          "parts": "Scénarios joués : {done} / {total}",
+          "plays": "{count, plural, =0 {Parties} one {# partie} other {# parties}}",
+          "addPlay": "Ajouter une partie",
+          "editPlay": "Modifier la partie",
+          "deletePlay": "Supprimer la partie",
+          "deletePlayConfirm": "Supprimer cette partie ?",
+          "noPlays": "Aucune partie notée. Notez vos parties, jouées ou menées, pour garder leur durée et votre avis.",
+          "sessions": "{count, plural, one {# séance} other {# séances}}",
+          "players": "{count, plural, one {# joueur} other {# joueurs}}",
+          "notes": "Mes notes",
+          "notesPlaceholder": "Préparation, idées, ce qui a marché…",
+          "error": "L'enregistrement a échoué. Réessayez.",
+          "signInHint": "Connectez-vous pour suivre ce livre : statut, parties jouées ou menées, notes.",
+          "signInHintCollection": "Connectez-vous pour l'ajouter à votre collection."
+        },
+        "play": {
+          "newTitle": "Nouvelle partie",
+          "editTitle": "Modifier la partie",
+          "role": "Rôle",
+          "roles": {
+            "player": "Joueur",
+            "gm": "MJ"
+          },
+          "with": "Avec qui",
+          "withPlaceholder": "Un groupe de jeu, ou « Convention Octogones »",
+          "withHint": "Le nom d'un de vos groupes de jeu le relie à la partie.",
+          "scenario": "Scénario",
+          "wholeBook": "Tout le livre",
+          "startedAt": "Début",
+          "endedAt": "Fin",
+          "sessions": "Séances",
+          "hours": "Heures",
+          "minutes": "Minutes",
+          "players": "Joueurs",
+          "durationHint": "Durée réelle, toutes séances comprises. Elle nourrit la moyenne de Joutes, sans votre nom.",
+          "outcome": "Issue",
+          "outcomes": {
+            "inProgress": "En cours",
+            "finished": "Terminée",
+            "abandoned": "Abandonnée"
+          },
+          "note": "Note de la partie",
+          "notePlaceholder": "Privée : ce qui s'est passé, à retenir…",
+          "cancel": "Annuler",
+          "save": "Enregistrer"
+        },
+        "review": {
+          "title": "Avis rapide",
+          "optional": "facultatif",
+          "rating": "Note",
+          "stars": "{count, plural, one {# étoile} other {# étoiles}}",
+          "hint": "Votre avis compte dans la moyenne de la fiche, sans votre nom.",
+          "tags": {
+            "replay": "À rejouer",
+            "atmosphere": "Ambiance réussie",
+            "beginners": "Bon pour débuter",
+            "twists": "Rebondissements",
+            "longPrep": "Longue préparation",
+            "railroaded": "Dirigiste",
+            "tooLong": "Trop long"
+          }
+        },
+        "playLog": {
+          "title": "Carnet de jeu",
+          "adventures": "Aventures jouées",
+          "books": "Livres lus",
+          "inProgress": "{count, plural, one {# aventure en cours} other {# aventures en cours}}",
+          "gm": "{count, plural, one {# aventure menée en MJ} other {# aventures menées en MJ}} ({plays, plural, one {# partie} other {# parties}})",
+          "time": "{duration} de jeu ({sessions, plural, =0 {séances non notées} one {# séance} other {# séances}})"
         }
       },
       "metadata": {

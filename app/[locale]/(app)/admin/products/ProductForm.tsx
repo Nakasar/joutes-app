@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button.tsx";
 import { buildProductId } from "@/lib/constants/product-ids.ts";
 import { PRODUCT_KIND_OPTIONS } from "@/lib/constants/product-kinds.ts";
 import { MAX_PRODUCT_CONTENTS } from "@/lib/schemas/product.schema.ts";
-import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products.ts";
+import { EDITOR_INFO_ATTRIBUTES, RPG_ATTRIBUTES } from "@/lib/constants/rpg-products.ts";
 import { variantDraft, variantProductId } from "@/lib/products/variants.ts";
 import type { CardAttributeFieldType, CardAttributeValue } from "@/lib/db/cards.ts";
 import type { GameProductDetail, GameProductSummary, ProductAttributeField } from "@/lib/db/products.ts";
 import type { ProductContent } from "@/lib/types/product.ts";
 import ProductContentsEditor from "./ProductContentsEditor.tsx";
 import ProductVariantFields from "./ProductVariantFields.tsx";
+import ProductEditorInfoFields, { editorInfoAttributes, editorInfoDraft, type EditorInfoDraft } from "./ProductEditorInfoFields.tsx";
 import { checkProductIdAvailability, createGameProduct, deleteGameProduct, updateGameProduct } from "./actions.ts";
 
 type Props = {
@@ -29,6 +30,8 @@ type Props = {
    * produit le porte d'avance, sous `isbn` ou `ean` selon son préfixe.
    */
   initialBarcode?: { code: string; attribute: "isbn" | "ean" };
+  /** Gamme de jeu de rôle : les infos de l'éditeur ont leur propre section (#457). */
+  rolePlaying?: boolean;
 };
 
 /** La variante a son propre champ : elle n'apparaît pas parmi les autres attributs. */
@@ -89,10 +92,17 @@ export default function ProductForm({
   product,
   contentProducts,
   initialBarcode,
+  rolePlaying = false,
 }: Props) {
+  // Les champs qui ont leur propre section n'apparaissent pas une deuxième
+  // fois parmi les attributs du jeu ou les attributs libres.
+  const ownSection = useMemo(
+    () => new Set<string>([VARIANT_KEY, ...(rolePlaying ? EDITOR_INFO_ATTRIBUTES : [])]),
+    [rolePlaying]
+  );
   const attributeFields = useMemo(
-    () => allAttributeFields.filter((field) => field.key !== VARIANT_KEY),
-    [allAttributeFields]
+    () => allAttributeFields.filter((field) => !ownSection.has(field.key)),
+    [allAttributeFields, ownSection]
   );
   const knownVariants = allAttributeFields.find((field) => field.key === VARIANT_KEY)?.suggestions ?? [];
   const router = useRouter();
@@ -136,9 +146,13 @@ export default function ProductForm({
     )
   );
 
+  const [editorInfo, setEditorInfo] = useState<EditorInfoDraft>(() =>
+    rolePlaying ? editorInfoDraft(startingAttributes, EDITOR_INFO_ATTRIBUTES) : {}
+  );
+
   const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>(() =>
     Object.entries(startingAttributes)
-      .filter(([key]) => !knownKeys.has(key) && key !== VARIANT_KEY)
+      .filter(([key]) => !knownKeys.has(key) && !ownSection.has(key))
       .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
   );
 
@@ -157,9 +171,10 @@ export default function ProductForm({
           .map(([key, value]) => [key, toFormValue(value)])
       )
     );
+    if (rolePlaying) setEditorInfo(editorInfoDraft(draft.attributes, EDITOR_INFO_ATTRIBUTES));
     setCustomAttributes(
       Object.entries(draft.attributes)
-        .filter(([key]) => !knownKeys.has(key))
+        .filter(([key]) => !knownKeys.has(key) && !ownSection.has(key))
         .map(([key, value]) => ({ key, type: attributeTypeOf(value), value: toFormValue(value) }))
     );
   };
@@ -209,6 +224,7 @@ export default function ProductForm({
     setContents([]);
     setAttributes({});
     setCustomAttributes([]);
+    setEditorInfo({});
     setVariant("");
     setBase(null);
     setAvailability("idle");
@@ -248,7 +264,7 @@ export default function ProductForm({
     }
     for (const custom of customAttributes) {
       const key = custom.key.trim();
-      if (!key || key === VARIANT_KEY) continue;
+      if (!key || ownSection.has(key)) continue;
       const value = toAttributeValue(custom.type, custom.value);
       if (value !== null) {
         payloadAttributes[key] = value;
@@ -257,6 +273,9 @@ export default function ProductForm({
 
     if (variant.trim()) {
       payloadAttributes[VARIANT_KEY] = variant.trim();
+    }
+    if (rolePlaying) {
+      Object.assign(payloadAttributes, editorInfoAttributes(editorInfo));
     }
 
     const payload = {
@@ -460,6 +479,8 @@ export default function ProductForm({
         maxLines={MAX_PRODUCT_CONTENTS}
         knownProducts={contentProducts}
       />
+
+      {rolePlaying && <ProductEditorInfoFields draft={editorInfo} onChange={setEditorInfo} />}
 
       {attributeFields.length > 0 && (
         <div className="space-y-3 rounded-lg border border-input p-4">

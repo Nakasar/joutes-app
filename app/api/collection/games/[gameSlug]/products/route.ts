@@ -7,6 +7,7 @@ import { getGameProductFacets } from "@/lib/db/products";
 import { getProductCollection } from "@/lib/db/products-collection";
 import { parseCardSearchCriteria } from "@/lib/cards/search-filters";
 import { resolveEdition } from "@/lib/constants/product-editions";
+import { TRACKING_FILTERS, type TrackingFilter } from "@/lib/products/tracking";
 
 /**
  * Catalogue de produits d'un jeu, annoté de ce que l'utilisateur en possède.
@@ -46,6 +47,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const containersParam = searchParams.get("containers");
   const containers = containersParam === "true" ? true : containersParam === "false" ? false : undefined;
 
+  // « Mon suivi » (#460) : un statut, ou `none` pour les titres sans suivi.
+  const trackingParam = searchParams.get("tracking");
+  const tracking = (TRACKING_FILTERS as readonly string[]).includes(trackingParam ?? "")
+    ? (trackingParam as TrackingFilter)
+    : undefined;
+
   try {
     // Les facettes du jeu sont relevées avant de lire les critères : elles
     // disent quelles clés et quelles valeurs existent, et tout ce qui n'en fait
@@ -64,6 +71,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       facets,
       owned,
       containers,
+      tracking,
+      // Le carnet de jeu ne suit aucun filtre : seulement quand on le demande.
+      withPlayLog: searchParams.get("playLog") === "1",
       page,
       limit,
     });

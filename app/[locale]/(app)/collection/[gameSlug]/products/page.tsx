@@ -67,6 +67,7 @@ async function ProductCollectionPageContent({
     gameId: game.id,
     ...productCollectionQuery(initialState),
     facets,
+    withPlayLog: true,
     limit: 48,
   });
 

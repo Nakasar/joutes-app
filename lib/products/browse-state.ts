@@ -8,9 +8,12 @@ import {
   type CardSearchCriteria,
 } from "@/lib/cards/search-filters";
 import { readChoice, readPage, writePage } from "@/lib/navigation/url-query";
+import { TRACKING_FILTERS, type TrackingFilter } from "@/lib/products/tracking";
 
 export type ProductShape = "all" | "containers" | "units";
 export type ProductOwnership = "all" | "owned" | "unowned";
+/** « Mon suivi » (issue #460) : un statut, « sans statut », ou tout. */
+export type ProductTrackingFilter = "all" | TrackingFilter;
 
 export type ProductFilterState = {
   setCode: string;
@@ -18,6 +21,7 @@ export type ProductFilterState = {
   edition: string;
   shape: ProductShape;
   ownership: ProductOwnership;
+  tracking: ProductTrackingFilter;
   criteria: CardSearchCriteria;
 };
 
@@ -26,6 +30,7 @@ export const EMPTY_PRODUCT_FILTERS: Omit<ProductFilterState, "edition"> = {
   kind: "all",
   shape: "all",
   ownership: "all",
+  tracking: "all",
   criteria: EMPTY_CRITERIA,
 };
 
@@ -38,6 +43,7 @@ export type ProductBrowseState = {
 
 const SHAPES = ["all", "containers", "units"] as const satisfies readonly ProductShape[];
 const OWNERSHIPS = ["all", "owned", "unowned"] as const satisfies readonly ProductOwnership[];
+export const PRODUCT_TRACKING_FILTERS = ["all", ...TRACKING_FILTERS] as const satisfies readonly ProductTrackingFilter[];
 
 /**
  * L'état du catalogue relu depuis l'adresse. Sans paramètre, c'est l'écran par
@@ -60,6 +66,7 @@ export function readProductBrowseState(
       edition: params.get("edition") || currentEdition || ALL_EDITIONS,
       shape: readChoice(params, "shape", SHAPES, "all"),
       ownership: readChoice(params, "owned", OWNERSHIPS, "all"),
+      tracking: readChoice(params, "suivi", PRODUCT_TRACKING_FILTERS, "all"),
       criteria: parseCardSearchCriteria(params, facets),
     },
     page: readPage(params),
@@ -80,6 +87,7 @@ export function writeProductBrowseState(state: ProductBrowseState, currentEditio
   if (filters.edition !== (currentEdition || ALL_EDITIONS)) params.set("edition", filters.edition);
   if (filters.shape !== "all") params.set("shape", filters.shape);
   if (filters.ownership !== "all") params.set("owned", filters.ownership);
+  if (filters.tracking !== "all") params.set("suivi", filters.tracking);
   for (const [key, value] of serializeCardSearchCriteria(filters.criteria)) {
     params.set(key, value);
   }
@@ -100,6 +108,7 @@ export function productCollectionQuery(state: ProductBrowseState) {
     criteria: filters.criteria,
     owned: filters.ownership === "all" ? undefined : filters.ownership === "owned",
     containers: filters.shape === "all" ? undefined : filters.shape === "containers",
+    tracking: filters.tracking === "all" ? undefined : filters.tracking,
     page: state.page,
   };
 }

@@ -520,6 +520,66 @@ Pour les activer en production :
 2. `npm run indexes`.
 3. Lancer chaque import avec `--dry-run`, lire le bilan, puis sans.
 
+## Infos de l'éditeur et suivi des livres (issues #457 et #460)
+
+**Ce que dit l'éditeur** est fait d'attributs du produit, saisis dans la
+section « Infos de l'éditeur » de `/admin/products` pour une gamme de jeu de
+rôle (`ProductEditorInfoFields`) et relus par `readEditorInfo`
+(`lib/products/editor-info.ts`) :
+
+| Clé | Contenu |
+| --- | --- |
+| `summary` | l'accroche, visible de tous ; reprise de la fiche Edge à l'import (`<p class="p-game">`, `edgeSummary`) |
+| `gmSummary` | le résumé pour le MJ ; plié derrière « Afficher » sur la fiche |
+| `sessionsMin`, `sessionsMax` | la durée annoncée en séances (une seule borne = valeur fixe) |
+| `hoursMin`, `hoursMax` | la durée annoncée en heures au total |
+| `playersMin`, `playersMax` | le nombre de joueurs |
+| `level` | Initiation, Tous niveaux ou Confirmé (`RPG_LEVELS`) |
+| `era`, `themes`, `authors` | l'époque, les thèmes, les auteurs |
+| `scenarios` | les scénarios d'un recueil, cochés un à un dans le suivi |
+
+`summary` et `gmSummary` ne deviennent jamais des facettes (`TEXT_ATTRIBUTES`) ;
+`authors` et `scenarios` sont des facettes cachées, cherchables
+(`authors:"Sandy Petersen"`). Les fourchettes de séances, d'heures et de
+joueurs deviennent des filtres « de… à… » comme tout attribut numérique.
+
+**Le suivi** est personnel, par titre et non par exemplaire : collection
+`product-tracking`, un document par utilisateur, jeu et `key` (le `work`,
+sinon l'identifiant du produit), si bien que la VF et la VO partagent leur
+suivi et qu'on suit un livre sans le posséder (`lib/db/product-tracking.ts`).
+Il porte un statut (`toPlay`, `inProgress`, `done` — « Joué » pour une
+aventure, « Lu » sinon —, `abandoned`), des notes, les scénarios cochés d'un
+recueil et des parties (`plays`, 200 au plus). Une partie dit le rôle (joueur
+ou MJ), avec qui (un groupe de jeu de l'utilisateur, dont le nom est recopié,
+ou un texte libre), les dates, les séances, la durée réelle en minutes, les
+joueurs, l'issue, un avis rapide (1 à 5 étoiles et des étiquettes, seulement
+une fois la partie finie ou abandonnée) et une note privée. Le statut suit
+les parties et les scénarios cochés (`statusAfterPlay`, `statusFromParts`) et
+reste modifiable à la main ; un suivi vidé de tout est supprimé.
+
+Routes, toutes sous session : `PATCH …/products/[productId]/tracking`
+(statut, notes, scénarios), `POST …/tracking/plays`,
+`PUT`/`DELETE …/tracking/plays/[playId]`, sous
+`/api/collection/games/[gameSlug]`. Outils MCP : `get_product_tracking`,
+`update_product_tracking`, `log_product_play`.
+
+**« Sur Joutes »** se calcule à la lecture, sans rien stocker
+(`communityStats`, `lib/products/tracking.ts`) : les membres qui ont joué ou
+lu le titre (statut « Joué » ou une partie terminée), dont ceux qui l'ont
+mené, la durée moyenne des parties terminées (moyenne tronquée de 10 % de
+chaque côté dès dix valeurs), l'avis moyen (la dernière note de chaque
+membre) et les trois étiquettes les plus citées. La durée et l'avis ne
+s'affichent qu'à partir de trois parties et de trois avis. Rien de nominatif
+n'en sort.
+
+**À l'écran** : la fiche montre « À propos » (connecté ou non : sans compte,
+le catalogue ouvre la fiche publique `GET /api/games/[gameId]/products/[productId]`),
+puis « Mon suivi » depuis sa propre collection. La tuile porte le statut, la
+durée annoncée, l'avis moyen et le nombre de membres ; la colonne de filtres
+un filtre « Mon suivi » (`?suivi=`, paramètre d'API `tracking`, avec « Sans
+statut ») ; la page de collection un carnet de jeu (aventures jouées, en
+cours, menées en MJ, temps de jeu, livres lus).
+
 ## Scanner un code-barres
 
 Le bouton **Scanner** du catalogue (`/games/:jeu/products`) et de la

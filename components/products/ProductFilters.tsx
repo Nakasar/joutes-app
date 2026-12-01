@@ -29,7 +29,7 @@ export {
   type ProductOwnership,
   type ProductShape,
 } from "@/lib/products/browse-state";
-import type { ProductFilterState } from "@/lib/products/browse-state";
+import { PRODUCT_TRACKING_FILTERS, type ProductFilterState } from "@/lib/products/browse-state";
 
 /**
  * Ce qui filtre en ce moment, dit d'un coup d'œil et retirable d'un clic —
@@ -106,6 +106,13 @@ export function ProductFilterChips({
       key: "ownership",
       label: t(`filters.${state.ownership}`),
       remove: () => onChange({ ownership: "all" }),
+    });
+  }
+  if (state.tracking !== "all") {
+    chips.push({
+      key: "tracking",
+      label: `${t("filters.trackingTitle")} · ${t(`filters.tracking.${state.tracking}`)}`,
+      remove: () => onChange({ tracking: "all" }),
     });
   }
 
@@ -218,6 +225,7 @@ export function ProductFilters({
   editions,
   facets,
   showOwnership = false,
+  showTracking = false,
   showEdition = true,
   resettable,
   onReset,
@@ -231,6 +239,8 @@ export function ProductFilters({
   editions: string[];
   facets: ProductFacet[];
   showOwnership?: boolean;
+  /** « Mon suivi » : une personne connectée, sur une gamme de jeu de rôle. */
+  showTracking?: boolean;
   /** Faux quand l'édition se choisit ailleurs — au-dessus des statistiques. */
   showEdition?: boolean;
   resettable: boolean;
@@ -312,6 +322,27 @@ export function ProductFilters({
             onChange={(ownership) => onChange({ ownership })}
             label={(value) => t(`filters.${value}`)}
           />
+        </FilterSection>
+      ) : null}
+
+      {showTracking && books ? (
+        <FilterSection title={t("filters.trackingTitle")}>
+          {/* Six choix ne tiennent pas sur une ligne : des pastilles qui passent à la ligne. */}
+          <div className="flex flex-wrap gap-1">
+            {PRODUCT_TRACKING_FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={state.tracking === value}
+                onClick={() => onChange({ tracking: value })}
+                className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
+                  state.tracking === value ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
+                }`}
+              >
+                {t(`filters.tracking.${value}`)}
+              </button>
+            ))}
+          </div>
         </FilterSection>
       ) : null}
 

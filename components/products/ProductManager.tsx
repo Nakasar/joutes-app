@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { DateTime } from "luxon";
 import { useTranslations } from "next-intl";
@@ -34,7 +34,11 @@ import {
 import { RPG_ATTRIBUTES, RPG_STANDARD_VARIANT } from "@/lib/constants/rpg-products";
 import { splitPrintings } from "@/lib/products/printings";
 import type { ProductProfile } from "@/lib/products/profile";
+import { readEditorInfo } from "@/lib/products/editor-info";
+import type { CommunityStats, Tracking } from "@/lib/products/tracking";
 import PaintStateBadge from "./PaintStateBadge";
+import ProductAbout from "./ProductAbout";
+import ProductTracking from "./ProductTracking";
 
 const CURRENCIES = ["EUR", "USD", "GBP", "JPY", "CNY"] as const;
 
@@ -79,6 +83,13 @@ export type ProductDetail = {
   quantity: number;
   entries: Entry[];
   containers: { id: string; name: string; image?: string; kind: string; owned: number }[];
+  /** Le titre suivi : `work`, sinon l'identifiant du produit (issue #460). */
+  trackingKey: string;
+  /** Scénario ou recueil : il se joue ; sinon il se lit. */
+  adventure: boolean;
+  /** Absent hors profil « livres » ou sans session ; `null` = pas encore de suivi. */
+  tracking?: Tracking | null;
+  community: CommunityStats | null;
 };
 
 /**
@@ -95,10 +106,19 @@ export default function ProductManager({
   apiBasePath = "/api/collection",
   onChanged,
   scannedCode,
+  publicView = false,
+  onTrackingChanged,
 }: {
   gameSlug: string;
   productId: string;
   apiBasePath?: string;
+  /**
+   * Fiche consultée sans compte : seulement ce que dit le catalogue et
+   * « Sur Joutes », lus par la route publique `/api/games/…`.
+   */
+  publicView?: boolean;
+  /** Le suivi a changé : la grille relira statuts, filtre et carnet de jeu. */
+  onTrackingChanged?: () => void;
   onChanged?: (quantity: number) => void;
   /** Code-barres qui a ouvert la fiche : il est mis en évidence. */
   scannedCode?: string;
@@ -130,18 +150,18 @@ export default function ProductManager({
     setError(false);
     try {
       const response = await fetch(
-        `${apiBasePath}/games/${encodeURIComponent(gameSlug)}/products/${encodeURIComponent(productId)}`
+        `${publicView ? "/api" : apiBasePath}/games/${encodeURIComponent(gameSlug)}/products/${encodeURIComponent(productId)}`
       );
       if (!response.ok) throw new Error("failed");
       const data: ProductDetail = await response.json();
       setDetail(data);
-      onChanged?.(data.quantity);
+      if (!publicView) onChanged?.(data.quantity);
     } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, [apiBasePath, gameSlug, productId, onChanged]);
+  }, [apiBasePath, gameSlug, productId, onChanged, publicView]);
 
   useEffect(() => {
     void load();
@@ -149,6 +169,10 @@ export default function ProductManager({
 
   const isContainer = (detail?.contents.length ?? 0) > 0;
   const books = detail?.profile === "books";
+  const info = useMemo(() => readEditorInfo(detail?.attributes), [detail?.attributes]);
+  // Le suivi est personnel : il ne s'ouvre que depuis sa propre collection
+  // (la route rend `tracking` à `undefined` ailleurs).
+  const tracked = books && !publicView && detail?.tracking !== undefined;
 
   const addOne = async (targetProductId: string, options?: { withContents?: boolean }) => {
     setBusy(true);
@@ -243,9 +267,44 @@ export default function ProductManager({
     .filter((line) => !excluded.has(line.productId))
     .reduce((sum, line) => sum + line.quantity, 0);
 
+  const about = books ? (
+    <ProductAbout
+      info={info}
+      community={detail.community}
+      adventure={detail.adventure}
+      showScenarios={!tracked}
+    />
+  ) : null;
+
+  if (publicView) {
+    return (
+      <div className="space-y-4">
+        {books && <BookFacts detail={detail} authors={info.authors} scannedCode={scannedCode} />}
+        {about}
+        <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+          {t(books ? "tracking.signInHint" : "tracking.signInHintCollection")}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {books && <BookFacts detail={detail} scannedCode={scannedCode} />}
+      {books && <BookFacts detail={detail} authors={info.authors} scannedCode={scannedCode} />}
+      {about}
+      {tracked ? (
+        <ProductTracking
+          baseUrl={`${apiBasePath}/games/${encodeURIComponent(gameSlug)}/products/${encodeURIComponent(detail.id)}/tracking`}
+          productName={detail.name}
+          adventure={detail.adventure}
+          scenarios={info.scenarios}
+          tracking={detail.tracking ?? null}
+          onCommunity={(community) => {
+            setDetail((current) => (current ? { ...current, community } : current));
+            onTrackingChanged?.();
+          }}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
@@ -759,7 +818,15 @@ function ChipChoice<T extends string>({
  * (même langue, une autre variante : le collector du livre standard, et
  * inversement) et les **traductions**.
  */
-function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode?: string }) {
+function BookFacts({
+  detail,
+  authors,
+  scannedCode,
+}: {
+  detail: ProductDetail;
+  authors: string[];
+  scannedCode?: string;
+}) {
   const t = useTranslations("Collection.products");
   const read = (key: string) => {
     const value = detail.attributes[key];
@@ -771,6 +838,7 @@ function BookFacts({ detail, scannedCode }: { detail: ProductDetail; scannedCode
     ["variant", read(RPG_ATTRIBUTES.variant)],
     ["lang", read(RPG_ATTRIBUTES.lang)],
     ["publisher", read(RPG_ATTRIBUTES.publisher)],
+    ["authors", authors.length > 0 ? authors.join(", ") : undefined],
     ["releaseDate", read(RPG_ATTRIBUTES.releaseDate)],
     ["pages", read(RPG_ATTRIBUTES.pages)],
     ["isbn", read(RPG_ATTRIBUTES.isbn)],

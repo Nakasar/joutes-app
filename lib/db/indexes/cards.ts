@@ -253,6 +253,24 @@ export const CARD_INDEXES: IndexDefinition[] = [
     options: { name: "fromProductEntryId" },
     why: "Retrait d'un conteneur : on efface d'un coup ce qu'il a apporté",
   },
+  {
+    collection: "product-tracking",
+    keys: { userId: 1, gameId: 1, key: 1 },
+    options: { unique: true, name: "userId_gameId_key_unique" },
+    why: "Un suivi par joueur et par titre (issue #460) ; aussi tous les suivis d'un joueur dans un jeu",
+  },
+  {
+    collection: "product-tracking",
+    keys: { gameId: 1, key: 1 },
+    options: { name: "gameId_key" },
+    why: "« Sur Joutes » : les suivis de tout le monde pour les titres d'une page du catalogue",
+  },
+  {
+    collection: "products",
+    keys: { gameId: 1, "attributes.work": 1 },
+    options: { name: "gameId_attributes_work" },
+    why: "Les impressions d'un même titre (VF, VO, variantes) et le filtre « Mon suivi » du catalogue",
+  },
 
   // `createDeckIndexes` (lib/db/decks.ts) n'est appelé nulle part : ces index
   // n'existent que s'ils ont été posés à la main.
