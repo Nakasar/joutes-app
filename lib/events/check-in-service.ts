@@ -7,6 +7,7 @@ import { getLairById } from "@/lib/db/lairs";
 import { getTournamentByEventId, setPlayerCheckInForUser } from "@/lib/db/tournaments";
 import {
   clearCheckIn,
+  countCheckedIn,
   findEventTicketByCode,
   getOrCreateEventTicket,
   listEventTickets,
@@ -150,6 +151,26 @@ export async function readCheckInBoard(event: Event): Promise<CheckInBoard> {
   }
 
   return { participants, ...checkInCounts(participants), tournamentId: tournament?.id };
+}
+
+/**
+ * Le compteur seul (onglet « Accueil ») : ni comptes, ni billets chargés, deux
+ * requêtes légères. Même règle que `checkInCounts` : exclus et désinscrits ne
+ * comptent pas.
+ */
+export async function readCheckInCounts(event: Event): Promise<{ present: number; total: number }> {
+  const userIds = (event.participants ?? []).filter((id) => {
+    const status = event.participantRegistrations?.[id] ?? "REGISTERED";
+    return status !== "EXCLUDED" && status !== "NOT_REGISTERED";
+  });
+  const inList = new Set(event.participants ?? []);
+  const guests = await db
+    .collection<GuestDocument>(GUEST_PARTICIPANTS_COLLECTION)
+    .find({ eventId: event.id }, { projection: { id: 1, userId: 1 } })
+    .toArray();
+  const guestIds = guests.filter((g) => !(g.userId && inList.has(g.userId))).map((g) => g.id);
+  const ids = [...userIds, ...guestIds];
+  return { present: await countCheckedIn(event.id, ids), total: ids.length };
 }
 
 function withCheckIn(participant: CheckInParticipant, doc: EventTicketDocument | undefined): CheckInParticipant {

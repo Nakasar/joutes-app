@@ -150,11 +150,11 @@ export default function EventTicket({ eventId }: { eventId: string }) {
             {confirmRegenerate ? (
               <div className="space-y-2 rounded-lg border p-3">
                 <p className="text-xs text-muted-foreground">{t("regenerateConfirm")}</p>
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant="outline" className="flex-1" onClick={() => setConfirmRegenerate(false)} disabled={busy}>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" className="min-w-[8rem] flex-1" onClick={() => setConfirmRegenerate(false)} disabled={busy}>
                     {t("cancel")}
                   </Button>
-                  <Button type="button" size="sm" className="flex-1" onClick={() => void regenerate()} disabled={busy}>
+                  <Button type="button" size="sm" className="min-w-[8rem] flex-1" onClick={() => void regenerate()} disabled={busy}>
                     {t("regenerate")}
                   </Button>
                 </div>

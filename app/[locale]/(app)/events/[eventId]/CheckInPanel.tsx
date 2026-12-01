@@ -103,15 +103,18 @@ export default function CheckInPanel({ eventId, onCountsChange }: {
   };
 
   const participants = useMemo(() => board?.participants ?? [], [board]);
-  const counted = participants.filter((p) => p.registrationStatus !== "EXCLUDED");
+  // Même règle que le serveur (checkInCounts) : exclus et désinscrits ne comptent pas.
+  const counted = useMemo(
+    () => participants.filter((p) => p.registrationStatus !== "EXCLUDED" && p.registrationStatus !== "NOT_REGISTERED"),
+    [participants]
+  );
   const presentCount = counted.filter((p) => p.checkedInAt).length;
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return participants
-      .filter((p) => p.registrationStatus !== "EXCLUDED")
+    return counted
       .filter((p) => (filter === "present" ? p.checkedInAt : filter === "absent" ? !p.checkedInAt : true))
       .filter((p) => !q || p.name.toLowerCase().includes(q));
-  }, [participants, query, filter]);
+  }, [counted, query, filter]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -209,7 +212,7 @@ export default function CheckInPanel({ eventId, onCountsChange }: {
         ) : !board ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("loading")}</p>
         ) : visible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{participants.length === 0 ? t("empty") : t("noMatch")}</p>
+          <p className="text-sm text-muted-foreground">{counted.length === 0 ? t("empty") : t("noMatch")}</p>
         ) : (
           <ul className="divide-y">
             {visible.map((participant) => (

@@ -9,7 +9,7 @@ import { getTournamentByEventId } from "@/lib/db/tournaments.ts";
 import { getUsersByIds } from "@/lib/db/users.ts";
 import { getLairById } from "@/lib/db/lairs.ts";
 import { canManageEvent } from "@/lib/events/tournament-link.ts";
-import { readCheckInBoard } from "@/lib/events/check-in-service.ts";
+import { readCheckInCounts } from "@/lib/events/check-in-service.ts";
 import { Metadata } from "next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -461,7 +461,7 @@ async function EventBody({ params, searchParams }: EventPageProps) {
     : { success: true, data: [] };
   // Le compteur de l'onglet « Accueil » (présents / inscrits) : l'onglet relit
   // la liste complète lui-même.
-  const checkInBoard = canManage ? await readCheckInBoard(event).catch(() => null) : null;
+  const checkInCounts = canManage ? await readCheckInCounts(event).catch(() => null) : null;
   const waitlistEntries: WaitlistManagerEntry[] = waitlistResult.success && waitlistResult.data
     ? waitlistResult.data
     : [];
@@ -722,7 +722,7 @@ async function EventBody({ params, searchParams }: EventPageProps) {
               participants: allParticipants.length,
               waitlist: waitlistCount,
               interested: event.favoritedBy?.length ?? 0,
-              checkIn: { present: checkInBoard?.present ?? 0, total: checkInBoard?.total ?? 0 },
+              checkIn: checkInCounts ?? { present: 0, total: 0 },
             }}
             overview={overview}
             waitlist={event.maxParticipants ? (
