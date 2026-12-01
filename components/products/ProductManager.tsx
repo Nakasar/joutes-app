@@ -107,6 +107,7 @@ export default function ProductManager({
   onChanged,
   scannedCode,
   publicView = false,
+  onTrackingChanged,
 }: {
   gameSlug: string;
   productId: string;
@@ -116,6 +117,8 @@ export default function ProductManager({
    * « Sur Joutes », lus par la route publique `/api/games/…`.
    */
   publicView?: boolean;
+  /** Le suivi a changé : la grille relira statuts, filtre et carnet de jeu. */
+  onTrackingChanged?: () => void;
   onChanged?: (quantity: number) => void;
   /** Code-barres qui a ouvert la fiche : il est mis en évidence. */
   scannedCode?: string;
@@ -296,7 +299,10 @@ export default function ProductManager({
           adventure={detail.adventure}
           scenarios={info.scenarios}
           tracking={detail.tracking ?? null}
-          onCommunity={(community) => setDetail((current) => (current ? { ...current, community } : current))}
+          onCommunity={(community) => {
+            setDetail((current) => (current ? { ...current, community } : current));
+            onTrackingChanged?.();
+          }}
         />
       ) : null}
 

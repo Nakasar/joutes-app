@@ -478,6 +478,9 @@ export default function ProductsBrowser({
         from={from}
         backHref={from ? `/collection/${encodeURIComponent(from.slug)}/products` : undefined}
         onClose={closeManager}
+        onTrackingChanged={() => {
+          dirtyRef.current = true;
+        }}
         onChanged={(quantity) => managed && refreshQuantity(managed.id, quantity)}
       />
     </div>

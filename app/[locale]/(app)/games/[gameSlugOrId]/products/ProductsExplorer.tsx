@@ -352,6 +352,9 @@ export default function ProductsExplorer({
         backHref={from ? `/games/${encodeURIComponent(from.slug)}/products` : undefined}
         publicView={!signedIn}
         onClose={closeManager}
+        onTrackingChanged={() => {
+          dirtyRef.current = true;
+        }}
         onChanged={() => {
           dirtyRef.current = true;
         }}

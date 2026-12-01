@@ -16,6 +16,7 @@ import { formatPlayDuration, fromMinutes, toMinutes } from "./play-format.ts";
 import { playInputSchema, trackingPatchSchema } from "../schemas/product-tracking.schema.ts";
 import { cardAttributeKeySchema } from "../schemas/card.schema.ts";
 import { EDITOR_INFO_ATTRIBUTES } from "../constants/rpg-products.ts";
+import { editorInfoAttributes, editorInfoDraft } from "./editor-info-form.ts";
 
 const finished = (extra: Partial<CommunitySource["plays"][number]> = {}) => ({
   role: "player" as const,
@@ -234,5 +235,22 @@ describe("durées de jeu", () => {
     assert.equal(toMinutes("3,5", ""), 210);
     assert.equal(toMinutes("", ""), undefined);
     assert.deepEqual(fromMinutes(220), { hours: "3", minutes: "40" });
+  });
+});
+
+describe("saisie des infos de l'éditeur", () => {
+  it("écrit une valeur fixe sur ses deux bornes, et ne la montre qu'une fois", () => {
+    const attrs = editorInfoAttributes({ sessionsMin: "2", hoursMax: "4,5", playersMin: "3", playersMax: "5" });
+    assert.deepEqual(
+      { s: [attrs.sessionsMin, attrs.sessionsMax], h: [attrs.hoursMin, attrs.hoursMax], p: [attrs.playersMin, attrs.playersMax] },
+      { s: [2, 2], h: [4.5, 4.5], p: [3, 5] },
+    );
+    const draft = editorInfoDraft(attrs, ["sessionsMin", "sessionsMax", "playersMin", "playersMax"]);
+    assert.deepEqual(draft, { sessionsMin: "2", playersMin: "3", playersMax: "5" });
+  });
+  it("lit les scénarios un par ligne et les thèmes séparés par des virgules", () => {
+    const attrs = editorInfoAttributes({ scenarios: "A\n\n B ", themes: "Enquête, , Horreur" });
+    assert.deepEqual(attrs.scenarios, ["A", "B"]);
+    assert.deepEqual(attrs.themes, ["Enquête", "Horreur"]);
   });
 });

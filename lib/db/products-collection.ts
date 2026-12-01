@@ -524,11 +524,12 @@ export async function getProductCollection({
   }
 
   // « Mon suivi » : un titre suivi est désigné par son `work`, ou par
-  // l'identifiant du produit quand il n'en a pas.
+  // l'identifiant du produit quand il n'en a pas. « Sans statut » écarte les
+  // titres qui ont un statut, pas ceux qui n'ont que des parties ou des notes.
   if (trackingUser && profile === "books" && tracking) {
     const keys =
       tracking === "none"
-        ? trackings.map((row) => row.key)
+        ? trackings.filter((row) => row.status !== undefined).map((row) => row.key)
         : trackings.filter((row) => row.status === tracking).map((row) => row.key);
     const tracked = {
       $or: [{ [`attributes.${RPG_ATTRIBUTES.work}`]: { $in: keys } }, { id: { $in: keys } }],

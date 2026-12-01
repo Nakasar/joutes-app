@@ -1,58 +1,12 @@
 "use client";
 
 import { RPG_ATTRIBUTES, RPG_LEVELS } from "@/lib/constants/rpg-products.ts";
-import type { CardAttributeValue } from "@/lib/db/cards.ts";
+import type { EditorInfoDraft } from "@/lib/products/editor-info-form.ts";
 
-/** La saisie des infos de l'éditeur : une chaîne par attribut, telle que tapée. */
-export type EditorInfoDraft = Record<string, string>;
-
-const LIST_KEYS = new Set<string>([RPG_ATTRIBUTES.themes, RPG_ATTRIBUTES.authors]);
-const NUMBER_KEYS = new Set<string>([
-  RPG_ATTRIBUTES.sessionsMin,
-  RPG_ATTRIBUTES.sessionsMax,
-  RPG_ATTRIBUTES.hoursMin,
-  RPG_ATTRIBUTES.hoursMax,
-  RPG_ATTRIBUTES.playersMin,
-  RPG_ATTRIBUTES.playersMax,
-]);
+export { editorInfoAttributes, editorInfoDraft, type EditorInfoDraft } from "@/lib/products/editor-info-form.ts";
 
 const inputClass =
   "w-full px-3 py-2 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent";
-
-/** Les attributs stockés -> la saisie. Les scénarios se tapent un par ligne. */
-export function editorInfoDraft(attributes: Record<string, CardAttributeValue>, keys: readonly string[]): EditorInfoDraft {
-  const draft: EditorInfoDraft = {};
-  for (const key of keys) {
-    const value = attributes[key];
-    if (value === undefined || typeof value === "boolean") continue;
-    draft[key] = Array.isArray(value)
-      ? value.join(key === RPG_ATTRIBUTES.scenarios ? "\n" : ", ")
-      : String(value);
-  }
-  return draft;
-}
-
-/** La saisie -> les attributs à enregistrer ; un champ vide n'est pas envoyé. */
-export function editorInfoAttributes(draft: EditorInfoDraft): Record<string, CardAttributeValue> {
-  const out: Record<string, CardAttributeValue> = {};
-  for (const [key, raw] of Object.entries(draft)) {
-    const value = raw.trim();
-    if (!value) continue;
-    if (NUMBER_KEYS.has(key)) {
-      const parsed = Number(value.replace(",", "."));
-      if (Number.isFinite(parsed) && parsed > 0) out[key] = parsed;
-    } else if (key === RPG_ATTRIBUTES.scenarios) {
-      const items = value.split("\n").map((item) => item.trim()).filter(Boolean);
-      if (items.length > 0) out[key] = items;
-    } else if (LIST_KEYS.has(key)) {
-      const items = value.split(",").map((item) => item.trim()).filter(Boolean);
-      if (items.length > 0) out[key] = items;
-    } else {
-      out[key] = value;
-    }
-  }
-  return out;
-}
 
 /**
  * « Infos de l'éditeur » d'un livre de jeu de rôle (issue #457) : ce que la

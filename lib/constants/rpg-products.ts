@@ -98,12 +98,6 @@ export const EDITOR_INFO_ATTRIBUTES: readonly string[] = [
   RPG_ATTRIBUTES.themes,
   RPG_ATTRIBUTES.authors,
   RPG_ATTRIBUTES.scenarios,
-  // Une fourchette annoncée se filtre par sa borne haute (« au plus 3
-  // séances », « jusqu'à 5 joueurs ») : six curseurs min/max noieraient la
-  // colonne. La borne basse reste cherchable (`playersMin<=2`).
-  RPG_ATTRIBUTES.sessionsMin,
-  RPG_ATTRIBUTES.hoursMin,
-  RPG_ATTRIBUTES.playersMin,
 ];
 
 /**
@@ -146,6 +140,12 @@ export const IDENTITY_ATTRIBUTES: readonly string[] = [
   // cherche (`authors:"Sandy Petersen"`), on ne la coche pas.
   RPG_ATTRIBUTES.authors,
   RPG_ATTRIBUTES.scenarios,
+  // Une fourchette annoncée se filtre par sa borne haute (« au plus 3
+  // séances », « jusqu'à 5 joueurs ») : six curseurs min/max noieraient la
+  // colonne. La borne basse reste cherchable (`playersMin<=2`).
+  RPG_ATTRIBUTES.sessionsMin,
+  RPG_ATTRIBUTES.hoursMin,
+  RPG_ATTRIBUTES.playersMin,
 ];
 
 /**

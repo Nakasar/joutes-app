@@ -30,6 +30,7 @@ export default function ProductSheetDialog({
   backHref,
   onClose,
   onChanged,
+  onTrackingChanged,
 }: {
   product: OpenProduct | null;
   gameSlug: string;
@@ -42,6 +43,7 @@ export default function ProductSheetDialog({
   backHref?: string;
   onClose: () => void;
   onChanged?: (quantity: number) => void;
+  onTrackingChanged?: () => void;
 }) {
   const t = useTranslations("Collection.products");
 
@@ -71,6 +73,7 @@ export default function ProductSheetDialog({
               publicView={publicView}
               scannedCode={product.code}
               onChanged={onChanged}
+              onTrackingChanged={onTrackingChanged}
             />
           </>
         )}

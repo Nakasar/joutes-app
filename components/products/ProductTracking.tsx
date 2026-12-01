@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useLocale, useTranslations } from "next-intl";
 import { Crown, Loader2, Lock, Pencil, Plus, Trash2, User } from "lucide-react";
@@ -51,10 +51,37 @@ export default function ProductTracking({
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ open: boolean; play?: Play }>({ open: false });
 
+  // Les notes tapées et pas encore enregistrées : une fiche rechargée (un
+  // exemplaire ajouté) ne doit pas les écraser, ni une fiche fermée les perdre.
+  const pendingNotes = useRef<string | null>(null);
+
   useEffect(() => {
     setTracking(initial);
-    setNotes(initial?.notes ?? "");
+    if (pendingNotes.current === null) setNotes(initial?.notes ?? "");
   }, [initial]);
+
+  // Enregistre les notes une seconde après la dernière frappe…
+  useEffect(() => {
+    if (pendingNotes.current === null) return;
+    const timer = setTimeout(() => saveNotes(), 1000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notes]);
+
+  // … et au plus tard quand la fiche se ferme (Échap ne déclenche pas de blur).
+  useEffect(
+    () => () => {
+      const value = pendingNotes.current;
+      if (value === null) return;
+      void fetch(baseUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes: value.trim().length > 0 ? value.trim() : null }),
+        keepalive: true,
+      });
+    },
+    [baseUrl]
+  );
 
   const apply = (data: TrackingResponse) => {
     setTracking(data.tracking);
@@ -99,7 +126,10 @@ export default function ProductTracking({
   };
 
   const saveNotes = () => {
-    const value = notes.trim();
+    const pending = pendingNotes.current;
+    if (pending === null) return;
+    pendingNotes.current = null;
+    const value = pending.trim();
     if (value === (tracking?.notes ?? "")) return;
     void send(baseUrl, "PATCH", { notes: value.length > 0 ? value : null });
   };
@@ -199,7 +229,10 @@ export default function ProductTracking({
           maxLength={5000}
           rows={3}
           placeholder={t("tracking.notesPlaceholder")}
-          onChange={(event) => setNotes(event.target.value)}
+          onChange={(event) => {
+            pendingNotes.current = event.target.value;
+            setNotes(event.target.value);
+          }}
           onBlur={saveNotes}
         />
       </div>

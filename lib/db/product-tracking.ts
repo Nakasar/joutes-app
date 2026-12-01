@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 import db from "@/lib/mongodb";
 import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
 import {
@@ -44,6 +44,8 @@ type TrackingDoc = {
   plays: Play[];
   createdAt: Date;
   updatedAt: Date;
+  /** Monte à chaque écriture : deux écritures simultanées ne s'effacent pas. */
+  version?: number;
 };
 
 export class TrackingError extends Error {
@@ -84,44 +86,91 @@ export async function getUserTrackings(userId: string, gameId: ObjectId): Promis
   return docs.map(toTracking);
 }
 
+/** Le suivi lu pour être modifié, et la version qui garde l'écriture. */
+type Loaded = { tracking: Tracking; version: number | null };
+
+async function load(userId: string, gameId: ObjectId, key: string): Promise<Loaded> {
+  const doc = await db.collection<TrackingDoc>(COLLECTION).findOne(filterOf(userId, gameId, key));
+  return doc
+    ? { tracking: toTracking(doc), version: doc.version ?? 0 }
+    : { tracking: { key, parts: [], plays: [] }, version: null };
+}
+
+/** Une autre écriture est passée entre la lecture et l'écriture : on recommence. */
+class Conflict extends Error {}
+
+const isDuplicateKey = (error: unknown) => (error as { code?: number })?.code === 11000;
+
 /**
- * Écrit le suivi tel que le calcul l'a laissé. Un suivi vide (plus de statut,
- * de notes, de case cochée ni de partie) disparaît : « sans suivi » se lit
- * alors comme avant qu'on y touche.
+ * Écrit le suivi tel que le calcul l'a laissé, si personne ne l'a changé
+ * depuis sa lecture (`version`). Un suivi vide (plus de statut, de notes, de
+ * case cochée ni de partie) disparaît : « sans suivi » se lit alors comme
+ * avant qu'on y touche.
  */
-async function save(userId: string, gameId: ObjectId, tracking: Tracking): Promise<Tracking | null> {
-  const filter = filterOf(userId, gameId, tracking.key);
+async function save(userId: string, gameId: ObjectId, { tracking, version }: Loaded): Promise<Tracking | null> {
+  const collection = db.collection<TrackingDoc>(COLLECTION);
+  const base = filterOf(userId, gameId, tracking.key);
+  // Un document d'avant les versions se lit en version 0.
+  const guarded: Filter<TrackingDoc> =
+    version === 0 ? { ...base, version: { $not: { $gt: 0 } } } : { ...base, version: version ?? -1 };
+
   if (isEmptyTracking(tracking)) {
-    await db.collection<TrackingDoc>(COLLECTION).deleteOne(filter);
+    if (version !== null && (await collection.deleteOne(guarded)).deletedCount === 0) throw new Conflict();
     return null;
   }
 
   const now = new Date();
-  const unset = {
-    ...(tracking.status ? {} : { status: "" as const }),
-    ...(tracking.notes ? {} : { notes: "" as const }),
+  const fields = {
+    parts: tracking.parts,
+    plays: tracking.plays,
+    updatedAt: now,
+    version: (version ?? 0) + 1,
+    ...(tracking.status ? { status: tracking.status } : {}),
+    ...(tracking.notes ? { notes: tracking.notes } : {}),
   };
-  await db.collection<TrackingDoc>(COLLECTION).updateOne(
-    filter,
-    {
-      $set: {
-        parts: tracking.parts,
-        plays: tracking.plays,
-        updatedAt: now,
-        ...(tracking.status ? { status: tracking.status } : {}),
-        ...(tracking.notes ? { notes: tracking.notes } : {}),
-      },
+
+  if (version === null) {
+    try {
+      await collection.insertOne({ ...base, ...fields, createdAt: now } as TrackingDoc);
+    } catch (error) {
+      if (isDuplicateKey(error)) throw new Conflict();
+      throw error;
+    }
+  } else {
+    const unset = {
+      ...(tracking.status ? {} : { status: "" as const }),
+      ...(tracking.notes ? {} : { notes: "" as const }),
+    };
+    const result = await collection.updateOne(guarded, {
+      $set: fields,
       // MongoDB refuse un `$unset` vide.
       ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
-      $setOnInsert: { createdAt: now },
-    },
-    { upsert: true }
-  );
+    });
+    if (result.matchedCount === 0) throw new Conflict();
+  }
   return { ...tracking, updatedAt: now.toISOString() };
 }
 
-async function current(userId: string, gameId: ObjectId, key: string): Promise<Tracking> {
-  return (await getTracking(userId, gameId, key)) ?? { key, parts: [], plays: [] };
+/**
+ * Lit, modifie, écrit ; recommence si une autre écriture (un autre onglet,
+ * un outil MCP) est passée entre-temps, pour ne jamais effacer ce qu'elle a
+ * ajouté.
+ */
+async function mutate(
+  userId: string,
+  gameId: ObjectId,
+  key: string,
+  change: (tracking: Tracking) => void | Promise<void>
+): Promise<Tracking | null> {
+  for (let attempt = 0; ; attempt++) {
+    const loaded = await load(userId, gameId, key);
+    await change(loaded.tracking);
+    try {
+      return await save(userId, gameId, loaded);
+    } catch (error) {
+      if (!(error instanceof Conflict) || attempt >= 4) throw error;
+    }
+  }
 }
 
 /**
@@ -136,20 +185,18 @@ export async function patchTracking(
   patch: TrackingPatch,
   scenarios: string[]
 ): Promise<Tracking | null> {
-  const tracking = await current(userId, gameId, key);
-
-  if (patch.parts !== undefined) {
-    tracking.parts = normalizeParts(patch.parts, scenarios);
-    tracking.status = statusFromParts(tracking.status, tracking.parts, scenarios);
-  }
-  if (patch.status !== undefined) {
-    tracking.status = patch.status ?? undefined;
-  }
-  if (patch.notes !== undefined) {
-    tracking.notes = patch.notes?.trim() || undefined;
-  }
-
-  return save(userId, gameId, tracking);
+  return mutate(userId, gameId, key, (tracking) => {
+    if (patch.parts !== undefined) {
+      tracking.parts = normalizeParts(patch.parts, scenarios);
+      tracking.status = statusFromParts(tracking.status, tracking.parts, scenarios);
+    }
+    if (patch.status !== undefined) {
+      tracking.status = patch.status ?? undefined;
+    }
+    if (patch.notes !== undefined) {
+      tracking.notes = patch.notes?.trim() || undefined;
+    }
+  });
 }
 
 /**
@@ -216,14 +263,14 @@ export async function addPlay(
   input: PlayInput,
   scenarios: string[]
 ): Promise<Tracking | null> {
-  const tracking = await current(userId, gameId, key);
-  if (tracking.plays.length >= 200) {
-    throw new TrackingError("Trop de parties pour ce titre");
-  }
   const play = await toPlay(userId, input, randomUUID(), new Date().toISOString(), scenarios);
-  tracking.plays = [...tracking.plays, play];
-  applyPlay(tracking, play, scenarios);
-  return save(userId, gameId, tracking);
+  return mutate(userId, gameId, key, (tracking) => {
+    if (tracking.plays.length >= 200) {
+      throw new TrackingError("Trop de parties pour ce titre");
+    }
+    tracking.plays = [...tracking.plays, play];
+    applyPlay(tracking, play, scenarios);
+  });
 }
 
 export async function updatePlay(
@@ -234,29 +281,29 @@ export async function updatePlay(
   input: PlayInput,
   scenarios: string[]
 ): Promise<Tracking | null> {
-  const tracking = await current(userId, gameId, key);
-  const index = tracking.plays.findIndex((play) => play.id === playId);
-  if (index < 0) {
-    throw new TrackingError("Partie introuvable", 404);
-  }
-  const before = tracking.plays[index];
-  const play = await toPlay(userId, input, playId, before.createdAt, scenarios);
-  tracking.plays = tracking.plays.map((existing, at) => (at === index ? play : existing));
-  // Le statut ne bouge que si l'issue ou le scénario changent : corriger une
-  // durée ne doit pas défaire un statut remis à la main.
-  if (before.outcome !== play.outcome || before.scenario !== play.scenario) {
-    applyPlay(tracking, play, scenarios);
-  }
-  return save(userId, gameId, tracking);
+  return mutate(userId, gameId, key, async (tracking) => {
+    const index = tracking.plays.findIndex((play) => play.id === playId);
+    if (index < 0) {
+      throw new TrackingError("Partie introuvable", 404);
+    }
+    const before = tracking.plays[index];
+    const play = await toPlay(userId, input, playId, before.createdAt, scenarios);
+    tracking.plays = tracking.plays.map((existing, at) => (at === index ? play : existing));
+    // Le statut ne bouge que si l'issue ou le scénario changent : corriger une
+    // durée ne doit pas défaire un statut remis à la main.
+    if (before.outcome !== play.outcome || before.scenario !== play.scenario) {
+      applyPlay(tracking, play, scenarios);
+    }
+  });
 }
 
 export async function deletePlay(userId: string, gameId: ObjectId, key: string, playId: string): Promise<Tracking | null> {
-  const tracking = await current(userId, gameId, key);
-  if (!tracking.plays.some((play) => play.id === playId)) {
-    throw new TrackingError("Partie introuvable", 404);
-  }
-  tracking.plays = tracking.plays.filter((play) => play.id !== playId);
-  return save(userId, gameId, tracking);
+  return mutate(userId, gameId, key, (tracking) => {
+    if (!tracking.plays.some((play) => play.id === playId)) {
+      throw new TrackingError("Partie introuvable", 404);
+    }
+    tracking.plays = tracking.plays.filter((play) => play.id !== playId);
+  });
 }
 
 /**
