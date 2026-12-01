@@ -16,6 +16,7 @@ import {
 } from "@/lib/collection/set-fill";
 import type { CollectionLanguage } from "@/lib/schemas/collection.schema";
 import { removeSellListItemsByCollectionEntryIds } from "@/lib/db/sell-lists";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Lots d'exemplaires écrits d'un seul geste : l'ajout rapide d'une extension,
@@ -133,6 +134,7 @@ export async function quickAddSet(
     )
   );
   await db.collection("collection-cards").insertMany(documents);
+  queueAchievementCheck(userId, "cards");
   return { ...summary, batchId: batchId.toHexString() };
 }
 
@@ -218,6 +220,7 @@ export async function writeImport(
 
   if (documents.length > 0) {
     await db.collection("collection-cards").insertMany(documents);
+    queueAchievementCheck(userId, "cards");
   }
   return { removed };
 }

@@ -18,6 +18,7 @@ import {
   addGuestToMatch,
   removeGuestFromMatch,
 } from "@/lib/db/matches";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 // Adapters pour maintenir la rétrocompatibilité avec l'API existante
 function toGameMatch(match: GameTypeMatch): GameMatch {
@@ -120,7 +121,9 @@ export async function addPlayerToGameMatch(
   matchId: string,
   userId: string
 ): Promise<boolean> {
-  return addPlayerToMatchUnified(matchId, userId);
+  const added = await addPlayerToMatchUnified(matchId, userId);
+  if (added) queueAchievementCheck(userId, "matches");
+  return added;
 }
 
 export async function rateGameMatch(

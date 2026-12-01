@@ -18,6 +18,7 @@ import type {
   PlayGroupVisibility,
 } from "@/lib/types/PlayGroup";
 import { PLAY_GROUP_MAX_LIVES } from "@/lib/types/PlayGroup";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const PLAY_GROUPS_COLLECTION = "playGroups";
 const PLAY_GROUP_INVITATIONS_COLLECTION = "playGroupInvitations";
@@ -78,6 +79,7 @@ export async function createPlayGroup(input: { name: string; description?: strin
   };
 
   await playGroupsCollection.insertOne(group);
+  queueAchievementCheck(input.ownerId, "social");
 
   return toPlayGroup(group);
 }
@@ -449,6 +451,7 @@ export async function addPlayGroupMember(playGroupId: string, userId: string, ro
     $set: { updatedAt: now },
   };
   const result = await playGroupsCollection.updateOne(filter, update);
+  if (result.modifiedCount > 0) queueAchievementCheck(userId, "social");
 
   return result.modifiedCount > 0;
 }
@@ -565,6 +568,7 @@ export async function acceptPlayGroupInvitation(invitationId: string, userId: st
     { id: invitationId },
     { $set: { status: "accepted", updatedAt: now } }
   );
+  queueAchievementCheck(userId, "social");
 
   return getPlayGroupById(invitation.playGroupId);
 }

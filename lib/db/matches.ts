@@ -19,6 +19,7 @@ import {
 } from "@/lib/types/Match";
 import { isEmptyArmy, normalizeArmy } from "@/lib/battle-reports/army";
 import { MAX_GUESTS, isGuestId, normalizeGuests, toGuestPlayer } from "@/lib/matches/participants";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const COLLECTION_NAME = "matches";
 
@@ -223,12 +224,19 @@ function toDocument(match: Omit<Match, "id" | "createdAt">): Omit<MatchDocument,
 // CREATE
 // ============================================================================
 
+/** Les comptes d'un match dont les succès « À la table » et « Vainqueur » peuvent bouger. */
+function achievementPlayers(match: object): string[] {
+  const { playerIds, winnerIds } = match as { playerIds?: unknown; winnerIds?: unknown };
+  return [playerIds, winnerIds].flatMap((ids) => (Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []));
+}
+
 export async function createMatch(match: Omit<Match, "id" | "createdAt">): Promise<Match> {
   const doc = {
     ...toDocument(match),
     createdAt: new Date(),
   };
   const result = await db.collection(COLLECTION_NAME).insertOne(doc);
+  queueAchievementCheck(achievementPlayers(match), "matches");
   
   // Récupérer le match créé avec les détails des joueurs si c'est un game match
   const createdMatch = await getMatchById(result.insertedId.toString());
@@ -494,6 +502,8 @@ export async function updateMatch(id: string, match: Partial<Omit<Match, "id" | 
     { _id: new ObjectId(id) },
     { $set: updateData }
   );
+  const players = achievementPlayers(match);
+  if (players.length > 0) queueAchievementCheck(players, "matches");
   
   return result.modifiedCount > 0;
 }
@@ -654,6 +664,7 @@ export async function toggleWinner(
       { $set: { winnerIds: [userId] } }
     );
   }
+  queueAchievementCheck(userId, "matches");
   
   return true;
 }

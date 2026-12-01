@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { collectionCardSchema } from "@/lib/schemas/collection.schema";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({
@@ -81,6 +82,8 @@ export async function POST(request: NextRequest) {
     ...(card.acquisitionPrice !== undefined && { acquisitionPrice: card.acquisitionPrice }),
     ...(card.acquisitionCurrency !== undefined && { acquisitionCurrency: card.acquisitionCurrency }),
   });
+
+  queueAchievementCheck(session.user.id, "cards");
 
   return NextResponse.json({ id: insertResult.insertedId.toString() });
 }

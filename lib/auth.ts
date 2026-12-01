@@ -10,6 +10,7 @@ import db from "@/lib/mongodb";
 import { getOwnBadges, NO_BADGES } from "@/lib/db/user-badges";
 import { ensureUserTag, getUserDisplayAvatar, refreshDiscordImage } from "@/lib/db/users";
 import {customAlphabet} from "nanoid";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const generateOTP = customAlphabet("0123456789", 6);
 
@@ -348,6 +349,8 @@ export const auth = betterAuth({
           await ensureUserTag(session.userId).catch((error) => {
             console.error("Erreur lors de l'attribution du tag du compte:", error);
           });
+          // L'ancienneté (1 an, 2 ans…) se fête à la connexion.
+          queueAchievementCheck(session.userId, "account");
         },
       },
     },

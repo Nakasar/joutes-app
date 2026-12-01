@@ -19,6 +19,7 @@ import {
 import type { PlayInput, TrackingPatch } from "@/lib/schemas/product-tracking.schema";
 import { readEditorInfo } from "@/lib/products/editor-info";
 import { productProfileOf } from "@/lib/products/profile";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Le suivi personnel des livres de jeu de rôle (issue #460).
@@ -166,7 +167,9 @@ async function mutate(
     const loaded = await load(userId, gameId, key);
     await change(loaded.tracking);
     try {
-      return await save(userId, gameId, loaded);
+      const saved = await save(userId, gameId, loaded);
+      queueAchievementCheck(userId, "tracking");
+      return saved;
     } catch (error) {
       if (!(error instanceof Conflict) || attempt >= 4) throw error;
     }

@@ -315,10 +315,12 @@ export async function createNotification(notification: NewNotification): Promise
     // L'appel est délibérément non attendu, et incapable de lever : une
     // notification enregistrée sans push vaut infiniment mieux qu'une demande
     // d'ami annulée parce qu'Apple était indisponible.
-    schedulePushFanout(notificationDoc);
-    // Même contrat pour les messages privés Discord, réservés à ceux qui les
-    // ont demandés.
-    scheduleDiscordFanout(notificationDoc);
+    if (!notificationDoc.silent) {
+      schedulePushFanout(notificationDoc);
+      // Même contrat pour les messages privés Discord, réservés à ceux qui les
+      // ont demandés.
+      scheduleDiscordFanout(notificationDoc);
+    }
 
     return notificationDoc;
   } catch (error) {

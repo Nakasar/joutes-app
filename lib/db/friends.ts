@@ -2,6 +2,7 @@ import db from "@/lib/mongodb";
 import { MongoServerError, ObjectId, WithId } from "mongodb";
 import type { FriendRequest, FriendRequestDocument } from "@/lib/types/FriendRequest";
 import type { User } from "@/lib/types/User";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const FRIEND_REQUESTS_COLLECTION = "friendRequests";
 const USER_COLLECTION = "user";
@@ -128,6 +129,7 @@ export async function acceptFriendRequest(requestId: string, userId: string): Pr
     throw error;
   }
 
+  queueAchievementCheck([request.requesterId, request.recipientId], "social");
   return toFriendRequest({ ...request, status: "accepted", updatedAt: now });
 }
 
@@ -162,6 +164,7 @@ export async function addFriendsByCode(userId: string, otherUserId: string): Pro
     { status: "pending", pairKey: computePairKey(userId, otherUserId) },
     { $set: { status: "accepted", updatedAt: new Date().toISOString() } }
   );
+  queueAchievementCheck([userId, otherUserId], "social");
 }
 
 export async function removeFriend(userId: string, friendId: string): Promise<boolean> {

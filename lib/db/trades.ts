@@ -23,6 +23,7 @@ import { findLandscapeCards, type LandscapeCards } from "@/lib/db/card-orientati
 import type { MarketPrice } from "@/lib/prices/display";
 import type { CardOrientation } from "@/lib/types/card";
 import { escapeRegex } from "@/lib/utils/regex";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Échange de cartes.
@@ -1638,6 +1639,7 @@ async function applyTrade(doc: TradeDocument): Promise<TradeApplyResult> {
   if (documents.length > 0) {
     const insertResult = await db.collection("collection-cards").insertMany(documents);
     insertedIds = Object.values(insertResult.insertedIds);
+    queueAchievementCheck([...new Set(documents.map((document) => String(document.userId)))], "cards");
   }
 
   try {

@@ -12,6 +12,7 @@ import {toCollectionLanguage} from "@/lib/constants/card-languages";
 import {getCopyMarketPrices} from "@/lib/db/card-prices";
 import {copyPriceKey} from "@/lib/prices/copies";
 import {DEFAULT_MARKET_CURRENCY, sumCardPrices} from "@/lib/prices/display";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 type CardAttributesDoc = CardAttributes & { id?: string; setCode?: string; collectorNumber?: string; printings?: CardPrinting[] };
 
@@ -134,6 +135,7 @@ export async function createBooster(booster: Omit<Booster, 'id' | 'createdAt'>):
     archived: booster.archived,
     createdAt: new Date(),
   });
+  queueAchievementCheck(booster.userId, "boosters");
 
   return {
     ...booster,
@@ -606,6 +608,7 @@ export async function addBoosterToCollection(userId: string, boosterId: string):
       ...(language ? {language} : {}),
       fromBoosterId: _id,
     })));
+    queueAchievementCheck(userId, "cards");
   }
 
   await db.collection<BoosterDb>('boosters').updateOne({_id}, {$set: {addedToCollection: true}});

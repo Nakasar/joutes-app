@@ -9,6 +9,7 @@ import { deriveDeckDomains, getDeckCardInfos, withStartingLegendFirst } from "@/
 import { deckVersionWrite } from "@/lib/db/deck-version";
 import { deckCardIds, type DeckCards } from "@/lib/decks/contents";
 import { escapeRegex } from "@/lib/utils/regex";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const COLLECTION_NAME = "decks";
 
@@ -388,6 +389,7 @@ export async function createDeck(deckData: NewDeck): Promise<Deck> {
   };
 
   const result = await db.collection(COLLECTION_NAME).insertOne(document);
+  if (!deckData.meta?.imported) queueAchievementCheck(deckData.playerId, "decks");
 
   return {
     id: result.insertedId.toString(),
