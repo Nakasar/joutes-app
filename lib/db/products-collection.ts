@@ -32,6 +32,18 @@ import {
 import type { CardSearchCriteria } from "@/lib/cards/search-filters";
 import { parseProductQuery, productFacetMatch, type ProductFacet } from "@/lib/products/search";
 import { removeSellListItemsByCollectionEntryIds } from "@/lib/db/sell-lists";
+import { getCommunityStats, getTracking, getUserTrackings } from "@/lib/db/product-tracking";
+import {
+  isAdventure,
+  playLog,
+  trackingKey,
+  type CommunityStats,
+  type PlayLog,
+  type Tracking,
+  type TrackingFilter,
+  type TrackingStatus,
+} from "@/lib/products/tracking";
+import { readRange, type AnnouncedRange } from "@/lib/products/editor-info";
 
 /**
  * Collection de produits — le pendant de `lib/db/collection.ts` pour les jeux de
@@ -88,6 +100,11 @@ export type ProductCollectionStats = {
    * livre comptent une fois. Présente seulement pour le profil `books`.
    */
   books?: BookCompletion;
+  /**
+   * Carnet de jeu d'une gamme de jeu de rôle (issue #460) : aventures jouées,
+   * faites jouer, temps de jeu. Seulement pour une personne, pas un groupe.
+   */
+  playLog?: PlayLog;
 };
 
 /** Un produit du catalogue, annoté de ce que le propriétaire en possède. */
@@ -107,6 +124,12 @@ export type ProductCollectionItem = {
   quantity: number;
   /** Complétude du contenu, toutes provenances confondues. */
   content: ContentCompletion;
+  /** Durée et joueurs annoncés par l'éditeur (#457), pour la ligne sous le titre. */
+  announced?: { sessions?: AnnouncedRange; hours?: AnnouncedRange; players?: AnnouncedRange };
+  /** Mon suivi du titre (#460) : la pastille de la tuile. */
+  tracking?: { status: TrackingStatus; adventure: boolean; partsDone?: number; partsTotal?: number };
+  /** « Sur Joutes » : membres, avis, durée constatée. */
+  community?: Pick<CommunityStats, "members" | "rating" | "minutes" | "sessions">;
 };
 
 export type ProductCollectionResult = {
@@ -426,6 +449,7 @@ export async function getProductCollection({
   facets,
   owned,
   containers,
+  tracking,
   page = 1,
   limit = 48,
 }: {
@@ -446,12 +470,17 @@ export async function getProductCollection({
   owned?: boolean;
   /** true = conteneurs seulement, false = figurines seulement, undefined = tous */
   containers?: boolean;
+  /** Filtre « Mon suivi » (#460) : un statut, ou les titres sans suivi. Ignoré sans personne connectée. */
+  tracking?: TrackingFilter;
   page?: number;
   limit?: number;
 }): Promise<ProductCollectionResult> {
   const gameObjId = new ObjectId(gameId);
 
-  const [copies, setCodes, editionCensus, gameFacets, stats, profile] = await Promise.all([
+  // Le suivi est personnel : un groupe de jeu n'en a pas.
+  const trackingUser = owner?.type === "user" ? owner.id : null;
+
+  const [copies, setCodes, editionCensus, gameFacets, stats, profile, trackings] = await Promise.all([
     owner ? getProductCopies(owner, gameObjId) : Promise.resolve({} as ProductCopies),
     getGameProductSetCodes(gameObjId),
     getGameProductEditions(gameObjId),
@@ -462,7 +491,9 @@ export async function getProductCollection({
       ? getProductGamesStats(owner, [gameObjId], { scope: scopeOfEdition(edition) }).then((rows) => rows[0] ?? null)
       : Promise.resolve(null),
     profileOfGame(gameObjId),
+    trackingUser ? getUserTrackings(trackingUser, gameObjId) : Promise.resolve([] as Tracking[]),
   ]);
+  const trackingByKey = new Map(trackings.map((row) => [row.key, row]));
 
   // La saisie peut porter des tokens : ils sont lus ici, et non côté navigateur,
   // pour qu'un rendu serveur et un appel d'agent filtrent comme l'écran.
@@ -492,6 +523,20 @@ export async function getProductCollection({
     match.id = owned ? { $in: ownedIds } : { $nin: ownedIds };
   }
 
+  // « Mon suivi » : un titre suivi est désigné par son `work`, ou par
+  // l'identifiant du produit quand il n'en a pas.
+  if (trackingUser && profile === "books" && tracking) {
+    const keys =
+      tracking === "none"
+        ? trackings.map((row) => row.key)
+        : trackings.filter((row) => row.status === tracking).map((row) => row.key);
+    const tracked = {
+      $or: [{ [`attributes.${RPG_ATTRIBUTES.work}`]: { $in: keys } }, { id: { $in: keys } }],
+    };
+    const condition = tracking === "none" ? { $nor: [tracked] } : tracked;
+    match.$and = [...((match.$and as unknown[]) ?? []), condition];
+  }
+
   const total = await db.collection(PRODUCTS).countDocuments(match);
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const safePage = Math.min(Math.max(1, page), totalPages);
@@ -512,6 +557,15 @@ export async function getProductCollection({
         [PRODUCT_EDITION_FIELD]: 1,
         [`attributes.${RPG_ATTRIBUTES.lang}`]: 1,
         [`attributes.${RPG_ATTRIBUTES.variant}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.work}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.category}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.scenarios}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.sessionsMin}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.sessionsMax}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.hoursMin}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.hoursMax}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.playersMin}`]: 1,
+        [`attributes.${RPG_ATTRIBUTES.playersMax}`]: 1,
       },
     })
     .sort({ setCode: 1, name: 1 })
@@ -519,8 +573,27 @@ export async function getProductCollection({
     .limit(limit)
     .toArray();
 
+  const books = profile === "books";
+  const keyOf = (doc: Record<string, unknown>) =>
+    trackingKey(doc.id as string, doc.attributes as Record<string, unknown> | undefined);
+  // « Sur Joutes » se lit pour la page entière en une requête, sans compte
+  // comme connecté : c'est une information du catalogue.
+  const community = books ? await getCommunityStats(gameObjId, [...new Set(docs.map(keyOf))]) : new Map();
+
   const items: ProductCollectionItem[] = docs.map((doc) => {
     const contents = Array.isArray(doc.contents) ? (doc.contents as ProductContent[]) : [];
+    const attributes = (doc.attributes as Record<string, unknown> | undefined) ?? {};
+    const key = keyOf(doc);
+    const mine = trackingByKey.get(key);
+    const scenarios = Array.isArray(attributes[RPG_ATTRIBUTES.scenarios])
+      ? (attributes[RPG_ATTRIBUTES.scenarios] as string[])
+      : [];
+    const others = community.get(key) as CommunityStats | undefined;
+    const announced = {
+      sessions: readRange(attributes, RPG_ATTRIBUTES.sessionsMin, RPG_ATTRIBUTES.sessionsMax),
+      hours: readRange(attributes, RPG_ATTRIBUTES.hoursMin, RPG_ATTRIBUTES.hoursMax),
+      players: readRange(attributes, RPG_ATTRIBUTES.playersMin, RPG_ATTRIBUTES.playersMax),
+    };
     return {
       id: doc.id as string,
       name: doc.name as string,
@@ -533,8 +606,33 @@ export async function getProductCollection({
       contents,
       quantity: copies[doc.id as string] ?? 0,
       content: contentCompletion(contents, copies),
+      ...(books && (announced.sessions || announced.hours || announced.players) ? { announced } : {}),
+      ...(mine?.status
+        ? {
+            tracking: {
+              status: mine.status,
+              adventure: isAdventure(attributes),
+              ...(scenarios.length > 0
+                ? { partsDone: mine.parts.filter((part) => scenarios.includes(part)).length, partsTotal: scenarios.length }
+                : {}),
+            },
+          }
+        : {}),
+      ...(others && others.members > 0
+        ? {
+            community: {
+              members: others.members,
+              ...(others.rating !== undefined ? { rating: others.rating } : {}),
+              ...(others.minutes !== undefined ? { minutes: others.minutes } : {}),
+              ...(others.sessions !== undefined ? { sessions: others.sessions } : {}),
+            },
+          }
+        : {}),
     };
   });
+
+  const withLog =
+    stats && trackingUser && books ? { ...stats, playLog: await getPlayLog(gameObjId, trackings) } : stats;
 
   return {
     items,
@@ -545,9 +643,35 @@ export async function getProductCollection({
     setCodes,
     editions: editionCensus.editions.map((row) => row.edition),
     facets: gameFacets,
-    stats,
+    stats: withLog,
     profile,
   };
+}
+
+/**
+ * Le carnet de jeu d'une gamme : un titre par `work`, aventure si l'une de
+ * ses impressions l'est. Tout le catalogue compte, quelle que soit l'édition
+ * affichée : un scénario joué l'a été, qu'il soit réédité ou non.
+ */
+async function getPlayLog(gameId: ObjectId, trackings: Tracking[]): Promise<PlayLog> {
+  const docs = await db
+    .collection(PRODUCTS)
+    .find(
+      { gameId },
+      { projection: { _id: 0, id: 1, [`attributes.${RPG_ATTRIBUTES.work}`]: 1, [`attributes.${RPG_ATTRIBUTES.category}`]: 1 } }
+    )
+    .toArray();
+
+  const works = new Map<string, boolean>();
+  for (const doc of docs) {
+    const attributes = doc.attributes as Record<string, unknown> | undefined;
+    const key = trackingKey(doc.id as string, attributes);
+    works.set(key, (works.get(key) ?? false) || isAdventure(attributes));
+  }
+  return playLog(
+    [...works.entries()].map(([key, adventure]) => ({ key, adventure })),
+    trackings
+  );
 }
 
 /** Les exemplaires possédés d'un produit, du plus ancien au plus récent. */
@@ -643,6 +767,14 @@ export type ProductDetail = {
   entries: ProductEntryDetail[];
   /** Les produits dont le contenu cite celui-ci — utile pour décider d'un achat. */
   containers: { id: string; name: string; image?: string; kind: ProductKindKey; owned: number }[];
+  /** Le titre suivi (#460) : le `work` du produit, sinon son identifiant. */
+  trackingKey: string;
+  /** Une aventure se « joue » ; un autre livre se « lit ». */
+  adventure: boolean;
+  /** Mon suivi ; `null` sans suivi, absent sans compte (ou pour un groupe). */
+  tracking?: Tracking | null;
+  /** « Sur Joutes » ; `null` quand personne ne l'a encore joué. Gammes de jeu de rôle seulement. */
+  community: CommunityStats | null;
 };
 
 /**
@@ -650,7 +782,8 @@ export type ProductDetail = {
  * et les boîtes qui le contiennent.
  */
 export async function getProductDetail(
-  owner: CollectionOwner,
+  /** `null` pour la fiche publique : ni exemplaires, ni suivi, seulement le catalogue et « Sur Joutes ». */
+  owner: CollectionOwner | null,
   gameId: string,
   productId: string
 ): Promise<ProductDetail | null> {
@@ -664,13 +797,19 @@ export async function getProductDetail(
   const contents = Array.isArray(product.contents) ? (product.contents as ProductContent[]) : [];
   const work = stringAttribute(product.attributes, RPG_ATTRIBUTES.work);
 
+  const attributes = (product.attributes as Record<string, unknown>) ?? {};
+  const key = trackingKey(productId, attributes);
+  const trackingUser = owner?.type === "user" ? owner.id : null;
+
   const [copies, entries, containerDocs, contentDocs, profile, translationDocs] = await Promise.all([
-    getProductCopies(owner, gameObjId),
-    db
-      .collection<EntryDoc>(ENTRIES)
-      .find({ ...ownerMatch(owner), gameId: gameObjId, productId })
-      .sort({ _id: 1 })
-      .toArray(),
+    owner ? getProductCopies(owner, gameObjId) : Promise.resolve({} as ProductCopies),
+    owner
+      ? db
+          .collection<EntryDoc>(ENTRIES)
+          .find({ ...ownerMatch(owner), gameId: gameObjId, productId })
+          .sort({ _id: 1 })
+          .toArray()
+      : Promise.resolve([] as EntryDoc[]),
     db
       .collection(PRODUCTS)
       .find(
@@ -726,7 +865,14 @@ export async function getProductDetail(
   });
 
   // Complétude par exemplaire : ce qui est encore rattaché à cette boîte-là.
-  const brought = contents.length > 0 ? await getBroughtCopies(owner, entries.map((entry) => entry._id)) : new Map();
+  const brought =
+    owner && contents.length > 0 ? await getBroughtCopies(owner, entries.map((entry) => entry._id)) : new Map();
+
+  const books = profile === "books";
+  const [tracking, community] = await Promise.all([
+    books && trackingUser ? getTracking(trackingUser, gameObjId, key) : Promise.resolve(undefined),
+    books ? getCommunityStats(gameObjId, [key]).then((stats) => stats.get(key) ?? null) : Promise.resolve(null),
+  ]);
 
   return {
     profile,
@@ -744,7 +890,11 @@ export async function getProductDetail(
     kind: product.kind as ProductKindKey,
     setCode: product.setCode as string | undefined,
     image: product.image as string | undefined,
-    attributes: (product.attributes as Record<string, unknown>) ?? {},
+    attributes,
+    trackingKey: key,
+    adventure: isAdventure(attributes),
+    ...(tracking !== undefined ? { tracking } : {}),
+    community,
     contents: resolvedContents,
     content: contentCompletion(contents, copies),
     quantity: copies[productId] ?? 0,

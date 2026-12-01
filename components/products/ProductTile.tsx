@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { BookOpen, Boxes, Minus, Package, PackageCheck, PackageOpen, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { BookOpen, Boxes, Clock, Minus, Package, PackageCheck, PackageOpen, Plus, Star, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { suggestsRedundantPurchase, type ProductOwnership } from "@/lib/collection/product-ownership";
 import type { ProductProfile } from "@/lib/products/profile";
+import { formatRange, type AnnouncedRange } from "@/lib/products/editor-info";
+import type { CommunityStats, TrackingStatus } from "@/lib/products/tracking";
 
 export type TileProduct = {
   id: string;
@@ -20,6 +22,12 @@ export type TileProduct = {
   image?: string;
   quantity: number;
   content: { owned: number; total: number; complete: boolean };
+  /** Durée et joueurs annoncés par l'éditeur (#457). */
+  announced?: { sessions?: AnnouncedRange; hours?: AnnouncedRange; players?: AnnouncedRange };
+  /** Mon suivi du titre (#460). */
+  tracking?: { status: TrackingStatus; adventure: boolean; partsDone?: number; partsTotal?: number };
+  /** « Sur Joutes ». */
+  community?: Pick<CommunityStats, "members" | "rating" | "minutes" | "sessions">;
 };
 
 /**
@@ -62,6 +70,7 @@ export default function ProductTile({
   busy?: boolean;
 }) {
   const t = useTranslations("Collection.products");
+  const locale = useLocale();
 
   const owned = product.quantity > 0;
   const ownership: ProductOwnership = {
@@ -142,6 +151,8 @@ export default function ProductTile({
             {product.content.owned}/{product.content.total}
           </span>
         ) : null}
+
+        {product.tracking ? <TrackingPill tracking={product.tracking} /> : null}
       </button>
 
       <span className="absolute left-1.5 top-1.5 z-10 rounded-full border bg-background/85 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shadow">
@@ -183,6 +194,7 @@ export default function ProductTile({
               <span className="shrink-0 rounded border px-1 font-mono text-[10px] leading-4">{product.lang}</span>
             ) : null}
           </p>
+          {books ? <BookLine product={product} locale={locale} /> : null}
         </div>
 
         {onAdd && onRemove ? (
@@ -212,5 +224,71 @@ export default function ProductTile({
         ) : null}
       </div>
     </div>
+  );
+}
+
+const PILL: Record<TrackingStatus, string> = {
+  done: "bg-emerald-500 text-white",
+  inProgress: "bg-amber-500 text-white",
+  toPlay: "bg-background/85 text-foreground",
+  abandoned: "bg-muted text-muted-foreground",
+};
+
+/** Mon statut, en bas à droite de la couverture (issue #460). */
+function TrackingPill({ tracking }: { tracking: NonNullable<TileProduct["tracking"]> }) {
+  const t = useTranslations("Collection.products");
+  const label =
+    tracking.status === "done" && !tracking.adventure
+      ? t("tracking.statuses.read")
+      : t(`tracking.statuses.${tracking.status}`);
+  const parts =
+    tracking.status === "inProgress" && tracking.partsTotal ? ` ${tracking.partsDone ?? 0}/${tracking.partsTotal}` : "";
+  return (
+    <span
+      className={`absolute bottom-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold shadow tabular-nums ${PILL[tracking.status]}`}
+    >
+      {label}
+      {parts}
+    </span>
+  );
+}
+
+/**
+ * Sous le titre d'un livre : la durée annoncée par l'éditeur, et ce qu'en
+ * disent les membres (avis moyen, nombre de membres qui l'ont joué ou lu).
+ */
+function BookLine({ product, locale }: { product: TileProduct; locale: string }) {
+  const t = useTranslations("Collection.products");
+  const { announced, community } = product;
+  const duration = announced?.sessions
+    ? t("tile.sessions", { range: formatRange(announced.sessions, locale), max: announced.sessions.max ?? announced.sessions.min })
+    : announced?.hours
+      ? t("tile.hours", { range: formatRange(announced.hours, locale) })
+      : null;
+  const players = announced?.players ? t("tile.players", { range: formatRange(announced.players, locale) }) : null;
+
+  if (!duration && !players && !community) return null;
+
+  return (
+    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+      {duration || players ? (
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <Clock className="size-3 shrink-0" />
+          <span className="truncate">{[duration, players].filter(Boolean).join(" · ")}</span>
+        </span>
+      ) : null}
+      {community?.rating !== undefined ? (
+        <span className="inline-flex items-center gap-0.5 tabular-nums">
+          <Star className="size-3 fill-amber-400 text-amber-400" />
+          {new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(community.rating)}
+        </span>
+      ) : null}
+      {community ? (
+        <span className="inline-flex items-center gap-0.5 tabular-nums" title={t("tile.members", { count: community.members })}>
+          <Users className="size-3" />
+          {community.members}
+        </span>
+      ) : null}
+    </p>
   );
 }

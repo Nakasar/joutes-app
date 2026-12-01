@@ -31,7 +31,12 @@ export type EdgeSheet = {
   sku: string;
   pages?: string;
   image?: string;
+  /** L'accroche du livre (`<p class="p-game">`), en texte brut (issue #457). */
+  summary?: string;
 };
+
+/** La limite d'un attribut texte : l'accroche est coupée au mot près au-delà. */
+const SUMMARY_MAX = 2000;
 
 const SITES: Record<EdgeLang, string> = {
   EN: "https://www.edge-studio.net",
@@ -67,6 +72,27 @@ function textLines(page: string): string[] {
     .filter((line) => line.length > 0);
 }
 
+/**
+ * L'accroche d'une fiche Edge : le ou les paragraphes `p-game` sous le titre,
+ * sans balises, les sauts de ligne gardés.
+ */
+export function edgeSummary(page: string): string | undefined {
+  const paragraphs = [...page.matchAll(/<p[^>]*class="[^"]*\bp-game\b[^"]*"[^>]*>([\s\S]*?)<\/p>/g)]
+    .map((match) =>
+      decodeEntities(match[1].replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""))
+        .split("\n")
+        .map((line) => line.replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join("\n")
+    )
+    .filter(Boolean);
+  if (paragraphs.length === 0) return undefined;
+  const text = paragraphs.join("\n\n");
+  if (text.length <= SUMMARY_MAX) return text;
+  const cut = text.slice(0, SUMMARY_MAX - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length)}…`;
+}
+
 export function parseEdgeSheet(page: string, url: string, site: EdgeLang): EdgeSheet | null {
   const lines = textLines(page);
   const after = (label: string) => {
@@ -96,6 +122,7 @@ export function parseEdgeSheet(page: string, url: string, site: EdgeLang): EdgeS
     sku: sku.trim().toUpperCase(),
     pages: after("Pages"),
     image,
+    summary: edgeSummary(page),
   };
 }
 

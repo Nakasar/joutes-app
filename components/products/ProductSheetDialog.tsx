@@ -25,6 +25,7 @@ export default function ProductSheetDialog({
   gameSlug,
   gameName,
   apiBasePath,
+  publicView,
   from,
   backHref,
   onClose,
@@ -34,6 +35,8 @@ export default function ProductSheetDialog({
   gameSlug: string;
   gameName: string;
   apiBasePath?: string;
+  /** Sans compte : la fiche du catalogue seule, sans exemplaires ni suivi. */
+  publicView?: boolean;
   from?: { slug: string; name: string } | null;
   /** Le catalogue du jeu d'où l'on vient. */
   backHref?: string;
@@ -65,6 +68,7 @@ export default function ProductSheetDialog({
               gameSlug={gameSlug}
               productId={product.id}
               apiBasePath={apiBasePath}
+              publicView={publicView}
               scannedCode={product.code}
               onChanged={onChanged}
             />

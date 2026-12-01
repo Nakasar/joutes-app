@@ -101,6 +101,11 @@ export const TOOL_POLICIES = {
     remove_booster_from_collection: { access: "account", effect: "delete" },
     delete_booster: { access: "account", effect: "delete" },
 
+    // Suivi des livres de jeu de rôle (#457, #460)
+    get_product_tracking: { access: "account", effect: "read" },
+    update_product_tracking: { access: "account", effect: "update" },
+    log_product_play: { access: "account", effect: "create" },
+
     // Wishlists
     list_wishlists: { access: "account", effect: "read" },
     get_wishlist: { access: "optional", effect: "read" },

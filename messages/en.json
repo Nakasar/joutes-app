@@ -1849,7 +1849,20 @@
           "facetLabels": {
             "language": "Language",
             "category": "Category",
-            "variant": "Variant"
+            "variant": "Variant",
+            "summary": "Blurb",
+            "gmSummary": "GM summary",
+            "sessionsMin": "Sessions (min)",
+            "sessionsMax": "Sessions",
+            "hoursMin": "Hours (min)",
+            "hoursMax": "Hours",
+            "playersMin": "Players (min)",
+            "playersMax": "Players (max)",
+            "level": "Level",
+            "era": "Era",
+            "themes": "Themes",
+            "authors": "Authors",
+            "scenarios": "Scenarios"
           },
           "sortFields": {
             "collectorNumber": "Collector number",
@@ -5461,7 +5474,8 @@
           "ean": "EAN",
           "sku": "Product code",
           "otherVersions": "Other versions",
-          "translations": "Translations"
+          "translations": "Translations",
+          "authors": "Authors"
         },
         "conditions": {
           "new": "New",
@@ -5540,7 +5554,16 @@
           "retry": "Try again",
           "previous": "Previous",
           "next": "Next",
-          "pageOf": "Page {page} / {totalPages}"
+          "pageOf": "Page {page} / {totalPages}",
+          "trackingTitle": "My tracking",
+          "tracking": {
+            "all": "All",
+            "toPlay": "To play",
+            "inProgress": "In progress",
+            "done": "Played or read",
+            "abandoned": "Abandoned",
+            "none": "No status"
+          }
         },
         "tile": {
           "manage": "Manage {name}",
@@ -5549,7 +5572,11 @@
           "contentComplete": "You own everything inside",
           "contentCompleteHint": "You already own everything this product contains",
           "contentPartialHint": "References from the contents you own",
-          "edition": "{edition} edition"
+          "edition": "{edition} edition",
+          "sessions": "{range} {max, plural, one {session} other {sessions}}",
+          "hours": "{range} h",
+          "players": "{range} pl.",
+          "members": "{count, plural, one {# Joutes member played or read it} other {# Joutes members played or read it}}"
         },
         "add": {
           "format": "Format",
@@ -5595,6 +5622,111 @@
           "noResults": "No product matches your filters.",
           "noEdition": "No product in this edition. Pick “All editions” to see the rest of the catalogue.",
           "loadError": "Products could not be loaded."
+        },
+        "about": {
+          "duration": "Length",
+          "sessions": "{range} {max, plural, one {session} other {sessions}}",
+          "hours": "{range} h in total",
+          "players": "Players",
+          "level": "Level",
+          "era": "Era",
+          "themes": "Themes",
+          "scenarios": "{count, plural, one {# scenario:} other {# scenarios:}}",
+          "gmSummary": "GM summary (spoilers)",
+          "reveal": "Show",
+          "hide": "Hide"
+        },
+        "community": {
+          "title": "On Joutes",
+          "playedBy": "{count, plural, one {Played by # member} other {Played by # members}}",
+          "readBy": "{count, plural, one {Read by # member} other {Read by # members}}",
+          "gms": "{count, plural, one {# as GM} other {# as GM}}",
+          "sessions": "{value} {count, plural, one {session} other {sessions}}",
+          "average": "On average: {duration}",
+          "perSession": "{duration} per session",
+          "basedOn": "{count, plural, one {from # play} other {from # plays}}",
+          "reviews": "{count, plural, one {# review} other {# reviews}}"
+        },
+        "tracking": {
+          "title": "My tracking",
+          "private": "Only visible to you",
+          "status": "Status",
+          "statuses": {
+            "toPlay": "To play",
+            "inProgress": "In progress",
+            "done": "Played",
+            "read": "Read",
+            "abandoned": "Abandoned"
+          },
+          "parts": "Scenarios played: {done} / {total}",
+          "plays": "{count, plural, =0 {Plays} one {# play} other {# plays}}",
+          "addPlay": "Add a play",
+          "editPlay": "Edit play",
+          "deletePlay": "Delete play",
+          "deletePlayConfirm": "Delete this play?",
+          "noPlays": "No plays yet. Log the games you played or ran to keep their length and your review.",
+          "sessions": "{count, plural, one {# session} other {# sessions}}",
+          "players": "{count, plural, one {# player} other {# players}}",
+          "notes": "My notes",
+          "notesPlaceholder": "Prep, ideas, what worked…",
+          "error": "Saving failed. Please try again.",
+          "signInHint": "Sign in to track this book: status, games played or run, notes.",
+          "signInHintCollection": "Sign in to add it to your collection."
+        },
+        "play": {
+          "newTitle": "New play",
+          "editTitle": "Edit play",
+          "role": "Role",
+          "roles": {
+            "player": "Player",
+            "gm": "GM"
+          },
+          "with": "With",
+          "withPlaceholder": "A play group, or “Local convention”",
+          "withHint": "The name of one of your play groups links it to the play.",
+          "scenario": "Scenario",
+          "wholeBook": "Whole book",
+          "startedAt": "Start",
+          "endedAt": "End",
+          "sessions": "Sessions",
+          "hours": "Hours",
+          "minutes": "Minutes",
+          "players": "Players",
+          "durationHint": "Actual length, all sessions included. It feeds the Joutes average, without your name.",
+          "outcome": "Outcome",
+          "outcomes": {
+            "inProgress": "In progress",
+            "finished": "Finished",
+            "abandoned": "Abandoned"
+          },
+          "note": "Play note",
+          "notePlaceholder": "Private: what happened, what to remember…",
+          "cancel": "Cancel",
+          "save": "Save"
+        },
+        "review": {
+          "title": "Quick review",
+          "optional": "optional",
+          "rating": "Rating",
+          "stars": "{count, plural, one {# star} other {# stars}}",
+          "hint": "Your review counts in the average on the product page, without your name.",
+          "tags": {
+            "replay": "Worth replaying",
+            "atmosphere": "Great atmosphere",
+            "beginners": "Good for beginners",
+            "twists": "Twists",
+            "longPrep": "Long prep",
+            "railroaded": "Railroaded",
+            "tooLong": "Too long"
+          }
+        },
+        "playLog": {
+          "title": "Play log",
+          "adventures": "Adventures played",
+          "books": "Books read",
+          "inProgress": "{count, plural, one {# adventure in progress} other {# adventures in progress}}",
+          "gm": "{count, plural, one {# adventure run as GM} other {# adventures run as GM}} ({plays, plural, one {# play} other {# plays}})",
+          "time": "{duration} played ({sessions, plural, =0 {sessions not logged} one {# session} other {# sessions}})"
         }
       },
       "metadata": {

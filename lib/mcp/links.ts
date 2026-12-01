@@ -21,6 +21,9 @@ export const mcpLinks = {
     event: (eventId: string, env?: Env) => joutesUrl(`/events/${segment(eventId)}`, env),
     lair: (lairId: string, env?: Env) => joutesUrl(`/lairs/${segment(lairId)}`, env),
     game: (gameSlugOrId: string, env?: Env) => joutesUrl(`/games/${segment(gameSlugOrId)}`, env),
+    /** La fiche d'un produit, ouverte sur le catalogue du jeu (son suivi, connecté). */
+    product: (gameSlugOrId: string, productId: string, env?: Env) =>
+        joutesUrl(`/games/${segment(gameSlugOrId)}/products?product=${segment(productId)}`, env),
     collection: (gameSlugOrId: string, playGroupId?: string, env?: Env) =>
         joutesUrl(
             playGroupId

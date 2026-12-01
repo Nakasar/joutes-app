@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   BookMarked,
   BookOpen,
+  BookOpenCheck,
   Boxes,
+  Clock,
+  Crown,
+  Dices,
   Brush,
   Library,
   Loader2,
@@ -32,6 +36,8 @@ import { countActiveFacetFilters, serializeCardSearchCriteria } from "@/lib/card
 import { buildProductSearchFields } from "@/lib/products/search.ts";
 import type { ProductCollectionItem, ProductCollectionResult } from "@/lib/db/products-collection.ts";
 import ProductTile from "@/components/products/ProductTile.tsx";
+import { formatPlayDuration } from "@/lib/products/play-format.ts";
+import type { PlayLog } from "@/lib/products/tracking.ts";
 import ProductSheetDialog, { type OpenProduct } from "@/components/products/ProductSheetDialog.tsx";
 import ProductScanner from "@/components/products/ProductScanner.tsx";
 import type { OpenedProduct } from "@/lib/products/opened-product.ts";
@@ -120,6 +126,7 @@ export default function ProductsBrowser({
         if (next.filters.kind !== "all") params.set("kind", next.filters.kind);
         if (next.filters.ownership !== "all") params.set("owned", String(next.filters.ownership === "owned"));
         if (next.filters.shape !== "all") params.set("containers", String(next.filters.shape === "containers"));
+        if (next.filters.tracking !== "all") params.set("tracking", next.filters.tracking);
         for (const [key, value] of serializeCardSearchCriteria(next.filters.criteria)) {
           params.set(key, value);
         }
@@ -240,6 +247,7 @@ export default function ProductsBrowser({
     filters.kind !== "all" ||
     filters.ownership !== "all" ||
     filters.shape !== "all" ||
+    filters.tracking !== "all" ||
     activeFilterCount > 0;
   const resettable = narrowed || filters.edition !== (currentEdition ?? ALL_EDITIONS);
 
@@ -271,6 +279,8 @@ export default function ProductsBrowser({
             editions={editions}
             facets={facets}
             showOwnership
+            // Le suivi est personnel : pas dans la collection d'un groupe.
+            showTracking={apiBasePath === "/api/collection"}
             profile={profile}
             // L'édition se choisit au-dessus des statistiques : c'est elle qui
             // décide de ce qu'elles comptent, la ranger ici la couperait de ses
@@ -308,7 +318,10 @@ export default function ProductsBrowser({
               )}
 
               {stats?.books ? (
-                <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
+                <>
+                  <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
+                  {stats.playLog ? <PlayLogStats log={stats.playLog} /> : null}
+                </>
               ) : stats && (
                 <div className="grid gap-4 sm:grid-cols-3">
                   <CompletionBar
@@ -539,6 +552,67 @@ function BookStats({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Carnet de jeu (issue #460) : ce que la personne a joué, mené et lu dans la
+ * gamme, d'après son suivi. Un titre compte une fois, VF et VO confondues.
+ */
+function PlayLogStats({ log }: { log: PlayLog }) {
+  const t = useTranslations("Collection.products");
+  const locale = useLocale();
+  if (log.adventuresTotal === 0 && log.booksTotal === 0) return null;
+
+  const facts = [
+    log.adventuresInProgress > 0
+      ? { icon: <Dices className="size-3.5" />, text: t("playLog.inProgress", { count: log.adventuresInProgress }) }
+      : null,
+    log.gmAdventures > 0
+      ? { icon: <Crown className="size-3.5" />, text: t("playLog.gm", { count: log.gmAdventures, plays: log.gmPlays }) }
+      : null,
+    log.minutes > 0
+      ? {
+          icon: <Clock className="size-3.5" />,
+          text: t("playLog.time", { duration: formatPlayDuration(log.minutes, locale), sessions: log.sessions }),
+        }
+      : null,
+  ].filter((fact): fact is { icon: React.ReactElement; text: string } => fact !== null);
+
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3">
+      <span className="text-sm font-semibold">{t("playLog.title")}</span>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {log.adventuresTotal > 0 ? (
+          <CompletionBar
+            label={t("playLog.adventures")}
+            owned={log.adventuresPlayed}
+            total={log.adventuresTotal}
+            tone="game"
+            icon={<Dices className="size-4 text-emerald-500" />}
+          />
+        ) : null}
+        {log.booksTotal > 0 ? (
+          <CompletionBar
+            label={t("playLog.books")}
+            owned={log.booksRead}
+            total={log.booksTotal}
+            tone="master"
+            icon={<BookOpenCheck className="size-4 text-primary" />}
+          />
+        ) : null}
+      </div>
+      {facts.length > 0 ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {facts.map((fact) => (
+            <span key={fact.text} className="inline-flex items-center gap-1">
+              {fact.icon}
+              {fact.text}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

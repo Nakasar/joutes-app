@@ -119,6 +119,7 @@ export default async function AdminProductsPage({
             product={product ?? undefined}
             contentProducts={contentProducts}
             initialBarcode={initialBarcode}
+            rolePlaying={selectedGame.type === "RolePlaying"}
           />
         </>
       ) : (

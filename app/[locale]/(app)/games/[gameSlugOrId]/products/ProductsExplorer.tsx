@@ -107,6 +107,7 @@ export default function ProductsExplorer({
         // propre défaut, et « toutes les éditions » ne lèverait rien.
         params.set("edition", next.filters.edition);
         if (next.filters.shape !== "all") params.set("containers", String(next.filters.shape === "containers"));
+        if (next.filters.tracking !== "all") params.set("tracking", next.filters.tracking);
         for (const [key, value] of serializeCardSearchCriteria(next.filters.criteria)) {
           params.set(key, value);
         }
@@ -181,6 +182,7 @@ export default function ProductsExplorer({
     filters.setCode !== "all" ||
     filters.kind !== "all" ||
     filters.shape !== "all" ||
+    filters.tracking !== "all" ||
     activeFilterCount > 0;
   const resettable = narrowed || filters.edition !== (currentEdition ?? ALL_EDITIONS);
 
@@ -210,6 +212,7 @@ export default function ProductsExplorer({
             editions={editions}
             profile={profile}
             facets={facets}
+            showTracking={signedIn}
             resettable={resettable}
             onReset={resetAll}
           />
@@ -309,7 +312,7 @@ export default function ProductsExplorer({
                       ? t("tile.edition", { edition: item.edition })
                       : undefined
                   }
-                  onManage={() => (signedIn ? setManaged({ id: item.id, name: item.name }) : undefined)}
+                  onManage={() => setManaged({ id: item.id, name: item.name })}
                 />
               ))}
             </div>
@@ -347,6 +350,7 @@ export default function ProductsExplorer({
         gameName={gameName}
         from={from}
         backHref={from ? `/games/${encodeURIComponent(from.slug)}/products` : undefined}
+        publicView={!signedIn}
         onClose={closeManager}
         onChanged={() => {
           dirtyRef.current = true;

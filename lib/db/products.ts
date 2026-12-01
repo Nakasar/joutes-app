@@ -8,7 +8,7 @@ import type { Product, ProductAttributeValue, ProductContent, ProductDb } from "
 import { normalizeContents, type ReferencedProduct } from "@/lib/products/contents";
 import type { ProductFacet } from "@/lib/products/search";
 import { PRODUCT_EDITION_ATTRIBUTE, PRODUCT_EDITION_FIELD } from "@/lib/constants/product-editions";
-import { IDENTITY_ATTRIBUTES, RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import { IDENTITY_ATTRIBUTES, RPG_ATTRIBUTES, TEXT_ATTRIBUTES } from "@/lib/constants/rpg-products";
 import { withStandardVariant } from "@/lib/products/search";
 import { escapeRegex } from "@/lib/utils/regex";
 import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
@@ -132,6 +132,9 @@ export async function getGameProductFacets(gameId: ObjectId): Promise<ProductFac
       { $match: { gameId } },
       { $project: { fields: { $objectToArray: { $ifNull: ["$attributes", {}] } } } },
       { $unwind: "$fields" },
+      // Les textes longs (accroche, résumé du MJ) ne font pas de facette :
+      // écartés avant le regroupement, ils n'y gonflent pas les ensembles.
+      { $match: { "fields.k": { $nin: [...TEXT_ATTRIBUTES] } } },
       // Un attribut à valeurs multiples est relevé valeur par valeur : une liste
       // de factions doit peupler le filtre, pas y entrer comme un bloc.
       { $unwind: { path: "$fields.v", preserveNullAndEmptyArrays: true } },

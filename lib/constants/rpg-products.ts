@@ -43,7 +43,74 @@ export const RPG_ATTRIBUTES = {
    * un produit appartient et règle l'« édition en cours » du jeu.
    */
   variant: "variant",
+  /**
+   * Infos de l'éditeur sur un scénario ou un livre (issue #457), affichées en
+   * tête de la fiche. Les nombres deviennent d'eux-mêmes des curseurs de la
+   * colonne de filtres (`hoursMax<=4`).
+   */
+  /** Accroche sans révélation : ce que dit le dos du livre. */
+  summary: "summary",
+  /** Résumé pour le MJ : masqué sur la fiche derrière « Afficher ». */
+  gmSummary: "gmSummary",
+  /** Durée annoncée en séances, fourchette (`sessionsMin` seul = durée fixe). */
+  sessionsMin: "sessionsMin",
+  sessionsMax: "sessionsMax",
+  /** Durée annoncée au total, en heures, fourchette. */
+  hoursMin: "hoursMin",
+  hoursMax: "hoursMax",
+  /** Nombre de joueurs conseillé, fourchette. */
+  playersMin: "playersMin",
+  playersMax: "playersMax",
+  /** Niveau conseillé, l'une de `RPG_LEVELS`. */
+  level: "level",
+  /** Époque ou cadre (« Années 1920 », « Gaslight »). */
+  era: "era",
+  /** Thèmes, en liste (« Enquête », « Huis clos »). */
+  themes: "themes",
+  /** Auteurs, en liste. */
+  authors: "authors",
+  /**
+   * Titres des scénarios d'un recueil, en liste. Ce ne sont pas des produits :
+   * on ne les achète ni ne les scanne à part, mais le suivi (#460) les coche
+   * un par un.
+   */
+  scenarios: "scenarios",
 } as const;
+
+/** Niveaux conseillés d'un scénario, écrits tels quels en attribut. */
+export const RPG_LEVELS = ["Initiation", "Tous niveaux", "Confirmé"] as const;
+
+/**
+ * Infos de l'éditeur, dans l'ordre du formulaire d'administration : elles ont
+ * leur propre section et ne se mêlent pas aux attributs du jeu.
+ */
+export const EDITOR_INFO_ATTRIBUTES: readonly string[] = [
+  RPG_ATTRIBUTES.summary,
+  RPG_ATTRIBUTES.gmSummary,
+  RPG_ATTRIBUTES.sessionsMin,
+  RPG_ATTRIBUTES.sessionsMax,
+  RPG_ATTRIBUTES.hoursMin,
+  RPG_ATTRIBUTES.hoursMax,
+  RPG_ATTRIBUTES.playersMin,
+  RPG_ATTRIBUTES.playersMax,
+  RPG_ATTRIBUTES.level,
+  RPG_ATTRIBUTES.era,
+  RPG_ATTRIBUTES.themes,
+  RPG_ATTRIBUTES.authors,
+  RPG_ATTRIBUTES.scenarios,
+  // Une fourchette annoncée se filtre par sa borne haute (« au plus 3
+  // séances », « jusqu'à 5 joueurs ») : six curseurs min/max noieraient la
+  // colonne. La borne basse reste cherchable (`playersMin<=2`).
+  RPG_ATTRIBUTES.sessionsMin,
+  RPG_ATTRIBUTES.hoursMin,
+  RPG_ATTRIBUTES.playersMin,
+];
+
+/**
+ * Attributs de texte long : ni filtre ni champ de recherche. Un résumé de
+ * deux mille caractères n'est pas une valeur qu'on tape après `summary:`.
+ */
+export const TEXT_ATTRIBUTES: readonly string[] = [RPG_ATTRIBUTES.summary, RPG_ATTRIBUTES.gmSummary];
 
 /**
  * Valeur de filtre qui désigne l'impression standard, c'est-à-dire les produits
@@ -75,6 +142,10 @@ export const IDENTITY_ATTRIBUTES: readonly string[] = [
   RPG_ATTRIBUTES.sku,
   RPG_ATTRIBUTES.releaseDate,
   RPG_ATTRIBUTES.pages,
+  // Une liste de titres ou d'auteurs nomme plus qu'elle ne classe : on la
+  // cherche (`authors:"Sandy Petersen"`), on ne la coche pas.
+  RPG_ATTRIBUTES.authors,
+  RPG_ATTRIBUTES.scenarios,
 ];
 
 /**

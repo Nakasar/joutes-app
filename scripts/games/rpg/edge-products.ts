@@ -172,6 +172,7 @@ export function buildEdgeProducts(sheets: EdgeSheet[], range: EdgeRange): EdgeBu
           [RPG_ATTRIBUTES.publisher]: "Edge Studio",
           ...(lang ? { [RPG_ATTRIBUTES.lang]: lang } : {}),
           ...(pages ? { [RPG_ATTRIBUTES.pages]: pages } : {}),
+          ...(sheet.summary ? { [RPG_ATTRIBUTES.summary]: sheet.summary } : {}),
         },
         sourceImage: sheet.image ?? "",
         // `-cover` : les premières exécutions avaient recopié sous `<sku>.webp`
