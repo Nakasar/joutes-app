@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   describeAttributes,
+  describeCurrentEdition,
   describeContribution,
   describeIssues,
   describeProduct,
@@ -133,6 +134,12 @@ describe("textes des outils d'administration", () => {
     assert.match(text, /\*\*Livre de base\*\* — id `sw-core-fr`/);
     assert.match(text, /- 2 × `dice`/);
     assert.match(text, /- tags : base, règles/);
+  });
+
+  it("dit l'édition en cours d'un jeu, ou qu'il n'en a pas", () => {
+    assert.match(describeCurrentEdition("Evolved Edition"), /« Evolved Edition »/);
+    assert.match(describeCurrentEdition(undefined), /aucune/);
+    assert.match(describeCurrentEdition("  "), /aucune/);
   });
 
   it("dit qu'une fiche n'a pas d'attributs", () => {

@@ -12,8 +12,8 @@ import {
   productIdExists,
   updateProduct,
 } from "@/lib/db/products.ts";
-import { getGameById } from "@/lib/db/games.ts";
-import { gameIdSchema } from "@/lib/schemas/game.schema.ts";
+import { getGameById, setCurrentProductEdition } from "@/lib/db/games.ts";
+import { currentProductEditionSchema, gameIdSchema } from "@/lib/schemas/game.schema.ts";
 import { productSchema } from "@/lib/schemas/product.schema.ts";
 import { describeContentIssue, validateContents } from "@/lib/products/contents.ts";
 import type { ProductAttributeValue } from "@/lib/types/product.ts";
@@ -223,5 +223,35 @@ export async function deleteGameProductAs(gameId: string, productId: string): Pr
     }
     console.error("Erreur lors de la suppression du produit:", error);
     return { success: false, error: "Erreur lors de la suppression du produit" };
+  }
+}
+
+/**
+ * Édition en cours d'un jeu : celle que les catalogues montrent par défaut.
+ *
+ * La chaîne vide vaut « ce jeu n'a pas d'éditions » et retire le champ. La
+ * valeur n'est pas contrainte à celles du catalogue : on peut désigner l'édition
+ * à venir avant d'avoir étiqueté le moindre produit.
+ */
+export async function setCurrentProductEditionAs(gameId: string, edition: string): Promise<SaveProductResult> {
+  try {
+    const validatedGameId = gameIdSchema.parse(gameId);
+    const validated = currentProductEditionSchema.parse(edition);
+
+    const game = await getGameById(validatedGameId);
+    if (!game) {
+      return { success: false, error: "Jeu introuvable" };
+    }
+
+    await setCurrentProductEdition(validatedGameId, validated || null);
+
+    revalidateProduct(game.slug);
+    return { success: true };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues[0]?.message || "Données invalides" };
+    }
+    console.error("Erreur lors de l'enregistrement de l'édition en cours:", error);
+    return { success: false, error: "Erreur lors de l'enregistrement de l'édition en cours" };
   }
 }
