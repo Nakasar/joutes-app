@@ -10,12 +10,13 @@ import {
   type EventManageTab,
 } from "@/lib/events/manage-state.ts";
 import EventParticipantsTable from "./EventParticipantsTable.tsx";
+import CheckInPanel from "./CheckInPanel.tsx";
 import type { Participant } from "./AddParticipantForm.tsx";
 
 /**
  * Les onglets de l'organisation : l'aperçu (la page telle que la voient les
- * joueurs, avec ses outils d'édition), les inscrits, la liste d'attente et les
- * intéressés. L'onglet ouvert et l'état de la liste des inscrits vivent dans
+ * joueurs, avec ses outils d'édition), les inscrits, l'accueil (scan des
+ * billets et pointage), la liste d'attente et les intéressés. L'onglet ouvert et l'état de la liste des inscrits vivent dans
  * l'adresse.
  */
 export default function EventManageTabs({
@@ -27,7 +28,7 @@ export default function EventManageTabs({
   participants,
 }: {
   initialState: EventManageState;
-  counts: { participants: number; waitlist: number; interested: number };
+  counts: { participants: number; waitlist: number; interested: number; checkIn: { present: number; total: number } };
   overview: React.ReactNode;
   /** Absent quand l'événement n'a pas de jauge, donc pas de liste d'attente. */
   waitlist?: React.ReactNode;
@@ -44,10 +45,12 @@ export default function EventManageTabs({
     initialState.tab === "waitlist" && !waitlist ? { ...initialState, tab: "overview" } : initialState
   );
   useUrlQuerySync(writeEventManageState(state));
+  const [checkIn, setCheckIn] = useState(counts.checkIn);
 
-  const tabs: { key: EventManageTab; count?: number }[] = [
+  const tabs: { key: EventManageTab; count?: number | string }[] = [
     { key: "overview" },
     { key: "participants", count: counts.participants },
+    { key: "checkin", count: `${checkIn.present}/${checkIn.total}` },
     ...(waitlist ? [{ key: "waitlist" as const, count: counts.waitlist }] : []),
     { key: "interested", count: counts.interested },
   ];
@@ -98,6 +101,7 @@ export default function EventManageTabs({
             onStateChange={(patch) => setState((current) => ({ ...current, ...patch }))}
           />
         )}
+        {state.tab === "checkin" && <CheckInPanel eventId={participants.eventId} onCountsChange={setCheckIn} />}
         {state.tab === "waitlist" && waitlist}
         {state.tab === "interested" && interested}
       </div>

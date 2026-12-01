@@ -11,6 +11,7 @@ import { useRouter } from "@/i18n/navigation.ts";
 import { RegistrationStatus } from "@/lib/types/Event.ts";
 import type { ViewerWaitlistStatus } from "@/lib/events/waitlist.ts";
 import { buildEventIcs } from "@/lib/events/ics.ts";
+import EventTicket from "./EventTicket.tsx";
 
 type EventActionsProps = {
   eventId: string;
@@ -194,6 +195,7 @@ export default function EventActions({ eventId, isParticipant, isCreator, isFull
               </div>
             </div>
           )}
+          {registrationStatus !== 'EXCLUDED' && <EventTicket eventId={eventId} />}
           {registrationStatus !== 'EXCLUDED' && (
             <Button type="button" variant="outline" className="w-full" onClick={downloadIcs}>
               <CalendarPlus className="h-4 w-4 mr-2" />

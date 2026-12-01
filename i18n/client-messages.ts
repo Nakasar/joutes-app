@@ -25,6 +25,7 @@ export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Rep
 export const SECTION_NAMESPACES = {
   account: ["Account", "AccountSubscription", "Lairs"],
   affiches: ["Lairs", "Posters"],
+  b: ["EventDetail"],
   collection: ["Collection", "Games", "Wishlists"],
   companion: ["Games"],
   cubes: ["Cubes", "Games"],

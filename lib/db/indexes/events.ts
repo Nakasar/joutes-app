@@ -119,4 +119,20 @@ export const EVENT_INDEXES: IndexDefinition[] = [
     keys: { name: 1 },
     why: "Le `$lookup` `gameName` → `name` de chaque liste d'événements",
   },
+
+  // Billets et pointage (`lib/db/event-tickets.ts`). Uniques dès la création
+  // de la collection, qui n'a donc aucun doublon : l'upsert du pointage et la
+  // création du billet s'appuient sur eux contre les doubles clics.
+  {
+    collection: "event-tickets",
+    keys: { eventId: 1, participantId: 1 },
+    options: { unique: true },
+    why: "Le billet et le pointage d'un participant ; la liste de l'accueil d'un événement",
+  },
+  {
+    collection: "event-tickets",
+    keys: { code: 1 },
+    options: { unique: true, partialFilterExpression: { code: { $exists: true } } },
+    why: "Retrouver un billet scanné ou tapé (`/b/<code>`) ; les invités pointés n'ont pas de code",
+  },
 ];
