@@ -11,7 +11,7 @@ import {
   updateGameFeaturesAs,
   updateGameLinksAs,
 } from "@/lib/admin/games";
-import { createGameProductAs, deleteGameProductAs, updateGameProductAs } from "@/lib/admin/products";
+import { createGameProductAs, deleteGameProductAs, setCurrentProductEditionAs, updateGameProductAs } from "@/lib/admin/products";
 import { addPrintingToGameCardsAs, createGameCardAs, reindexGameCardsAs, updateGameCardAs } from "@/lib/admin/cards";
 import { getGameCard, type CardAttributeValue } from "@/lib/db/cards";
 import { getGameProduct, getRecentGameProducts, searchGameProducts } from "@/lib/db/products";
@@ -19,11 +19,12 @@ import { GAME_FEATURE_KEYS, GAME_FEATURES } from "@/lib/constants/game-features"
 import { GAME_LINK_KEYS } from "@/lib/constants/game-links";
 import { GAME_TYPES } from "@/lib/constants/game-types";
 import { PRODUCT_KIND_KEYS, PRODUCT_KINDS } from "@/lib/constants/product-kinds";
+import { PRODUCT_EDITION_ATTRIBUTE } from "@/lib/constants/product-editions";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import { DECK_ZONE_KEYS } from "@/lib/decks/zones";
 import { cardAttributeValueSchema } from "@/lib/schemas/card.schema";
-import { gameTypeSchema } from "@/lib/schemas/game.schema";
-import { describeProduct, describeProductLine, keepOrClear, mergeAttributes, mergeFeatureFlags } from "@/lib/mcp/admin";
+import { currentProductEditionSchema, gameTypeSchema } from "@/lib/schemas/game.schema";
+import { describeCurrentEdition, describeProduct, describeProductLine, keepOrClear, mergeAttributes, mergeFeatureFlags } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import type { Game } from "@/lib/types/Game";
 import { registerJoutesTool, type ToolResult } from "./tool-policy";
@@ -91,6 +92,7 @@ async function handleUpdateGame(args: {
   languages?: string[] | null;
   boosterTypes?: { key: string; label?: string }[] | null;
   deckBuilder?: unknown;
+  currentProductEdition?: string | null;
 }): Promise<ToolResult> {
   const resolved = await resolveAdminGame(args.game);
   if ("error" in resolved) return resolved.error;
@@ -122,6 +124,8 @@ async function handleUpdateGame(args: {
     ["langues", args.languages, () => setGameLanguagesAs(game.id, args.languages)],
     ["types de boosters", args.boosterTypes, () => setGameBoosterTypesAs(game.id, args.boosterTypes)],
     ["deck builder", args.deckBuilder, () => setGameDeckBuilderAs(game.id, args.deckBuilder)],
+    // `null` ou vide : le jeu n'a pas d'éditions, les catalogues montrent tout.
+    ["édition en cours", args.currentProductEdition, () => setCurrentProductEditionAs(game.id, args.currentProductEdition ?? "")],
   ];
   for (const [label, value, run] of steps) {
     if (value === undefined) continue;
@@ -172,6 +176,7 @@ async function handleListProducts(args: { game: string; query?: string; productI
     `${products.length} produit(s) de ${game.name}${query ? ` pour « ${query} »` : ", les derniers modifiés"} :\n\n` +
       products.map((product) => describeProductLine(product, kindLabel(product.kind))).join("\n") +
       "\n\nDétail d'un produit : admin_list_products avec productId." +
+      `\n${describeCurrentEdition(game.currentProductEdition)}` +
       linkLine(mcpLinks.adminProduct(game.id)),
   );
 }
@@ -386,7 +391,7 @@ export function registerAdminCatalogTools(server: McpServer) {
   registerJoutesTool(server, "admin_update_game", {
     title: "Modifier un jeu",
     description:
-      "Modifier la fiche d'un jeu : identité, fonctionnalités, liens de l'éditeur, langues des cartes, types de boosters, deck builder. Seuls les champs donnés changent.",
+      "Modifier la fiche d'un jeu : identité, fonctionnalités, liens de l'éditeur, langues des cartes, types de boosters, deck builder, édition en cours des produits. Seuls les champs donnés changent.",
     inputSchema: {
       game: gameRef,
       name: z.string().optional(),
@@ -430,6 +435,12 @@ export function registerAdminCatalogTools(server: McpServer) {
         })
         .optional()
         .describe("Sections d'un deck et leurs bornes. Une liste de zones vide rend le jeu aux zones livrées avec la plateforme."),
+      currentProductEdition: currentProductEditionSchema
+        .nullable()
+        .optional()
+        .describe(
+          `Édition en cours : celle que les catalogues de produits montrent par défaut. Elle se compare à l'attribut « ${PRODUCT_EDITION_ATTRIBUTE} » des produits, écrire la valeur exacte (admin_list_products la montre). null ou vide : le jeu n'a pas d'éditions.`,
+        ),
     },
   }, withToolLogging("admin_update_game", handleUpdateGame));
 

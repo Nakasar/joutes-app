@@ -156,6 +156,14 @@ export function describeAttributes(attributes: Record<string, AttributeValue> | 
   return ["Attributs :", ...entries.map(([key, value]) => `- ${key} : ${formatAttributeValue(value)}`)].join("\n");
 }
 
+/** L'édition en cours d'un jeu, sous la liste de ses produits. */
+export function describeCurrentEdition(edition: string | undefined): string {
+  const name = edition?.trim();
+  return name
+    ? `Édition en cours : « ${name} » (les catalogues filtrent par défaut sur cette édition ; admin_update_game avec currentProductEdition pour la changer).`
+    : "Édition en cours : aucune, les catalogues montrent tous les produits (admin_update_game avec currentProductEdition pour en choisir une).";
+}
+
 export type ProductLine = {
   id: string;
   name: string;

@@ -11,12 +11,12 @@ import {
   type GameProductDetail,
   type GameProductSummary,
 } from "@/lib/db/products.ts";
-import { getGameById, setCurrentProductEdition } from "@/lib/db/games.ts";
-import { currentProductEditionSchema, gameIdSchema } from "@/lib/schemas/game.schema.ts";
+import { getGameById } from "@/lib/db/games.ts";
+import { gameIdSchema } from "@/lib/schemas/game.schema.ts";
 import {
   createGameProductAs,
   deleteGameProductAs,
-  revalidateProduct,
+  setCurrentProductEditionAs,
   updateGameProductAs,
   type SaveProductResult,
 } from "@/lib/admin/products.ts";
@@ -122,25 +122,6 @@ export async function countProducts(gameId: string): Promise<number> {
  * à venir avant d'avoir étiqueté le moindre produit.
  */
 export async function saveCurrentProductEdition(gameId: string, edition: string): Promise<SaveProductResult> {
-  try {
-    await requireAdmin();
-    const validatedGameId = gameIdSchema.parse(gameId);
-    const validated = currentProductEditionSchema.parse(edition);
-
-    const game = await getGameById(validatedGameId);
-    if (!game) {
-      return { success: false, error: "Jeu introuvable" };
-    }
-
-    await setCurrentProductEdition(validatedGameId, validated || null);
-
-    revalidateProduct(game.slug);
-    return { success: true };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.issues[0]?.message || "Données invalides" };
-    }
-    console.error("Erreur lors de l'enregistrement de l'édition en cours:", error);
-    return { success: false, error: "Erreur lors de l'enregistrement de l'édition en cours" };
-  }
+  await requireAdmin();
+  return setCurrentProductEditionAs(gameId, edition);
 }
