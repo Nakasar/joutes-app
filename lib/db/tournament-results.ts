@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import db from "@/lib/mongodb";
 import type { JoutesResultDraft, ResultSummary } from "@/lib/tournaments/results";
 import type { TournamentResult } from "@/lib/types/TournamentResult";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Les résultats de tournoi des joueurs (`lib/types/TournamentResult.ts`).
@@ -73,6 +74,7 @@ export async function upsertJoutesResults(sourceRef: string, drafts: JoutesResul
     userId: { $nin: userIds },
   });
 
+  queueAchievementCheck(userIds, "results");
   return drafts.length + declared.length + removed.deletedCount;
 }
 
@@ -105,6 +107,7 @@ export async function insertTournamentResult(
   const now = new Date().toISOString();
   const result: TournamentResult = { ...input, id: input.id ?? newTournamentResultId(), createdAt: now, updatedAt: now };
   await results().insertOne({ ...result });
+  queueAchievementCheck(result.userId, "results");
 
   return result;
 }
@@ -131,6 +134,10 @@ export async function updateTournamentResult(
       ...(unset.length > 0 ? { $unset: Object.fromEntries(unset.map((key) => [key, ""])) } : {}),
     },
   );
+  if (result.matchedCount === 1 && set.placement !== undefined) {
+    const doc = await results().findOne({ id }, { projection: { userId: 1 } });
+    if (doc) queueAchievementCheck(doc.userId, "results");
+  }
 
   return result.matchedCount === 1;
 }

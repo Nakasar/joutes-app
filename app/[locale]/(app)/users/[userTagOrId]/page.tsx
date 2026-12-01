@@ -32,7 +32,7 @@ import {
 } from "./ProfileSidebar.tsx";
 import { PrivateProfileCard, ProfileOnboarding } from "./ProfileStates.tsx";
 import {
-  readProfileAchievements,
+  readProfileAchievementBoard,
   readProfileBadges,
   readProfileContents,
   readProfileDecks,
@@ -193,7 +193,7 @@ async function readSectionContent(userTagOrId: string) {
   const [decks, contents, achievements, lists, subject] = await Promise.all([
     readProfileDecks(userTagOrId),
     readProfileContents(userTagOrId),
-    readProfileAchievements(userTagOrId),
+    readProfileAchievementBoard(userTagOrId),
     readProfileLists(userTagOrId),
     requireProfile(userTagOrId),
   ]);
@@ -203,7 +203,7 @@ async function readSectionContent(userTagOrId: string) {
     about: Boolean(subject.user.description) || (subject.user.showcase?.playStyles?.length ?? 0) > 0,
     decks: decks.length > 0,
     publications: contents.length > 0,
-    achievements: achievements.unlocked.length > 0,
+    achievements: achievements.board.unlocked > 0,
     follows: true,
     trade: lists.wishlists.length > 0 || (lists.sellList?.itemsCount ?? 0) > 0,
   } satisfies Partial<Record<UserShowcaseSectionKey, boolean>>;

@@ -50,6 +50,11 @@ export type Notification = {
   category?: LairNotificationCategory;
   leagueId?: string;
   matchId?: string;
+  /**
+   * Rangée dans le centre de notifications sans partir en push ni en message
+   * Discord : un succès de bronze ne fait pas sonner un téléphone.
+   */
+  silent?: boolean;
   readBy?: string[];
   hiddenBy?: string[];
   lair?: Pick<Lair, "id" | "name">;

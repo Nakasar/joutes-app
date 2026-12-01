@@ -12,6 +12,7 @@ import {
   type SourceEventPatch,
 } from "@/lib/events/source-events";
 import {MAX_LAIR_PICKS, type HighlightSource} from "@/lib/events/highlights";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const COLLECTION_NAME = "events";
 
@@ -1098,6 +1099,8 @@ export async function addParticipantToEvent(eventId: string, userId: string, reg
       $pull: {waitlist: {userId}},
     }
   );
+  // Une inscription posée après coup (par l'organisation) compte tout de suite.
+  if (result.modifiedCount > 0) queueAchievementCheck(userId, "events");
 
   return result.modifiedCount > 0;
 }

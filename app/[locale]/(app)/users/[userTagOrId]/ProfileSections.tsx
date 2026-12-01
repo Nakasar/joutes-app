@@ -7,7 +7,8 @@ import { Link } from "@/i18n/navigation.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import GameMarkdown from "@/components/GameMarkdown.tsx";
-import { AchievementIcon } from "@/components/AchievementIcon.tsx";
+import { AchievementBoard } from "@/components/achievements/AchievementBoard.tsx";
+import { Medal, RANK_TEXT_CLASS } from "@/components/achievements/Medal.tsx";
 import { LiveBadge } from "@/components/users/LiveBadge.tsx";
 import { getDeckCardPreviews } from "@/lib/db/decks.ts";
 import { deckCoverImage } from "@/lib/decks/cover.ts";
@@ -18,7 +19,7 @@ import { userProfilePath } from "@/lib/users/handle.ts";
 import ProfileContents from "./ProfileContents.tsx";
 import PinnedDeckGrid from "./PinnedDeckGrid.tsx";
 import {
-  readProfileAchievements,
+  readProfileAchievementBoard,
   readProfileContents,
   readProfileDecks,
   readProfileLists,
@@ -238,13 +239,12 @@ export async function PublicationsSection({ userTagOrId }: { userTagOrId: string
 }
 
 /**
- * Les succès, leur progression et leur total de points.
+ * Les succès d'un profil.
  *
- * Deux tailles pour un même bloc. Sur la vitrine, un aperçu de trois vignettes
- * et une tuile qui compte le reste — un profil n'a pas à dérouler vingt succès
- * avant de montrer ses decks. Sur l'onglet « Succès », **la liste entière**,
- * chacun avec sa description et sa date : la tuile de l'aperçu y mène, elle ne
- * comptait le reste que pour dire où il était.
+ * Empilé sur la vitrine : la Renommée et les trois médailles mises en avant
+ * (choisies par le joueur, ou ses plus rares). Sur son propre onglet : toutes
+ * les médailles gagnées, par famille. Un visiteur ne voit jamais un succès que
+ * ce compte n'a pas — un succès caché ne se trahit pas par son absence.
  */
 export async function AchievementsSection({
   userTagOrId,
@@ -253,20 +253,18 @@ export async function AchievementsSection({
   userTagOrId: string;
   full?: boolean;
 }) {
-  const [{ unlocked, total, points }, subject, locale, t] = await Promise.all([
-    readProfileAchievements(userTagOrId),
+  const [{ board, showcase }, subject, t, ta] = await Promise.all([
+    readProfileAchievementBoard(userTagOrId),
     requireProfile(userTagOrId),
-    getLocale(),
     getTranslations("Users.profile.achievements"),
+    getTranslations("Achievements"),
   ]);
 
-  if (unlocked.length === 0) {
+  if (board.unlocked === 0) {
     return null;
   }
 
-  const shown = full ? unlocked : unlocked.slice(0, 3);
-  const remaining = unlocked.length - shown.length;
-  const percent = total > 0 ? Math.round((unlocked.length / total) * 100) : 0;
+  const remaining = board.unlocked - showcase.length;
 
   return (
     <section className="flex flex-col gap-3.5">
@@ -274,85 +272,34 @@ export async function AchievementsSection({
         <SectionTitle>{t("title")}</SectionTitle>
         <Badge variant="secondary" className="font-mono">
           <Trophy className="mr-1 size-3" aria-hidden />
-          {t("points", { points })}
+          {t("renown", { points: board.renown })}
         </Badge>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <p className="font-mono text-xs text-muted-foreground">
-          {t("progress", { unlocked: unlocked.length, total })}
-        </p>
-        <div
-          className="h-1.5 overflow-hidden rounded-[3px] bg-secondary"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={t("title")}
-        >
-          <div className="h-full rounded-[3px] bg-amber-500" style={{ width: `${percent}%` }} />
-        </div>
-      </div>
-
       {full ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((achievement) => {
-            // Une date que Mongo rend en chaîne illisible se tait plutôt que
-            // d'écrire « Invalid DateTime » sous le nom du succès.
-            const unlockedOn = achievement.unlockedAt
-              ? DateTime.fromJSDate(new Date(achievement.unlockedAt)).setLocale(locale)
-              : null;
-
-            return (
-              <li key={achievement.id} className="flex gap-3 rounded-[10px] border bg-card p-4">
-                <AchievementIcon
-                  icon={achievement.icon}
-                  iconImage={achievement.iconImage}
-                  name={achievement.name}
-                  size={40}
-                  className="shrink-0"
-                />
-
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[14px] leading-tight font-medium">{achievement.name}</span>
-
-                  {achievement.description && (
-                    <p className="text-[13px] leading-snug text-pretty text-muted-foreground">
-                      {achievement.description}
-                    </p>
-                  )}
-
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    {t("pointsShort", { points: achievement.points })}
-                    {unlockedOn?.isValid && (
-                      <>
-                        {" · "}
-                        {t("unlockedOn", { date: unlockedOn.toLocaleString(DateTime.DATE_MED) })}
-                      </>
-                    )}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <AchievementBoard board={board} viewer="visitor" />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {shown.map((achievement) => (
+          {showcase.map((entry) => (
             <li
-              key={achievement.id}
+              key={entry.id}
               className="flex flex-col items-center gap-2 rounded-[10px] border bg-card p-3 text-center"
             >
-              <AchievementIcon
-                icon={achievement.icon}
-                iconImage={achievement.iconImage}
-                name={achievement.name}
-                size={48}
+              <Medal
+                rank={entry.topRank}
+                color={entry.color}
+                emblem={entry.emblem}
+                iconImage={entry.iconImage}
+                icon={entry.icon}
+                size={52}
               />
-              <span className="text-[13px] leading-tight font-medium">{achievement.name}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {t("pointsShort", { points: achievement.points })}
-              </span>
+              <span className="text-[13px] leading-tight font-medium">{entry.name}</span>
+              {entry.topRank && (
+                <span className={`font-mono text-[11px] uppercase ${RANK_TEXT_CLASS[entry.topRank]}`}>
+                  {ta(`ranks.${entry.topRank}`)}
+                  {entry.scopes.length > 1 && ` ${ta("times", { count: entry.scopes.length })}`}
+                </span>
+              )}
             </li>
           ))}
 

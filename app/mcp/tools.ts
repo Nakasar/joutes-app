@@ -75,6 +75,7 @@ import {
     validateDeckList,
 } from "@/app/[locale]/(app)/games/riftbound/deck-checker/action";
 import type { Game } from "@/lib/types/Game";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 import {
     addBoosterToCollection,
     addCardsToBooster,
@@ -347,6 +348,7 @@ async function handleAddCardToCollection(
         ...(args.language !== undefined && { language: args.language }),
     }));
     await db.collection("collection-cards").insertMany(documents);
+    if (resolved.owner.type === "user") queueAchievementCheck(resolved.owner.id, "cards");
 
     return textResult(
         `${quantity} exemplaire(s) de **${card.name}** (${card.setCode} #${card.collectorNumber}) ajouté(s) à la collection${resolved.owner.type === "playGroup" ? " du groupe" : ""}.` +

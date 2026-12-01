@@ -14,6 +14,7 @@ import WinterDecorations from "@/components/WinterDecorations.tsx";
 import HalloweenDecorations from "@/components/HalloweenDecorations.tsx";
 import WebMcpTools from "@/components/WebMcpTools.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
+import { UnlockWatcher } from "@/components/achievements/UnlockWatcher.tsx";
 import {NextIntlClientProvider} from "next-intl";
 import {getMessages, setRequestLocale} from "next-intl/server";
 import {pickMessages, SHARED_NAMESPACES} from "@/i18n/client-messages.ts";
@@ -221,6 +222,11 @@ async function LocalizedFrame({ children }: { children: React.ReactNode }) {
           que ci-dessus, et pour la même raison : il lit le chemin courant. */}
       <Suspense fallback={null}>
         <InAppHistoryTracker />
+      </Suspense>
+      {/* Annonce les succès gagnés (toast, ou célébration pour l'or et le
+          légendaire). Lit le chemin courant : même frontière. */}
+      <Suspense fallback={null}>
+        <UnlockWatcher />
       </Suspense>
       {isWinterTheme && <WinterDecorations />}
       {isHalloweenTheme && <HalloweenDecorations />}

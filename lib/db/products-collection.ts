@@ -44,6 +44,7 @@ import {
   type TrackingStatus,
 } from "@/lib/products/tracking";
 import { readRange, type AnnouncedRange } from "@/lib/products/editor-info";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Collection de produits — le pendant de `lib/db/collection.ts` pour les jeux de
@@ -981,6 +982,18 @@ export async function addProductToCollection(
   input: AddProductInput,
   addedByUserId?: string
 ): Promise<AddProductResult | null> {
+  const result = await insertProductEntry(owner, gameId, input, addedByUserId);
+  // Les succès récompensent la collection personnelle, pas celle d'un groupe.
+  if (result && owner.type === "user") queueAchievementCheck(owner.id, "products");
+  return result;
+}
+
+async function insertProductEntry(
+  owner: CollectionOwner,
+  gameId: string,
+  input: AddProductInput,
+  addedByUserId?: string
+): Promise<AddProductResult | null> {
   const gameObjId = new ObjectId(gameId);
 
   const [product, profile] = await Promise.all([
@@ -1144,6 +1157,17 @@ export type UpdateProductEntryInput = {
 export class ProductEntryPatchError extends Error {}
 
 export async function updateProductEntry(
+  owner: CollectionOwner,
+  entryId: string,
+  input: UpdateProductEntryInput
+): Promise<boolean> {
+  const updated = await writeProductEntry(owner, entryId, input);
+  // Une figurine qui passe à « peinte » peut faire gagner le Pinceau.
+  if (updated && owner.type === "user" && input.paintState !== undefined) queueAchievementCheck(owner.id, "products");
+  return updated;
+}
+
+async function writeProductEntry(
   owner: CollectionOwner,
   entryId: string,
   input: UpdateProductEntryInput

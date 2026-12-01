@@ -1,21 +1,23 @@
 import { NextResponse } from "next/server";
-import { getAchievementsForUser } from "@/lib/db/achievements";
-import { unlockedMostRecentFirst } from "@/lib/achievements/unlocked";
+import { authenticateApiRequest } from "@/lib/api/authenticate";
 import { findUserByParam } from "@/lib/api/users";
+import { readAchievementBoard, readAchievementShowcase } from "@/lib/achievements/board-data";
 
 type Params = Promise<{ userTagOrId: string }>;
 
 /**
- * Tous les succès d'un joueur : ceux qu'il a décrochés, et ceux qui restent à
- * atteindre.
+ * Les succès d'un joueur.
  *
- * Une route à part, plutôt qu'un champ de plus sur le profil : le catalogue
- * entier peut faire des centaines d'entrées, et l'en-tête d'un profil n'a pas à
- * le payer à chaque ouverture. Le profil ne porte donc que les succès décrochés.
+ * - `board` : le tableau (`lib/achievements/board.ts`). Le joueur lui-même y
+ *   trouve tout le catalogue, sa progression et ses succès secrets sans leur
+ *   nom ; un autre lecteur n'y trouve que ce qui est gagné.
+ * - `showcase` : les trois succès mis en avant sur le profil.
+ * - `achievements` : la forme d'avant la refonte, pour les versions de l'app
+ *   mobile qui la lisent encore. Elle ne porte plus que des succès visibles :
+ *   la liste entière trahissait les succès cachés.
  *
- * Un profil privé ne rend rien — c'est déjà la règle que `GET /users/{tag}`
- * applique à ses succès, et une seconde route ne doit pas être le chemin
- * détourné qui la contredit.
+ * Un profil privé ne rend rien à un autre que son propriétaire — c'est déjà la
+ * règle de `GET /users/{tag}`.
  */
 export async function GET(request: Request, { params }: { params: Params }) {
   const { userTagOrId } = await params;
@@ -26,18 +28,40 @@ export async function GET(request: Request, { params }: { params: Params }) {
       return NextResponse.json({ error: "Utilisateur introuvable" }, { status: 404 });
     }
 
-    if (!user.isPublicProfile) {
-      return NextResponse.json({ achievements: [], unlocked: 0, total: 0, points: 0 });
+    const viewer = await authenticateApiRequest(request);
+    const isOwner = viewer?.userId === user.id;
+
+    if (!user.isPublicProfile && !isOwner) {
+      return NextResponse.json({ achievements: [], unlocked: 0, total: 0, points: 0, board: null, showcase: [] });
     }
 
-    const all = await getAchievementsForUser(user.id);
-    const unlocked = unlockedMostRecentFirst(all);
+    const [{ board: visitorBoard, showcase, chosen }, ownerBoard] = await Promise.all([
+      readAchievementShowcase(user.id),
+      isOwner ? readAchievementBoard(user.id, "owner") : Promise.resolve(null),
+    ]);
+    const board = ownerBoard ?? visitorBoard;
+
+    const achievements = board.entries
+      .filter((entry) => !entry.secret)
+      .map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        description: entry.description,
+        icon: entry.icon,
+        iconImage: entry.iconImage,
+        points: entry.points || entry.tiers[0]?.points || 0,
+        category: entry.family,
+        unlockedAt: entry.firstUnlockedAt,
+      }));
 
     return NextResponse.json({
-      achievements: all,
-      unlocked: unlocked.length,
-      total: all.length,
-      points: unlocked.reduce((sum, achievement) => sum + (achievement.points ?? 0), 0),
+      achievements,
+      unlocked: board.unlocked,
+      total: board.total,
+      points: board.renown,
+      board,
+      showcase,
+      ...(isOwner ? { showcaseChoice: chosen } : {}),
     });
   } catch (error) {
     console.error("Error fetching user achievements:", error);

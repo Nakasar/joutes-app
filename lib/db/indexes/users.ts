@@ -152,6 +152,37 @@ export const USER_INDEXES: IndexDefinition[] = [
     why: "Le retrait d'un succès supprimé",
   },
   {
+    collection: "user-achievements",
+    keys: { userId: 1, achievementId: 1, rank: 1, scope: 1 },
+    // Unique : deux évaluations qui se croisent ne doivent pas écrire deux fois
+    // le même rang. Un déblocage d'avant la refonte (sans rang ni périmètre)
+    // compte comme rang et périmètre nuls : un seul par compte et par succès.
+    options: { unique: true },
+    why: "Le moteur des succès : un déblocage par rang et par périmètre, sans doublon à l'écriture",
+  },
+  {
+    collection: "user-achievements",
+    keys: { userId: 1, seenAt: 1 },
+    why: "Les déblocages pas encore annoncés, lus à chaque changement de page",
+  },
+  {
+    collection: "user-achievement-progress",
+    keys: { userId: 1, metric: 1, scope: 1 },
+    options: { unique: true },
+    why: "La progression d'un joueur vers ses succès, une ligne par mesure et par périmètre",
+  },
+  {
+    collection: "achievements",
+    keys: { key: 1 },
+    options: { unique: true, sparse: true },
+    why: "Un succès par clé : le moteur et la migration les retrouvent ainsi",
+  },
+  {
+    collection: "achievements",
+    keys: { mode: 1, metric: 1 },
+    why: "Les succès automatiques d'une mesure, lus après chaque action",
+  },
+  {
     collection: "api_keys",
     keys: { key: 1 },
     why: "L'authentification de chaque appel d'API et MCP par clé",

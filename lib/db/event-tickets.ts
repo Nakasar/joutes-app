@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import db from "@/lib/mongodb";
 import { ticketCodeFromBytes, type CheckInMethod } from "@/lib/events/tickets";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 /**
  * Billets et pointage à l'accueil d'un événement (collection `event-tickets`).
@@ -120,7 +121,10 @@ export async function markCheckedIn(
       { $set: { checkedInAt: at, checkedInBy: by, checkedInMethod: method }, $setOnInsert: { eventId, participantId } },
       { upsert: true }
     );
-    return result.modifiedCount > 0 || result.upsertedCount > 0;
+    const checked = result.modifiedCount > 0 || result.upsertedCount > 0;
+    // Pointé à l'accueil : l'évènement compte pour « Habitué » dès qu'il a commencé.
+    if (checked) queueAchievementCheck(participantId, "events");
+    return checked;
   } catch (error) {
     // L'upsert a buté sur le document existant, déjà pointé.
     if (isDuplicateKey(error)) return false;
