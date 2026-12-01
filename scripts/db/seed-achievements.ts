@@ -4,8 +4,10 @@
  *   npm run achievements:seed -- --dry-run   dit ce qui serait écrit, sans rien écrire
  *
  * 1. Crée les succès automatiques livrés avec Joutes (`BUILTIN_ACHIEVEMENTS`)
- *    qui manquent, retrouvés par leur clé. Un succès déjà là n'est pas touché :
- *    ses textes et ses seuils ont pu être retouchés dans l'administration.
+ *    qui manquent, retrouvés par leur clé. Un succès déjà là garde ses textes ;
+ *    ses paliers ne sont remplacés que s'ils sont encore ceux d'une version
+ *    précédente du catalogue (`previousThresholds`) : des seuils retouchés
+ *    dans l'administration ne sont pas écrasés.
  * 2. Migre les 13 succès d'avant la refonte (`LEGACY_ACHIEVEMENTS`) : clé,
  *    famille, rang et points du barème. Les trois anniversaires deviennent
  *    automatiques. Leurs déblocages reçoivent le rang du succès.
@@ -29,9 +31,21 @@ async function main() {
   const unlocks = db.collection("user-achievements");
 
   let created = 0;
+  let retiered = 0;
   for (const builtin of BUILTIN_ACHIEVEMENTS) {
-    const existing = await achievements.findOne({ key: builtin.key }, { projection: { _id: 1 } });
-    if (existing) continue;
+    const existing = await achievements.findOne({ key: builtin.key }, { projection: { _id: 1, tiers: 1 } });
+    if (existing) {
+      const current = JSON.stringify((existing.tiers ?? []).map((tier: { threshold: number }) => tier.threshold));
+      const wanted = builtin.tiers.map((tier) => tier.threshold);
+      const outdated = (builtin.previousThresholds ?? []).some((thresholds) => JSON.stringify(thresholds) === current);
+      if (!outdated || JSON.stringify(wanted) === current) continue;
+      retiered += 1;
+      console.log(`↻ ${builtin.name} (${builtin.key}) : ${JSON.parse(current).join(" / ")} → ${wanted.join(" / ")}`);
+      if (dryRun) continue;
+      // Les déblocages déjà accordés restent : on ne retire jamais un succès gagné.
+      await achievements.updateOne({ _id: existing._id }, { $set: { tiers: builtin.tiers, points: builtin.tiers[0].points } });
+      continue;
+    }
     created += 1;
     console.log(`+ ${builtin.name} (${builtin.key}, ${builtin.tiers.map((tier) => `${tier.rank} ${tier.threshold}`).join(" / ")})`);
     if (dryRun) continue;
@@ -89,7 +103,7 @@ async function main() {
   }
 
   console.log(
-    `${created} succès créé(s), ${migrated} migré(s), ${others} autre(s) rangé(s) parmi les manuels${dryRun ? " (rien écrit)" : ""}.`,
+    `${created} succès créé(s), ${retiered} aux paliers mis à jour, ${migrated} migré(s), ${others} autre(s) rangé(s) parmi les manuels${dryRun ? " (rien écrit)" : ""}.`,
   );
 }
 
