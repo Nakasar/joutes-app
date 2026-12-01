@@ -318,6 +318,7 @@ async function handleDeleteAchievement(args: { achievement: string }): Promise<T
  */
 async function resolveUser(ref: string): Promise<{ user: { id: string; label: string; profile: string } } | { error: ToolResult }> {
   const trimmed = ref.trim();
+  if (!trimmed) return { error: errorResult("Désignez le joueur par son identifiant ou son pseudo#1234.") };
   const found = await searchUsersForAdmin(trimmed, 6);
   // Un bout de pseudonyme qui ne trouve qu'un compte n'est pas une désignation :
   // on n'écrit que sur un identifiant ou un tag exact.
