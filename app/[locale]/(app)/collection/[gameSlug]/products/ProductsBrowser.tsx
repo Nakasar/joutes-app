@@ -49,7 +49,7 @@ export default function ProductsBrowser({
   gameSlug,
   gameName,
   initialData,
-  initialState,
+  initialState: requestedState,
   currentEdition,
   basePath = "/collection",
   apiBasePath = "/api/collection",
@@ -67,10 +67,21 @@ export default function ProductsBrowser({
   basePath?: string;
   apiBasePath?: string;
 }) {
+  // « Mon suivi » est personnel : sans compte, ou dans la collection d'un
+  // groupe, un `?suivi=` d'un lien partagé est ignoré plutôt qu'affiché en
+  // pastille sans effet.
+  const trackingAvailable = apiBasePath === "/api/collection";
+  const initialState: ProductBrowseState =
+    trackingAvailable || requestedState.filters.tracking === "all"
+      ? requestedState
+      : { ...requestedState, filters: { ...requestedState.filters, tracking: "all" } };
   const t = useTranslations("Collection.products");
 
   const [items, setItems] = useState<ProductCollectionItem[]>(initialData.items);
   const [stats, setStats] = useState(initialData.stats);
+  // Le carnet de jeu ne suit aucun filtre : il n'est relu qu'après un
+  // changement de suivi, pas à chaque page ou recherche.
+  const [playLogState, setPlayLog] = useState(initialData.stats?.playLog);
   const [setCodes] = useState(initialData.setCodes);
   const [editions] = useState(initialData.editions);
   const [facets] = useState(initialData.facets);
@@ -108,7 +119,7 @@ export default function ProductsBrowser({
   );
 
   const fetchPage = useCallback(
-    async (next: { search: string; filters: ProductFilterState; page: number }) => {
+    async (next: { search: string; filters: ProductFilterState; page: number }, options?: { withPlayLog?: boolean }) => {
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -127,6 +138,7 @@ export default function ProductsBrowser({
         if (next.filters.ownership !== "all") params.set("owned", String(next.filters.ownership === "owned"));
         if (next.filters.shape !== "all") params.set("containers", String(next.filters.shape === "containers"));
         if (next.filters.tracking !== "all") params.set("tracking", next.filters.tracking);
+        if (options?.withPlayLog) params.set("playLog", "1");
         for (const [key, value] of serializeCardSearchCriteria(next.filters.criteria)) {
           params.set(key, value);
         }
@@ -140,6 +152,7 @@ export default function ProductsBrowser({
 
         setItems(data.items);
         setStats(data.stats);
+        if (data.stats?.playLog) setPlayLog(data.stats.playLog);
         setTotal(data.total);
         setPage(data.page);
         setTotalPages(data.totalPages);
@@ -211,7 +224,7 @@ export default function ProductsBrowser({
   const refreshIfDirty = () => {
     if (dirtyRef.current) {
       dirtyRef.current = false;
-      void fetchPage({ search, filters, page });
+      void fetchPage({ search, filters, page }, { withPlayLog: true });
     }
   };
 
@@ -280,7 +293,7 @@ export default function ProductsBrowser({
             facets={facets}
             showOwnership
             // Le suivi est personnel : pas dans la collection d'un groupe.
-            showTracking={apiBasePath === "/api/collection"}
+            showTracking={trackingAvailable}
             profile={profile}
             // L'édition se choisit au-dessus des statistiques : c'est elle qui
             // décide de ce qu'elles comptent, la ranger ici la couperait de ses
@@ -320,7 +333,7 @@ export default function ProductsBrowser({
               {stats?.books ? (
                 <>
                   <BookStats books={stats.books} activeLine={filters.setCode} productsOwned={productsOwned} productsTotal={productsTotal} />
-                  {stats.playLog ? <PlayLogStats log={stats.playLog} /> : null}
+                  {playLogState ? <PlayLogStats log={playLogState} /> : null}
                 </>
               ) : stats && (
                 <div className="grid gap-4 sm:grid-cols-3">

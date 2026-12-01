@@ -35,7 +35,7 @@ export default function ProductsExplorer({
   gameSlug,
   gameName,
   initialData,
-  initialState,
+  initialState: requestedState,
   currentEdition,
   signedIn,
 }: {
@@ -51,6 +51,14 @@ export default function ProductsExplorer({
   currentEdition?: string;
   signedIn: boolean;
 }) {
+  // « Mon suivi » est personnel : sans compte, ou dans la collection d'un
+  // groupe, un `?suivi=` d'un lien partagé est ignoré plutôt qu'affiché en
+  // pastille sans effet.
+  const trackingAvailable = signedIn;
+  const initialState: ProductBrowseState =
+    trackingAvailable || requestedState.filters.tracking === "all"
+      ? requestedState
+      : { ...requestedState, filters: { ...requestedState.filters, tracking: "all" } };
   const t = useTranslations("Collection.products");
 
   const [items, setItems] = useState<ProductCollectionItem[]>(initialData.items);
@@ -212,7 +220,7 @@ export default function ProductsExplorer({
             editions={editions}
             profile={profile}
             facets={facets}
-            showTracking={signedIn}
+            showTracking={trackingAvailable}
             resettable={resettable}
             onReset={resetAll}
           />

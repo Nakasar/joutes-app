@@ -102,7 +102,14 @@ export default function PlayDialog({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const group = groups.find((candidate) => candidate.name === withText.trim());
+    // Une partie déjà liée à un groupe le reste tant que « Avec qui » n'a pas
+    // changé, même si le groupe a été renommé depuis ou que la liste n'est pas
+    // encore chargée.
+    const keptGroupId =
+      play?.playGroupId && withText.trim() === (play.with ?? "").trim() ? play.playGroupId : undefined;
+    const group = keptGroupId
+      ? { id: keptGroupId }
+      : groups.find((candidate) => candidate.name === withText.trim());
     const total = toMinutes(hours, minutes);
     const body: Record<string, unknown> = {
       role,

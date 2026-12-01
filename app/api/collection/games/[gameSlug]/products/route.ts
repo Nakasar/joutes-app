@@ -72,6 +72,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       owned,
       containers,
       tracking,
+      // Le carnet de jeu ne suit aucun filtre : seulement quand on le demande.
+      withPlayLog: searchParams.get("playLog") === "1",
       page,
       limit,
     });

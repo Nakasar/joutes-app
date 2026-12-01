@@ -12,7 +12,7 @@ import {
 import { DEFAULT_PAINT_STATE, isPainted, type PaintStateKey } from "@/lib/constants/paint-states";
 import type { ProductKindKey } from "@/lib/constants/product-kinds";
 import { DEFAULT_BOOK_FORMAT, hasPrint, type BookConditionKey, type BookFormatKey } from "@/lib/constants/book-copies";
-import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
+import { RPG_ATTRIBUTES, RPG_CATEGORIES } from "@/lib/constants/rpg-products";
 import { bookCompletion, type BookCompletion } from "@/lib/collection/book-completion";
 import { productProfileOf, type ProductProfile } from "@/lib/products/profile";
 import { entryPatchError } from "@/lib/products/entry-fields";
@@ -450,6 +450,7 @@ export async function getProductCollection({
   owned,
   containers,
   tracking,
+  withPlayLog = false,
   page = 1,
   limit = 48,
 }: {
@@ -472,6 +473,12 @@ export async function getProductCollection({
   containers?: boolean;
   /** Filtre « Mon suivi » (#460) : un statut, ou les titres sans suivi. Ignoré sans personne connectée. */
   tracking?: TrackingFilter;
+  /**
+   * Joindre le carnet de jeu aux statistiques. Il ne dépend d'aucun filtre :
+   * la page de collection le demande au premier rendu et après un changement
+   * de suivi, pas à chaque page ou recherche.
+   */
+  withPlayLog?: boolean;
   page?: number;
   limit?: number;
 }): Promise<ProductCollectionResult> {
@@ -633,7 +640,7 @@ export async function getProductCollection({
   });
 
   const withLog =
-    stats && trackingUser && books ? { ...stats, playLog: await getPlayLog(gameObjId, trackings) } : stats;
+    stats && trackingUser && books && withPlayLog ? { ...stats, playLog: await getPlayLog(gameObjId, trackings) } : stats;
 
   return {
     items,
@@ -655,22 +662,34 @@ export async function getProductCollection({
  * affichée : un scénario joué l'a été, qu'il soit réédité ou non.
  */
 async function getPlayLog(gameId: ObjectId, trackings: Tracking[]): Promise<PlayLog> {
-  const docs = await db
+  // Un titre par ligne, calculé par la base : la VF et la VO d'un même
+  // `work` ne remontent qu'une fois.
+  const works = await db
     .collection(PRODUCTS)
-    .find(
-      { gameId },
-      { projection: { _id: 0, id: 1, [`attributes.${RPG_ATTRIBUTES.work}`]: 1, [`attributes.${RPG_ATTRIBUTES.category}`]: 1 } }
-    )
+    .aggregate<{ _id: string; adventure: boolean }>([
+      { $match: { gameId } },
+      {
+        $group: {
+          // La même clé que `trackingKey` : le `work` s'il est renseigné, sinon l'identifiant.
+          _id: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: [{ $type: `$attributes.${RPG_ATTRIBUTES.work}` }, "string"] },
+                  { $gt: [{ $strLenCP: { $ifNull: [`$attributes.${RPG_ATTRIBUTES.work}`, ""] } }, 0] },
+                ],
+              },
+              `$attributes.${RPG_ATTRIBUTES.work}`,
+              "$id",
+            ],
+          },
+          adventure: { $max: { $eq: [`$attributes.${RPG_ATTRIBUTES.category}`, RPG_CATEGORIES.adventure] } },
+        },
+      },
+    ])
     .toArray();
-
-  const works = new Map<string, boolean>();
-  for (const doc of docs) {
-    const attributes = doc.attributes as Record<string, unknown> | undefined;
-    const key = trackingKey(doc.id as string, attributes);
-    works.set(key, (works.get(key) ?? false) || isAdventure(attributes));
-  }
   return playLog(
-    [...works.entries()].map(([key, adventure]) => ({ key, adventure })),
+    works.map((row) => ({ key: row._id, adventure: row.adventure })),
     trackings
   );
 }
