@@ -191,6 +191,9 @@ export const TOOL_POLICIES = {
     admin_create_achievement: { access: "admin", effect: "create" },
     admin_update_achievement: { access: "admin", effect: "update" },
     admin_delete_achievement: { access: "admin", effect: "delete" },
+    admin_list_achievements: { access: "admin", effect: "read" },
+    admin_grant_achievement: { access: "admin", effect: "update" },
+    admin_revoke_achievement: { access: "admin", effect: "delete" },
     admin_save_card_translation: { access: "admin", effect: "update" },
     admin_update_glossary: { access: "admin", effect: "update" },
 } as const satisfies Record<string, ToolPolicy>;

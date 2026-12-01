@@ -1,10 +1,9 @@
 "use server";
 
 import { requireAdmin } from "@/lib/middleware/admin.ts";
-import { revokeAchievementById, unlockAchievementById } from "@/lib/db/achievements.ts";
+import { grantAchievementAs, revalidateUserProfile, revokeAchievementAs } from "@/lib/admin/achievements.ts";
 import { grantPlan, revokeGrantedPlan } from "@/lib/db/subscriptions.ts";
 import { isSubscriptionPlanKey, type SubscriptionPlanKey } from "@/lib/constants/subscription-plans.ts";
-import { revalidatePath } from "next/cache";
 
 /**
  * Les actions d'administration qui s'exercent sur un compte, depuis sa page de
@@ -24,23 +23,17 @@ import { revalidatePath } from "next/cache";
  * français sans préfixe. Sans lui, le motif ne désignait aucune route.
  */
 
-function revalidateProfil() {
-  revalidatePath("/[locale]/users/[userTagOrId]", "page");
-  revalidatePath("/account/achievements");
-  revalidatePath("/account/subscription");
-}
+const revalidateProfil = revalidateUserProfile;
 
 export async function unlockAchievementForUserAction(userId: string, achievementId: string) {
   await requireAdmin();
 
   try {
-    const outcome = await unlockAchievementById(userId, achievementId);
+    const outcome = await grantAchievementAs(userId, achievementId);
 
     if (outcome !== "unlocked") {
       return { success: false as const, error: outcome };
     }
-
-    revalidateProfil();
 
     return { success: true as const };
   } catch (error) {
@@ -54,13 +47,11 @@ export async function revokeAchievementForUserAction(userId: string, achievement
   await requireAdmin();
 
   try {
-    const revoked = await revokeAchievementById(userId, achievementId);
+    const revoked = await revokeAchievementAs(userId, achievementId);
 
     if (!revoked) {
       return { success: false as const, error: "not-unlocked" };
     }
-
-    revalidateProfil();
 
     return { success: true as const };
   } catch (error) {

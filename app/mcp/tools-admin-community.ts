@@ -15,15 +15,23 @@ import {
 import { updateGameTournamentDefaultsAs } from "@/lib/admin/tournaments";
 import { saveGlossaryAs, saveTranslationAs } from "@/lib/admin/translations";
 import { addOwnerToLair, getLairById, removeOwnerFromLair, searchLairsForAdmin } from "@/lib/db/lairs";
-import { createAchievement, deleteAchievement, getAllAchievements, updateAchievement } from "@/lib/db/achievements";
+import { grantAchievementAs, revokeAchievementAs } from "@/lib/admin/achievements";
+import {
+  countAchievementHolders,
+  createAchievement,
+  deleteAchievement,
+  getAllAchievements,
+  getUserAchievements,
+  updateAchievement,
+} from "@/lib/db/achievements";
 import { getCardGlossary } from "@/lib/db/card-translations";
 import { getGameCard } from "@/lib/db/cards";
 import { gameTournamentDefaultsSchema } from "@/lib/schemas/game.schema";
 import { getUserById, searchUsersForAdmin } from "@/lib/db/users";
 import { STATUS_TONE_KEYS, type StatusTone } from "@/lib/achievements/status-tone";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
-import { adminUserProfilePath, adminUserTag } from "@/lib/users/admin-search";
-import { keepOrClear, mergeCardTranslation, mergeGlossaryEntries, mergeTournamentDefaults } from "@/lib/mcp/admin";
+import { adminUserProfilePath, adminUserTag, parseAdminUserSearch } from "@/lib/users/admin-search";
+import { describeAchievementLine, keepOrClear, mergeCardTranslation, mergeGlossaryEntries, mergeTournamentDefaults } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import type { Achievement } from "@/lib/types/Achievement";
 import type { Lair } from "@/lib/types/Lair";
@@ -304,6 +312,94 @@ async function handleDeleteAchievement(args: { achievement: string }): Promise<T
   );
 }
 
+/**
+ * Un compte désigné par son identifiant ou son pseudo#1234 : la recherche de
+ * /admin/users, qui doit tomber sur un seul compte.
+ */
+async function resolveUser(ref: string): Promise<{ user: { id: string; label: string; profile: string } } | { error: ToolResult }> {
+  const trimmed = ref.trim();
+  if (!trimmed) return { error: errorResult("Désignez le joueur par son identifiant ou son pseudo#1234.") };
+  const found = await searchUsersForAdmin(trimmed, 6);
+  // Un bout de pseudonyme qui ne trouve qu'un compte n'est pas une désignation :
+  // on n'écrit que sur un identifiant ou un tag exact.
+  if (parseAdminUserSearch(trimmed)?.kind === "text") {
+    return {
+      error: errorResult(
+        `Désignez le joueur par son identifiant ou son pseudo#1234.` +
+          (found.length > 0 ? ` Comptes trouvés pour « ${trimmed} » : ${found.map((item) => `${adminUserTag(item)} (\`${item.id}\`)`).join(", ")}.` : ` Aucun compte ne correspond à « ${trimmed} ».`),
+      ),
+    };
+  }
+  if (found.length === 1) {
+    return { user: { id: found[0].id, label: adminUserTag(found[0]), profile: adminUserProfilePath(found[0]) } };
+  }
+  if (found.length === 0) return { error: errorResult(`Aucun compte ne correspond à « ${trimmed} » (admin_search_users).`) };
+  return {
+    error: errorResult(
+      `Plusieurs comptes correspondent à « ${trimmed} » : ${found.map((item) => `${adminUserTag(item)} (\`${item.id}\`)`).join(", ")}. Donnez l'identifiant ou le pseudo#1234.`,
+    ),
+  };
+}
+
+async function handleListAchievements(args: { query?: string; user?: string }): Promise<ToolResult> {
+  const query = args.query?.trim().toLowerCase();
+  const all = (await getAllAchievements())
+    .filter((item) => !query || item.name.toLowerCase().includes(query) || item.category?.toLowerCase().includes(query))
+    .sort((a, b) => (a.category ?? "").localeCompare(b.category ?? "") || a.name.localeCompare(b.name));
+
+  if (args.user) {
+    const resolved = await resolveUser(args.user);
+    if ("error" in resolved) return resolved.error;
+    const unlocked = new Map((await getUserAchievements(resolved.user.id)).map((item) => [item.achievementId, item.unlockedAt]));
+    const has = all.filter((item) => unlocked.has(item.id));
+    const missing = all.filter((item) => !unlocked.has(item.id));
+    return textResult(
+      `${resolved.user.label} a ${has.length} succès sur ${all.length}${query ? ` (filtre « ${args.query} »)` : ""}.\n\n` +
+        (has.length > 0 ? `**Débloqués**\n${has.map((item) => describeAchievementLine(item, { unlockedAt: unlocked.get(item.id) })).join("\n")}\n\n` : "") +
+        (missing.length > 0 ? `**À débloquer**\n${missing.map((item) => describeAchievementLine(item)).join("\n")}\n\n` : "") +
+        "Accorder : admin_grant_achievement ; retirer : admin_revoke_achievement." +
+        linkLine(mcpLinks.user(resolved.user.profile)),
+    );
+  }
+
+  if (all.length === 0) {
+    return textResult((query ? `Aucun succès ne correspond à « ${args.query} ».` : "Aucun succès.") + linkLine(mcpLinks.adminAchievements()));
+  }
+  const holders = await countAchievementHolders();
+  return textResult(
+    `${all.length} succès${query ? ` pour « ${args.query} »` : ""} :\n\n` +
+      all.map((item) => describeAchievementLine(item, { holders: holders.get(item.id) ?? 0 })).join("\n") +
+      "\n\nCeux d'un joueur : admin_list_achievements avec user." +
+      linkLine(mcpLinks.adminAchievements()),
+  );
+}
+
+async function handleGrantAchievement(args: { achievement: string; user: string }): Promise<ToolResult> {
+  const [achievement, user] = await Promise.all([resolveAchievement(args.achievement), resolveUser(args.user)]);
+  if ("error" in achievement) return achievement.error;
+  if ("error" in user) return user.error;
+  const outcome = await grantAchievementAs(user.user.id, achievement.achievement.id);
+  if (outcome === "not-found") return errorResult(`Le succès « ${achievement.achievement.name} » n'existe plus.`);
+  const kind = achievement.achievement.isStatus ? "Statut" : "Succès";
+  return textResult(
+    (outcome === "already-unlocked"
+      ? `${user.user.label} avait déjà « ${achievement.achievement.name} » : rien n'a changé.`
+      : `${kind} « ${achievement.achievement.name} » accordé à ${user.user.label}.`) + linkLine(mcpLinks.user(user.user.profile)),
+  );
+}
+
+async function handleRevokeAchievement(args: { achievement: string; user: string }): Promise<ToolResult> {
+  const [achievement, user] = await Promise.all([resolveAchievement(args.achievement), resolveUser(args.user)]);
+  if ("error" in achievement) return achievement.error;
+  if ("error" in user) return user.error;
+  const revoked = await revokeAchievementAs(user.user.id, achievement.achievement.id);
+  return textResult(
+    (revoked
+      ? `« ${achievement.achievement.name} » retiré à ${user.user.label}.`
+      : `${user.user.label} n'avait pas « ${achievement.achievement.name} » : rien n'a changé.`) + linkLine(mcpLinks.user(user.user.profile)),
+  );
+}
+
 // --- Traductions -------------------------------------------------------------
 
 async function handleSaveCardTranslation(
@@ -451,6 +547,31 @@ export function registerAdminCommunityTools(server: McpServer) {
     description: "Supprimer un succès, et le retirer à tous les joueurs qui l'avaient débloqué. Demandez confirmation à l'utilisateur avant.",
     inputSchema: { achievement: z.string().describe("Le succès : son identifiant ou son nom exact.") },
   }, withToolLogging("admin_delete_achievement", handleDeleteAchievement));
+
+  const achievementRef = z.string().describe("Le succès : son identifiant ou son nom exact (admin_list_achievements).");
+  const userRef = z.string().describe("Le joueur : son identifiant de compte ou son pseudo#1234 (admin_search_users).");
+
+  registerJoutesTool(server, "admin_list_achievements", {
+    title: "Lister les succès",
+    description:
+      "Lister les succès et statuts, avec le nombre de joueurs qui les ont. Avec user : ceux qu'un joueur a débloqués (et quand) et ceux qui lui manquent.",
+    inputSchema: {
+      query: z.string().optional().describe("Filtre sur le nom ou la catégorie."),
+      user: userRef.optional(),
+    },
+  }, withToolLogging("admin_list_achievements", handleListAchievements));
+
+  registerJoutesTool(server, "admin_grant_achievement", {
+    title: "Accorder un succès à un joueur",
+    description: "Accorder un succès ou un statut à un joueur, comme depuis sa page de profil. Sans effet s'il l'a déjà.",
+    inputSchema: { achievement: achievementRef, user: userRef },
+  }, withToolLogging("admin_grant_achievement", handleGrantAchievement));
+
+  registerJoutesTool(server, "admin_revoke_achievement", {
+    title: "Retirer un succès à un joueur",
+    description: "Retirer un succès ou un statut à un seul joueur ; le succès reste pour les autres. Sans effet s'il ne l'avait pas.",
+    inputSchema: { achievement: achievementRef, user: userRef },
+  }, withToolLogging("admin_revoke_achievement", handleRevokeAchievement));
 
   const lang = z.string().describe(`Langue de la traduction : ${CARD_LANGUAGES.join(", ")}.`);
 
