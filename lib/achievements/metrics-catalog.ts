@@ -98,6 +98,12 @@ export type BuiltinAchievement = {
   tiers: AchievementTier[];
   isHidden?: boolean;
   season?: AchievementSeason;
+  /**
+   * Les seuils livrés auparavant. Le seed remplace les paliers d'un succès
+   * déjà en base qui porte encore l'un d'eux ; un succès retouché dans
+   * l'administration garde les siens.
+   */
+  previousThresholds?: number[][];
 };
 
 /** Halloween : les jours du défi de saison, repris de `lib/utils/halloween-theme.ts`. */
@@ -106,14 +112,14 @@ export const CHRISTMAS_SEASON: AchievementSeason = { month: 12, fromDay: 1, toDa
 
 export const BUILTIN_ACHIEVEMENTS: BuiltinAchievement[] = [
   // Collection
-  { key: "collection.cards", name: "Collectionneur", description: "Avoir des cartes dans sa collection.", family: "collection", emblem: "layers", metric: "collection.cards", tiers: defaultTiers([1, 100, 1000, 5000]) },
-  { key: "collection.foils", name: "Brillant", description: "Avoir des cartes foil dans sa collection.", family: "collection", emblem: "sparkles", metric: "collection.foils", tiers: defaultTiers([1, 50, 250]) },
+  { key: "collection.cards", name: "Collectionneur", description: "Avoir des cartes dans sa collection.", family: "collection", emblem: "layers", metric: "collection.cards", tiers: defaultTiers([1, 1000, 10000, 1000000]), previousThresholds: [[1, 100, 1000, 5000]] },
+  { key: "collection.foils", name: "Brillant", description: "Avoir des cartes foil dans sa collection.", family: "collection", emblem: "sparkles", metric: "collection.foils", tiers: defaultTiers([1, 500, 10000]), previousThresholds: [[1, 50, 250]] },
   { key: "collection.playset", name: "Play Set", description: "Posséder un exemplaire de chaque carte du set principal d'une extension. Finitions, langues, variantes et promos ne comptent pas.", family: "collection", emblem: "layout-grid", metric: "collection.playset", tiers: defaultTiers([1], "gold") },
   { key: "collection.collectorset", name: "Collector Set", description: "Posséder un exemplaire de chaque impression d'une extension, variantes comprises.", family: "collection", emblem: "gem", metric: "collection.collectorset", tiers: defaultTiers([1], "legendary") },
-  { key: "collection.boosters", name: "Ouvreur de boosters", description: "Enregistrer les boosters qu'on ouvre.", family: "collection", emblem: "package", metric: "collection.boosters", tiers: defaultTiers([1, 25, 100]) },
+  { key: "collection.boosters", name: "Ouvreur de boosters", description: "Enregistrer les boosters qu'on ouvre.", family: "collection", emblem: "package", metric: "collection.boosters", tiers: defaultTiers([1, 100, 10000]), previousThresholds: [[1, 25, 100]] },
   // Figurines et jeu de rôle
   { key: "products.owned", name: "Premier produit", description: "Avoir des produits (boîtes, figurines, livres) dans sa collection.", family: "hobby", emblem: "box", metric: "products.owned", tiers: defaultTiers([1, 10, 50]) },
-  { key: "products.painted", name: "Pinceau", description: "Terminer la peinture de ses figurines.", family: "hobby", emblem: "paintbrush", metric: "products.painted", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "products.painted", name: "Pinceau", description: "Terminer la peinture de ses figurines.", family: "hobby", emblem: "paintbrush", metric: "products.painted", tiers: defaultTiers([1, 50, 200, 500]), previousThresholds: [[1, 10, 50, 200]] },
   { key: "rpg.line", name: "Gamme complète", description: "Posséder tous les titres d'une gamme de jeu de rôle, dans son édition en cours. La VF et la VO d'un même livre comptent pour un titre.", family: "hobby", emblem: "library", metric: "rpg.line", tiers: defaultTiers([1], "gold") },
   { key: "rpg.scenarios", name: "Conteur", description: "Jouer des scénarios et les noter dans le suivi.", family: "hobby", emblem: "book-open", metric: "rpg.scenarios", tiers: defaultTiers([1, 10, 25, 50]) },
   { key: "rpg.reviews", name: "Critique", description: "Donner son avis sur les parties jouées, dans le suivi.", family: "hobby", emblem: "star", metric: "rpg.reviews", tiers: defaultTiers([1, 10, 25]) },
