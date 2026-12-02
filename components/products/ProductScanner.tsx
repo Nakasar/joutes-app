@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
+import ProposeProductDialog from "@/components/contributions/ProposeProductDialog.tsx";
 import { BOOK_FORMAT_KEYS, DEFAULT_BOOK_FORMAT, type BookFormatKey } from "@/lib/constants/book-copies.ts";
 import { JOUTES_HOSTS, normalizeBarcode, parseProductLink } from "@/lib/products/barcode.ts";
 import type { ProductByBarcode } from "@/lib/db/products.ts";
@@ -137,6 +138,9 @@ export default function ProductScanner({
   const [unknown, setUnknown] = useState<LookupResult | null>(null);
   const [lines, setLines] = useState<BurstLine[]>([]);
   const [lastHit, setLastHit] = useState<string | null>(null);
+  // Un code inconnu que le joueur propose d'ajouter au catalogue : la caméra se
+  // ferme, la fenêtre de proposition s'ouvre avec le code prérempli.
+  const [proposing, setProposing] = useState<{ code: string; attribute: "isbn" | "ean" } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -556,6 +560,21 @@ export default function ProductScanner({
                   </Button>
                 </div>
               </div>
+              {signedIn && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-secondary/40 p-3">
+                  <span className="text-sm">{t("scan.proposeHint")}</span>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const code = { code: unknown.code, attribute: unknown.attribute };
+                      close();
+                      setProposing(code);
+                    }}
+                  >
+                    {t("scan.propose")}
+                  </Button>
+                </div>
+              )}
               {unknown.canCreate && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 p-3">
                   <span className="text-sm">
@@ -739,6 +758,13 @@ export default function ProductScanner({
           )}
         </DialogContent>
       </Dialog>
+
+      <ProposeProductDialog
+        open={proposing !== null}
+        onOpenChange={(next) => !next && setProposing(null)}
+        gameSlug={gameSlug}
+        barcode={proposing ?? undefined}
+      />
     </>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CornerDownRight } from "lucide-react";
+import { CornerDownRight, PencilLine } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
 import ProductManager from "@/components/products/ProductManager.tsx";
+import { ProposalPanel } from "@/components/contributions/ProposeProductDialog.tsx";
 
 /** La fiche ouverte : par un clic sur une tuile, un lien partagé ou le scanner. */
 export type OpenProduct = {
@@ -46,11 +48,29 @@ export default function ProductSheetDialog({
   onTrackingChanged?: () => void;
 }) {
   const t = useTranslations("Collection.products");
+  const tContrib = useTranslations("Contributions.sheet");
+  // La fiche cède la place au formulaire de proposition, dans la même fenêtre.
+  // Retenue par fiche : ouvrir une autre fiche revient à son contenu.
+  const [proposingId, setProposingId] = useState<string | null>(null);
+  const proposing = product !== null && proposingId === product.id;
+  const setProposing = (value: boolean) => setProposingId(value && product ? product.id : null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   return (
     <Dialog open={product !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        {product && (
+        {product && proposing && (
+          <ProposalPanel
+            target={{ gameSlug, productId: product.id }}
+            onCancel={() => setProposing(false)}
+            onDone={(done) => {
+              setProposing(false);
+              // Publiée directement : la fiche affichée a changé.
+              if (done.status === "published") setReloadKey((key) => key + 1);
+            }}
+          />
+        )}
+        {product && !proposing && (
           <>
             {from && backHref ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-secondary/60 px-3 py-2 text-sm">
@@ -67,6 +87,7 @@ export default function ProductSheetDialog({
               <DialogTitle>{product.name || t("scan.productTitle")}</DialogTitle>
             </DialogHeader>
             <ProductManager
+              key={reloadKey}
               gameSlug={gameSlug}
               productId={product.id}
               apiBasePath={apiBasePath}
@@ -75,6 +96,15 @@ export default function ProductSheetDialog({
               onChanged={onChanged}
               onTrackingChanged={onTrackingChanged}
             />
+            {!publicView && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                <span>{tContrib("prompt")}</span>
+                <Button variant="outline" size="sm" onClick={() => setProposing(true)}>
+                  <PencilLine />
+                  {tContrib("propose")}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </DialogContent>

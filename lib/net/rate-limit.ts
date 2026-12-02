@@ -107,4 +107,6 @@ export const RATE_LIMITS = {
   /** Par compte. */
   report: { name: "report", max: 10, windowSeconds: 3_600 },
   friendRequest: { name: "friend-request", max: 30, windowSeconds: 3_600 },
+  /** Par compte : les couvertures proposées par les contributeurs. */
+  contributionUpload: { name: "contribution-upload", max: 30, windowSeconds: 3_600 },
 } as const satisfies Record<string, RateLimitRule>;

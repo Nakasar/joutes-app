@@ -26,7 +26,7 @@ export type AdminNavIcon =
   | "sliders"
   | "chart";
 
-export type AdminNavBadgeKey = "reports" | "lairs";
+export type AdminNavBadgeKey = "reports" | "lairs" | "contributions";
 
 export type AdminNavItem = {
   href: string;
@@ -53,7 +53,13 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     title: "Modération",
     items: [
       { href: "/admin/reports", label: "Signalements", icon: "flag", badge: "reports", keywords: ["modération"] },
-      { href: "/admin/contributions", label: "Contributions", icon: "inbox", keywords: ["publications"] },
+      {
+        href: "/admin/contributions",
+        label: "Contributions",
+        icon: "inbox",
+        badge: "contributions",
+        keywords: ["publications", "propositions", "relecture", "réputation"],
+      },
     ],
   },
   {

@@ -12,11 +12,12 @@ import AccountTabsBar, { readAccountTab, type AccountTab } from "./AccountTabsBa
 import { GamesTabView, ProfileTabView } from "./AccountTabViews.tsx";
 import LegacyAnchorRedirect from "./LegacyAnchorRedirect.tsx";
 import AchievementsTabView from "./achievements/AchievementsTabView.tsx";
+import ContributionsTabView, { type ContributionsTabParams } from "./contributions/ContributionsTabView.tsx";
 import NotificationsTabView from "./notifications/NotificationsTabView.tsx";
 import SubscriptionTabView from "./subscription/SubscriptionTabView.tsx";
 import ShowcaseTabView from "./showcase/ShowcaseTabView.tsx";
 
-type AccountSearchParams = Promise<{ tab?: string }>;
+type AccountSearchParams = Promise<{ tab?: string } & ContributionsTabParams>;
 
 /**
  * L'espace personnel, en onglets.
@@ -33,7 +34,7 @@ type AccountSearchParams = Promise<{ tab?: string }>;
  * coquille ne garde que le conteneur et la silhouette.
  */
 async function AccountPageContent({ searchParams }: { searchParams: AccountSearchParams }) {
-  const [{ tab }, session] = await Promise.all([
+  const [{ tab, ...params }, session] = await Promise.all([
     searchParams,
     auth.api.getSession({ headers: await headers() }),
   ]);
@@ -67,7 +68,7 @@ async function AccountPageContent({ searchParams }: { searchParams: AccountSearc
 
         <AccountTabsBar active={active} />
 
-        <AccountTabContent tab={active} user={user} />
+        <AccountTabContent tab={active} user={user} params={params} />
       </div>
 
       <CommunityBottomNav active={active === "showcase" ? "profile" : "settings"} />
@@ -75,7 +76,15 @@ async function AccountPageContent({ searchParams }: { searchParams: AccountSearc
   );
 }
 
-function AccountTabContent({ tab, user }: { tab: AccountTab; user: NonNullable<Awaited<ReturnType<typeof getUserById>>> }) {
+function AccountTabContent({
+  tab,
+  user,
+  params,
+}: {
+  tab: AccountTab;
+  user: NonNullable<Awaited<ReturnType<typeof getUserById>>>;
+  params: ContributionsTabParams;
+}) {
   switch (tab) {
     case "showcase":
       return <ShowcaseTabView user={user} />;
@@ -83,6 +92,8 @@ function AccountTabContent({ tab, user }: { tab: AccountTab; user: NonNullable<A
       return <GamesTabView user={user} />;
     case "achievements":
       return <AchievementsTabView user={user} />;
+    case "contributions":
+      return <ContributionsTabView user={user} params={params} />;
     case "notifications":
       return <NotificationsTabView user={user} />;
     case "subscription":
