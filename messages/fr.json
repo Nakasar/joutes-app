@@ -9484,7 +9484,8 @@
       "edit": "Modifier",
       "withdraw": "Retirer",
       "withdrawn": "Proposition retirée",
-      "source": "Source :"
+      "source": "Source :",
+      "leaderboard": "Classement"
     },
     "queue": {
       "title": "Relire les propositions",
@@ -9567,6 +9568,38 @@
       "noLanguage": "Cette carte n'a pas d'autre langue à traduire.",
       "submitTranslation": "Proposer cette traduction",
       "detailsRequired": "Le contenu de l'errata est requis."
+    },
+    "profile": {
+      "title": "Contributions",
+      "leaderboard": "Classement",
+      "reputation": "{points} Réputation",
+      "toNext": "Encore {points} pour devenir {rank}",
+      "published": "Publiées",
+      "reviews": "Relectures",
+      "trusted": "En confiance",
+      "kinds": {
+        "product_create": "{count, plural, one {# produit} other {# produits}}",
+        "product_edit": "{count, plural, one {# correction} other {# corrections}}",
+        "product_cover": "{count, plural, one {# couverture} other {# couvertures}}",
+        "product_code": "{count, plural, one {# code-barres} other {# codes-barres}}",
+        "card_edit": "{count, plural, one {# carte corrigée} other {# cartes corrigées}}",
+        "card_translation": "{count, plural, one {# traduction} other {# traductions}}",
+        "errata": "{count, plural, one {# errata} other {# errata}}"
+      }
+    },
+    "leaderboard": {
+      "title": "Classement des contributeurs",
+      "description": "La Réputation gagnée en enrichissant le catalogue de Joutes et en relisant les propositions des autres.",
+      "myPosition": "Vous êtes {position}e sur {total}, avec {points} Réputation.",
+      "notRanked": "Vous n'êtes pas encore classé : votre première contribution publiée vous fera entrer.",
+      "myContributions": "Mes contributions",
+      "empty": "Personne n'a encore de Réputation.",
+      "deletedAccount": "Compte supprimé",
+      "trusted": "En confiance",
+      "stats": "{published, plural, one {# publiée} other {# publiées}} · {reviews, plural, one {# relecture} other {# relectures}}",
+      "page": "Page {page} sur {pages}",
+      "previous": "Précédente",
+      "next": "Suivante"
     }
   }
 }

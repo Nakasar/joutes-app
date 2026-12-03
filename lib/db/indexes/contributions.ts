@@ -70,6 +70,6 @@ export const CONTRIBUTION_INDEXES: IndexDefinition[] = [
     collection: "user",
     keys: { "contributor.reputation": -1 },
     options: { sparse: true },
-    why: "Les meilleurs contributeurs (onglet admin, classement à venir)",
+    why: "Les meilleurs contributeurs (onglet admin, classement public) et la place d'un joueur",
   },
 ];

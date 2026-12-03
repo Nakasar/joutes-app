@@ -25,6 +25,7 @@ export const ACHIEVEMENT_TOPICS = [
   "results",
   "social",
   "account",
+  "contributions",
 ] as const;
 export type AchievementTopic = (typeof ACHIEVEMENT_TOPICS)[number];
 
@@ -60,6 +61,11 @@ export const ACHIEVEMENT_METRICS = {
   "community.friends": { label: "Amis", unit: "amis", topic: "social", kind: "count" },
   "community.groups": { label: "Groupes de jeu rejoints", unit: "groupes", topic: "social", kind: "count" },
   "account.years": { label: "Années d'ancienneté du compte", unit: "ans", topic: "account", kind: "count" },
+  "contributions.published": { label: "Contributions publiées", unit: "contributions", topic: "contributions", kind: "count" },
+  "contributions.products": { label: "Produits proposés et publiés", unit: "produits", topic: "contributions", kind: "count" },
+  "contributions.errata": { label: "Errata proposés et publiés", unit: "errata", topic: "contributions", kind: "count" },
+  "contributions.translations": { label: "Traductions de cartes publiées", unit: "traductions", topic: "contributions", kind: "count" },
+  "contributions.reviews": { label: "Relectures confirmées par la décision", unit: "relectures", topic: "contributions", kind: "count" },
 } as const satisfies Record<string, MetricDefinition>;
 
 export type AchievementMetric = keyof typeof ACHIEVEMENT_METRICS;
@@ -137,6 +143,12 @@ export const BUILTIN_ACHIEVEMENTS: BuiltinAchievement[] = [
   { key: "community.friends", name: "Bande d'amis", description: "Ajouter des amis sur Joutes.", family: "community", emblem: "users", metric: "community.friends", tiers: defaultTiers([1, 10, 50]) },
   { key: "community.groups", name: "Groupe de jeu", description: "Rejoindre un groupe de jeu.", family: "community", emblem: "users-round", metric: "community.groups", tiers: defaultTiers([1]) },
   // Saisons
+  { key: "contributions.published", name: "Première contribution", description: "Voir ses propositions publiées au catalogue.", family: "contribution", emblem: "hammer", metric: "contributions.published", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "contributions.products", name: "Produit accepté", description: "Proposer des produits qui rejoignent le catalogue.", family: "contribution", emblem: "package", metric: "contributions.products", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "contributions.errata", name: "Errata publié", description: "Proposer des errata, clarifications ou rulings publiés.", family: "contribution", emblem: "gavel", metric: "contributions.errata", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "contributions.translations", name: "Traducteur", description: "Traduire des cartes, traductions publiées.", family: "contribution", emblem: "languages", metric: "contributions.translations", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "contributions.reviews", name: "Relecteur", description: "Relire les propositions des autres : chaque avis confirmé par la décision compte.", family: "contribution", emblem: "eye", metric: "contributions.reviews", tiers: defaultTiers([1, 10, 50, 200]) },
+
   { key: "season.halloween", name: "Nuit des lanternes", description: "Participer à trois évènements pendant la saison d'Halloween.", family: "season", emblem: "ghost", metric: "events.season", tiers: defaultTiers([3], "gold"), season: HALLOWEEN_SEASON },
   { key: "season.christmas", name: "Veillée de Noël", description: "Participer à trois évènements en décembre.", family: "season", emblem: "gift", metric: "events.season", tiers: defaultTiers([3], "gold"), season: CHRISTMAS_SEASON },
 ];

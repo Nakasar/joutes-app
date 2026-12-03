@@ -589,6 +589,53 @@ export async function topContributors(limit: number): Promise<{ id: string; summ
   return docs.map((doc) => ({ id: doc._id.toHexString(), summary: readContributor(doc) }));
 }
 
+/** Le classement des contributeurs : une page, par Réputation décroissante (puis identifiant, pour départager). */
+export async function listContributorsByReputation(
+  skip: number,
+  limit: number
+): Promise<{ id: string; summary: ContributorSummary }[]> {
+  const docs = await db
+    .collection<ContributorUserDoc>(USERS)
+    .find({ "contributor.reputation": { $gt: 0 } }, { projection: { contributor: 1 } })
+    .sort({ "contributor.reputation": -1, _id: 1 })
+    .skip(skip)
+    .limit(limit)
+    .toArray();
+  return docs.map((doc) => ({ id: doc._id.toHexString(), summary: readContributor(doc) }));
+}
+
+/** Combien de comptes ont de la Réputation : la taille du classement. */
+export async function countContributors(): Promise<number> {
+  return db.collection<ContributorUserDoc>(USERS).countDocuments({ "contributor.reputation": { $gt: 0 } });
+}
+
+/** La place d'une Réputation dans le classement (1 = en tête). */
+export async function contributorPosition(reputation: number): Promise<number> {
+  const above = await db.collection<ContributorUserDoc>(USERS).countDocuments({ "contributor.reputation": { $gt: reputation } });
+  return above + 1;
+}
+
+/** Les contributions publiées d'un joueur, comptées par jeu et par type. */
+export async function publishedByGame(
+  authorId: string
+): Promise<{ gameId: string; total: number; byKind: Partial<Record<ProposalKind, number>> }[]> {
+  const rows = await proposals()
+    .aggregate<{ _id: { gameId: ObjectId; kind: ProposalKind }; count: number }>([
+      { $match: { authorId, status: "published" } },
+      { $group: { _id: { gameId: "$gameId", kind: "$kind" }, count: { $sum: 1 } } },
+    ])
+    .toArray();
+  const byGame = new Map<string, { gameId: string; total: number; byKind: Partial<Record<ProposalKind, number>> }>();
+  for (const row of rows) {
+    const gameId = row._id.gameId.toHexString();
+    const entry = byGame.get(gameId) ?? { gameId, total: 0, byKind: {} };
+    entry.total += row.count;
+    entry.byKind[row._id.kind] = (entry.byKind[row._id.kind] ?? 0) + row.count;
+    byGame.set(gameId, entry);
+  }
+  return [...byGame.values()].sort((a, b) => b.total - a.total);
+}
+
 /* ------------------------------------------------------------------ */
 /* Journal                                                             */
 /* ------------------------------------------------------------------ */

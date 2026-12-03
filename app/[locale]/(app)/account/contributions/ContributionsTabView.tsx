@@ -1,4 +1,4 @@
-import { Check, FilePen, ListChecks, ShieldCheck } from "lucide-react";
+import { Check, FilePen, ListChecks, Trophy, ShieldCheck } from "lucide-react";
 import { DateTime } from "luxon";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -97,14 +97,22 @@ export default async function ContributionsTabView({ user, params }: { user: Use
           </h2>
           <p className="text-muted-foreground">{t("description")}</p>
         </div>
-        {context?.rights.review && (
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <Link href="/contributions/relire">
-              <ListChecks />
-              {t("reviewQueue")}
+            <Link href="/contributions/classement">
+              <Trophy />
+              {t("leaderboard")}
             </Link>
           </Button>
-        )}
+          {context?.rights.review && (
+            <Button variant="outline" asChild>
+              <Link href="/contributions/relire">
+                <ListChecks />
+                {t("reviewQueue")}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {context?.suspended && (

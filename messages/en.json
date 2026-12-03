@@ -9484,7 +9484,8 @@
       "edit": "Edit",
       "withdraw": "Withdraw",
       "withdrawn": "Proposal withdrawn",
-      "source": "Source:"
+      "source": "Source:",
+      "leaderboard": "Leaderboard"
     },
     "queue": {
       "title": "Review proposals",
@@ -9567,6 +9568,38 @@
       "noLanguage": "This card has no other language to translate into.",
       "submitTranslation": "Suggest this translation",
       "detailsRequired": "The errata content is required."
+    },
+    "profile": {
+      "title": "Contributions",
+      "leaderboard": "Leaderboard",
+      "reputation": "{points} Reputation",
+      "toNext": "{points} more to become {rank}",
+      "published": "Published",
+      "reviews": "Reviews",
+      "trusted": "Trusted",
+      "kinds": {
+        "product_create": "{count, plural, one {# product} other {# products}}",
+        "product_edit": "{count, plural, one {# correction} other {# corrections}}",
+        "product_cover": "{count, plural, one {# cover} other {# covers}}",
+        "product_code": "{count, plural, one {# barcode} other {# barcodes}}",
+        "card_edit": "{count, plural, one {# card corrected} other {# cards corrected}}",
+        "card_translation": "{count, plural, one {# translation} other {# translations}}",
+        "errata": "{count, plural, one {# errata} other {# errata}}"
+      }
+    },
+    "leaderboard": {
+      "title": "Contributor leaderboard",
+      "description": "Reputation earned by enriching the Joutes catalogue and reviewing other players' proposals.",
+      "myPosition": "You are #{position} of {total}, with {points} Reputation.",
+      "notRanked": "You are not ranked yet: your first published contribution will get you in.",
+      "myContributions": "My contributions",
+      "empty": "Nobody has Reputation yet.",
+      "deletedAccount": "Deleted account",
+      "trusted": "Trusted",
+      "stats": "{published} published · {reviews, plural, one {# review} other {# reviews}}",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
     }
   }
 }

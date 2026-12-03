@@ -17,6 +17,7 @@ import { createErrata, deleteErrataById, checkErrataCardIds, ErrataInputError } 
 import { readCardTranslations } from "@/lib/cards/translations";
 import { locales, type Locale } from "@/i18n/config";
 import { notifyUser } from "@/lib/services/notifications";
+import { queueAchievementCheck } from "@/lib/achievements/queue";
 import { productSchema } from "@/lib/schemas/product.schema";
 import type { GameProductDetail } from "@/lib/db/products";
 import {
@@ -854,6 +855,7 @@ async function publish(
 
   await rewardReviewers(claimed, "approve", now);
   await refreshTrust(claimed.authorId, now);
+  queueAchievementCheck(claimed.authorId, "contributions");
   return ok({ points });
 }
 
@@ -1082,6 +1084,7 @@ async function rewardReviewers(proposal: ProposalDoc, verdict: "approve" | "reje
     if ((await countRewardsSince(review.reviewerId, since)) >= REVIEW_REWARD_DAILY_CAP) continue;
     if (!(await markReviewRewarded(review._id))) continue;
     await grantReputation(review.reviewerId, REVIEW_REWARD, { type: "review-reward", proposalId: proposal._id }, now);
+    queueAchievementCheck(review.reviewerId, "contributions");
   }
 }
 

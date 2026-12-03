@@ -9484,7 +9484,8 @@
       "edit": "Modifica",
       "withdraw": "Ritira",
       "withdrawn": "Proposta ritirata",
-      "source": "Fonte:"
+      "source": "Fonte:",
+      "leaderboard": "Classifica"
     },
     "queue": {
       "title": "Revisiona le proposte",
@@ -9567,6 +9568,38 @@
       "noLanguage": "Questa carta non ha altre lingue in cui tradurla.",
       "submitTranslation": "Proponi questa traduzione",
       "detailsRequired": "Il contenuto dell'errata è obbligatorio."
+    },
+    "profile": {
+      "title": "Contributi",
+      "leaderboard": "Classifica",
+      "reputation": "{points} Reputazione",
+      "toNext": "Ancora {points} per diventare {rank}",
+      "published": "Pubblicati",
+      "reviews": "Revisioni",
+      "trusted": "Affidabile",
+      "kinds": {
+        "product_create": "{count, plural, one {# prodotto} other {# prodotti}}",
+        "product_edit": "{count, plural, one {# correzione} other {# correzioni}}",
+        "product_cover": "{count, plural, one {# copertina} other {# copertine}}",
+        "product_code": "{count, plural, one {# codice a barre} other {# codici a barre}}",
+        "card_edit": "{count, plural, one {# carta corretta} other {# carte corrette}}",
+        "card_translation": "{count, plural, one {# traduzione} other {# traduzioni}}",
+        "errata": "{count, plural, one {# errata} other {# errata}}"
+      }
+    },
+    "leaderboard": {
+      "title": "Classifica dei contributori",
+      "description": "La Reputazione guadagnata arricchendo il catalogo di Joutes e revisionando le proposte degli altri.",
+      "myPosition": "Sei {position}º su {total}, con {points} Reputazione.",
+      "notRanked": "Non sei ancora in classifica: il tuo primo contributo pubblicato ti farà entrare.",
+      "myContributions": "I miei contributi",
+      "empty": "Nessuno ha ancora Reputazione.",
+      "deletedAccount": "Account eliminato",
+      "trusted": "Affidabile",
+      "stats": "{published, plural, one {# pubblicato} other {# pubblicati}} · {reviews, plural, one {# revisione} other {# revisioni}}",
+      "page": "Pagina {page} di {pages}",
+      "previous": "Precedente",
+      "next": "Successiva"
     }
   }
 }

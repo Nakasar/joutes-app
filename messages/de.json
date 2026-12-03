@@ -9484,7 +9484,8 @@
       "edit": "Bearbeiten",
       "withdraw": "Zurückziehen",
       "withdrawn": "Vorschlag zurückgezogen",
-      "source": "Quelle:"
+      "source": "Quelle:",
+      "leaderboard": "Rangliste"
     },
     "queue": {
       "title": "Vorschläge prüfen",
@@ -9567,6 +9568,38 @@
       "noLanguage": "Diese Karte hat keine andere Sprache zum Übersetzen.",
       "submitTranslation": "Diese Übersetzung vorschlagen",
       "detailsRequired": "Der Inhalt des Erratas ist erforderlich."
+    },
+    "profile": {
+      "title": "Beiträge",
+      "leaderboard": "Rangliste",
+      "reputation": "{points} Ansehen",
+      "toNext": "Noch {points} bis {rank}",
+      "published": "Veröffentlicht",
+      "reviews": "Prüfungen",
+      "trusted": "Vertrauenswürdig",
+      "kinds": {
+        "product_create": "{count, plural, one {# Produkt} other {# Produkte}}",
+        "product_edit": "{count, plural, one {# Korrektur} other {# Korrekturen}}",
+        "product_cover": "{count, plural, one {# Cover} other {# Cover}}",
+        "product_code": "{count, plural, one {# Barcode} other {# Barcodes}}",
+        "card_edit": "{count, plural, one {# Karte korrigiert} other {# Karten korrigiert}}",
+        "card_translation": "{count, plural, one {# Übersetzung} other {# Übersetzungen}}",
+        "errata": "{count, plural, one {# Errata} other {# Errata}}"
+      }
+    },
+    "leaderboard": {
+      "title": "Rangliste der Beitragenden",
+      "description": "Ansehen, verdient durch Beiträge zum Katalog von Joutes und das Prüfen der Vorschläge anderer.",
+      "myPosition": "Du bist auf Platz {position} von {total}, mit {points} Ansehen.",
+      "notRanked": "Du bist noch nicht gelistet: dein erster veröffentlichter Beitrag bringt dich hinein.",
+      "myContributions": "Meine Beiträge",
+      "empty": "Noch niemand hat Ansehen.",
+      "deletedAccount": "Gelöschtes Konto",
+      "trusted": "Vertrauenswürdig",
+      "stats": "{published} veröffentlicht · {reviews, plural, one {# Prüfung} other {# Prüfungen}}",
+      "page": "Seite {page} von {pages}",
+      "previous": "Zurück",
+      "next": "Weiter"
     }
   }
 }
