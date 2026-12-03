@@ -8,6 +8,10 @@ import {
   diffProduct,
   editKindOf,
   encodeProposalCursor,
+  errataChanges,
+  isCreationKind,
+  isProductKind,
+  readErrataChanges,
   revertChanges,
   tally,
   type ProductSnapshot,
@@ -195,5 +199,48 @@ describe("curseur", () => {
     assert.deepEqual(decodeProposalCursor(encodeProposalCursor(cursor)), cursor);
     assert.equal(decodeProposalCursor("abc~def"), null);
     assert.equal(decodeProposalCursor(undefined), null);
+  });
+});
+
+describe("cartes et errata", () => {
+  const card: ProductSnapshot = { name: "Jinx, Loose Cannon", kind: "", text: "Accelerate", attributes: { energy: 3, domain: ["Fury"] } };
+
+  it("compare le texte d'une carte comme un champ de base", () => {
+    const changes = diffProduct(card, { ...card, text: "[Accelerate]" });
+    assert.deepEqual(Object.keys(changes), ["text"]);
+    assert.equal(applyChanges(card, changes).text, "[Accelerate]");
+    const reverted = revertChanges(applyChanges(card, changes), changes);
+    assert.equal(reverted.snapshot.text, "Accelerate");
+  });
+
+  it("ne voit pas de type sur une carte", () => {
+    assert.deepEqual(diffProduct(card, { ...card, attributes: { energy: 3, domain: ["Fury"] } }), {});
+  });
+
+  it("range un errata comme une création, et le relit à l'identique", () => {
+    const input = {
+      cardIds: ["OGN-001", "OGN-002"],
+      type: "clarification" as const,
+      details: "  Se résout avant les dégâts.  ",
+      originalLang: "fr",
+      errataDate: new Date("2026-11-30T00:00:00.000Z"),
+      source: "https://example.com",
+    };
+    const changes = errataChanges(input);
+    assert.ok(Object.values(changes).every((change) => change.before === null));
+    assert.deepEqual(readErrataChanges(changes), { ...input, details: "Se résout avant les dégâts." });
+  });
+
+  it("refuse un errata incomplet", () => {
+    const changes = errataChanges({ cardIds: ["OGN-001"], type: "errata", details: "x", originalLang: "fr", errataDate: new Date("2026-11-30") });
+    delete changes.cardIds;
+    assert.equal(readErrataChanges(changes), null);
+  });
+
+  it("classe les types", () => {
+    assert.equal(isCreationKind("errata"), true);
+    assert.equal(isCreationKind("card.edit"), false);
+    assert.equal(isProductKind("card.translation"), false);
+    assert.equal(tally("errata", [{ verdict: "approve", weight: 1, rank: "squire" }, { verdict: "approve", weight: 2, rank: "knight" }]).outcome, "publish");
   });
 });

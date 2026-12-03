@@ -2,6 +2,7 @@ import "server-only";
 
 import { ObjectId } from "mongodb";
 import { DateTime } from "luxon";
+import { revalidatePath } from "next/cache";
 import { buildProductId } from "@/lib/constants/product-ids";
 import { getGameById } from "@/lib/db/games";
 import { getGameProduct, productIdExists } from "@/lib/db/products";
@@ -9,6 +10,12 @@ import { addProductToCollection } from "@/lib/db/products-collection";
 import { anyUserHasPermission } from "@/lib/db/permissions";
 import { isAdminUserId } from "@/lib/admin/access";
 import { createGameProductAs, deleteGameProductAs, updateGameProductAs } from "@/lib/admin/products";
+import { patchGameCardAs } from "@/lib/admin/cards";
+import { saveTranslationAs } from "@/lib/admin/translations";
+import { getGameCard, type CardAttributeValue, type GameCardDetail } from "@/lib/db/cards";
+import { createErrata, deleteErrataById, checkErrataCardIds, ErrataInputError } from "@/lib/db/erratas";
+import { readCardTranslations } from "@/lib/cards/translations";
+import { locales, type Locale } from "@/i18n/config";
 import { notifyUser } from "@/lib/services/notifications";
 import { productSchema } from "@/lib/schemas/product.schema";
 import type { GameProductDetail } from "@/lib/db/products";
@@ -28,12 +35,13 @@ import {
   listOpenProposalIdsOf,
   insertReview,
   markReviewRewarded,
-  openProposalsOnProduct,
+  openProposalsOn,
   setContributorFields,
   toObjectId,
   updateProposalIf,
   type ContributorSummary,
   type ProposalDoc,
+  type TargetRef,
   type ReviewDoc,
 } from "@/lib/db/contribution-proposals";
 import {
@@ -46,11 +54,15 @@ import {
   changesDueAt,
   diffProduct,
   editKindOf,
+  errataChanges,
+  isProductKind,
   isRejectReason,
+  readErrataChanges,
   revertChanges,
   tally,
   type ProductSnapshot,
   type ProposalChanges,
+  type ErrataProposalInput,
   type ProposalKind,
   type RejectReason,
   type ReviewVerdict,
@@ -264,6 +276,8 @@ export type ProposeOutcome = {
   direct: boolean;
   points: number;
   fields: number;
+  /** L'errata écrit, quand une proposition d'errata est publiée aussitôt. */
+  errataId?: string;
 };
 
 export async function proposeProduct(userId: string, input: ProposeInput, now = new Date()): Promise<ContributionResult<ProposeOutcome>> {
@@ -299,7 +313,7 @@ export async function proposeProduct(userId: string, input: ProposeInput, now = 
     const checked = checkSnapshot(applyChanges(snapshotOf(current), changes), current.id, current.contents);
     if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Fiche invalide.");
 
-    const open = await openProposalsOnProduct(gameObjId, current.id);
+    const open = await openProposalsOn(gameObjId, { productId: current.id });
     if (open.some((proposal) => proposal.authorId === userId)) {
       return fail("Vous avez déjà une proposition en attente sur cette fiche : modifiez-la plutôt que d'en déposer une autre.");
     }
@@ -357,14 +371,234 @@ export async function proposeProduct(userId: string, input: ProposeInput, now = 
   return ok({ id: doc._id.toHexString(), status: "pending", kind, direct: false, points: 0, fields: Object.keys(changes).length });
 }
 
+/* ------------------------------------------------------------------ */
+/* Cartes, traductions, errata                                         */
+/* ------------------------------------------------------------------ */
+
+type Opening = { context: ContributorContext; gameObjId: ObjectId; source: string; message?: string };
+
+/** Les vérifications communes à tout dépôt : compte, suspension, jeu, source, plafond de propositions ouvertes. */
+async function openProposal(
+  userId: string,
+  gameId: string,
+  rawSource: string,
+  rawMessage: string | undefined,
+  now: Date
+): Promise<ContributionResult<Opening>> {
+  const context = await getContributorContext(userId, now);
+  if (!context) return fail("Compte introuvable.");
+  if (context.suspended) return fail("Vos contributions sont suspendues pour le moment.");
+  const gameObjId = toObjectId(gameId);
+  const game = gameObjId ? await getGameById(gameId) : null;
+  if (!gameObjId || !game) return fail("Jeu introuvable.");
+  const source = cleanText(rawSource, SOURCE_MAX_LENGTH);
+  if (!source) return fail("Indiquez votre source : la carte en main, un lien, une annonce de l'éditeur…");
+  if ((await countOpenProposalsOf(userId)) >= maxOpenProposals(context.rank) && !context.admin) {
+    return fail("Vous avez déjà beaucoup de propositions en attente : attendez qu'elles soient relues.");
+  }
+  return ok({ context, gameObjId, source, message: cleanText(rawMessage, MESSAGE_MAX_LENGTH) || undefined });
+}
+
+/** Range la proposition et la publie aussitôt si son auteur peut publier directement. */
+async function depositProposal(
+  opening: Opening,
+  doc: Pick<ProposalDoc, "kind" | "target" | "changes">,
+  direct: boolean,
+  now: Date
+): Promise<ContributionResult<ProposeOutcome>> {
+  const { context, gameObjId, source, message } = opening;
+  const inserted = await insertProposal({
+    ...doc,
+    gameId: gameObjId,
+    source,
+    message,
+    authorId: context.userId,
+    status: "pending",
+    score: { for: 0, against: 0 },
+    reviewerIds: [],
+    round: 0,
+    createdAt: now,
+    updatedAt: now,
+    lastActivityAt: now,
+  });
+  const fields = Object.keys(doc.changes).length;
+  const id = inserted._id.toHexString();
+  if (direct) {
+    const published = await publish(inserted, { by: context.userId, byAdmin: context.admin, direct: true }, now);
+    if (published.ok) {
+      return ok({ id, status: "published", kind: doc.kind, direct: true, points: published.value.points, fields });
+    }
+    // Refusée à l'écriture (donnée invalide) : la proposition reste en relecture.
+  }
+  return ok({ id, status: "pending", kind: doc.kind, direct: false, points: 0, fields });
+}
+
+/** Refuse une proposition qui chevauche une proposition ouverte sur la même carte. */
+function checkOverlap(open: ProposalDoc[], userId: string, changes: ProposalChanges): string | null {
+  if (open.some((proposal) => proposal.authorId === userId)) {
+    return "Vous avez déjà une proposition en attente sur cette carte : modifiez-la plutôt que d'en déposer une autre.";
+  }
+  if (open.some((proposal) => Object.keys(proposal.changes).some((path) => path in changes))) {
+    return "Une autre proposition change déjà ces champs : donnez plutôt votre avis sur elle.";
+  }
+  return null;
+}
+
+/** Ne garde, d'une carte proposée, que les champs qu'une contribution peut changer sur cette carte. */
+function proposedCard(current: ProductSnapshot, proposed: ProductSnapshot): ProductSnapshot {
+  const attributes: ProductSnapshot["attributes"] = {};
+  for (const key of Object.keys(current.attributes)) {
+    if (key in (proposed.attributes ?? {})) attributes[key] = proposed.attributes[key];
+  }
+  return { name: proposed.name, kind: "", text: proposed.text, attributes };
+}
+
+function cardChanges(current: ProductSnapshot, proposed: ProductSnapshot): ContributionResult<ProposalChanges> {
+  const changes = diffProduct(current, proposedCard(current, proposed));
+  if (Object.keys(changes).length === 0) return fail("Rien n'a changé sur la carte.");
+  if (changes.name && !changes.name.after) return fail("Le nom de la carte est requis.");
+  if (typeof changes.text?.after === "string" && changes.text.after.length > 5000) return fail("Le texte de la carte est trop long.");
+  return ok(changes);
+}
+
+export type CardEditInput = { gameId: string; cardId: string; snapshot: ProductSnapshot; source: string; message?: string };
+
+/** Corrige une carte : nom, texte, attributs. 3 points. */
+export async function proposeCardEdit(userId: string, input: CardEditInput, now = new Date()): Promise<ContributionResult<ProposeOutcome>> {
+  const opened = await openProposal(userId, input.gameId, input.source, input.message, now);
+  if (!opened.ok) return opened;
+  const card = await getGameCard(opened.value.gameObjId, input.cardId);
+  if (!card) return fail("Cette carte n'existe plus.");
+  const changes = cardChanges(cardSnapshotOf(card), input.snapshot);
+  if (!changes.ok) return changes;
+  const open = await openProposalsOn(opened.value.gameObjId, { cardId: card.id, kinds: ["card.edit"] });
+  const overlap = checkOverlap(open, userId, changes.value);
+  if (overlap) return fail(overlap);
+  const { context } = opened.value;
+  return depositProposal(
+    opened.value,
+    { kind: "card.edit", target: { cardId: card.id, name: card.name }, changes: changes.value },
+    context.admin || context.trust.trusted,
+    now
+  );
+}
+
+export type CardTranslationInput = {
+  gameId: string;
+  cardId: string;
+  lang: string;
+  name?: string;
+  text?: string;
+  source: string;
+  message?: string;
+};
+
+function isLocale(value: string): value is Locale {
+  return (locales as readonly string[]).includes(value);
+}
+
+function translationChanges(card: GameCardDetail, lang: string, input: { name?: string; text?: string }): ContributionResult<ProposalChanges> {
+  if (!isLocale(lang)) return fail("Langue inconnue.");
+  if (card.lang === lang) return fail("La carte est déjà dans cette langue.");
+  const name = input.name?.trim() ?? "";
+  const text = input.text?.trim() ?? "";
+  if (!name && !text) return fail("Traduisez au moins le nom ou le texte.");
+  if (name.length > 200) return fail("Le nom est trop long.");
+  if (text.length > 5000) return fail("Le texte est trop long.");
+  const changes = diffProduct(translationSnapshotOf(card, lang), { name, kind: "", text, attributes: {} });
+  if (Object.keys(changes).length === 0) return fail("Cette traduction est déjà celle de la carte.");
+  return ok(changes);
+}
+
+/** Traduit le nom et le texte d'une carte dans une langue. 2 points. */
+export async function proposeCardTranslation(
+  userId: string,
+  input: CardTranslationInput,
+  now = new Date()
+): Promise<ContributionResult<ProposeOutcome>> {
+  const opened = await openProposal(userId, input.gameId, input.source, input.message, now);
+  if (!opened.ok) return opened;
+  const card = await getGameCard(opened.value.gameObjId, input.cardId);
+  if (!card) return fail("Cette carte n'existe plus.");
+  const changes = translationChanges(card, input.lang, input);
+  if (!changes.ok) return changes;
+  const open = await openProposalsOn(opened.value.gameObjId, { cardId: card.id, lang: input.lang, kinds: ["card.translation"] });
+  const overlap = checkOverlap(open, userId, changes.value);
+  if (overlap) return fail(overlap);
+  const { context } = opened.value;
+  return depositProposal(
+    opened.value,
+    { kind: "card.translation", target: { cardId: card.id, lang: input.lang, name: card.name }, changes: changes.value },
+    context.admin || context.trust.trusted,
+    now
+  );
+}
+
+export type ErrataInput = Omit<ErrataProposalInput, "source"> & { gameId: string; source?: string; message?: string };
+
+async function checkErrata(input: ErrataInput, gameId: string): Promise<ContributionResult<{ changes: ProposalChanges; name: string; cardIds: string[] }>> {
+  if (!input.details?.trim()) return fail("Le contenu de l'errata est requis.");
+  if (input.details.length > 10_000) return fail("Le contenu de l'errata est trop long.");
+  if (!isLocale(input.originalLang)) return fail("Langue inconnue.");
+  if (!(input.errataDate instanceof Date) || Number.isNaN(input.errataDate.getTime())) return fail("Date invalide.");
+  let cardIds: string[];
+  try {
+    cardIds = await checkErrataCardIds(input.cardIds, gameId);
+  } catch (error) {
+    if (error instanceof ErrataInputError) return fail(error.message);
+    throw error;
+  }
+  const first = await getGameCard(new ObjectId(gameId), cardIds[0]);
+  return ok({
+    changes: errataChanges({ ...input, cardIds, source: cleanText(input.source, SOURCE_MAX_LENGTH) || undefined }),
+    name: first?.name ?? cardIds[0],
+    cardIds,
+  });
+}
+
+/**
+ * Propose un errata, une clarification ou un ruling. Écrit tout de suite pour
+ * un admin, un modérateur des errata (`erratas:manage`) ou un contributeur en
+ * confiance ; relu sinon. 5 points à la publication.
+ */
+export async function submitErrata(userId: string, input: ErrataInput, now = new Date()): Promise<ContributionResult<ProposeOutcome>> {
+  // La source d'un errata est facultative (un ruling entendu en tournoi) : la proposition garde au moins le type.
+  const opened = await openProposal(userId, input.gameId, input.source?.trim() || "—", input.message, now);
+  if (!opened.ok) return opened;
+  const checked = await checkErrata(input, input.gameId);
+  if (!checked.ok) return checked;
+  const { context } = opened.value;
+  const moderator = await anyUserHasPermission([userId], "erratas:manage");
+  const outcome = await depositProposal(
+    opened.value,
+    { kind: "errata", target: { cardId: checked.value.cardIds[0], name: checked.value.name }, changes: checked.value.changes },
+    context.admin || context.trust.trusted || moderator,
+    now
+  );
+  if (!outcome.ok || outcome.value.status !== "published") return outcome;
+  const stored = await getProposal(outcome.value.id);
+  return ok({ ...outcome.value, errataId: stored?.target.errataId });
+}
+
 /**
  * L'auteur corrige une proposition qu'on lui a renvoyée : une nouvelle version,
  * dont les avis repartent de zéro.
  */
+export type ResubmitInput = {
+  /** Produit ou carte : la fiche proposée. */
+  snapshot?: ProductSnapshot;
+  /** Traduction : le nom et le texte proposés. */
+  translation?: { name?: string; text?: string };
+  /** Errata : l'errata proposé. */
+  errata?: Omit<ErrataInput, "gameId">;
+  source: string;
+  message?: string;
+};
+
 export async function resubmitProposal(
   userId: string,
   proposalId: string,
-  input: { snapshot: ProductSnapshot; source: string; message?: string },
+  input: ResubmitInput,
   now = new Date()
 ): Promise<ContributionResult<{ id: string }>> {
   const proposal = await getProposal(proposalId);
@@ -372,27 +606,47 @@ export async function resubmitProposal(
   if (proposal.status !== "changesRequested" && proposal.status !== "pending") {
     return fail("Cette proposition n'est plus modifiable.");
   }
-  const source = cleanText(input.source, SOURCE_MAX_LENGTH);
+  const source = cleanText(input.source, SOURCE_MAX_LENGTH) || (proposal.kind === "errata" ? "—" : "");
   if (!source) return fail("Indiquez votre source.");
-  const imageError = checkImage(input.snapshot);
-  if (imageError) return fail(imageError);
 
   let changes: ProposalChanges;
   let kind: ProposalKind = proposal.kind;
   let name = proposal.target.name;
-  if (proposal.target.productId && proposal.kind !== "product.create") {
-    const current = await getGameProduct(proposal.gameId, proposal.target.productId);
-    if (!current) return fail("Cette fiche n'existe plus.");
-    changes = diffProduct(snapshotOf(current), input.snapshot);
-    if (Object.keys(changes).length === 0) return fail("Rien n'a changé sur la fiche.");
-    const checked = checkSnapshot(applyChanges(snapshotOf(current), changes), current.id, current.contents);
-    if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Fiche invalide.");
-    kind = editKindOf(changes);
+  if (proposal.kind === "card.edit" || proposal.kind === "card.translation") {
+    const card = proposal.target.cardId ? await getGameCard(proposal.gameId, proposal.target.cardId) : null;
+    if (!card) return fail("Cette carte n'existe plus.");
+    const result =
+      proposal.kind === "card.edit"
+        ? input.snapshot
+          ? cardChanges(cardSnapshotOf(card), input.snapshot)
+          : fail("Carte manquante.")
+        : translationChanges(card, proposal.target.lang ?? "", input.translation ?? {});
+    if (!result.ok) return result;
+    changes = result.value;
+  } else if (proposal.kind === "errata") {
+    if (!input.errata) return fail("Errata manquant.");
+    const result = await checkErrata({ ...input.errata, gameId: proposal.gameId.toHexString() }, proposal.gameId.toHexString());
+    if (!result.ok) return result;
+    changes = result.value.changes;
+    name = result.value.name;
   } else {
-    changes = diffProduct(null, input.snapshot);
-    const checked = checkSnapshot(input.snapshot, buildProductId(input.snapshot.setCode, input.snapshot.name) || "nouveau-produit");
-    if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Fiche invalide.");
-    name = input.snapshot.name.trim();
+    if (!input.snapshot) return fail("Fiche manquante.");
+    const imageError = checkImage(input.snapshot);
+    if (imageError) return fail(imageError);
+    if (proposal.target.productId && proposal.kind !== "product.create") {
+      const current = await getGameProduct(proposal.gameId, proposal.target.productId);
+      if (!current) return fail("Cette fiche n'existe plus.");
+      changes = diffProduct(snapshotOf(current), input.snapshot);
+      if (Object.keys(changes).length === 0) return fail("Rien n'a changé sur la fiche.");
+      const checked = checkSnapshot(applyChanges(snapshotOf(current), changes), current.id, current.contents);
+      if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Fiche invalide.");
+      kind = editKindOf(changes);
+    } else {
+      changes = diffProduct(null, input.snapshot);
+      const checked = checkSnapshot(input.snapshot, buildProductId(input.snapshot.setCode, input.snapshot.name) || "nouveau-produit");
+      if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Fiche invalide.");
+      name = input.snapshot.name.trim();
+    }
   }
 
   const updated = await updateProposalIf(proposal._id, ["changesRequested", "pending"], {
@@ -550,7 +804,7 @@ async function publish(
   proposal: ProposalDoc,
   decider: Decider & { direct?: boolean },
   now: Date
-): Promise<ContributionResult<{ points: number; productId: string }>> {
+): Promise<ContributionResult<{ points: number }>> {
   const claimed = await updateProposalIf(proposal._id, ["pending"], {
     $set: {
       status: "published",
@@ -565,7 +819,7 @@ async function publish(
   });
   if (!claimed) return fail("Cette proposition n'est plus en relecture.");
 
-  const written = await writeProduct(claimed);
+  const written = await writeTarget(claimed);
   if (!written.ok) {
     await updateProposalIf(proposal._id, ["published"], {
       $set: { status: "pending", updatedAt: now },
@@ -573,18 +827,17 @@ async function publish(
     });
     return fail(written.error);
   }
-  const productId = written.value;
+  const { ref, set } = written.value;
 
-  const repeat =
-    claimed.kind !== "product.create" &&
-    (await hasRecentPublicationOn(claimed.authorId, claimed.gameId, productId, now, claimed._id));
+  const repeat = ref !== null && (await hasRecentPublicationOn(claimed.authorId, claimed.gameId, ref, now, claimed._id));
   const points = repeat ? 0 : PROPOSAL_POINTS[claimed.kind];
 
-  await updateProposalIf(claimed._id, ["published"], { $set: { points, "target.productId": productId } });
+  await updateProposalIf(claimed._id, ["published"], { $set: { points, ...set } });
   await incContributorCounter(claimed.authorId, "published", 1);
   await grantReputation(claimed.authorId, points, { type: "published", proposalId: claimed._id, byId: decider.by }, now);
 
-  if (claimed.addToCollection) {
+  const productId = typeof set["target.productId"] === "string" ? set["target.productId"] : undefined;
+  if (claimed.addToCollection && productId) {
     await addProductToCollection({ type: "user", id: claimed.authorId }, claimed.gameId.toHexString(), { productId }, claimed.authorId).catch(
       (error) => console.error("Ajout à la collection après publication :", error)
     );
@@ -601,7 +854,114 @@ async function publish(
 
   await rewardReviewers(claimed, "approve", now);
   await refreshTrust(claimed.authorId, now);
-  return ok({ points, productId });
+  return ok({ points });
+}
+
+/**
+ * Ce qu'écrit une publication, selon son type. Rend la fiche touchée, pour la
+ * règle de la retouche rapprochée (aucune pour une création ou un errata), et
+ * les champs à ranger sur la proposition.
+ */
+type Written = { ref: TargetRef | null; set: Record<string, string> };
+
+async function writeTarget(proposal: ProposalDoc): Promise<ContributionResult<Written>> {
+  if (isProductKind(proposal.kind)) {
+    const written = await writeProduct(proposal);
+    if (!written.ok) return written;
+    return ok({
+      ref: proposal.kind === "product.create" ? null : { productId: written.value },
+      set: { "target.productId": written.value },
+    });
+  }
+  if (proposal.kind === "card.edit") {
+    const written = await writeCard(proposal);
+    if (!written.ok) return written;
+    return ok({ ref: { cardId: proposal.target.cardId!, kinds: ["card.edit"] }, set: {} });
+  }
+  if (proposal.kind === "card.translation") {
+    const written = await writeTranslation(proposal, "after");
+    if (!written.ok) return written;
+    return ok({ ref: { cardId: proposal.target.cardId!, lang: proposal.target.lang, kinds: ["card.translation"] }, set: {} });
+  }
+  const errata = readErrataChanges(proposal.changes);
+  if (!errata) return fail("L'errata proposé est incomplet.");
+  try {
+    const created = await createErrata({
+      ...errata,
+      originalLang: errata.originalLang as Locale,
+      createdBy: proposal.authorId,
+      gameId: proposal.gameId.toHexString(),
+    });
+    const game = await getGameById(proposal.gameId.toHexString());
+    for (const cardId of created.cardIds) {
+      revalidatePath(`/games/${game?.slug ?? proposal.gameId.toHexString()}/cards/${cardId}`);
+    }
+    return ok({ ref: null, set: { "target.errataId": created.id } });
+  } catch (error) {
+    if (error instanceof ErrataInputError) return fail(error.message);
+    console.error("Publication d'un errata proposé :", error);
+    return fail("L'errata n'a pas pu être écrit.");
+  }
+}
+
+/** Les champs d'une carte qu'une contribution peut changer : nom, texte, attributs simples. */
+export function cardSnapshotOf(card: Pick<GameCardDetail, "name" | "text" | "attributes">): ProductSnapshot {
+  const attributes: Record<string, CardAttributeValue> = {};
+  for (const [key, value] of Object.entries(card.attributes ?? {})) {
+    if (typeof value === "boolean") continue;
+    attributes[key] = value;
+  }
+  return { name: card.name, kind: "", text: card.text, attributes };
+}
+
+/** La traduction d'une carte dans une langue, brouillon compris : ce qu'une proposition remplace. */
+export function translationSnapshotOf(card: Pick<GameCardDetail, "translations">, lang: string): ProductSnapshot {
+  const translation = readCardTranslations(card.translations)?.[lang];
+  return { name: translation?.name ?? "", kind: "", text: translation?.text, attributes: {} };
+}
+
+async function writeCard(proposal: ProposalDoc): Promise<ContributionResult<string>> {
+  const cardId = proposal.target.cardId;
+  if (!cardId) return fail("Carte introuvable.");
+  const patch = cardPatchOf(proposal.changes, "after");
+  const result = await patchGameCardAs(proposal.authorId, proposal.gameId.toHexString(), cardId, patch);
+  return result.success ? ok(cardId) : fail(result.error ?? "La carte n'a pas pu être modifiée.");
+}
+
+/** Le correctif d'une carte, d'après les changements, dans un sens ou dans l'autre. */
+function cardPatchOf(changes: ProposalChanges, side: "before" | "after", only?: readonly string[]) {
+  const patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> } = {};
+  for (const [path, change] of Object.entries(changes)) {
+    if (only && !only.includes(path)) continue;
+    const value = change[side];
+    if (path === "name") patch.name = value === null ? undefined : String(value);
+    else if (path === "text") patch.text = value === null ? null : String(value);
+    else if (path.startsWith("attributes.")) {
+      patch.attributes ??= {};
+      patch.attributes[path.slice("attributes.".length)] = value as CardAttributeValue | null;
+    }
+  }
+  return patch;
+}
+
+async function writeTranslation(proposal: ProposalDoc, side: "before" | "after"): Promise<ContributionResult<string>> {
+  const { cardId, lang } = proposal.target;
+  if (!cardId || !lang) return fail("Carte introuvable.");
+  const card = await getGameCard(proposal.gameId, cardId);
+  if (!card) return fail("Cette carte n'existe plus.");
+  const current = translationSnapshotOf(card, lang);
+  const pick = (path: "name" | "text") => {
+    const change = proposal.changes[path];
+    if (!change) return current[path] || undefined;
+    const value = change[side];
+    return value === null ? undefined : String(value);
+  };
+  const name = pick("name");
+  const text = pick("text");
+  // Rien à garder (annulation d'une première traduction) : un brouillon vide, que la fiche n'affiche pas.
+  const status = name || text ? "done" : "draft";
+  const result = await saveTranslationAs(proposal.authorId, proposal.gameId.toHexString(), lang, cardId, { name, text, status });
+  return result.success ? ok(cardId) : fail(result.error ?? "La traduction n'a pas pu être enregistrée.");
 }
 
 /** Écrit la fiche que décrit la proposition ; rend l'identifiant du produit. */
@@ -756,7 +1116,7 @@ export async function revertProposal(
   });
   if (!claimed) return fail("Cette proposition n'est plus publiée.");
 
-  const skipped = await unwriteProduct(claimed);
+  const skipped = await unwriteTarget(claimed);
   if (skipped.length > 0) {
     await updateProposalIf(claimed._id, ["reverted"], { $set: { revertSkipped: skipped } });
   }
@@ -784,6 +1144,28 @@ export async function revertProposal(
  * personne ne l'a mise en collection ; une correction remet les valeurs
  * d'avant des champs que personne n'a retouchés. Rend ce qui n'a pas pu l'être.
  */
+async function unwriteTarget(proposal: ProposalDoc): Promise<string[]> {
+  if (isProductKind(proposal.kind)) return unwriteProduct(proposal);
+  if (proposal.kind === "errata") {
+    const errataId = proposal.target.errataId;
+    return errataId && (await deleteErrataById(errataId)) ? [] : ["*"];
+  }
+  const cardId = proposal.target.cardId;
+  if (!cardId) return ["*"];
+  const card = await getGameCard(proposal.gameId, cardId);
+  if (!card) return Object.keys(proposal.changes);
+  const current = proposal.kind === "card.edit" ? cardSnapshotOf(card) : translationSnapshotOf(card, proposal.target.lang ?? "");
+  const { restored, skipped } = revertChanges(current, proposal.changes);
+  if (restored.length === 0) return skipped;
+  if (proposal.kind === "card.edit") {
+    const result = await patchGameCardAs(proposal.authorId, proposal.gameId.toHexString(), cardId, cardPatchOf(proposal.changes, "before", restored));
+    return result.success ? skipped : Object.keys(proposal.changes);
+  }
+  const reverted = { ...proposal, changes: Object.fromEntries(Object.entries(proposal.changes).filter(([path]) => restored.includes(path))) };
+  const result = await writeTranslation(reverted, "before");
+  return result.ok ? skipped : Object.keys(proposal.changes);
+}
+
 async function unwriteProduct(proposal: ProposalDoc): Promise<string[]> {
   const productId = proposal.target.productId;
   if (!productId) return [];

@@ -1,16 +1,15 @@
 import {NextRequest, NextResponse} from "next/server";
-import {revalidatePath} from "next/cache";
 import {auth} from "@/lib/auth";
 import {headers} from "next/headers";
 import {getGameBySlugOrId} from "@/lib/db/games";
 import {
   countErratasByGameId,
-  createErrata,
   ErrataInputError,
   getErratasByCardId,
   getErratasByGameId,
 } from "@/lib/db/erratas";
 import {createErrataSchema} from "@/lib/schemas/errata.schema";
+import {submitErrata} from "@/lib/contributions/service";
 
 export async function GET(request: NextRequest, {params}: { params: Promise<{ gameId: string }> }) {
   const {gameId} = await params;
@@ -68,16 +67,25 @@ export async function POST(request: NextRequest, {params}: { params: Promise<{ g
   }
 
   try {
-    const {id, cardIds} = await createErrata({
+    // Relu par la communauté, sauf pour un admin, un modérateur ou un
+    // contributeur en confiance (lib/contributions/service.ts).
+    const result = await submitErrata(session.user.id, {
       ...parsed.data,
+      originalLang: parsed.data.originalLang,
       errataDate: parsed.data.errataDate ?? new Date(),
-      createdBy: session.user.id,
       gameId: game.id,
     });
-
-    for (const cardId of cardIds) {
-      revalidatePath(`/games/${game.slug ?? gameId}/cards/${cardId}`);
+    if (!result.ok) {
+      return NextResponse.json({error: result.error}, {status: 400});
     }
+    if (result.value.status !== "published" || !result.value.errataId) {
+      return NextResponse.json(
+        {pending: true, proposalId: result.value.id, message: "Errata envoyé en relecture."},
+        {status: 202},
+      );
+    }
+    const id = result.value.errataId;
+    const cardIds = parsed.data.cardIds;
 
     // L'errata créé est relu par carte plutôt que renvoyé tel quel : l'appelant
     // récupère ainsi la même forme (`votes`, cartes jointes) que sur les

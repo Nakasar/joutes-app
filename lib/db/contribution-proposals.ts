@@ -60,6 +60,12 @@ export type ProposalDoc = {
   target: {
     /** Absent pour une création, jusqu'à sa publication. */
     productId?: string;
+    /** La carte corrigée ou traduite, ou la première carte d'un errata. */
+    cardId?: string;
+    /** La langue d'une traduction. */
+    lang?: string;
+    /** L'errata écrit à la publication d'une proposition d'errata. */
+    errataId?: string;
     /** Le nom de la fiche, pour la liste et la recherche. */
     name: string;
   };
@@ -369,18 +375,33 @@ export async function countOpenProposalsOf(authorId: string): Promise<number> {
   return proposals().countDocuments({ authorId, status: { $in: [...OPEN_STATUSES] } });
 }
 
+/**
+ * Ce qui désigne une fiche : un produit, une carte (correction), ou une carte
+ * dans une langue (traduction). Les errata n'en ont pas : chacun est neuf.
+ */
+export type TargetRef = { productId: string } | { cardId: string; lang?: string; kinds: readonly ProposalKind[] };
+
+function targetFilter(ref: TargetRef): Filter<ProposalDoc> {
+  if ("productId" in ref) return { "target.productId": ref.productId };
+  return { "target.cardId": ref.cardId, kind: { $in: [...ref.kinds] }, ...(ref.lang ? { "target.lang": ref.lang } : {}) };
+}
+
 /** Les propositions encore ouvertes sur une fiche, pour éviter deux propositions du même champ. */
-export async function openProposalsOnProduct(gameId: ObjectId, productId: string): Promise<ProposalDoc[]> {
+export async function openProposalsOn(gameId: ObjectId, ref: TargetRef): Promise<ProposalDoc[]> {
   return proposals()
-    .find({ gameId, "target.productId": productId, status: { $in: [...OPEN_STATUSES] } })
+    .find({ gameId, ...targetFilter(ref), status: { $in: [...OPEN_STATUSES] } })
     .toArray();
+}
+
+export async function openProposalsOnProduct(gameId: ObjectId, productId: string): Promise<ProposalDoc[]> {
+  return openProposalsOn(gameId, { productId });
 }
 
 /** Une autre publication du même auteur sur la même fiche, récente : la nouvelle rapporte 0 point. */
 export async function hasRecentPublicationOn(
   authorId: string,
   gameId: ObjectId,
-  productId: string,
+  ref: TargetRef,
   now: Date,
   excludeId: ObjectId
 ): Promise<boolean> {
@@ -388,7 +409,7 @@ export async function hasRecentPublicationOn(
     {
       authorId,
       gameId,
-      "target.productId": productId,
+      ...targetFilter(ref),
       status: "published",
       publishedAt: { $gte: repeatWindowStart(now) },
       _id: { $ne: excludeId },

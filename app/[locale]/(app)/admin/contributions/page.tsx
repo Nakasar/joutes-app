@@ -25,6 +25,7 @@ import {
   PROPOSAL_STATUS_LABELS_FR,
   STALE_DAYS,
   decodeProposalCursor,
+  isCreationKind,
   isProposalGroup,
   readOffset,
   staleBefore,
@@ -65,6 +66,9 @@ const GROUP_LABELS: Record<ProposalGroup, string> = {
   edit: "Corrections",
   cover: "Images",
   code: "Codes-barres",
+  card: "Cartes",
+  translation: "Traductions",
+  errata: "Errata",
 };
 
 type AdminParams = {
@@ -218,7 +222,7 @@ async function ProposalsView({
       id: item.id,
       title: item.targetName,
       kind:
-        item.kind === "product.create"
+        isCreationKind(item.kind)
           ? PROPOSAL_KIND_LABELS_FR[item.kind]
           : `${PROPOSAL_KIND_LABELS_FR[item.kind]} · ${fields} champ${fields > 1 ? "s" : ""}`,
       note,

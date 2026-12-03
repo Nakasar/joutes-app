@@ -9289,7 +9289,12 @@
         "edit": "Correction",
         "cover": "Cover",
         "code": "Barcode"
-      }
+      },
+      "card": {
+        "edit": "Card correction",
+        "translation": "Translation"
+      },
+      "errata": "Errata"
     },
     "kinds": {
       "box": "Box",
@@ -9325,7 +9330,14 @@
       "hoursMin": "Hours (min.)",
       "hoursMax": "Hours (max.)",
       "variant": "Variant",
-      "sku": "SKU"
+      "sku": "SKU",
+      "text": "Text",
+      "errataType": "Type",
+      "cardIds": "Cards",
+      "details": "Content",
+      "originalLang": "Original language",
+      "errataDate": "Date",
+      "errataSource": "Errata source"
     },
     "diff": {
       "field": "Field",
@@ -9492,7 +9504,10 @@
         "create": "New products",
         "edit": "Corrections",
         "cover": "Images",
-        "code": "Barcodes"
+        "code": "Barcodes",
+        "card": "Cards",
+        "translation": "Translations",
+        "errata": "Errata"
       },
       "empty": "Nothing to review right now. Thank you!",
       "emptyFiltered": "No proposal for this filter.",
@@ -9520,7 +9535,38 @@
       },
       "yours": "This is your proposal: other contributors review it.",
       "alreadyReviewed": "You already reviewed this proposal.",
-      "closed": "This proposal is no longer in review."
+      "closed": "This proposal is no longer in review.",
+      "openCard": "View card"
+    },
+    "errataTypes": {
+      "errata": "Errata",
+      "clarification": "Clarification",
+      "ruling": "Ruling"
+    },
+    "errata": {
+      "published": "Errata published",
+      "sent": "Errata sent for review",
+      "sentDescription": "It will be published once reviewed. Follow it in My contributions."
+    },
+    "card": {
+      "editTrigger": "Suggest a correction",
+      "translateTrigger": "Suggest a translation",
+      "editTitle": "Correct the card",
+      "editDescription": "Change what is wrong on the card; a reviewer will check it.",
+      "translateTitle": "Translate the card",
+      "translateDescription": "Translate the card's name and text; a reviewer will check it.",
+      "errataResubmitTitle": "Fix my errata",
+      "attributesTitle": "Properties",
+      "sourcePlaceholder": "Card in hand, official gallery, publisher announcement…",
+      "lang": "Translation language",
+      "original": "Original text ({lang})",
+      "translatedName": "Translated name",
+      "translatedText": "Translated text",
+      "alreadyOpen": "You already have a proposal under review here. Find it in My contributions.",
+      "alreadyTranslated": "already translated",
+      "noLanguage": "This card has no other language to translate into.",
+      "submitTranslation": "Suggest this translation",
+      "detailsRequired": "The errata content is required."
     }
   }
 }

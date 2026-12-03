@@ -9289,7 +9289,12 @@
         "edit": "Correzione",
         "cover": "Copertina",
         "code": "Codice a barre"
-      }
+      },
+      "card": {
+        "edit": "Correzione carta",
+        "translation": "Traduzione"
+      },
+      "errata": "Errata"
     },
     "kinds": {
       "box": "Scatola",
@@ -9325,7 +9330,14 @@
       "hoursMin": "Ore (min.)",
       "hoursMax": "Ore (max.)",
       "variant": "Variante",
-      "sku": "Codice articolo"
+      "sku": "Codice articolo",
+      "text": "Testo",
+      "errataType": "Tipo",
+      "cardIds": "Carte",
+      "details": "Contenuto",
+      "originalLang": "Lingua originale",
+      "errataDate": "Data",
+      "errataSource": "Fonte dell'errata"
     },
     "diff": {
       "field": "Campo",
@@ -9492,7 +9504,10 @@
         "create": "Nuovi prodotti",
         "edit": "Correzioni",
         "cover": "Immagini",
-        "code": "Codici a barre"
+        "code": "Codici a barre",
+        "card": "Carte",
+        "translation": "Traduzioni",
+        "errata": "Errata"
       },
       "empty": "Niente da revisionare per ora. Grazie!",
       "emptyFiltered": "Nessuna proposta per questo filtro.",
@@ -9520,7 +9535,38 @@
       },
       "yours": "È la tua proposta: la revisionano altri contributori.",
       "alreadyReviewed": "Hai già dato il tuo parere su questa proposta.",
-      "closed": "Questa proposta non è più in revisione."
+      "closed": "Questa proposta non è più in revisione.",
+      "openCard": "Vedi la carta"
+    },
+    "errataTypes": {
+      "errata": "Errata",
+      "clarification": "Chiarimento",
+      "ruling": "Ruling"
+    },
+    "errata": {
+      "published": "Errata pubblicato",
+      "sent": "Errata inviato in revisione",
+      "sentDescription": "Sarà pubblicato dopo la revisione. Seguilo in I miei contributi."
+    },
+    "card": {
+      "editTrigger": "Proponi una correzione",
+      "translateTrigger": "Proponi una traduzione",
+      "editTitle": "Correggi la carta",
+      "editDescription": "Cambia ciò che è sbagliato sulla carta; un revisore controllerà.",
+      "translateTitle": "Traduci la carta",
+      "translateDescription": "Traduci nome e testo della carta; un revisore controllerà.",
+      "errataResubmitTitle": "Correggi il mio errata",
+      "attributesTitle": "Proprietà",
+      "sourcePlaceholder": "Carta in mano, galleria ufficiale, annuncio dell'editore…",
+      "lang": "Lingua della traduzione",
+      "original": "Testo originale ({lang})",
+      "translatedName": "Nome tradotto",
+      "translatedText": "Testo tradotto",
+      "alreadyOpen": "Hai già una proposta in revisione qui. La trovi in I miei contributi.",
+      "alreadyTranslated": "già tradotta",
+      "noLanguage": "Questa carta non ha altre lingue in cui tradurla.",
+      "submitTranslation": "Proponi questa traduzione",
+      "detailsRequired": "Il contenuto dell'errata è obbligatorio."
     }
   }
 }

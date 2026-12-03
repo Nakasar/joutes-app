@@ -9289,7 +9289,12 @@
         "edit": "Correction",
         "cover": "Couverture",
         "code": "Code-barres"
-      }
+      },
+      "card": {
+        "edit": "Correction de carte",
+        "translation": "Traduction"
+      },
+      "errata": "Errata"
     },
     "kinds": {
       "box": "Boîte",
@@ -9325,7 +9330,14 @@
       "hoursMin": "Durée en heures (min.)",
       "hoursMax": "Durée en heures (max.)",
       "variant": "Variante",
-      "sku": "Référence"
+      "sku": "Référence",
+      "text": "Texte",
+      "errataType": "Type",
+      "cardIds": "Cartes",
+      "details": "Contenu",
+      "originalLang": "Langue d'origine",
+      "errataDate": "Date",
+      "errataSource": "Source de l'errata"
     },
     "diff": {
       "field": "Champ",
@@ -9492,7 +9504,10 @@
         "create": "Nouveaux produits",
         "edit": "Corrections",
         "cover": "Images",
-        "code": "Codes-barres"
+        "code": "Codes-barres",
+        "card": "Cartes",
+        "translation": "Traductions",
+        "errata": "Errata"
       },
       "empty": "Rien à relire pour le moment. Merci !",
       "emptyFiltered": "Aucune proposition pour ce filtre.",
@@ -9520,7 +9535,38 @@
       },
       "yours": "C'est votre proposition : d'autres contributeurs la relisent.",
       "alreadyReviewed": "Vous avez déjà donné votre avis sur cette proposition.",
-      "closed": "Cette proposition n'est plus en relecture."
+      "closed": "Cette proposition n'est plus en relecture.",
+      "openCard": "Voir la carte"
+    },
+    "errataTypes": {
+      "errata": "Errata",
+      "clarification": "Clarification",
+      "ruling": "Ruling"
+    },
+    "errata": {
+      "published": "Errata publié",
+      "sent": "Errata envoyé en relecture",
+      "sentDescription": "Il sera publié une fois relu. Suivez-le dans Mes contributions."
+    },
+    "card": {
+      "editTrigger": "Proposer une correction",
+      "translateTrigger": "Proposer une traduction",
+      "editTitle": "Corriger la carte",
+      "editDescription": "Changez ce qui est faux sur la fiche ; un relecteur vérifiera.",
+      "translateTitle": "Traduire la carte",
+      "translateDescription": "Traduisez le nom et le texte de la carte ; un relecteur vérifiera.",
+      "errataResubmitTitle": "Corriger mon errata",
+      "attributesTitle": "Propriétés",
+      "sourcePlaceholder": "Carte en main, galerie officielle, annonce de l'éditeur…",
+      "lang": "Langue de la traduction",
+      "original": "Texte d'origine ({lang})",
+      "translatedName": "Nom traduit",
+      "translatedText": "Texte traduit",
+      "alreadyOpen": "Vous avez déjà une proposition en relecture ici. Retrouvez-la dans Mes contributions.",
+      "alreadyTranslated": "déjà traduite",
+      "noLanguage": "Cette carte n'a pas d'autre langue à traduire.",
+      "submitTranslation": "Proposer cette traduction",
+      "detailsRequired": "Le contenu de l'errata est requis."
     }
   }
 }

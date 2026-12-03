@@ -8,10 +8,12 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ProposalView } from "@/lib/contributions/view";
+import { isCreationKind, isProductKind } from "@/lib/contributions/proposals";
 import { withdrawMyProposal } from "@/app/[locale]/(app)/contributions/actions";
 import { StatusPill } from "./ContributionBadges";
 import FieldDiff, { useFieldLabel } from "./FieldDiff";
 import ProposeProductDialog from "./ProposeProductDialog";
+import ProposeCardDialog from "./ProposeCardDialog";
 
 /**
  * Une ligne de « Mes contributions » : la fiche, le type et le jeu, le statut,
@@ -28,8 +30,8 @@ export default function MyProposalRow({ proposal, when, dueAt }: { proposal: Pro
 
   const fields = Object.keys(proposal.changes);
   const detail =
-    proposal.kind === "product.create"
-      ? t("proposalKinds.product.create")
+    isCreationKind(proposal.kind)
+      ? t(`proposalKinds.${proposal.kind}`)
       : `${t(`proposalKinds.${proposal.kind}`)} · ${fields.slice(0, 3).map(label).join(", ")}${fields.length > 3 ? "…" : ""}`;
   const openStatus = proposal.status === "pending" || proposal.status === "changesRequested";
   const decision = proposal.decision;
@@ -48,7 +50,10 @@ export default function MyProposalRow({ proposal, when, dueAt }: { proposal: Pro
     <li className="flex flex-col gap-2 px-4 py-3">
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[1fr_120px_56px_110px]">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{proposal.targetName}</p>
+          <p className="truncate text-sm font-medium">
+            {proposal.targetName}
+            {proposal.lang && <span className="ml-1.5 font-mono text-[11px] text-muted-foreground uppercase">→ {proposal.lang}</span>}
+          </p>
           <p className="truncate text-xs text-muted-foreground">
             {detail} · {proposal.game.name}
             {proposal.status === "pending" && proposal.score.for + proposal.score.against > 0
@@ -107,19 +112,18 @@ export default function MyProposalRow({ proposal, when, dueAt }: { proposal: Pro
       </div>
       {open && (
         <div className="flex flex-col gap-2">
-          <FieldDiff changes={proposal.changes} create={proposal.kind === "product.create"} />
+          <FieldDiff changes={proposal.changes} create={isCreationKind(proposal.kind)} />
           <p className="text-xs text-muted-foreground">
             {t("mine.source")} « {proposal.source} »
           </p>
         </div>
       )}
 
-      <ProposeProductDialog
-        open={editing}
-        onOpenChange={setEditing}
-        proposalId={proposal.id}
-        onDone={() => router.refresh()}
-      />
+      {isProductKind(proposal.kind) ? (
+        <ProposeProductDialog open={editing} onOpenChange={setEditing} proposalId={proposal.id} onDone={() => router.refresh()} />
+      ) : (
+        <ProposeCardDialog open={editing} onOpenChange={setEditing} proposalId={proposal.id} onDone={() => router.refresh()} />
+      )}
     </li>
   );
 }

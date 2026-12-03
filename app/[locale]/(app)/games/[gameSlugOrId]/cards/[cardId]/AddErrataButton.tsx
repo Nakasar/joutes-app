@@ -24,6 +24,8 @@ import { ErrataType } from "@/lib/types/errata.ts";
 import { BoosterCard } from "@/lib/types/booster.ts";
 import { useLocale, useTranslations } from "next-intl";
 import CardsPicker from "@/components/CardsPicker.tsx";
+import { toast } from "sonner";
+import { useRouter } from "@/i18n/navigation.ts";
 import { Locale, locales, localeLabels } from "@/i18n/config.ts";
 
 export default function AddErrataButton({
@@ -54,13 +56,16 @@ export default function AddErrataButton({
   const interfaceLocale = useLocale() as Locale;
   const [originalLang, setOriginalLang] = useState<Locale>(interfaceLocale);
   const t = useTranslations("Games");
+  const tContrib = useTranslations("Contributions");
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      await createErrata({
+      const result = await createErrata({
+        gameSlugOrId,
         cardIds: selectedCards.map((c) => c.id),
         type,
         details,
@@ -68,15 +73,25 @@ export default function AddErrataButton({
         source: source.trim() || undefined,
         errataDate: new Date(errataDate),
       });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.status === "published") {
+        toast.success(tContrib("errata.published"), result.points > 0 ? { description: tContrib("form.pointsEarned", { points: result.points }) } : undefined);
+      } else {
+        toast.success(tContrib("errata.sent"), { description: tContrib("errata.sentDescription") });
+      }
 
       setOpen(false);
       setType("errata");
       setDetails("");
       setSource("");
       setSelectedCards([currentCard]);
+      router.refresh();
     } catch (error) {
       console.error("Erreur lors de la création de l'errata:", error);
-      alert(t("cards.detail.addErrata.error"));
+      toast.error(t("cards.detail.addErrata.error"));
     } finally {
       setIsSubmitting(false);
     }

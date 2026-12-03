@@ -9289,7 +9289,12 @@
         "edit": "Korrektur",
         "cover": "Cover",
         "code": "Barcode"
-      }
+      },
+      "card": {
+        "edit": "Kartenkorrektur",
+        "translation": "Übersetzung"
+      },
+      "errata": "Errata"
     },
     "kinds": {
       "box": "Box",
@@ -9325,7 +9330,14 @@
       "hoursMin": "Stunden (min.)",
       "hoursMax": "Stunden (max.)",
       "variant": "Variante",
-      "sku": "Artikelnummer"
+      "sku": "Artikelnummer",
+      "text": "Text",
+      "errataType": "Typ",
+      "cardIds": "Karten",
+      "details": "Inhalt",
+      "originalLang": "Originalsprache",
+      "errataDate": "Datum",
+      "errataSource": "Quelle des Erratas"
     },
     "diff": {
       "field": "Feld",
@@ -9492,7 +9504,10 @@
         "create": "Neue Produkte",
         "edit": "Korrekturen",
         "cover": "Bilder",
-        "code": "Barcodes"
+        "code": "Barcodes",
+        "card": "Karten",
+        "translation": "Übersetzungen",
+        "errata": "Errata"
       },
       "empty": "Gerade nichts zu prüfen. Danke!",
       "emptyFiltered": "Kein Vorschlag für diesen Filter.",
@@ -9520,7 +9535,38 @@
       },
       "yours": "Das ist dein Vorschlag: andere Mitwirkende prüfen ihn.",
       "alreadyReviewed": "Du hast diesen Vorschlag bereits bewertet.",
-      "closed": "Dieser Vorschlag ist nicht mehr in Prüfung."
+      "closed": "Dieser Vorschlag ist nicht mehr in Prüfung.",
+      "openCard": "Karte ansehen"
+    },
+    "errataTypes": {
+      "errata": "Errata",
+      "clarification": "Klarstellung",
+      "ruling": "Ruling"
+    },
+    "errata": {
+      "published": "Errata veröffentlicht",
+      "sent": "Errata zur Prüfung gesendet",
+      "sentDescription": "Es wird nach der Prüfung veröffentlicht. Verfolge es unter Meine Beiträge."
+    },
+    "card": {
+      "editTrigger": "Korrektur vorschlagen",
+      "translateTrigger": "Übersetzung vorschlagen",
+      "editTitle": "Karte korrigieren",
+      "editDescription": "Ändere, was auf der Karte falsch ist; jemand prüft es.",
+      "translateTitle": "Karte übersetzen",
+      "translateDescription": "Übersetze Name und Text der Karte; jemand prüft es.",
+      "errataResubmitTitle": "Mein Errata korrigieren",
+      "attributesTitle": "Eigenschaften",
+      "sourcePlaceholder": "Karte in der Hand, offizielle Galerie, Ankündigung des Verlags…",
+      "lang": "Sprache der Übersetzung",
+      "original": "Originaltext ({lang})",
+      "translatedName": "Übersetzter Name",
+      "translatedText": "Übersetzter Text",
+      "alreadyOpen": "Du hast hier bereits einen Vorschlag in Prüfung. Du findest ihn unter Meine Beiträge.",
+      "alreadyTranslated": "bereits übersetzt",
+      "noLanguage": "Diese Karte hat keine andere Sprache zum Übersetzen.",
+      "submitTranslation": "Diese Übersetzung vorschlagen",
+      "detailsRequired": "Der Inhalt des Erratas ist erforderlich."
     }
   }
 }

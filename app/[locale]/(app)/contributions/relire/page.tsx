@@ -28,13 +28,17 @@ import {
   type ProposalDoc,
   type ProposalQuery,
 } from "@/lib/db/contribution-proposals.ts";
-import { expireOverdue, getContributorContext, snapshotOf } from "@/lib/contributions/service.ts";
+import { cardSnapshotOf, expireOverdue, getContributorContext, snapshotOf, translationSnapshotOf } from "@/lib/contributions/service.ts";
+import { getGameCard } from "@/lib/db/cards.ts";
 import { getPeople, toProposalViews, toReviewViews } from "@/lib/contributions/view.ts";
 import {
   PAGE_SIZES,
   PROPOSAL_GROUPS,
   TRUSTED_VISIBLE_DAYS,
   conflictsWith,
+  isCardKind,
+  isCreationKind,
+  isProductKind,
   decodeProposalCursor,
   isProposalGroup,
   readOffset,
@@ -179,16 +183,25 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
   );
 
   if (selected && selectedDoc) {
-    const [people, reviewDocs, product] = await Promise.all([
+    const pending = selected.status === "pending";
+    const [people, reviewDocs, product, card] = await Promise.all([
       getPeople([selected.authorId]),
       getReviews(selectedDoc._id, selectedDoc.round),
-      selected.productId && selected.status === "pending" ? getGameProduct(selectedDoc.gameId, selected.productId) : Promise.resolve(null),
+      selected.productId && pending && isProductKind(selected.kind) ? getGameProduct(selectedDoc.gameId, selected.productId) : Promise.resolve(null),
+      selected.cardId && pending && isCardKind(selected.kind) ? getGameCard(selectedDoc.gameId, selected.cardId) : Promise.resolve(null),
     ]);
     const reviewers = await getPeople(reviewDocs.map((review) => review.reviewerId));
     const reviews = toReviewViews(reviewDocs, reviewers);
     const author = people.get(selected.authorId);
-    const create = selected.kind === "product.create";
-    const conflicts = product && !create ? conflictsWith(snapshotOf(product), selected.changes) : [];
+    const create = isCreationKind(selected.kind);
+    const current = product
+      ? snapshotOf(product)
+      : card
+        ? selected.kind === "card.edit"
+          ? cardSnapshotOf(card)
+          : translationSnapshotOf(card, selected.lang ?? "")
+        : null;
+    const conflicts = current && !create ? conflictsWith(current, selected.changes) : [];
     const mine = selected.authorId === userId;
     const reviewed = selectedDoc.reviewerIds.includes(userId);
     const canReview = selected.status === "pending" && (!mine || context.admin) && !reviewed && !context.suspended;
@@ -201,9 +214,11 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
       (!mine || context.admin) &&
       !context.suspended;
     const productHref =
-      selected.productId && (selected.status !== "pending" || !create)
+      selected.productId && isProductKind(selected.kind) && (selected.status !== "pending" || !create)
         ? `/games/${selected.game.slug}/products?product=${encodeURIComponent(selected.productId)}`
-        : null;
+        : selected.cardId && selected.kind !== "product.create"
+          ? `/games/${selected.game.slug}/cards/${encodeURIComponent(selected.cardId)}`
+          : null;
     const date = (iso: string) => DateTime.fromISO(iso).setZone("Europe/Paris").setLocale(locale);
 
     detail = (
@@ -213,7 +228,10 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
             <Mono>
               {tAll(`proposalKinds.${selected.kind}`)} · {selected.game.name}
             </Mono>
-            <h2 className="text-xl font-bold break-words">{selected.targetName}</h2>
+            <h2 className="text-xl font-bold break-words">
+              {selected.targetName}
+              {selected.lang && <span className="ml-2 font-mono text-sm font-normal text-muted-foreground uppercase">→ {selected.lang}</span>}
+            </h2>
           </div>
           <div className="flex items-center gap-2">
             {selected.status !== "pending" && <StatusPill status={selected.status} />}
@@ -221,7 +239,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
               <Button variant="outline" size="sm" asChild>
                 <Link href={productHref}>
                   <ExternalLink />
-                  {t("openProduct")}
+                  {isProductKind(selected.kind) ? t("openProduct") : t("openCard")}
                 </Link>
               </Button>
             )}

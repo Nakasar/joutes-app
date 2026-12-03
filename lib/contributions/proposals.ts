@@ -7,17 +7,42 @@
  * L'écriture en base est dans `lib/db/contribution-proposals.ts`, l'orchestration
  * (droits, publication, points, notifications) dans `lib/contributions/service.ts`.
  *
- * Le lot 1 couvre les produits : création, correction, couverture, code-barres.
- * Les cartes et les errata suivront (lot 2) avec le même cycle.
+ * Les produits (création, correction, couverture, code-barres), les cartes
+ * (correction, traduction) et les errata suivent le même cycle.
  */
 
 import { DECISION_THRESHOLD, rankAtLeast, type ContributorRank } from "./reputation.ts";
 
-export const PROPOSAL_KINDS = ["product.create", "product.edit", "product.cover", "product.code"] as const;
+export const PROPOSAL_KINDS = [
+  "product.create",
+  "product.edit",
+  "product.cover",
+  "product.code",
+  "card.edit",
+  "card.translation",
+  "errata",
+] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
 
 export function isProposalKind(value: unknown): value is ProposalKind {
   return typeof value === "string" && (PROPOSAL_KINDS as readonly string[]).includes(value);
+}
+
+export const PRODUCT_KINDS = ["product.create", "product.edit", "product.cover", "product.code"] as const;
+export type ProductProposalKind = (typeof PRODUCT_KINDS)[number];
+
+export function isProductKind(kind: ProposalKind): kind is ProductProposalKind {
+  return kind.startsWith("product.");
+}
+
+/** Une proposition sur une carte existante : correction ou traduction. */
+export function isCardKind(kind: ProposalKind): kind is "card.edit" | "card.translation" {
+  return kind === "card.edit" || kind === "card.translation";
+}
+
+/** Ce qu'une proposition crée de toutes pièces : pas de colonne « actuellement » dans les différences. */
+export function isCreationKind(kind: ProposalKind): boolean {
+  return kind === "product.create" || kind === "errata";
 }
 
 /** Les points de Réputation versés à la publication. */
@@ -26,6 +51,9 @@ export const PROPOSAL_POINTS: Record<ProposalKind, number> = {
   "product.edit": 3,
   "product.cover": 2,
   "product.code": 2,
+  "card.edit": 3,
+  "card.translation": 2,
+  "errata": 5,
 };
 
 export const PROPOSAL_KIND_LABELS_FR: Record<ProposalKind, string> = {
@@ -33,6 +61,9 @@ export const PROPOSAL_KIND_LABELS_FR: Record<ProposalKind, string> = {
   "product.edit": "Correction",
   "product.cover": "Couverture",
   "product.code": "Code-barres",
+  "card.edit": "Correction de carte",
+  "card.translation": "Traduction",
+  "errata": "Errata",
 };
 
 /**
@@ -44,6 +75,9 @@ export const PROPOSAL_GROUPS = {
   edit: ["product.edit"],
   cover: ["product.cover"],
   code: ["product.code"],
+  card: ["card.edit"],
+  translation: ["card.translation"],
+  errata: ["errata"],
 } as const satisfies Record<string, readonly ProposalKind[]>;
 export type ProposalGroup = keyof typeof PROPOSAL_GROUPS;
 
@@ -113,14 +147,20 @@ export const MESSAGE_MAX_LENGTH = 1_000;
 
 export type FieldValue = string | number | boolean | string[];
 
-/** Une fiche de produit à plat : ce qu'une proposition peut changer. */
+/**
+ * Une fiche à plat : ce qu'une proposition peut changer. Un produit remplit
+ * `kind`, `setCode` et `image` ; une carte, `text` (et `kind` vide) ; une
+ * traduction, `name` et `text` seulement.
+ */
 export type ProductSnapshot = {
   name: string;
   kind: string;
   setCode?: string;
   image?: string;
+  text?: string;
   attributes: Record<string, FieldValue>;
 };
+export type Snapshot = ProductSnapshot;
 
 /** Un champ changé : la valeur lue au moment de la proposition, et la valeur proposée. `null` = vide. */
 export type FieldChange = { before: FieldValue | null; after: FieldValue | null };
@@ -133,7 +173,7 @@ export type FieldChange = { before: FieldValue | null; after: FieldValue | null 
 export type ProposalChanges = Record<string, FieldChange>;
 
 /** Les champs qui ne sont pas des attributs. Le contenu d'une boîte n'en fait pas partie au lot 1. */
-export const CORE_FIELDS = ["name", "kind", "setCode", "image"] as const;
+export const CORE_FIELDS = ["name", "kind", "setCode", "image", "text"] as const;
 const ATTRIBUTE_PREFIX = "attributes.";
 
 export const BARCODE_ATTRIBUTES = ["isbn", "ean"] as const;
@@ -215,7 +255,7 @@ export function comparePaths(a: string, b: string): number {
  * Le type d'une correction, d'après ce qu'elle change : l'image seule est une
  * couverture, les codes-barres seuls un code-barres, le reste une correction.
  */
-export function editKindOf(changes: ProposalChanges): Exclude<ProposalKind, "product.create"> {
+export function editKindOf(changes: ProposalChanges): Exclude<ProductProposalKind, "product.create"> {
   const paths = Object.keys(changes);
   if (paths.length > 0 && paths.every((path) => path === "image")) return "product.cover";
   const barcodePaths = BARCODE_ATTRIBUTES.map(attributePath);
@@ -279,10 +319,68 @@ function writeField(snapshot: ProductSnapshot, path: string, value: FieldValue |
   }
   if (path === "name" || path === "kind") {
     snapshot[path] = value === null ? "" : String(value);
-  } else if (path === "setCode" || path === "image") {
+  } else if (path === "setCode" || path === "image" || path === "text") {
     if (value === null) delete snapshot[path];
     else snapshot[path] = String(value);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Errata                                                              */
+/* ------------------------------------------------------------------ */
+
+export const ERRATA_TYPES = ["errata", "clarification", "ruling"] as const;
+export type ErrataKind = (typeof ERRATA_TYPES)[number];
+
+/** Un errata proposé, tel que le formulaire le décrit. */
+export type ErrataProposalInput = {
+  cardIds: string[];
+  type: ErrataKind;
+  details: string;
+  originalLang: string;
+  errataDate: Date;
+  source?: string;
+};
+
+/**
+ * Un errata proposé se range comme une création : chaque champ passe du vide à
+ * sa valeur. La date voyage en `AAAA-MM-JJ`.
+ */
+export function errataChanges(input: ErrataProposalInput): ProposalChanges {
+  const changes: ProposalChanges = {
+    errataType: { before: null, after: input.type },
+    cardIds: { before: null, after: [...input.cardIds] },
+    details: { before: null, after: input.details.trim() },
+    originalLang: { before: null, after: input.originalLang },
+    errataDate: { before: null, after: input.errataDate.toISOString().slice(0, 10) },
+  };
+  if (input.source?.trim()) changes.errataSource = { before: null, after: input.source.trim() };
+  return changes;
+}
+
+/** L'errata que décrit une proposition, pour l'écrire à sa publication. `null` si elle est incomplète. */
+export function readErrataChanges(changes: ProposalChanges): ErrataProposalInput | null {
+  const value = (path: string) => changes[path]?.after ?? null;
+  const type = value("errataType");
+  const cardIds = value("cardIds");
+  const details = value("details");
+  const originalLang = value("originalLang");
+  const date = value("errataDate");
+  if (typeof type !== "string" || !(ERRATA_TYPES as readonly string[]).includes(type)) return null;
+  if (!Array.isArray(cardIds) || cardIds.length === 0) return null;
+  if (typeof details !== "string" || !details.trim()) return null;
+  if (typeof originalLang !== "string") return null;
+  const errataDate = typeof date === "string" ? new Date(`${date}T00:00:00.000Z`) : new Date(NaN);
+  if (Number.isNaN(errataDate.getTime())) return null;
+  const source = value("errataSource");
+  return {
+    type: type as ErrataKind,
+    cardIds,
+    details,
+    originalLang,
+    errataDate,
+    source: typeof source === "string" ? source : undefined,
+  };
 }
 
 /* ------------------------------------------------------------------ */

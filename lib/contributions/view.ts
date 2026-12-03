@@ -20,6 +20,9 @@ export type ProposalView = {
   game: { id: string; name: string; slug: string };
   targetName: string;
   productId?: string;
+  cardId?: string;
+  lang?: string;
+  errataId?: string;
   changes: ProposalChanges;
   source: string;
   message?: string;
@@ -77,6 +80,9 @@ export async function toProposalViews(docs: ProposalDoc[]): Promise<ProposalView
       game: { id: doc.gameId.toHexString(), name: game?.name ?? "—", slug: game?.slug ?? doc.gameId.toHexString() },
       targetName: doc.target.name,
       productId: doc.target.productId,
+      cardId: doc.target.cardId,
+      lang: doc.target.lang,
+      errataId: doc.target.errataId,
       changes: doc.changes,
       source: doc.source,
       message: doc.message,

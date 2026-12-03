@@ -5,7 +5,6 @@ import {Locale} from "@/i18n/config.ts";
 import {requirePermission} from "@/lib/db/permissions.ts";
 import {
   checkErrataCardIds,
-  createErrata as createErrataInDb,
   deleteErrataById,
   voteOnErrata,
 } from "@/lib/db/erratas.ts";
@@ -15,6 +14,8 @@ import {auth} from "@/lib/auth.ts";
 import {ObjectId} from "mongodb";
 import db from "@/lib/mongodb.ts";
 import {revalidatePath} from "next/cache";
+import {getGameBySlugOrId} from "@/lib/db/games.ts";
+import {submitErrata} from "@/lib/contributions/service.ts";
 import {requireAdmin} from "@/lib/middleware/admin.ts";
 import meilisearch, {indexes} from "@/lib/meilisearch.ts";
 import {mergeTranslationTimestamps} from "@/lib/translations.ts";
@@ -45,28 +46,31 @@ async function requireErrataEditRights(errataId: ObjectId) {
 }
 
 /**
- * Création ouverte à tout utilisateur connecté : les erratas sont un contenu
- * communautaire, arbitré par les votes et les signalements.
+ * Un errata proposé par un joueur : écrit tout de suite pour un admin, un
+ * modérateur ou un contributeur en confiance, relu par la communauté sinon
+ * (`lib/contributions/service.ts`). Rend ce qu'il est advenu, pour le message.
  */
 export async function createErrata(data: {
+  gameSlugOrId: string;
   cardIds: string[];
   type: ErrataType;
   details: string;
   originalLang: Locale;
   source?: string;
   errataDate: Date;
-}) {
+}): Promise<{ success: true; status: "published" | "pending"; points: number } | { success: false; error: string }> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) {
-    throw new Error("Utilisateur non authentifié");
+    return { success: false, error: "Utilisateur non authentifié" };
   }
+  const { gameSlugOrId, ...input } = data;
+  const game = await getGameBySlugOrId(gameSlugOrId);
+  if (!game) return { success: false, error: "Jeu introuvable." };
 
-  const { cardIds } = await createErrataInDb({ ...data, createdBy: session.user.id });
-
-  for (const cardId of cardIds) {
-    revalidatePath(`/games/riftbound/cards/${cardId}`);
-  }
-  revalidatePath("/riftbound/erratas");
+  const result = await submitErrata(session.user.id, { ...input, gameId: game.id });
+  if (!result.ok) return { success: false, error: result.error };
+  revalidatePath("/account");
+  return { success: true, status: result.value.status === "published" ? "published" : "pending", points: result.value.points };
 }
 
 export async function updateErrata(

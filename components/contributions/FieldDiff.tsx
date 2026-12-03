@@ -3,13 +3,14 @@
 import { useTranslations } from "next-intl";
 import { attributeKeyOf, type FieldValue, type ProposalChanges } from "@/lib/contributions/proposals";
 import { cn } from "@/lib/utils";
+import { localeLabels, type Locale } from "@/i18n/config";
 
 /** Le libellé d'un champ de fiche : traduit s'il est connu, sinon sa clé telle quelle. */
 export function useFieldLabel() {
   const t = useTranslations("Contributions.fields");
   return (path: string) => {
     const key = attributeKeyOf(path) ?? path;
-    return t.has(key) ? t(key) : key;
+    return t.has(key) ? t(key) : key.charAt(0).toUpperCase() + key.slice(1);
   };
 }
 
@@ -24,6 +25,15 @@ function FieldValueView({ path, value }: { path: string; value: FieldValue | nul
   }
   if (path === "kind" && typeof value === "string") {
     return <>{t.has(`kinds.${value}`) ? t(`kinds.${value}`) : value}</>;
+  }
+  if (path === "errataType" && typeof value === "string") {
+    return <>{t.has(`errataTypes.${value}`) ? t(`errataTypes.${value}`) : value}</>;
+  }
+  if (path === "originalLang" && typeof value === "string") {
+    return <>{localeLabels[value as Locale] ?? value}</>;
+  }
+  if ((path === "text" || path === "details") && typeof value === "string") {
+    return <span className="whitespace-pre-wrap">{value}</span>;
   }
   if (Array.isArray(value)) return <>{value.join(", ")}</>;
   if (typeof value === "boolean") return <>{t("diff.yes")}</>;

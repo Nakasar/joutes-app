@@ -28,6 +28,11 @@ export const CONTRIBUTION_INDEXES: IndexDefinition[] = [
   },
   {
     collection: "contributionProposals",
+    keys: { gameId: 1, "target.cardId": 1, status: 1 },
+    why: "Les propositions ouvertes sur une carte (correction, traduction) et la retouche rapprochée à 0 point",
+  },
+  {
+    collection: "contributionProposals",
     keys: { authorId: 1, status: 1, decidedAt: -1 },
     why: "La confiance : les 20 dernières décisions d'un auteur et ses refus des 30 derniers jours",
   },

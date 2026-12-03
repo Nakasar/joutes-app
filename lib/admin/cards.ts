@@ -19,6 +19,7 @@ import {
   getGameCardFilterFacets,
   getGameCardsForIndexing,
   iterateGameCardsForIndexing,
+  patchCard,
   updateCard,
   type BulkPrintingOutcome,
   type CardAttributeValue,
@@ -291,6 +292,52 @@ export async function updateGameCardAs(
       return { success: false, error: error.issues[0]?.message || "Données invalides" };
     }
     console.error("Erreur lors de la modification de la carte:", error);
+    return { success: false, error: "Erreur lors de la modification de la carte" };
+  }
+}
+
+/**
+ * Retouche d'une carte publiée par une contribution : nom, texte et attributs
+ * existants seulement. Réindexe la carte et rafraîchit sa fiche.
+ */
+export async function patchGameCardAs(
+  actorId: string,
+  gameId: string,
+  cardId: string,
+  patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> }
+): Promise<SaveCardResult> {
+  try {
+    const validatedGameId = gameIdSchema.parse(gameId);
+    const game = await getGameById(validatedGameId);
+    if (!game) return { success: false, error: "Jeu non trouvé" };
+    if (patch.name !== undefined && !patch.name.trim()) return { success: false, error: "Le nom de la carte est requis" };
+    if (typeof patch.text === "string" && patch.text.length > 5000) return { success: false, error: "Le texte de la carte est trop long" };
+
+    const gameObjId = new ObjectId(validatedGameId);
+    if (!(await patchCard(gameObjId, cardId, patch, actorId))) {
+      return { success: false, error: `La carte « ${cardId} » n'existe pas pour ce jeu.` };
+    }
+
+    let warning: string | undefined;
+    const indexConfig = cardIndexFor(game.slug);
+    if (indexConfig) {
+      try {
+        const cards = await getGameCardsForIndexing(gameObjId, [cardId]);
+        if (cards.length > 0) {
+          await meilisearch.index(indexConfig.name).addDocuments(cards.map((card) => toSearchDocument(indexConfig, card)));
+        }
+      } catch (error) {
+        console.error("Erreur lors de l'indexation de la carte:", error);
+        warning = "La carte a été enregistrée mais n'a pas pu être indexée : la recherche n'est pas à jour.";
+      }
+    }
+    revalidateCard(game.slug ?? game.id, cardId);
+    return { success: true, warning, cardId };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues[0]?.message || "Données invalides" };
+    }
+    console.error("Erreur lors de la retouche de la carte:", error);
     return { success: false, error: "Erreur lors de la modification de la carte" };
   }
 }
