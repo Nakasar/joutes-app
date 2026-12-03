@@ -92,6 +92,10 @@ export const mcpLinks = {
     adminAchievements: (env?: Env) => joutesUrl(`/admin/achievements`, env),
     adminReports: (env?: Env) => joutesUrl(`/admin/reports`, env),
     adminContributions: (env?: Env) => joutesUrl(`/admin/contributions`, env),
+    /** Mes contributions : où suivre ses propositions. */
+    myContributions: (env?: Env) => joutesUrl(`/account?tab=contributions`, env),
+    /** La file de relecture, ouverte sur une proposition. */
+    reviewProposal: (proposalId: string, env?: Env) => joutesUrl(`/contributions/relire?p=${segment(proposalId)}`, env),
 };
 
 /** La ligne ajoutée au texte de la réponse, à la manière de `check_deck`. */

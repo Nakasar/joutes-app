@@ -16,6 +16,7 @@ import ProfileArticleView from "./ProfileArticleView.tsx";
 import ProfileHero from "./ProfileHero.tsx";
 import { ProfileSkeleton } from "./ProfileSkeleton.tsx";
 import ProfileTabsBar from "./ProfileTabsBar.tsx";
+import { ProfileContributionsCard } from "./ProfileContributions.tsx";
 import {
   AboutSection,
   AchievementsSection,
@@ -157,6 +158,7 @@ async function UserProfile({
                 <FollowedGamesCard userTagOrId={userTagOrId} />
                 <FollowedLairsCard userTagOrId={userTagOrId} />
                 <PlayGroupsCard userTagOrId={userTagOrId} />
+                <ProfileContributionsCard userTagOrId={userTagOrId} />
               </Suspense>
             )}
 

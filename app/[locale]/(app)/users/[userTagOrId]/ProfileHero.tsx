@@ -11,6 +11,8 @@ import { LiveBadge } from "@/components/users/LiveBadge.tsx";
 import { ProfileAvatar } from "@/components/users/ProfileAvatar.tsx";
 
 import ProfileActions from "./ProfileActions.tsx";
+import { FramedAvatar } from "@/components/contributions/FramedAvatar.tsx";
+import { ProfileContributorBadge, readProfileContributor } from "./ProfileContributions.tsx";
 import {
   readFollowersCount,
   readProfileBadges,
@@ -32,10 +34,11 @@ import {
  * à l'image plutôt que de les empiler comme deux blocs sans rapport.
  */
 export default async function ProfileHero({ userTagOrId }: { userTagOrId: string }) {
-  const [subject, badges, t] = await Promise.all([
+  const [subject, badges, t, contributor] = await Promise.all([
     requireProfile(userTagOrId),
     readProfileBadges(userTagOrId),
     getTranslations("Users.profile"),
+    readProfileContributor(userTagOrId),
   ]);
 
   const banner = subject.user.showcase?.banner;
@@ -69,20 +72,30 @@ export default async function ProfileHero({ userTagOrId }: { userTagOrId: string
           bannière. */}
       <div className="relative z-10 container mx-auto max-w-7xl px-4 lg:px-10">
         <div className="-mt-[38px] flex flex-col gap-4 md:-mt-[52px] md:flex-row md:items-end">
-          <ProfileAvatar
-            src={subject.avatar}
-            name={subject.displayName}
-            plan={badges.plan}
-            size={84}
-            className="md:hidden"
-          />
-          <ProfileAvatar
-            src={subject.avatar}
-            name={subject.displayName}
-            plan={badges.plan}
-            size={112}
-            className="hidden md:inline-flex"
-          />
+          {/* Un contributeur porte le cadre de son rang autour de son avatar. */}
+          {contributor ? (
+            <>
+              <FramedAvatar rank={contributor.rank} src={subject.avatar} name={subject.displayName} plan={badges.plan} size={78} className="md:hidden" />
+              <FramedAvatar rank={contributor.rank} src={subject.avatar} name={subject.displayName} plan={badges.plan} size={104} className="hidden md:inline-flex" />
+            </>
+          ) : (
+            <>
+              <ProfileAvatar
+                src={subject.avatar}
+                name={subject.displayName}
+                plan={badges.plan}
+                size={84}
+                className="md:hidden"
+              />
+              <ProfileAvatar
+                src={subject.avatar}
+                name={subject.displayName}
+                plan={badges.plan}
+                size={112}
+                className="hidden md:inline-flex"
+              />
+            </>
+          )}
 
           <div className="flex min-w-0 flex-1 flex-col gap-2 pb-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -105,6 +118,7 @@ export default async function ProfileHero({ userTagOrId }: { userTagOrId: string
               {/* Badges et statuts restent sur un profil privé : une marque de
                   reconnaissance posée par l'équipe n'est pas du contenu. */}
               <PlanBadge plan={badges.plan} />
+              {subject.isPublic && contributor && <ProfileContributorBadge userTagOrId={userTagOrId} />}
               {badges.statuses.map((status) => (
                 <StatusBadge key={status.id} status={status} />
               ))}

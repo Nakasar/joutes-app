@@ -1,6 +1,8 @@
 import { requireAdmin } from "@/lib/middleware/admin.ts";
 import { countPendingReportedContents } from "@/lib/db/reports.ts";
 import { countLairsNeedingAttention } from "@/lib/db/lairs.ts";
+import { countProposals } from "@/lib/db/contribution-proposals.ts";
+import ClientMessages from "@/components/i18n/ClientMessages";
 import { AdminSidebar } from "./_components/AdminSidebar.tsx";
 import { AdminCommandPalette } from "./_components/AdminCommandPalette.tsx";
 import { redirect } from "next/navigation";
@@ -63,19 +65,23 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
 
   // Les compteurs du menu : ce qui attend une décision, visible depuis
   // n'importe quelle page de l'administration.
-  const [reports, lairs] = await Promise.all([
+  const [reports, lairs, contributions] = await Promise.all([
     countPendingReportedContents(),
     countLairsNeedingAttention(),
+    // Les propositions qui attendent un admin : avis partagés, Chevalier manquant, ou sans avis depuis 7 jours.
+    countProposals({ needsAdmin: true }),
   ]);
 
   return (
     <>
-      <AdminSidebar badges={{ reports, lairs }} />
+      <AdminSidebar badges={{ reports, lairs, contributions }} />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2.5 sm:px-8">
           <AdminCommandPalette />
         </div>
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <ClientMessages section="admin">{children}</ClientMessages>
+        </main>
       </div>
     </>
   );

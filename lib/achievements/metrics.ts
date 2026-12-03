@@ -185,5 +185,15 @@ export async function readMetric(
       return one(await count("playGroups", { "members.userId": userId }));
     case "account.years":
       return one(await accountYears(userId, options.now));
+    case "contributions.published":
+      return one(await count("contributionProposals", { authorId: userId, status: "published" }));
+    case "contributions.products":
+      return one(await count("contributionProposals", { authorId: userId, status: "published", kind: "product.create" }));
+    case "contributions.errata":
+      return one(await count("contributionProposals", { authorId: userId, status: "published", kind: "errata" }));
+    case "contributions.translations":
+      return one(await count("contributionProposals", { authorId: userId, status: "published", kind: "card.translation" }));
+    case "contributions.reviews":
+      return one(await count("contributionReviews", { reviewerId: userId, rewarded: true }));
   }
 }

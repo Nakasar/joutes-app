@@ -109,7 +109,9 @@ import type { Booster, BoosterCard } from "@/lib/types/booster";
 import type { CardPrinting } from "@/lib/types/card";
 import type { Wishlist } from "@/lib/types/Wishlist";
 import { revalidatePath } from "next/cache";
-import { createErrata, ErrataInputError, updateErrataById } from "@/lib/db/erratas";
+import { ErrataInputError, updateErrataById } from "@/lib/db/erratas";
+import { submitErrata } from "@/lib/contributions/service";
+import { PROPOSAL_POINTS } from "@/lib/contributions/proposals";
 import { anyUserHasPermission } from "@/lib/db/permissions";
 import { createErrataSchema } from "@/lib/schemas/errata.schema";
 import { locales } from "@/i18n/config";
@@ -1449,13 +1451,22 @@ async function handleCreateErrata(
         return errorResult(parsed.error.issues[0]?.message || "Données invalides.");
     }
 
-    const { id, cardIds } = await createErrata({
+    // Relu par la communauté, sauf pour un admin, un modérateur ou un
+    // contributeur en confiance (lib/contributions/service.ts).
+    const submitted = await submitErrata(userId, {
         ...parsed.data,
         errataDate: parsed.data.errataDate ?? new Date(),
-        createdBy: userId,
         gameId: game._id.toString(),
     });
-
+    if (!submitted.ok) return errorResult(submitted.error);
+    if (submitted.value.status !== "published" || !submitted.value.errataId) {
+        return textResult(
+            `Errata envoyé en relecture : il sera publié quand des contributeurs l'auront approuvé (+${PROPOSAL_POINTS.errata} Réputation à la publication).` +
+            linkLine(mcpLinks.myContributions())
+        );
+    }
+    const id = submitted.value.errataId;
+    const cardIds = parsed.data.cardIds;
     revalidateErrataPages(game.slug, cardIds);
 
     return textResult(
@@ -2393,7 +2404,7 @@ export function registerJoutesDataTools(server: McpServer) {
     }, withToolLogging("send_tournament_announcement", handleSendTournamentAnnouncement));
     registerJoutesTool(server, "create_errata", {
         title: "Create errata",
-        description: "Proposer un errata, une clarification ou un ruling sur une ou plusieurs cartes d'un jeu. Cartes données par nom (cardNames) et/ou identifiant (cardIds). Ouvert à tout utilisateur connecté ; la communauté arbitre par les votes.",
+        description: "Proposer un errata, une clarification ou un ruling sur une ou plusieurs cartes d'un jeu. Cartes données par nom (cardNames) et/ou identifiant (cardIds). Ouvert à tout utilisateur connecté : relu par la communauté avant publication (+5 Réputation une fois publié), sauf pour un admin, un modérateur des errata ou un contributeur en confiance.",
         inputSchema: {
             gameName: z.string().describe("Nom ou slug du jeu"),
             cardNames: z.array(z.string()).optional().describe("Noms exacts des cartes visées"),

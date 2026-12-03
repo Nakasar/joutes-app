@@ -236,6 +236,35 @@ export async function updateCard(
   );
 }
 
+/**
+ * Retouche d'une carte par une contribution : seuls le nom, le texte et des
+ * attributs déjà présents changent ; le reste du document (variantes,
+ * traductions, image) n'est pas réécrit. `null` retire le champ.
+ */
+export async function patchCard(
+  gameId: ObjectId,
+  id: string,
+  patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> },
+  editedBy: string
+): Promise<boolean> {
+  const set: Record<string, unknown> = { manuallyEditedAt: new Date(), manuallyEditedBy: editedBy };
+  const unset: Record<string, ""> = {};
+  if (patch.name !== undefined) set.name = patch.name;
+  if (patch.text !== undefined) {
+    if (patch.text === null) unset.text = "";
+    else set.text = patch.text;
+  }
+  for (const [key, value] of Object.entries(patch.attributes ?? {})) {
+    if (isReservedCardKey(key)) continue;
+    if (value === null) unset[key] = "";
+    else set[key] = value;
+  }
+  const result = await db
+    .collection("cards")
+    .updateOne({ gameId, id }, { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) });
+  return result.matchedCount > 0;
+}
+
 export type GameCardSummary = {
   id: string;
   name: string;

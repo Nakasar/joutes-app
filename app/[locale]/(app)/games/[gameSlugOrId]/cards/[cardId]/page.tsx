@@ -17,6 +17,7 @@ import ErrataVoteButtons from "@/components/ErrataVoteButtons.tsx";
 import ReportButton from "@/components/ReportButton.tsx";
 import {isAdmin} from "@/lib/config/admins.ts";
 import {hasPermission} from "@/lib/db/permissions.ts";
+import CardContributionButtons from "@/components/contributions/CardContributionButtons.tsx";
 import AddErrataButton from "@/app/[locale]/(app)/games/[gameSlugOrId]/cards/[cardId]/AddErrataButton.tsx";
 import {getLocale, getTranslations} from "next-intl/server";
 import {Suspense} from "react";
@@ -606,6 +607,8 @@ async function CardDetail({
             </span>
           </div>
         )}
+
+        {userId && <CardContributionButtons gameSlug={game.slug ?? gameSlugOrId} cardId={card.id} />}
 
         {attributeChips.length > 0 && (
           <div className="flex flex-wrap gap-2">

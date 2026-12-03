@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation.ts";
 import { useTranslations } from "next-intl";
-import { Library, Loader2, PackageX, SlidersHorizontal } from "lucide-react";
+import { Library, Loader2, PackagePlus, PackageX, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
 import {
@@ -22,6 +22,7 @@ import type { ProductCollectionItem, ProductCollectionResult } from "@/lib/db/pr
 import ProductTile from "@/components/products/ProductTile.tsx";
 import ProductSheetDialog, { type OpenProduct } from "@/components/products/ProductSheetDialog.tsx";
 import ProductScanner from "@/components/products/ProductScanner.tsx";
+import ProposeProductDialog from "@/components/contributions/ProposeProductDialog.tsx";
 import type { OpenedProduct } from "@/lib/products/opened-product.ts";
 
 /**
@@ -60,6 +61,7 @@ export default function ProductsExplorer({
       ? requestedState
       : { ...requestedState, filters: { ...requestedState.filters, tracking: "all" } };
   const t = useTranslations("Collection.products");
+  const tContrib = useTranslations("Contributions.sheet");
 
   const [items, setItems] = useState<ProductCollectionItem[]>(initialData.items);
   const [setCodes] = useState(initialData.setCodes);
@@ -76,6 +78,7 @@ export default function ProductsExplorer({
   // l'adresse : revenir d'une fiche rouvre la même recherche, à la même page.
   const [shown, setShown] = useState<ProductBrowseState>({ ...initialState, page: initialData.page });
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [proposing, setProposing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
@@ -202,13 +205,30 @@ export default function ProductsExplorer({
           <p className="text-muted-foreground">{t("explorerSubtitle")}</p>
         </div>
         {signedIn && (
-          <Button variant="outline" asChild>
-            <Link href={`/collection/${gameSlug}/products`}>
-              <Library className="size-4" />
-              {t("goToCollection")}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setProposing(true)}>
+              <PackagePlus className="size-4" />
+              {tContrib("proposeProduct")}
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/collection/${gameSlug}/products`}>
+                <Library className="size-4" />
+                {t("goToCollection")}
+              </Link>
+            </Button>
+          </div>
         )}
+        <ProposeProductDialog
+          open={proposing}
+          onOpenChange={setProposing}
+          gameSlug={gameSlug}
+          onDone={(done) => {
+            if (done.status === "published") {
+              dirtyRef.current = true;
+              refreshIfDirty();
+            }
+          }}
+        />
       </div>
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">

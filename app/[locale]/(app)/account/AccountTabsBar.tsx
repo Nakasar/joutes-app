@@ -27,6 +27,7 @@ export const ACCOUNT_TABS = [
   "showcase",
   "games",
   "achievements",
+  "contributions",
   "notifications",
   "subscription",
 ] as const;
