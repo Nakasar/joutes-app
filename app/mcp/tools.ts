@@ -2404,7 +2404,7 @@ export function registerJoutesDataTools(server: McpServer) {
     }, withToolLogging("send_tournament_announcement", handleSendTournamentAnnouncement));
     registerJoutesTool(server, "create_errata", {
         title: "Create errata",
-        description: "Proposer un errata, une clarification ou un ruling sur une ou plusieurs cartes d'un jeu. Cartes données par nom (cardNames) et/ou identifiant (cardIds). Ouvert à tout utilisateur connecté ; la communauté arbitre par les votes.",
+        description: "Proposer un errata, une clarification ou un ruling sur une ou plusieurs cartes d'un jeu. Cartes données par nom (cardNames) et/ou identifiant (cardIds). Ouvert à tout utilisateur connecté : relu par la communauté avant publication (+5 Réputation une fois publié), sauf pour un admin, un modérateur des errata ou un contributeur en confiance.",
         inputSchema: {
             gameName: z.string().describe("Nom ou slug du jeu"),
             cardNames: z.array(z.string()).optional().describe("Noms exacts des cartes visées"),

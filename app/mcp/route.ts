@@ -22,6 +22,7 @@ import { registerJoutesDataTools, withToolLogging } from "./tools";
 import { registerMetaTools } from "./tools-meta";
 import { registerJudgeTools } from "./tools-judge";
 import { registerNewsTools } from "./tools-news";
+import { registerContributionTools } from "./tools-contributions";
 import { registerDeckTools } from "./tools-decks";
 import { registerPlayGroupGameTools } from "./tools-play-group-game";
 import { registerProductTrackingTools } from "./tools-product-tracking";
@@ -709,6 +710,7 @@ function registerTools(server: McpServer) {
     registerMetaTools(server);
     registerJudgeTools(server);
     registerNewsTools(server);
+    registerContributionTools(server);
     registerDeckTools(server);
     registerPlayGroupGameTools(server);
     registerProductTrackingTools(server);

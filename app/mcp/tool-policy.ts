@@ -164,6 +164,16 @@ export const TOOL_POLICIES = {
     deck_editor_save: { access: "account", effect: "update" },
 
     // Actualités
+    // Contributions au catalogue
+    contribute_product_create: { access: "account", effect: "create" },
+    contribute_product_edit: { access: "account", effect: "create" },
+    contribute_card_edit: { access: "account", effect: "create" },
+    contribute_card_translation: { access: "account", effect: "create" },
+    list_my_contributions: { access: "account", effect: "read" },
+    my_contributor_standing: { access: "account", effect: "read" },
+    list_contributions_to_review: { access: "account", effect: "read" },
+    review_contribution: { access: "account", effect: "update", idempotent: false },
+
     list_news: { access: "public", effect: "read" },
     get_news: { access: "public", effect: "read" },
     create_news: { access: "account", effect: "create" },
