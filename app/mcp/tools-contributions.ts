@@ -36,7 +36,7 @@ import {
   encodeProposalCursor,
   isProposalGroup,
   type FieldValue,
-  type ProductSnapshot,
+  patchSnapshot,
 } from "@/lib/contributions/proposals";
 import { RANK_LABELS_FR, TRUST_MIN_ACCOUNT_DAYS, TRUST_MIN_RANK, TRUST_MIN_RATE, rankProgress } from "@/lib/contributions/reputation";
 import { describeOutcome, describeProposal, describeProposalLine, describeStanding, type McpProposal } from "@/lib/mcp/contributions";
@@ -103,23 +103,6 @@ async function resolveProductId(gameId: ObjectId, productId?: string, productNam
   return { error: errorResult(`Plusieurs produits correspondent : ${found.map((product) => `${product.name} (${product.id})`).join(" ; ")}. Précisez productId.`) };
 }
 
-/** Applique des changements partiels (`null` vide un attribut) à une fiche. */
-function patchSnapshot(
-  current: ProductSnapshot,
-  patch: { name?: string; kind?: string; setCode?: string; image?: string; text?: string; attributes?: Record<string, FieldValue | null> }
-): ProductSnapshot {
-  const next: ProductSnapshot = { ...current, attributes: { ...current.attributes } };
-  if (patch.name !== undefined) next.name = patch.name;
-  if (patch.kind !== undefined) next.kind = patch.kind;
-  if (patch.setCode !== undefined) next.setCode = patch.setCode || undefined;
-  if (patch.image !== undefined) next.image = patch.image || undefined;
-  if (patch.text !== undefined) next.text = patch.text;
-  for (const [key, value] of Object.entries(patch.attributes ?? {})) {
-    if (value === null) delete next.attributes[key];
-    else next.attributes[key] = value;
-  }
-  return next;
-}
 
 function outcomeResult(result: { ok: true; value: Parameters<typeof describeOutcome>[0] } | { ok: false; error: string }): ToolResult {
   if (!result.ok) return errorResult(result.error);
@@ -205,9 +188,10 @@ async function handleCardEdit(
   if ("error" in resolved) return resolved.error;
   const card = await getGameCard(game._id, resolved.id);
   if (!card) return errorResult("Cette carte n'existe pas.");
-  const unknown = Object.keys(args.attributes ?? {}).filter((key) => !(key in card.attributes));
+  const editable = cardSnapshotOf(card).attributes;
+  const unknown = Object.keys(args.attributes ?? {}).filter((key) => !(key in editable));
   if (unknown.length > 0) {
-    return errorResult(`Propriétés inconnues sur cette carte : ${unknown.join(", ")}. Propriétés modifiables : ${Object.keys(cardSnapshotOf(card).attributes).join(", ") || "aucune"}.`);
+    return errorResult(`Propriétés inconnues ou non modifiables sur cette carte : ${unknown.join(", ")}. Propriétés modifiables : ${Object.keys(editable).join(", ") || "aucune"}.`);
   }
   const result = await proposeCardEdit(userId, {
     gameId: game._id.toString(),

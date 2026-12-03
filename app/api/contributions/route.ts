@@ -11,11 +11,17 @@ import {
   proposeProduct,
 } from "@/lib/contributions/service";
 import { toProposalViews } from "@/lib/contributions/view";
+import { ObjectId } from "mongodb";
+import { getGameCard } from "@/lib/db/cards";
+import { getGameProduct } from "@/lib/db/products";
+import { cardSnapshotOf, snapshotOf } from "@/lib/contributions/service";
 import {
   PAGE_SIZES,
   PROPOSAL_STATUSES,
   decodeProposalCursor,
   encodeProposalCursor,
+  patchSnapshot,
+  type ProductSnapshot,
   type ProposalStatus,
 } from "@/lib/contributions/proposals";
 import { rankProgress } from "@/lib/contributions/reputation";
@@ -34,14 +40,36 @@ import { getProposalContext } from "@/app/[locale]/(app)/contributions/actions";
  */
 
 const fieldValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+/**
+ * Une fiche proposée. Pour une correction, elle s'applique sur la fiche en place :
+ * un champ absent n'est pas touché, un attribut à `null` est vidé.
+ */
 const snapshotSchema = z.object({
-  name: z.string().max(300),
-  kind: z.string().max(40).default(""),
+  name: z.string().max(300).optional(),
+  kind: z.string().max(40).optional(),
   setCode: z.string().max(40).optional(),
   image: z.string().max(1000).optional(),
   text: z.string().max(5000).optional(),
-  attributes: z.record(z.string(), fieldValue).default({}),
+  attributes: z.record(z.string(), fieldValue.nullable()).optional(),
 });
+type SnapshotPatch = z.infer<typeof snapshotSchema>;
+
+const EMPTY_SNAPSHOT: ProductSnapshot = { name: "", kind: "", attributes: {} };
+
+/** La fiche complète : la fiche en place (ou vide pour une création) avec la proposition par-dessus. */
+async function fullSnapshot(gameId: string, patch: SnapshotPatch, target: { productId?: string; cardId?: string }): Promise<ProductSnapshot | null> {
+  if (!ObjectId.isValid(gameId)) return null;
+  const gameObjId = new ObjectId(gameId);
+  if (target.cardId) {
+    const card = await getGameCard(gameObjId, target.cardId);
+    return card ? patchSnapshot(cardSnapshotOf(card), patch) : null;
+  }
+  if (target.productId) {
+    const product = await getGameProduct(gameObjId, target.productId);
+    return product ? patchSnapshot(snapshotOf(product), patch) : null;
+  }
+  return patchSnapshot(EMPTY_SNAPSHOT, patch);
+}
 const common = { gameId: z.string(), source: z.string().max(300), message: z.string().max(1000).optional() };
 const bodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("product"), productId: z.string().optional(), snapshot: snapshotSchema, addToCollection: z.boolean().optional(), ...common }),
@@ -109,12 +137,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Données invalides" }, { status: 400 });
   }
   const body = parsed.data;
-  const result =
-    body.type === "product"
-      ? await proposeProduct(userId, body)
-      : body.type === "card.edit"
-        ? await proposeCardEdit(userId, body)
-        : await proposeCardTranslation(userId, body);
+  let result;
+  if (body.type === "card.translation") {
+    result = await proposeCardTranslation(userId, body);
+  } else {
+    const snapshot = await fullSnapshot(body.gameId, body.snapshot, body.type === "card.edit" ? { cardId: body.cardId } : { productId: body.productId });
+    if (!snapshot) return NextResponse.json({ error: "Fiche introuvable." }, { status: 404 });
+    result =
+      body.type === "product"
+        ? await proposeProduct(userId, { ...body, snapshot })
+        : await proposeCardEdit(userId, { ...body, snapshot });
+  }
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json(result.value, { status: 201 });
 }

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { buildProductId } from "@/lib/constants/product-ids";
 import { getGameById } from "@/lib/db/games";
 import { getGameProduct, productIdExists } from "@/lib/db/products";
-import { addProductToCollection } from "@/lib/db/products-collection";
+import { addProductToCollection, removeSoleOwnerProductEntries } from "@/lib/db/products-collection";
 import { anyUserHasPermission } from "@/lib/db/permissions";
 import { isAdminUserId } from "@/lib/admin/access";
 import { createGameProductAs, deleteGameProductAs, updateGameProductAs } from "@/lib/admin/products";
@@ -67,6 +67,7 @@ import {
   type ProposalKind,
   type RejectReason,
   type ReviewVerdict,
+  trustedVisibleSince,
 } from "./proposals";
 import {
   RANK_LABELS_FR,
@@ -501,12 +502,14 @@ function isLocale(value: string): value is Locale {
 function translationChanges(card: GameCardDetail, lang: string, input: { name?: string; text?: string }): ContributionResult<ProposalChanges> {
   if (!isLocale(lang)) return fail("Langue inconnue.");
   if (card.lang === lang) return fail("La carte est déjà dans cette langue.");
-  const name = input.name?.trim() ?? "";
-  const text = input.text?.trim() ?? "";
+  // Un champ absent garde la traduction en place ; seule une chaîne vide l'efface.
+  const current = translationSnapshotOf(card, lang);
+  const name = input.name === undefined ? current.name : input.name.trim();
+  const text = input.text === undefined ? (current.text ?? "") : input.text.trim();
   if (!name && !text) return fail("Traduisez au moins le nom ou le texte.");
   if (name.length > 200) return fail("Le nom est trop long.");
   if (text.length > 5000) return fail("Le texte est trop long.");
-  const changes = diffProduct(translationSnapshotOf(card, lang), { name, kind: "", text, attributes: {} });
+  const changes = diffProduct(current, { name, kind: "", text, attributes: {} });
   if (Object.keys(changes).length === 0) return fail("Cette traduction est déjà celle de la carte.");
   return ok(changes);
 }
@@ -607,12 +610,16 @@ export async function resubmitProposal(
   if (proposal.status !== "changesRequested" && proposal.status !== "pending") {
     return fail("Cette proposition n'est plus modifiable.");
   }
+  const context = await getContributorContext(userId, now);
+  if (!context) return fail("Compte introuvable.");
+  if (context.suspended) return fail("Vos contributions sont suspendues pour le moment.");
   const source = cleanText(input.source, SOURCE_MAX_LENGTH) || (proposal.kind === "errata" ? "—" : "");
   if (!source) return fail("Indiquez votre source.");
 
   let changes: ProposalChanges;
   let kind: ProposalKind = proposal.kind;
   let name = proposal.target.name;
+  let cardId = proposal.target.cardId;
   if (proposal.kind === "card.edit" || proposal.kind === "card.translation") {
     const card = proposal.target.cardId ? await getGameCard(proposal.gameId, proposal.target.cardId) : null;
     if (!card) return fail("Cette carte n'existe plus.");
@@ -630,6 +637,7 @@ export async function resubmitProposal(
     if (!result.ok) return result;
     changes = result.value.changes;
     name = result.value.name;
+    cardId = result.value.cardIds[0];
   } else {
     if (!input.snapshot) return fail("Fiche manquante.");
     const imageError = checkImage(input.snapshot);
@@ -650,6 +658,19 @@ export async function resubmitProposal(
     }
   }
 
+  // Comme au dépôt : pas deux propositions ouvertes sur les mêmes champs.
+  const ref: TargetRef | null = proposal.target.productId
+    ? { productId: proposal.target.productId }
+    : proposal.target.cardId && proposal.kind !== "errata"
+      ? { cardId: proposal.target.cardId, lang: proposal.target.lang, kinds: [proposal.kind] }
+      : null;
+  if (ref && proposal.kind !== "product.create") {
+    const others = (await openProposalsOn(proposal.gameId, ref)).filter((other) => !other._id.equals(proposal._id));
+    if (others.some((other) => Object.keys(other.changes).some((path) => path in changes))) {
+      return fail("Une autre proposition change déjà ces champs : donnez plutôt votre avis sur elle.");
+    }
+  }
+
   const updated = await updateProposalIf(proposal._id, ["changesRequested", "pending"], {
     $set: {
       kind,
@@ -657,6 +678,7 @@ export async function resubmitProposal(
       source,
       message: cleanText(input.message, MESSAGE_MAX_LENGTH) || undefined,
       "target.name": name,
+      ...(cardId ? { "target.cardId": cardId } : {}),
       status: "pending",
       score: { for: 0, against: 0 },
       reviewerIds: [],
@@ -722,6 +744,12 @@ export async function reviewProposal(
   }
   if (input.verdict === "reject" && !reason) return fail("Choisissez un motif de refus.");
 
+  // Le vote se réserve d'abord : deux envois du même relecteur ne comptent qu'une fois.
+  const reviewed = await updateProposalIf(proposal._id, ["pending"], {
+    $addToSet: { reviewerIds: userId },
+    $set: { lastActivityAt: now, updatedAt: now },
+  }, { reviewerIds: { $ne: userId }, round: proposal.round });
+  if (!reviewed) return fail("Vous avez déjà donné votre avis, ou la proposition n'est plus en relecture.");
   await insertReview({
     proposalId: proposal._id,
     round: proposal.round,
@@ -734,11 +762,6 @@ export async function reviewProposal(
     message,
     createdAt: now,
   });
-  const reviewed = await updateProposalIf(proposal._id, ["pending"], {
-    $addToSet: { reviewerIds: userId },
-    $set: { lastActivityAt: now, updatedAt: now },
-  });
-  if (!reviewed) return fail("Cette proposition n'est plus en relecture.");
   if (!context.admin) {
     await incContributorCounter(userId, "reviews", 1);
   }
@@ -753,7 +776,7 @@ export async function reviewProposal(
   if (context.admin) {
     if (input.verdict === "approve") {
       const published = await publish(reviewed, { by: userId, byAdmin: true }, now);
-      if (!published.ok) return fail(published.error);
+      if (!published.ok) return fail(`Avis enregistré, mais la publication a échoué : ${published.error}`);
       return ok({ status: "published", score: reviewed.score, disputed: false, waitingKnight: false });
     }
     await reject(reviewed, { by: userId, byAdmin: true, reason: reason!, message }, now);
@@ -766,7 +789,10 @@ export async function reviewProposal(
 
   if (result.outcome === "publish") {
     const published = await publish({ ...reviewed, score }, { by: undefined }, now);
-    if (!published.ok) return fail(published.error);
+    if (!published.ok) {
+      await updateProposalIf(proposal._id, ["pending"], { $set: { score } });
+      return fail(`Avis enregistré, mais la publication a échoué : ${published.error}`);
+    }
     return ok({ status: "published", score, disputed: false, waitingKnight: false });
   }
   if (result.outcome === "reject") {
@@ -1108,6 +1134,13 @@ export async function revertProposal(
   const proposal = await getProposal(proposalId);
   if (!proposal || proposal.status !== "published") return fail("Cette proposition n'est pas publiée.");
   if (proposal.authorId === userId && !context.admin) return fail("On n'annule pas ses propres publications.");
+  if (!context.admin) {
+    // Un Héraut n'annule qu'une publication directe récente ; le reste a été relu par la communauté.
+    if (context.suspended) return fail("Vos contributions sont suspendues pour le moment.");
+    if (!proposal.direct || !proposal.publishedAt || proposal.publishedAt < trustedVisibleSince(now)) {
+      return fail("Seul un administrateur peut annuler cette publication.");
+    }
+  }
 
   const claimed = await updateProposalIf(proposal._id, ["published"], {
     $set: {
@@ -1174,6 +1207,10 @@ async function unwriteProduct(proposal: ProposalDoc): Promise<string[]> {
   if (!productId) return [];
   const gameId = proposal.gameId.toHexString();
   if (proposal.kind === "product.create") {
+    // L'auteur l'a peut-être mis dans sa collection à la publication : ses exemplaires partent avec la fiche.
+    if (proposal.addToCollection) {
+      await removeSoleOwnerProductEntries({ type: "user", id: proposal.authorId }, proposal.gameId, productId);
+    }
     const result = await deleteGameProductAs(gameId, productId);
     return result.success ? [] : ["*"];
   }

@@ -189,9 +189,11 @@ export async function getProposal(id: string): Promise<ProposalDoc | null> {
 export async function updateProposalIf(
   id: ObjectId,
   expected: readonly ProposalStatus[],
-  update: UpdateFilter<ProposalDoc>
+  update: UpdateFilter<ProposalDoc>,
+  /** Conditions de plus sur le document, vérifiées dans la même écriture. */
+  extra: Filter<ProposalDoc> = {}
 ): Promise<ProposalDoc | null> {
-  return proposals().findOneAndUpdate({ _id: id, status: { $in: [...expected] } }, update, {
+  return proposals().findOneAndUpdate({ ...extra, _id: id, status: { $in: [...expected] } }, update, {
     returnDocument: "after",
   });
 }

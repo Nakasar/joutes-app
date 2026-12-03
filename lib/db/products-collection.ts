@@ -1245,3 +1245,29 @@ async function writeProductEntry(
 
 /** Réexporté pour les vues, qui comptent les figurines peintes sans relire la base. */
 export { isPainted };
+
+/**
+ * Retire tous les exemplaires d'un produit d'une seule collection, à condition
+ * que personne d'autre n'en possède : sert à défaire la création d'un produit
+ * que son auteur avait mis dans sa collection à la publication. Rend `false`
+ * si un autre propriétaire en a, sans rien retirer.
+ */
+export async function removeSoleOwnerProductEntries(
+  owner: CollectionOwner,
+  gameId: ObjectId,
+  productId: string
+): Promise<boolean> {
+  const others = await db
+    .collection(ENTRIES)
+    .countDocuments({ gameId, productId, $nor: [ownerMatch(owner)] }, { limit: 1 });
+  if (others > 0) return false;
+  const entries = await db
+    .collection(ENTRIES)
+    .find({ ...ownerMatch(owner), gameId, productId }, { projection: { _id: 1 } })
+    .toArray();
+  if (entries.length === 0) return true;
+  const ids = entries.map((entry) => entry._id as ObjectId);
+  await removeSellListItemsByCollectionEntryIds(ids);
+  await db.collection(ENTRIES).deleteMany({ ...ownerMatch(owner), $or: [{ _id: { $in: ids } }, { fromProductEntryId: { $in: ids } }] });
+  return true;
+}

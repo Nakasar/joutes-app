@@ -487,3 +487,21 @@ export function trustedVisibleSince(now: Date): Date {
 export function repeatWindowStart(now: Date): Date {
   return new Date(now.getTime() - REPEAT_WINDOW_HOURS * 3_600_000);
 }
+
+/** Applique des changements partiels à une fiche : un champ absent reste tel quel, `null` vide un attribut. */
+export function patchSnapshot(
+  current: ProductSnapshot,
+  patch: { name?: string; kind?: string; setCode?: string; image?: string; text?: string; attributes?: Record<string, FieldValue | null> }
+): ProductSnapshot {
+  const next: ProductSnapshot = { ...current, attributes: { ...current.attributes } };
+  if (patch.name !== undefined) next.name = patch.name;
+  if (patch.kind !== undefined) next.kind = patch.kind;
+  if (patch.setCode !== undefined) next.setCode = patch.setCode || undefined;
+  if (patch.image !== undefined) next.image = patch.image || undefined;
+  if (patch.text !== undefined) next.text = patch.text;
+  for (const [key, value] of Object.entries(patch.attributes ?? {})) {
+    if (value === null) delete next.attributes[key];
+    else next.attributes[key] = value;
+  }
+  return next;
+}

@@ -15,6 +15,7 @@ import {
   revertChanges,
   tally,
   type ProductSnapshot,
+  patchSnapshot,
 } from "./proposals.ts";
 import {
   maxOpenProposals,
@@ -242,5 +243,14 @@ describe("cartes et errata", () => {
     assert.equal(isCreationKind("card.edit"), false);
     assert.equal(isProductKind("card.translation"), false);
     assert.equal(tally("errata", [{ verdict: "approve", weight: 1, rank: "squire" }, { verdict: "approve", weight: 2, rank: "knight" }]).outcome, "publish");
+  });
+});
+
+describe("fiche partielle", () => {
+  it("garde ce qui n'est pas envoyé et vide ce qui vaut null", () => {
+    const current = { name: "Lame", kind: "", text: "Inflige 2.", attributes: { cost: 3, type: "Unit", tags: ["a"] } };
+    const next = patchSnapshot(current, { name: "Lame fixe", attributes: { cost: 4, tags: null } });
+    assert.deepEqual(next, { name: "Lame fixe", kind: "", text: "Inflige 2.", attributes: { cost: 4, type: "Unit" } });
+    assert.deepEqual(current.attributes, { cost: 3, type: "Unit", tags: ["a"] });
   });
 });
