@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { passkey } from "@better-auth/passkey";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { idJagGrant } from "@/lib/oauth/id-jag-grant";
 import db from "@/lib/mongodb";
 import { getOwnBadges, NO_BADGES } from "@/lib/db/user-badges";
 import { ensureUserTag, getUserDisplayAvatar, refreshDiscordImage } from "@/lib/db/users";
@@ -192,6 +193,12 @@ async function accountDecorations(userId: string) {
   return { badges, avatar };
 }
 
+/**
+ * La ressource pour laquelle les jetons OAuth sont émis : le serveur MCP
+ * (audience `aud` des jetons).
+ */
+const MCP_RESOURCE = `${process.env.NEXT_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/`;
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   emailAndPassword: {
@@ -273,6 +280,11 @@ export const auth = betterAuth({
       disableClientRequest: true,
     }),
     genericOAuth({ config: patreonOAuthConfigs() }),
+    // « Auto-connect » des organisations Claude : une assertion ID-JAG signée
+    // par un émetteur de confiance s'échange au point de jeton contre un jeton
+    // du MCP, sans passer par le consentement (lib/oauth/id-jag-grant.ts).
+    // Avant `oauthProvider`, dont il intercepte le point de jeton.
+    idJagGrant({ resource: MCP_RESOURCE }),
     oauthProvider({
       loginPage: "/login",
       consentPage: "/oauth/consent",
@@ -289,7 +301,7 @@ export const auth = betterAuth({
       // ses clients nomment dans le paramètre `resource`. better-auth 1.7 en
       // fait une entité enregistrée (collection `oauthResource`, semée au
       // démarrage) là où la 1.6 se contentait d'une liste `validAudiences`.
-      resources: [`${process.env.NEXT_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/`],
+      resources: [MCP_RESOURCE],
       // Tout client enregistré peut demander cette ressource, comme avant :
       // par défaut la 1.7 exige un lien client ↔ ressource que les clients
       // déjà enregistrés n'ont pas, et ils seraient tous refusés.
