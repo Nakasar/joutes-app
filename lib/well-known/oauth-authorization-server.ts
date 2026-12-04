@@ -46,13 +46,13 @@ export async function authorizationServerMetadata(request: Request): Promise<Res
  * brouillon IETF (§7.2) demande en plus le profil dans
  * `authorization_grant_profiles_supported`.
  */
-export function withIdJagGrant<T extends { grant_types_supported?: string[] }>(
-  metadata: T
-): T & { authorization_grant_profiles_supported: string[] } {
-  const grantTypes = metadata.grant_types_supported ?? ["authorization_code"];
+export function withIdJagGrant<
+  T extends { grant_types_supported?: string[]; authorization_grant_profiles_supported?: string[] },
+>(metadata: T): T & { grant_types_supported: string[]; authorization_grant_profiles_supported: string[] } {
+  const append = (list: string[], value: string) => (list.includes(value) ? list : [...list, value]);
   return {
     ...metadata,
-    grant_types_supported: grantTypes.includes(JWT_BEARER_GRANT_TYPE) ? grantTypes : [...grantTypes, JWT_BEARER_GRANT_TYPE],
-    authorization_grant_profiles_supported: [ID_JAG_GRANT_PROFILE],
+    grant_types_supported: append(metadata.grant_types_supported ?? ["authorization_code"], JWT_BEARER_GRANT_TYPE),
+    authorization_grant_profiles_supported: append(metadata.authorization_grant_profiles_supported ?? [], ID_JAG_GRANT_PROFILE),
   };
 }

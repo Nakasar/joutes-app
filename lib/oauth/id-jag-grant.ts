@@ -155,7 +155,7 @@ export function idJagGrant(options: IdJagGrantOptions): BetterAuthPlugin {
               },
             });
 
-            console.log(`[id-jag] jeton émis pour ${user.id} (client ${claims.clientId}, émetteur ${claims.issuer})`);
+            ctx.context.logger.info(`[id-jag] jeton émis pour le compte ${user.id} (émetteur ${claims.issuer})`);
 
             return ctx.json({
               access_token: accessToken,

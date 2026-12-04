@@ -39,7 +39,13 @@ function requireIssuer(): string {
     console.error("Émetteur manquant.");
     process.exit(1);
   }
-  const url = new URL(issuerArg);
+  let url: URL;
+  try {
+    url = new URL(issuerArg);
+  } catch {
+    console.error(`« ${issuerArg} » n'est pas une adresse valide.`);
+    process.exit(1);
+  }
   if (url.protocol !== "https:") {
     console.error("Un émetteur s'écrit en https.");
     process.exit(1);

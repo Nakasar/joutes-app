@@ -197,7 +197,7 @@ async function accountDecorations(userId: string) {
  * La ressource pour laquelle les jetons OAuth sont émis : le serveur MCP
  * (audience `aud` des jetons).
  */
-const MCP_RESOURCE = `${process.env.NEXT_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/`;
+const MCP_RESOURCE = `${(process.env.NEXT_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "")}/`;
 
 export const auth = betterAuth({
   database: mongodbAdapter(db),
