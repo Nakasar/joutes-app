@@ -2,6 +2,7 @@ import "server-only";
 
 import { auth } from "@/lib/auth";
 import { buildAgentAuth } from "@/lib/well-known/auth-md";
+import { ID_JAG_GRANT_PROFILE, JWT_BEARER_GRANT_TYPE } from "@/lib/oauth/id-jag";
 
 /**
  * Les métadonnées du serveur d'autorisation (RFC 8414), augmentées du bloc
@@ -25,7 +26,7 @@ export async function authorizationServerMetadata(request: Request): Promise<Res
   const metadata = await auth.api.getOAuthServerConfig({ request, asResponse: false });
 
   const document = {
-    ...metadata,
+    ...withIdJagGrant(metadata),
     agent_auth: buildAgentAuth(metadata, new URL(request.url).origin),
   };
 
@@ -36,4 +37,22 @@ export async function authorizationServerMetadata(request: Request): Promise<Res
         "public, max-age=15, stale-while-revalidate=15, stale-if-error=86400",
     },
   });
+}
+
+/**
+ * Annonce le grant ID-JAG (« auto-connect » des organisations Claude, voir
+ * lib/oauth/id-jag-grant.ts), que better-auth ignore : Claude n'offre
+ * l'auto-connect que si `grant_types_supported` contient `jwt-bearer`, et le
+ * brouillon IETF (§7.2) demande en plus le profil dans
+ * `authorization_grant_profiles_supported`.
+ */
+export function withIdJagGrant<
+  T extends { grant_types_supported?: string[]; authorization_grant_profiles_supported?: string[] },
+>(metadata: T): T & { grant_types_supported: string[]; authorization_grant_profiles_supported: string[] } {
+  const append = (list: string[], value: string) => (list.includes(value) ? list : [...list, value]);
+  return {
+    ...metadata,
+    grant_types_supported: append(metadata.grant_types_supported ?? ["authorization_code"], JWT_BEARER_GRANT_TYPE),
+    authorization_grant_profiles_supported: append(metadata.authorization_grant_profiles_supported ?? [], ID_JAG_GRANT_PROFILE),
+  };
 }
