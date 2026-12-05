@@ -371,7 +371,7 @@ export default function ProductManager({
                 if (next) setAddContents(false);
               }}
             />
-            {t("add.sealed")}
+            {t(books ? "add.sealedBook" : "add.sealed")}
           </label>
 
           {isContainer && (
@@ -487,7 +487,7 @@ export default function ProductManager({
                         {t("copies.lentTo", { name: entry.borrowedBy })}
                       </Badge>
                     )}
-                    {entry.sealed && <Badge variant="outline">{t("copies.sealed")}</Badge>}
+                    {entry.sealed && <Badge variant="outline">{t(books ? "copies.sealedBook" : "copies.sealed")}</Badge>}
                     {entry.obtainedAt && (
                       <span className="text-xs text-muted-foreground">
                         {DateTime.fromISO(entry.obtainedAt).toLocaleString(DateTime.DATE_MED)}
