@@ -90,6 +90,7 @@ import { importedCardSearchDocument } from "../../../lib/cards/import-search.ts"
 import { getStoredCardTranslations } from "../../../lib/db/card-translations.ts";
 import { buildCardId } from "../../../lib/constants/card-ids.ts";
 import type { CardOrientation, CardPrinting } from "../../../lib/types/card.ts";
+import { importCardWrite, logImportGuardReport, newImportGuardReport, readHandledCards, reindexHandledCards } from "../card-import.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -436,6 +437,10 @@ async function readStoredPrintings(ids: string[], gameId: ObjectId): Promise<Map
 
 async function writeCards(cards: NeuroScapeCard[]): Promise<void> {
   const gameId = await resolveGameId();
+  // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
+  // voir lib/cards/import-guard.ts.
+  const handled = await readHandledCards(gameId, cards.map((card) => card.id));
+  const report = newImportGuardReport();
 
   console.info(`Écriture de ${cards.length} cartes pour le jeu « ${GAME_SLUG} » (${gameId})...`);
 
@@ -444,30 +449,18 @@ async function writeCards(cards: NeuroScapeCard[]): Promise<void> {
     const batch = cards.slice(index, index + BATCH);
 
     await db.collection("cards").bulkWrite(
-      batch.map((card) => {
-        // Une propriété absente de la source (une carte sans coût, sans
-        // faction…) ne doit pas être écrite en `null` sur le document existant.
-        const fields = Object.fromEntries(Object.entries(card).filter(([, value]) => value !== undefined));
-
-        return {
-          updateOne: {
-            filter: { id: card.id, gameId },
-            update: {
-              $set: { ...fields, gameId },
-              // Distingue les cartes importées de celles ajoutées à la main
-              // depuis l'administration (`source: 'manual'`).
-              $setOnInsert: { source: "import" },
-            },
-            upsert: true,
-          },
-        };
-      })
+      batch.map((card) => importCardWrite(card, gameId, handled, report)),
+      { ordered: false }
     );
 
     console.info(`Base : ${Math.min(index + BATCH, cards.length)}/${cards.length}`);
   }
 
   await writeSearchIndex(cards, gameId);
+  // Après les envois de l'import : le document des cartes ménagées est refait
+  // d'après la base, pas d'après la source.
+  await reindexHandledCards(gameId, indexes[GAME], handled);
+  logImportGuardReport(handled, report);
 }
 
 /**

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import db from "@/lib/mongodb";
-import { ObjectId, type AnyBulkWriteOperation } from "mongodb";
+import { ObjectId, type AnyBulkWriteOperation, type Document, type UpdateFilter } from "mongodb";
 import { isReservedCardKey, RESERVED_CARD_KEYS, type CardSource } from "@/lib/constants/cards";
 import type { CardOrientation, CardPrinting } from "@/lib/types/card";
 import type { CardFilterFacet } from "@/lib/cards/search-filters";
@@ -11,6 +11,7 @@ import type { Game } from "@/lib/types/Game";
 import { readCardTranslations, type CardTranslations } from "@/lib/cards/translations";
 import { escapeRegex } from "@/lib/utils/regex";
 import { otherPrintingsFilter, sortPrintings, type OtherPrinting, type PrintedCardKey } from "@/lib/cards/other-printings";
+import { changedFields, MANUAL_FIELDS_KEY, manualFieldsToAdd } from "@/lib/cards/import-guard";
 
 export type CardNameMatch = {
   id: string;
@@ -222,16 +223,22 @@ export async function updateCard(
     [...removedAttributes.filter((key) => !isReservedCardKey(key)), ...clearedCoreKeys].map((key) => [key, ""])
   );
 
+  // Les champs qui changent vraiment sont retenus dans `manualFields` : les
+  // imports les laissent ensuite en place (lib/cards/import-guard.ts).
+  const stored = await db.collection("cards").findOne({ gameId, id: currentId });
+  const written = { ...attributes, ...definedEntries(core) };
+  const edited = manualFieldsToAdd(stored, changedFields(stored, written, Object.keys(unset)));
+
   await db.collection("cards").updateOne(
     { gameId, id: currentId },
     {
       $set: {
-        ...attributes,
-        ...definedEntries(core),
+        ...written,
         manuallyEditedAt: new Date(),
         manuallyEditedBy: editedBy,
       },
       ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+      ...(edited.length > 0 ? { $addToSet: { [MANUAL_FIELDS_KEY]: { $each: edited } } } : {}),
     }
   );
 }
@@ -245,7 +252,8 @@ export async function patchCard(
   gameId: ObjectId,
   id: string,
   patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> },
-  editedBy: string
+  editedBy: string,
+  { revert = false }: { revert?: boolean } = {}
 ): Promise<boolean> {
   const set: Record<string, unknown> = { manuallyEditedAt: new Date(), manuallyEditedBy: editedBy };
   const unset: Record<string, ""> = {};
@@ -259,9 +267,31 @@ export async function patchCard(
     if (value === null) unset[key] = "";
     else set[key] = value;
   }
-  const result = await db
-    .collection("cards")
-    .updateOne({ gameId, id }, { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) });
+  // Les champs qui changent vraiment sont retenus pour que les imports ne
+  // reviennent pas dessus (lib/cards/import-guard.ts). Une annulation remet
+  // les valeurs d'avant : ses champs sont rendus à l'import plutôt que
+  // verrouillés.
+  const stored = await db.collection("cards").findOne({ gameId, id });
+  if (!stored) return false;
+  const changed = changedFields(stored, set, Object.keys(unset));
+  const trackedRevert = revert && Array.isArray(stored[MANUAL_FIELDS_KEY]);
+  const manualFieldsUpdate: Document =
+    changed.length === 0
+      ? {}
+      : trackedRevert
+        ? { $pull: { [MANUAL_FIELDS_KEY]: { $in: changed } } }
+        : revert
+          ? {} // Retouchée avant le suivi : tout reste gardé, on ne sait pas mieux.
+          : { $addToSet: { [MANUAL_FIELDS_KEY]: { $each: manualFieldsToAdd(stored, changed) } } };
+
+  const result = await db.collection("cards").updateOne(
+    { gameId, id },
+    {
+      $set: set,
+      ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+      ...manualFieldsUpdate,
+    } as UpdateFilter<Document>
+  );
   return result.matchedCount > 0;
 }
 
@@ -486,7 +516,7 @@ export async function addPrintingToCards(
 
   const docs = await db
     .collection("cards")
-    .find({ gameId, id: { $in: ids } }, { projection: { _id: 0, id: 1, printings: 1 } })
+    .find({ gameId, id: { $in: ids } }, { projection: { _id: 0, id: 1, printings: 1, manuallyEditedAt: 1, [MANUAL_FIELDS_KEY]: 1 } })
     .toArray();
 
   const byId = new Map(docs.filter((doc) => typeof doc.id === "string").map((doc) => [doc.id as string, doc]));
@@ -519,6 +549,7 @@ export async function addPrintingToCards(
         // formulaire : les scripts d'import respectent ce marqueur.
         update: {
           $set: { printings: plan.printings, manuallyEditedAt: new Date(), manuallyEditedBy: editedBy },
+          $addToSet: { [MANUAL_FIELDS_KEY]: { $each: manualFieldsToAdd(doc, ["printings"]) } },
         },
       },
     });

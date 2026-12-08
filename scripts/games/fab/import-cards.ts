@@ -49,6 +49,15 @@ import meilisearch, { indexes } from "../../../lib/meilisearch.ts";
 import { withUniquePrintingIds } from "../../../lib/constants/card-ids.ts";
 import { getStoredCardTranslations } from "../../../lib/db/card-translations.ts";
 import { searchableTranslations, type CardTranslations } from "../../../lib/cards/translations.ts";
+import {
+  importCardWrite,
+  logImportGuardReport,
+  newImportGuardReport,
+  readHandledCards,
+  reindexHandledCards,
+  withMergedPrintings,
+} from "../card-import.ts";
+import { MAX_CARD_PRINTINGS } from "../../../lib/schemas/card.schema.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -459,8 +468,8 @@ function toCards(card: ApiCard): FabCard[] {
       }))
     );
 
-    if (printings.length > 30) {
-      console.warn(`${id} : ${printings.length} variantes, les 30 premières sont conservées.`);
+    if (printings.length > MAX_CARD_PRINTINGS) {
+      console.warn(`${id} : ${printings.length} variantes, les ${MAX_CARD_PRINTINGS} premières sont conservées.`);
     }
 
     return {
@@ -474,7 +483,7 @@ function toCards(card: ApiCard): FabCard[] {
       text: core.text,
       // La carte n'existe qu'en foil quand aucun de ses tirages n'est normal.
       foil: group.every(isFoil) || undefined,
-      printings: printings.length > 0 ? printings.slice(0, 30) : undefined,
+      printings: printings.length > 0 ? printings.slice(0, MAX_CARD_PRINTINGS) : undefined,
       fabId: card.card_id,
       printId: base.print_id,
       setName: base.print_set.set_name || undefined,
@@ -617,8 +626,15 @@ function searchDocument(card: FabCard, translations?: CardTranslations): Record<
   return { ...card, id: card.id.replaceAll("*", "s"), cardId: card.id, ...(searchable ? { translations: searchable } : {}) };
 }
 
-async function writeCards(cards: FabCard[]): Promise<void> {
+async function writeCards(sourceCards: FabCard[]): Promise<void> {
   const gameId = await resolveGameId();
+  // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
+  // voir lib/cards/import-guard.ts.
+  const handled = await readHandledCards(gameId, sourceCards.map((card) => card.id));
+  const report = newImportGuardReport();
+  // Les variantes viennent de la source ; celles retouchées dans
+  // l'administration gardent leur version (voir mergePrintings).
+  const cards = withMergedPrintings(sourceCards, handled, MAX_CARD_PRINTINGS);
 
   console.info(`Écriture de ${cards.length} cartes pour le jeu « ${GAME_SLUG} » (${gameId})...`);
 
@@ -627,24 +643,8 @@ async function writeCards(cards: FabCard[]): Promise<void> {
     const batch = cards.slice(index, index + BATCH);
 
     await db.collection("cards").bulkWrite(
-      batch.map((card) => {
-        // Une propriété absente de la source (une carte sans coût, sans talent…)
-        // ne doit pas être écrite en `null` sur le document existant.
-        const fields = Object.fromEntries(Object.entries(card).filter(([, value]) => value !== undefined));
-
-        return {
-          updateOne: {
-            filter: { id: card.id, gameId },
-            update: {
-              $set: { ...fields, gameId },
-              // Distingue les cartes importées de celles ajoutées à la main
-              // depuis l'administration (`source: 'manual'`).
-              $setOnInsert: { source: "import" },
-            },
-            upsert: true,
-          },
-        };
-      })
+      batch.map((card) => importCardWrite(card, gameId, handled, report, { alwaysWritten: ["printings"] })),
+      { ordered: false }
     );
 
     console.info(`Base : ${Math.min(index + BATCH, cards.length)}/${cards.length}`);
@@ -656,6 +656,10 @@ async function writeCards(cards: FabCard[]): Promise<void> {
     await index.addDocuments(cards.slice(offset, offset + 1000).map((card) => searchDocument(card, translations.get(card.id))));
     console.info(`Index : ${Math.min(offset + 1000, cards.length)}/${cards.length}`);
   }
+  // Après les envois de l'import : le document des cartes ménagées est refait
+  // d'après la base, pas d'après la source.
+  await reindexHandledCards(gameId, indexes.fab, handled);
+  logImportGuardReport(handled, report);
 }
 
 // --- Entrée --------------------------------------------------------------
