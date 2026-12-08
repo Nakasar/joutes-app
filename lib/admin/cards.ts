@@ -304,7 +304,9 @@ export async function patchGameCardAs(
   actorId: string,
   gameId: string,
   cardId: string,
-  patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> }
+  patch: { name?: string; text?: string | null; attributes?: Record<string, CardAttributeValue | null> },
+  /** Annulation d'une contribution : les champs remis sont rendus à l'import. */
+  options: { revert?: boolean } = {}
 ): Promise<SaveCardResult> {
   try {
     const validatedGameId = gameIdSchema.parse(gameId);
@@ -314,7 +316,7 @@ export async function patchGameCardAs(
     if (typeof patch.text === "string" && patch.text.length > 5000) return { success: false, error: "Le texte de la carte est trop long" };
 
     const gameObjId = new ObjectId(validatedGameId);
-    if (!(await patchCard(gameObjId, cardId, patch, actorId))) {
+    if (!(await patchCard(gameObjId, cardId, patch, actorId, options))) {
       return { success: false, error: `La carte « ${cardId} » n'existe pas pour ce jeu.` };
     }
 

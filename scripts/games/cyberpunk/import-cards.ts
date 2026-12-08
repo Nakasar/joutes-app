@@ -112,7 +112,14 @@ import { getStoredCardTranslations } from "../../../lib/db/card-translations.ts"
 import { buildCardId, withUniquePrintingIds } from "../../../lib/constants/card-ids.ts";
 import { MAX_CARD_PRINTINGS } from "../../../lib/schemas/card.schema.ts";
 import type { CardPrinting } from "../../../lib/types/card.ts";
-import { importCardWrite, logImportGuardReport, newImportGuardReport, readHandledCards, reindexHandledCards } from "../card-import.ts";
+import {
+  importCardWrite,
+  logImportGuardReport,
+  newImportGuardReport,
+  readHandledCards,
+  reindexHandledCards,
+  withMergedPrintings,
+} from "../card-import.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -650,82 +657,15 @@ async function resolveGameId(): Promise<ObjectId> {
   return game._id;
 }
 
-/**
- * Variantes déjà enregistrées que l'import ne connaît pas, par identifiant de
- * carte.
- *
- * Les variantes de Cyberpunk viennent de la source, qui publie tous les tirages
- * d'une carte : l'import les réécrit donc. Mais une variante peut aussi avoir
- * été saisie depuis l'administration, et celle-là n'existe nulle part chez la
- * source — la réécriture la perdrait, en base comme dans l'index.
- */
-async function readExtraPrintings(cards: CyberpunkCard[], gameId: ObjectId): Promise<Map<string, CardPrinting[]>> {
-  const imported = new Map(
-    cards.map((card) => [card.id, new Set((card.printings ?? []).map((printing) => printing.id))])
-  );
-
-  const docs = await db
-    .collection("cards")
-    .find({ gameId, id: { $in: cards.map((card) => card.id) } }, { projection: { _id: 0, id: 1, printings: 1 } })
-    .toArray();
-
-  return new Map(
-    docs.flatMap((doc) => {
-      const kept = (Array.isArray(doc.printings) ? (doc.printings as CardPrinting[]) : []).filter(
-        (printing) => !imported.get(doc.id)?.has(printing.id)
-      );
-
-      return kept.length > 0 ? [[doc.id as string, kept] as const] : [];
-    })
-  );
-}
-
-/**
- * Variantes d'une carte, dans la limite que l'application accepte.
- *
- * Au-delà, ce sont les variantes saisies à la main qui sont gardées : elles
- * n'existent nulle part ailleurs, alors qu'un import suffit à retrouver celles
- * de la source. Le plafond n'est jamais atteint aujourd'hui — cinq variantes au
- * plus par carte —, mais une carte qui le franchirait perdrait des tirages en
- * silence, et c'est ici que ça se voit.
- */
-function limitPrintings(id: string, imported: CardPrinting[], manual: CardPrinting[]): CardPrinting[] {
-  const total = imported.length + manual.length;
-
-  if (total <= MAX_CARD_PRINTINGS) {
-    return [...imported, ...manual];
-  }
-
-  const kept = [
-    ...imported.slice(0, Math.max(0, MAX_CARD_PRINTINGS - manual.length)),
-    ...manual.slice(0, MAX_CARD_PRINTINGS),
-  ];
-
-  console.warn(
-    `${id} : ${total} variantes (${imported.length} importées, ${manual.length} saisies à la main), ` +
-      `les ${kept.length} premières sont conservées — l'application en accepte ${MAX_CARD_PRINTINGS}.`
-  );
-
-  return kept;
-}
-
 async function writeCards(cards: CyberpunkCard[]): Promise<void> {
   const gameId = await resolveGameId();
   // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
   // voir lib/cards/import-guard.ts.
   const handled = await readHandledCards(gameId, cards.map((card) => card.id));
   const report = newImportGuardReport();
-  const extraPrintings = await readExtraPrintings(cards, gameId);
-
-  if (extraPrintings.size > 0) {
-    console.info(`${extraPrintings.size} cartes portent des variantes saisies à la main, elles sont conservées.`);
-  }
-
-  const complete = cards.map((card) => {
-    const printings = limitPrintings(card.id, card.printings ?? [], extraPrintings.get(card.id) ?? []);
-
-    return { ...card, ...(printings.length > 0 ? { printings } : {}) };
-  });
+  // Les variantes viennent de la source ; celles retouchées dans
+  // l'administration gardent leur version (voir mergePrintings).
+  const complete = withMergedPrintings(cards, handled, MAX_CARD_PRINTINGS);
 
   console.info(`Écriture de ${complete.length} cartes pour le jeu « ${GAME_SLUG} » (${gameId})...`);
 

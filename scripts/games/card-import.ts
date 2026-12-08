@@ -16,8 +16,7 @@ import db from "../../lib/mongodb.ts";
 import meilisearch, { type CardIndexConfig } from "../../lib/meilisearch.ts";
 import { getGameCardsForIndexing } from "../../lib/db/cards.ts";
 import { toSearchDocument } from "../../lib/cards/search-document.ts";
-import { importFieldsFor, isHandled, type StoredCardForImport } from "../../lib/cards/import-guard.ts";
-import type { CardPrinting } from "../../lib/types/card.ts";
+import { importFieldsFor, isFieldKept, isHandled, mergePrintings, type StoredCardForImport } from "../../lib/cards/import-guard.ts";
 
 const READ_BATCH = 1000;
 
@@ -66,21 +65,41 @@ export function importCardWrite(
   gameId: ObjectId,
   handled: Map<string, StoredCardForImport>,
   report: ImportGuardReport,
-  options: { alwaysWritten?: readonly string[] } = {}
+  options: {
+    alwaysWritten?: readonly string[];
+    /**
+     * Champs que la source peut cesser de publier (un verso, une variante…) :
+     * absents de la carte, ils sont retirés du document, sauf s'ils ont été
+     * saisis à la main.
+     */
+    clearWhenMissing?: readonly string[];
+    /** Document précis à mettre à jour, sans création (SWU, dont les identifiants se répètent). */
+    filter?: Document;
+  } = {}
 ): AnyBulkWriteOperation<Document> {
-  const { set, kept } = importFieldsFor(card, handled.get(card.id), options);
+  const stored = handled.get(card.id);
+  const { set, kept } = importFieldsFor(card, stored, options);
   if (kept.length > 0) report.kept.set(card.id, kept);
+  const unset = Object.fromEntries(
+    (options.clearWhenMissing ?? [])
+      .filter((key) => (card[key] === undefined || card[key] === null) && !isFieldKept(stored, key))
+      .map((key) => [key, ""])
+  );
+  // Un champ `null` de la source est retiré plutôt qu'écrit : les deux à la
+  // fois seraient refusés par Mongo.
+  for (const key of Object.keys(unset)) delete set[key];
 
   return {
     updateOne: {
-      filter: { id: card.id, gameId },
+      filter: options.filter ?? { id: card.id, gameId },
       update: {
         $set: { ...set, gameId },
+        ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
         // Distingue les cartes importées de celles ajoutées à la main depuis
         // l'administration (`source: 'manual'`).
         $setOnInsert: { source: "import" },
       },
-      upsert: true,
+      upsert: !options.filter,
     },
   };
 }
@@ -124,34 +143,20 @@ export function logImportGuardReport(handled: Map<string, StoredCardForImport>, 
 }
 
 /**
- * Variantes saisies à la main pour ces cartes : celles que la base porte et
- * que la source ne publie pas. Pour les jeux dont la source publie elle-même
- * des variantes, que l'import réécrit — sans ce rappel, il remplacerait celles
- * ajoutées dans l'administration.
+ * Variantes de chaque carte pour les jeux dont la source publie les siennes :
+ * voir `mergePrintings` (lib/cards/import-guard.ts). Signale les cartes qui
+ * dépassent le plafond de l'application.
  */
-export async function readManualPrintings(
-  gameId: ObjectId,
-  cards: { id: string; printings?: { id?: string }[] }[]
-): Promise<Map<string, CardPrinting[]>> {
-  const imported = new Map(cards.map((card) => [card.id, new Set((card.printings ?? []).map((printing) => printing.id))]));
-  const manual = new Map<string, CardPrinting[]>();
-  const ids = cards.map((card) => card.id);
-
-  for (let offset = 0; offset < ids.length; offset += READ_BATCH) {
-    const docs = await db
-      .collection("cards")
-      .find(
-        { gameId, id: { $in: ids.slice(offset, offset + READ_BATCH) }, "printings.0": { $exists: true } },
-        { projection: { _id: 0, id: 1, printings: 1 } }
-      )
-      .toArray();
-
-    for (const doc of docs) {
-      if (typeof doc.id !== "string" || !Array.isArray(doc.printings)) continue;
-      const kept = (doc.printings as CardPrinting[]).filter((printing) => !imported.get(doc.id)?.has(printing.id));
-      if (kept.length > 0) manual.set(doc.id, kept);
+export function withMergedPrintings<C extends { id: string; printings?: P[] }, P extends { id?: string }>(
+  cards: C[],
+  handled: Map<string, StoredCardForImport>,
+  max: number
+): C[] {
+  return cards.map((card) => {
+    const { printings, dropped } = mergePrintings(card.printings ?? [], handled.get(card.id), max);
+    if (dropped > 0) {
+      console.warn(`${card.id} : ${printings.length + dropped} variantes, les ${printings.length} premières sont conservées — l'application en accepte ${max}.`);
     }
-  }
-
-  return manual;
+    return { ...card, printings: printings.length > 0 ? printings : undefined };
+  });
 }

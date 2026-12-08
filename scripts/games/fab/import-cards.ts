@@ -54,9 +54,10 @@ import {
   logImportGuardReport,
   newImportGuardReport,
   readHandledCards,
-  readManualPrintings,
   reindexHandledCards,
+  withMergedPrintings,
 } from "../card-import.ts";
+import { MAX_CARD_PRINTINGS } from "../../../lib/schemas/card.schema.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -467,8 +468,8 @@ function toCards(card: ApiCard): FabCard[] {
       }))
     );
 
-    if (printings.length > 30) {
-      console.warn(`${id} : ${printings.length} variantes, les 30 premières sont conservées.`);
+    if (printings.length > MAX_CARD_PRINTINGS) {
+      console.warn(`${id} : ${printings.length} variantes, les ${MAX_CARD_PRINTINGS} premières sont conservées.`);
     }
 
     return {
@@ -482,7 +483,7 @@ function toCards(card: ApiCard): FabCard[] {
       text: core.text,
       // La carte n'existe qu'en foil quand aucun de ses tirages n'est normal.
       foil: group.every(isFoil) || undefined,
-      printings: printings.length > 0 ? printings.slice(0, 30) : undefined,
+      printings: printings.length > 0 ? printings.slice(0, MAX_CARD_PRINTINGS) : undefined,
       fabId: card.card_id,
       printId: base.print_id,
       setName: base.print_set.set_name || undefined,
@@ -627,25 +628,13 @@ function searchDocument(card: FabCard, translations?: CardTranslations): Record<
 
 async function writeCards(sourceCards: FabCard[]): Promise<void> {
   const gameId = await resolveGameId();
-  // La source publie les variantes de chaque carte et l'import les réécrit :
-  // celles ajoutées dans l'administration, absentes de la source, sont
-  // remises à la suite, et passent avant celles de la source si le plafond de
-  // 30 est atteint (un import suffit à retrouver ces dernières).
-  const manualPrintings = await readManualPrintings(gameId, sourceCards);
-  if (manualPrintings.size > 0) {
-    console.info(`${manualPrintings.size} cartes portent des variantes saisies à la main, elles sont conservées.`);
-  }
-  const cards: FabCard[] = sourceCards.map((card) => {
-    const manual = manualPrintings.get(card.id);
-    if (!manual) return card;
-    const imported = card.printings ?? [];
-    const printings = [...imported.slice(0, Math.max(0, 30 - manual.length)), ...manual.slice(0, 30)];
-    return { ...card, printings: printings as FabCard["printings"] };
-  });
   // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
   // voir lib/cards/import-guard.ts.
-  const handled = await readHandledCards(gameId, cards.map((card) => card.id));
+  const handled = await readHandledCards(gameId, sourceCards.map((card) => card.id));
   const report = newImportGuardReport();
+  // Les variantes viennent de la source ; celles retouchées dans
+  // l'administration gardent leur version (voir mergePrintings).
+  const cards = withMergedPrintings(sourceCards, handled, MAX_CARD_PRINTINGS);
 
   console.info(`Écriture de ${cards.length} cartes pour le jeu « ${GAME_SLUG} » (${gameId})...`);
 

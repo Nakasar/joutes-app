@@ -1194,7 +1194,7 @@ async function unwriteTarget(proposal: ProposalDoc): Promise<string[]> {
   const { restored, skipped } = revertChanges(current, proposal.changes);
   if (restored.length === 0) return skipped;
   if (proposal.kind === "card.edit") {
-    const result = await patchGameCardAs(proposal.authorId, proposal.gameId.toHexString(), cardId, cardPatchOf(proposal.changes, "before", restored));
+    const result = await patchGameCardAs(proposal.authorId, proposal.gameId.toHexString(), cardId, cardPatchOf(proposal.changes, "before", restored), { revert: true });
     return result.success ? skipped : Object.keys(proposal.changes);
   }
   const reverted = { ...proposal, changes: Object.fromEntries(Object.entries(proposal.changes).filter(([path]) => restored.includes(path))) };
