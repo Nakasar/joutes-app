@@ -11,6 +11,7 @@ import type { Game } from "@/lib/types/Game";
 import { readCardTranslations, type CardTranslations } from "@/lib/cards/translations";
 import { escapeRegex } from "@/lib/utils/regex";
 import { otherPrintingsFilter, sortPrintings, type OtherPrinting, type PrintedCardKey } from "@/lib/cards/other-printings";
+import { changedFields, MANUAL_FIELDS_KEY } from "@/lib/cards/import-guard";
 
 export type CardNameMatch = {
   id: string;
@@ -222,16 +223,22 @@ export async function updateCard(
     [...removedAttributes.filter((key) => !isReservedCardKey(key)), ...clearedCoreKeys].map((key) => [key, ""])
   );
 
+  // Les champs qui changent vraiment sont retenus dans `manualFields` : les
+  // imports les laissent ensuite en place (lib/cards/import-guard.ts).
+  const stored = await db.collection("cards").findOne({ gameId, id: currentId });
+  const written = { ...attributes, ...definedEntries(core) };
+  const edited = changedFields(stored, written, Object.keys(unset));
+
   await db.collection("cards").updateOne(
     { gameId, id: currentId },
     {
       $set: {
-        ...attributes,
-        ...definedEntries(core),
+        ...written,
         manuallyEditedAt: new Date(),
         manuallyEditedBy: editedBy,
       },
       ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+      ...(edited.length > 0 ? { $addToSet: { [MANUAL_FIELDS_KEY]: { $each: edited } } } : {}),
     }
   );
 }
@@ -259,9 +266,16 @@ export async function patchCard(
     if (value === null) unset[key] = "";
     else set[key] = value;
   }
-  const result = await db
-    .collection("cards")
-    .updateOne({ gameId, id }, { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) });
+  // Retenus pour que les imports ne reviennent pas dessus (lib/cards/import-guard.ts).
+  const edited = Object.keys({ ...set, ...unset }).filter((key) => key !== "manuallyEditedAt" && key !== "manuallyEditedBy");
+  const result = await db.collection("cards").updateOne(
+    { gameId, id },
+    {
+      $set: set,
+      ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+      ...(edited.length > 0 ? { $addToSet: { [MANUAL_FIELDS_KEY]: { $each: edited } } } : {}),
+    }
+  );
   return result.matchedCount > 0;
 }
 
@@ -519,6 +533,7 @@ export async function addPrintingToCards(
         // formulaire : les scripts d'import respectent ce marqueur.
         update: {
           $set: { printings: plan.printings, manuallyEditedAt: new Date(), manuallyEditedBy: editedBy },
+          $addToSet: { [MANUAL_FIELDS_KEY]: "printings" },
         },
       },
     });

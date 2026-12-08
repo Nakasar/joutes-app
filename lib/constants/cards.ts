@@ -31,6 +31,8 @@ export const CARD_PROVENANCE_KEYS = [
   "createdAt",
   "manuallyEditedAt",
   "manuallyEditedBy",
+  // Champs retouchés à la main, que les imports laissent en place (lib/cards/import-guard.ts).
+  "manualFields",
 ] as const;
 
 /**

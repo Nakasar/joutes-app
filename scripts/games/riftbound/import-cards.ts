@@ -10,6 +10,13 @@ import {readCardTranslations, type CardTranslations} from "../../../lib/cards/tr
 import type {CardPrinting} from "../../../lib/types/card.ts";
 import {riftboundCardName} from "../../../lib/cards/riftbound-name.ts";
 import {applyRiftboundCorrection} from "../../../lib/cards/riftbound-corrections.ts";
+import {
+  importCardWrite,
+  logImportGuardReport,
+  newImportGuardReport,
+  readHandledCards,
+  reindexHandledCards,
+} from "../card-import.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -152,26 +159,23 @@ async function main() {
       setCode: match.groups?.set,
       collectorNumber: match.groups?.cn,
       lang: 'en',
-      // Distingue les cartes importées de celles ajoutées à la main depuis
-      // l'administration (`source: 'manual'`).
-      source: 'import',
       gameId: RIFTBOUND_GAME_ID,
     });
   });
 
   // La base d'abord : c'est elle qui fait foi, et c'est en la relisant qu'on
   // retrouve ce que la source ignore (les variantes d'impression).
-  for (const card of cards) {
-    // Une propriété absente de la source (une carte sans énergie, sans domaine…)
-    // ne doit pas être écrite en `null` sur le document existant.
-    const fields = Object.fromEntries(Object.entries(card).filter(([, value]) => value !== undefined));
-
-    await db.collection('cards').updateOne({
-      id: card.id,
-      gameId: RIFTBOUND_GAME_ID,
-    }, {
-      $set: fields,
-    }, { upsert: true });
+  //
+  // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
+  // voir lib/cards/import-guard.ts.
+  const handled = await readHandledCards(RIFTBOUND_GAME_ID, cards.map((card) => card.id));
+  const report = newImportGuardReport();
+  const BATCH = 500;
+  for (let offset = 0; offset < cards.length; offset += BATCH) {
+    await db.collection('cards').bulkWrite(
+      cards.slice(offset, offset + BATCH).map((card) => importCardWrite(card, RIFTBOUND_GAME_ID, handled, report)),
+      { ordered: false }
+    );
   }
 
   const stored = await readStoredExtras(cards.map((card) => card.id));
@@ -184,6 +188,11 @@ async function main() {
   await cardsIndex.addDocuments(
     cards.map((card) => importedCardSearchDocument(card, stored.get(card.id)?.printings, stored.get(card.id)?.translations))
   );
+  // Après l'envoi ci-dessus : le document des cartes ménagées est refait
+  // d'après la base, pas d'après la source.
+  await reindexHandledCards(RIFTBOUND_GAME_ID, indexes.riftbound, handled);
+
+  logImportGuardReport(handled, report);
 }
 
 main().then(() => {

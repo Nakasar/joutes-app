@@ -6,6 +6,8 @@ import {ObjectId} from "mongodb";
 import db from "../../../lib/mongodb.ts";
 import meilisearch, {indexes} from "../../../lib/meilisearch.ts";
 import {readCardTranslations, searchableTranslations, type CardTranslations} from "../../../lib/cards/translations.ts";
+import type {CardPrinting} from "../../../lib/types/card.ts";
+import {importCardWrite, logImportGuardReport, newImportGuardReport, readHandledCards, reindexHandledCards} from "../card-import.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -56,46 +58,32 @@ function variantTypeOf(cardRaw: any): string | null {
   return cardRaw.attributes.variantTypes?.data?.[0]?.attributes?.name ?? null;
 }
 
+const SWU_GAME_ID = new ObjectId('68f108675fdfb9c53ba3387d');
+
+/**
+ * Import du catalogue SWU depuis le site officiel (en français).
+ *
+ * L'import ne vide plus ni la base ni l'index : il repartait autrefois d'une
+ * base vide, et emportait avec elle les cartes ajoutées à la main dans
+ * l'administration, les variantes d'impression saisies et toutes les
+ * retouches. Chaque carte est désormais mise à jour par son identifiant, et
+ * une carte ajoutée ou retouchée garde ses saisies (lib/cards/import-guard.ts).
+ *
+ * Contrepartie : une carte importée que la source ne publie plus n'est plus
+ * supprimée. Elle est seulement signalée à la fin, à retirer à la main si
+ * besoin (des collections et des decks peuvent s'y rapporter).
+ */
 export async function importCardDatabase() {
   console.info('Importing cards database...');
-
-  const cardsIndex = meilisearch.index(indexes.swu.name);
-  await cardsIndex.deleteAllDocuments();
-
-
-  // L'import repart d'une base vide : les traductions saisies dans
-  // l'administration (`/admin/translations`) sont mises de côté avant, puis
-  // remises sur la même carte dans la même langue.
-  const storedTranslations = new Map<string, CardTranslations>();
-  for (const doc of await db.collection('cards').find(
-    { gameId: new ObjectId('68f108675fdfb9c53ba3387d'), translations: { $exists: true } },
-    { projection: { _id: 0, id: 1, lang: 1, translations: 1 } }
-  ).toArray()) {
-    const translations = readCardTranslations(doc.translations);
-    if (translations) storedTranslations.set(`${doc.id}:${doc.lang}`, translations);
-  }
-  const withTranslations = <T extends { id: string; lang?: string }>(card: T, searchable: boolean) => {
-    const translations = storedTranslations.get(`${card.id}:${card.lang}`);
-    const value = searchable ? searchableTranslations(translations) : translations;
-    return value ? { ...card, translations: value } : card;
-  };
-
-  await db.collection('cards').deleteMany({
-    gameId: new ObjectId('68f108675fdfb9c53ba3387d'),
-  });
 
   const cardsRaw = await getCardsListFromOfficialWebSite();
   const englishNames = await getEnglishNames();
 
-  let cards = [];
-
-  const batchSize = 50000;
-
-  for (const cardRaw of cardsRaw) {
+  const cards = cardsRaw.map((cardRaw) => {
     const id = cardId(cardRaw.setCode, cardRaw.collectorNumber, cardRaw.token);
     const englishName = englishNames.get(localeKey(cardRaw.setCode, cardRaw.collectorNumber, cardRaw.variant));
 
-    cards.push({
+    return {
       id,
       image: cardRaw.imageUrl,
       // La face unité d'un leader, que la table de jeu montre une fois déployé.
@@ -123,29 +111,62 @@ export async function importCardDatabase() {
       hp: cardRaw.hp,
       power: cardRaw.power,
       token: cardRaw.token,
-      // Distingue les cartes importées de celles ajoutées à la main depuis
-      // l'administration (`source: 'manual'`).
-      source: 'import',
-    });
+    };
+  });
 
-    if (cards.length >= batchSize) {
-      await cardsIndex.addDocuments(cards.map((c) => withTranslations(c, true)));
-      await db.collection('cards').insertMany(cards.map(c => ({
-        ...withTranslations(c, false),
-        gameId: new ObjectId('68f108675fdfb9c53ba3387d'),
-      })));
-      cards = [];
+  const ids = cards.map((card) => card.id);
+  const handled = await readHandledCards(SWU_GAME_ID, ids);
+  const report = newImportGuardReport();
 
-      await new Promise((resolve) => setTimeout(resolve, 60000));
-    }
+  const BATCH = 500;
+  for (let offset = 0; offset < cards.length; offset += BATCH) {
+    await db.collection('cards').bulkWrite(
+      cards.slice(offset, offset + BATCH).map((card) => importCardWrite(card, SWU_GAME_ID, handled, report)),
+      { ordered: false }
+    );
+    console.info(`Base : ${Math.min(offset + BATCH, cards.length)}/${cards.length}`);
   }
 
-  if (cards.length > 0) {
-    await cardsIndex.addDocuments(cards.map((c) => withTranslations(c, true)));
-    await db.collection('cards').insertMany(cards.map(c => ({
-      ...withTranslations(c, false),
-      gameId: new ObjectId('68f108675fdfb9c53ba3387d'),
-    })));
+  // Ce que la source ignore et que la base garde — traductions et variantes
+  // saisies dans l'administration — est remis dans le document de recherche,
+  // qui est réécrit en entier.
+  const extras = new Map<string, { translations?: CardTranslations; printings?: CardPrinting[] }>();
+  for (const doc of await db.collection('cards').find(
+    { gameId: SWU_GAME_ID, $or: [{ translations: { $exists: true } }, { 'printings.0': { $exists: true } }] },
+    { projection: { _id: 0, id: 1, translations: 1, printings: 1 } }
+  ).toArray()) {
+    if (typeof doc.id !== 'string') continue;
+    extras.set(doc.id, {
+      translations: readCardTranslations(doc.translations),
+      printings: Array.isArray(doc.printings) && doc.printings.length > 0 ? doc.printings as CardPrinting[] : undefined,
+    });
+  }
+
+  const cardsIndex = meilisearch.index(indexes.swu.name);
+  for (let offset = 0; offset < cards.length; offset += 1000) {
+    await cardsIndex.addDocuments(cards.slice(offset, offset + 1000).map((card) => {
+      const extra = extras.get(card.id);
+      const translations = searchableTranslations(extra?.translations);
+      return {
+        ...card,
+        ...(translations ? { translations } : {}),
+        ...(extra?.printings ? { printings: extra.printings } : {}),
+      };
+    }));
+    console.info(`Index : ${Math.min(offset + 1000, cards.length)}/${cards.length}`);
+  }
+  // Après les envois ci-dessus : le document des cartes ménagées est refait
+  // d'après la base, pas d'après la source.
+  await reindexHandledCards(SWU_GAME_ID, indexes.swu, handled);
+  logImportGuardReport(handled, report);
+
+  // Cartes importées autrefois que la source ne publie plus : signalées, pas supprimées.
+  const stale = await db.collection('cards').find(
+    { gameId: SWU_GAME_ID, id: { $nin: ids }, source: { $ne: 'manual' } },
+    { projection: { _id: 0, id: 1 } }
+  ).toArray();
+  if (stale.length > 0) {
+    console.info(`${stale.length} cartes en base ne sont plus publiées par la source (gardées) : ${stale.map((doc) => doc.id).join(', ')}`);
   }
 
   console.info('Cards database imported!')

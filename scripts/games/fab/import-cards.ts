@@ -49,6 +49,14 @@ import meilisearch, { indexes } from "../../../lib/meilisearch.ts";
 import { withUniquePrintingIds } from "../../../lib/constants/card-ids.ts";
 import { getStoredCardTranslations } from "../../../lib/db/card-translations.ts";
 import { searchableTranslations, type CardTranslations } from "../../../lib/cards/translations.ts";
+import {
+  importCardWrite,
+  logImportGuardReport,
+  newImportGuardReport,
+  readHandledCards,
+  readManualPrintings,
+  reindexHandledCards,
+} from "../card-import.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -617,8 +625,27 @@ function searchDocument(card: FabCard, translations?: CardTranslations): Record<
   return { ...card, id: card.id.replaceAll("*", "s"), cardId: card.id, ...(searchable ? { translations: searchable } : {}) };
 }
 
-async function writeCards(cards: FabCard[]): Promise<void> {
+async function writeCards(sourceCards: FabCard[]): Promise<void> {
   const gameId = await resolveGameId();
+  // La source publie les variantes de chaque carte et l'import les réécrit :
+  // celles ajoutées dans l'administration, absentes de la source, sont
+  // remises à la suite, et passent avant celles de la source si le plafond de
+  // 30 est atteint (un import suffit à retrouver ces dernières).
+  const manualPrintings = await readManualPrintings(gameId, sourceCards);
+  if (manualPrintings.size > 0) {
+    console.info(`${manualPrintings.size} cartes portent des variantes saisies à la main, elles sont conservées.`);
+  }
+  const cards: FabCard[] = sourceCards.map((card) => {
+    const manual = manualPrintings.get(card.id);
+    if (!manual) return card;
+    const imported = card.printings ?? [];
+    const printings = [...imported.slice(0, Math.max(0, 30 - manual.length)), ...manual.slice(0, 30)];
+    return { ...card, printings: printings as FabCard["printings"] };
+  });
+  // Une carte ajoutée ou retouchée dans l'administration garde ses saisies :
+  // voir lib/cards/import-guard.ts.
+  const handled = await readHandledCards(gameId, cards.map((card) => card.id));
+  const report = newImportGuardReport();
 
   console.info(`Écriture de ${cards.length} cartes pour le jeu « ${GAME_SLUG} » (${gameId})...`);
 
@@ -627,24 +654,8 @@ async function writeCards(cards: FabCard[]): Promise<void> {
     const batch = cards.slice(index, index + BATCH);
 
     await db.collection("cards").bulkWrite(
-      batch.map((card) => {
-        // Une propriété absente de la source (une carte sans coût, sans talent…)
-        // ne doit pas être écrite en `null` sur le document existant.
-        const fields = Object.fromEntries(Object.entries(card).filter(([, value]) => value !== undefined));
-
-        return {
-          updateOne: {
-            filter: { id: card.id, gameId },
-            update: {
-              $set: { ...fields, gameId },
-              // Distingue les cartes importées de celles ajoutées à la main
-              // depuis l'administration (`source: 'manual'`).
-              $setOnInsert: { source: "import" },
-            },
-            upsert: true,
-          },
-        };
-      })
+      batch.map((card) => importCardWrite(card, gameId, handled, report, { alwaysWritten: ["printings"] })),
+      { ordered: false }
     );
 
     console.info(`Base : ${Math.min(index + BATCH, cards.length)}/${cards.length}`);
@@ -656,6 +667,10 @@ async function writeCards(cards: FabCard[]): Promise<void> {
     await index.addDocuments(cards.slice(offset, offset + 1000).map((card) => searchDocument(card, translations.get(card.id))));
     console.info(`Index : ${Math.min(offset + 1000, cards.length)}/${cards.length}`);
   }
+  // Après les envois de l'import : le document des cartes ménagées est refait
+  // d'après la base, pas d'après la source.
+  await reindexHandledCards(gameId, indexes.fab, handled);
+  logImportGuardReport(handled, report);
 }
 
 // --- Entrée --------------------------------------------------------------
