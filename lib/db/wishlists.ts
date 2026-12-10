@@ -13,6 +13,7 @@ import { withCardOrientation } from "@/lib/db/card-orientations";
 import { getCardnexusProductIds } from "@/lib/db/card-prices";
 import { copyPriceKey } from "@/lib/prices/copies";
 import { wishlistCardnexusOrder, type OrderableWish, type WishlistCardnexusOrder } from "@/lib/wishlists/cardnexus-order";
+import { getCircleSummaries } from "@/lib/db/social-ownership";
 
 const WISHLISTS_COLLECTION = "wishlists";
 const WISHLIST_ITEMS_COLLECTION = "wishlist-items";
@@ -42,14 +43,22 @@ function toWishlistItem(doc: WithId<Document>): WishlistItem {
   return {
     id: doc._id.toString(),
     wishlistId: doc.wishlistId.toString(),
-    cardId: doc.cardId,
+    ...(doc.itemType === "product"
+      ? {
+          itemType: "product" as const,
+          productId: doc.productId,
+          ...(doc.language ? { language: doc.language } : {}),
+          ...(doc.anyLanguage ? { anyLanguage: true } : {}),
+        }
+      : {}),
+    cardId: doc.cardId ?? "",
     gameId: doc.gameId.toString(),
     gameName: doc.gameName || undefined,
     gameSlug: doc.gameSlug || undefined,
     name: doc.name,
-    setCode: doc.setCode,
-    collectorNumber: doc.collectorNumber,
-    image: doc.image,
+    setCode: doc.setCode ?? "",
+    collectorNumber: doc.collectorNumber ?? "",
+    image: doc.image ?? "",
     type: doc.type || undefined,
     printingId: doc.printingId || undefined,
     printingName: doc.printingName || undefined,
@@ -489,6 +498,8 @@ export async function getWishlistOwnerInfo(
 
 export type WishlistItemsOptions = {
   gameId?: string;
+  /** Seulement les cartes, ou seulement les produits. */
+  itemType?: "card" | "product";
   type?: string;
   search?: string;
   page?: number;
@@ -497,6 +508,8 @@ export type WishlistItemsOptions = {
   viewerId?: string;
   /** Only include items the viewer owns at least this many copies of (requires viewerId). */
   ownedMinQuantity?: number;
+  /** Ajouter à chaque souhait qui l'a parmi les amis et groupes du visiteur (requires viewerId). */
+  withCircle?: boolean;
 };
 
 export type PaginatedWishlistItems = {
@@ -511,11 +524,13 @@ export type PaginatedWishlistItems = {
 
 export async function getWishlistItems(
   wishlistId: string,
-  { gameId, type, search, page = 1, limit = 48, viewerId, ownedMinQuantity }: WishlistItemsOptions = {}
+  { gameId, itemType, type, search, page = 1, limit = 48, viewerId, ownedMinQuantity, withCircle }: WishlistItemsOptions = {}
 ): Promise<PaginatedWishlistItems> {
   const wishlistObjId = new ObjectId(wishlistId);
   const match: Record<string, unknown> = { wishlistId: wishlistObjId };
   if (gameId) match.gameId = new ObjectId(gameId);
+  if (itemType === "product") match.itemType = "product";
+  if (itemType === "card") match.itemType = { $ne: "product" };
   if (type) match.type = type;
   if (search && search.trim()) match.name = { $regex: escapeRegex(search.trim()), $options: "i" };
 
@@ -538,7 +553,39 @@ export async function getWishlistItems(
             as: "owned",
           },
         },
-        { $addFields: { ownedQuantity: { $ifNull: [{ $arrayElemAt: ["$owned.n", 0] }, 0] } } },
+        // Un produit est possédé dans `collection-products` : le produit lui-même,
+        // ou, pour un souhait « VF ou VO », n'importe quelle langue du titre.
+        {
+          $lookup: {
+            from: "collection-products",
+            let: { pids: { $ifNull: ["$matchProductIds", ["$productId"]] }, isProduct: { $eq: ["$itemType", "product"] } },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      "$$isProduct",
+                      { $eq: ["$userId", new ObjectId(viewerId)] },
+                      { $in: ["$productId", "$$pids"] },
+                    ],
+                  },
+                },
+              },
+              { $count: "n" },
+            ],
+            as: "ownedProducts",
+          },
+        },
+        {
+          $addFields: {
+            ownedQuantity: {
+              $add: [
+                { $ifNull: [{ $arrayElemAt: ["$owned.n", 0] }, 0] },
+                { $ifNull: [{ $arrayElemAt: ["$ownedProducts.n", 0] }, 0] },
+              ],
+            },
+          },
+        },
       ]
     : [];
 
@@ -578,7 +625,7 @@ export async function getWishlistItems(
   return {
     // Le sens d'impression appartient à la carte, pas à l'exemplaire souhaité :
     // il est relu du catalogue plutôt que recopié sur la ligne à sa création.
-    items: await withCardOrientation(docs.map(toWishlistItem)),
+    items: await withCircleSummaries(await withProductCardOrientation(docs.map(toWishlistItem)), docs, withCircle ? viewerId : undefined),
     total,
     page,
     limit,
@@ -604,7 +651,7 @@ export async function getWishlistCardnexusOrder(wishlistId: string): Promise<Wis
   const docs = await db
     .collection(WISHLIST_ITEMS_COLLECTION)
     .find(
-      { wishlistId: new ObjectId(wishlistId) },
+      { wishlistId: new ObjectId(wishlistId), itemType: { $ne: "product" } },
       { projection: { _id: 0, cardId: 1, gameId: 1, printingId: 1, foil: 1, quantity: 1 }, sort: { createdAt: -1 } }
     )
     .toArray();
@@ -709,6 +756,108 @@ export async function addWishlistItem(
   // en sortir avec son sens d'impression, comme celles qui y étaient déjà.
   const [added] = await withCardOrientation([toWishlistItem(result)]);
   return added;
+}
+
+/**
+ * Souhaiter un produit. Ré-ajouter le même produit augmente la quantité ;
+ * `anyLanguage` se met à jour à chaque ajout, avec les produits du même titre
+ * (`matchProductIds`) qui comblent le souhait.
+ */
+export async function addWishlistProductItem(
+  wishlistId: string,
+  item: {
+    productId: string;
+    gameId: string;
+    gameName?: string;
+    gameSlug?: string;
+    name: string;
+    image?: string;
+    language?: string;
+    anyLanguage?: boolean;
+    /** Les produits du même titre, celui-ci compris (souhait « VF ou VO »). */
+    matchProductIds?: string[];
+    quantity?: number;
+    note?: string;
+  },
+  addedByUserId?: string
+): Promise<WishlistItem> {
+  await assertWishlistWritable(wishlistId);
+
+  const now = new Date();
+  const anyLanguage = Boolean(item.anyLanguage && item.matchProductIds && item.matchProductIds.length > 1);
+  const result = await db.collection(WISHLIST_ITEMS_COLLECTION).findOneAndUpdate(
+    { wishlistId: new ObjectId(wishlistId), itemType: "product", productId: item.productId },
+    {
+      $inc: { quantity: item.quantity ?? 1 },
+      $set: anyLanguage
+        ? { anyLanguage: true, matchProductIds: item.matchProductIds }
+        : { anyLanguage: false, matchProductIds: [item.productId] },
+      $setOnInsert: {
+        gameId: new ObjectId(item.gameId),
+        gameName: item.gameName,
+        gameSlug: item.gameSlug,
+        name: item.name,
+        image: item.image ?? "",
+        ...(item.language ? { language: item.language } : {}),
+        ...(item.note !== undefined && { note: item.note }),
+        ...(addedByUserId !== undefined && { addedByUserId: new ObjectId(addedByUserId) }),
+        createdAt: now,
+      },
+    },
+    { upsert: true, returnDocument: "after" }
+  );
+  await db.collection(WISHLISTS_COLLECTION).updateOne({ _id: new ObjectId(wishlistId) }, { $set: { updatedAt: now } });
+
+  if (!result) {
+    throw new Error("Échec de l'ajout à la wishlist");
+  }
+  return toWishlistItem(result);
+}
+
+/**
+ * Ids des wishlists de l'utilisateur (personnelles + groupes) qui contiennent
+ * déjà ce produit. Coche ces listes dans la fenêtre d'ajout.
+ */
+export async function getWishlistIdsContainingProduct(
+  userId: string,
+  gameId: string,
+  productId: string
+): Promise<string[]> {
+  if (!ObjectId.isValid(gameId)) return [];
+  const wishlistIds = await getUserWishlistObjectIds(userId);
+  if (wishlistIds.length === 0) return [];
+  const containing = await db.collection(WISHLIST_ITEMS_COLLECTION).distinct("wishlistId", {
+    wishlistId: { $in: wishlistIds },
+    gameId: new ObjectId(gameId),
+    itemType: "product",
+    productId,
+  });
+  return containing.map((id) => id.toString());
+}
+
+/** « Chez 2 amis · 1 dispo » : seulement pour un visiteur connecté qui le demande. */
+async function withCircleSummaries(
+  items: WishlistItem[],
+  docs: WithId<Document>[],
+  viewerId: string | undefined
+): Promise<WishlistItem[]> {
+  if (!viewerId || items.length === 0) return items;
+  const matchById = new Map(docs.map((doc) => [doc._id.toString(), doc.matchProductIds as string[] | undefined]));
+  const summaries = await getCircleSummaries(
+    viewerId,
+    items.map((item) => ({ ...item, matchProductIds: matchById.get(item.id) }))
+  );
+  return items.map((item) => {
+    const circle = summaries.get(item.id);
+    return circle && circle.owners > 0 ? { ...item, circle } : item;
+  });
+}
+
+/** Le sens d'impression ne concerne que les cartes. */
+async function withProductCardOrientation(items: WishlistItem[]): Promise<WishlistItem[]> {
+  const cards = await withCardOrientation(items.filter((item) => item.itemType !== "product"));
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  return items.map((item) => byId.get(item.id) ?? item);
 }
 
 export async function updateWishlistItem(

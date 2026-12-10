@@ -132,6 +132,8 @@ export default function WishlistDetailClient({
 
   const [search, setSearch] = useState("");
   const [gameFilter, setGameFilter] = useState("all");
+  // Une liste mêle cartes et produits : on peut n'en regarder qu'une sorte.
+  const [kindFilter, setKindFilter] = useState<"all" | "card" | "product">("all");
   // Le type ne se choisit plus dans une liste : c'est un token de la saisie.
   const typeFilter = "all";
   const [ownedOnly, setOwnedOnly] = useState(false);
@@ -161,6 +163,7 @@ export default function WishlistDetailClient({
     async (opts: {
       search: string;
       gameId: string;
+      kind: "all" | "card" | "product";
       type: string;
       page: number;
       ownedOnly: boolean;
@@ -175,6 +178,7 @@ export default function WishlistDetailClient({
         const params = new URLSearchParams({ page: String(opts.page), limit: "48" });
         if (parsed.text.trim()) params.set("search", parsed.text.trim());
         if (opts.gameId !== "all") params.set("gameId", opts.gameId);
+        if (opts.kind !== "all") params.set("itemType", opts.kind);
         if (parsed.type) params.set("type", parsed.type);
         else if (opts.type !== "all") params.set("type", opts.type);
         if (ownedMin !== undefined && ownedMin > 0) params.set("minOwned", String(ownedMin));
@@ -203,15 +207,15 @@ export default function WishlistDetailClient({
     }
     const delay = search.trim() ? 300 : 0;
     const timer = window.setTimeout(() => {
-      void fetchItems({ search, gameId: gameFilter, type: typeFilter, page: 1, ownedOnly, minOwned });
+      void fetchItems({ search, gameId: gameFilter, kind: kindFilter, type: typeFilter, page: 1, ownedOnly, minOwned });
     }, delay);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, gameFilter, typeFilter, ownedOnly, minOwned]);
+  }, [search, gameFilter, kindFilter, typeFilter, ownedOnly, minOwned]);
 
   const goToPage = (next: number) => {
     if (next < 1 || next > totalPages || loading) return;
-    void fetchItems({ search, gameId: gameFilter, type: typeFilter, page: next, ownedOnly, minOwned });
+    void fetchItems({ search, gameId: gameFilter, kind: kindFilter, type: typeFilter, page: next, ownedOnly, minOwned });
   };
 
   async function handleRemove(item: WishlistItem) {
@@ -341,6 +345,21 @@ export default function WishlistDetailClient({
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={t("detail.kind.label")} className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1">
+            {(["all", "card", "product"] as const).map((kind) => (
+              <Button
+                key={kind}
+                type="button"
+                size="sm"
+                variant={kindFilter === kind ? "default" : "ghost"}
+                className="h-7"
+                aria-pressed={kindFilter === kind}
+                onClick={() => setKindFilter(kind)}
+              >
+                {t(`detail.kind.${kind}`)}
+              </Button>
+            ))}
+          </div>
           {gamesFacet.length > 0 && (
             <SearchableSelect
               label={tSelect("game")}
@@ -421,11 +440,22 @@ export default function WishlistDetailClient({
               </div>
               <div className="flex flex-1 flex-col gap-2 p-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium leading-tight" title={item.name}>
+                  <Link
+                    href={wishItemHref(item)}
+                    className="block truncate text-sm font-medium leading-tight hover:underline"
+                    title={item.name}
+                  >
                     {item.name}
-                  </p>
+                  </Link>
                   <p className="truncate text-xs text-muted-foreground">
-                    {item.setCode} #{item.collectorNumber}
+                    {item.itemType === "product"
+                      ? [
+                          t("detail.product"),
+                          item.anyLanguage ? t("detail.anyLanguage") : item.language,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : `${item.setCode} #${item.collectorNumber}`}
                   </p>
                   {item.printingName && (
                     <p className="truncate text-xs font-medium text-amber-600 dark:text-amber-400" title={item.printingName}>
@@ -442,6 +472,18 @@ export default function WishlistDetailClient({
                         ? t("detail.ownedCount", { count: item.ownedQuantity })
                         : t("detail.notOwned")}
                     </p>
+                  )}
+                  {item.circle && (
+                    <Link
+                      href={wishItemHref(item)}
+                      className={`block truncate text-xs hover:underline ${
+                        item.circle.available > 0 ? "text-sky-700 dark:text-sky-400" : "text-muted-foreground"
+                      }`}
+                    >
+                      {item.circle.available > 0
+                        ? t("detail.circleAvailable", { owners: item.circle.owners, available: item.circle.available })
+                        : t("detail.circleOwners", { owners: item.circle.owners })}
+                    </Link>
                   )}
                 </div>
                 {canEdit ? (
@@ -500,6 +542,14 @@ export default function WishlistDetailClient({
       )}
     </div>
   );
+}
+
+/** Fiche du souhait : la carte, ou le produit dans le catalogue de son jeu. */
+function wishItemHref(item: WishlistItem): string {
+  const game = item.gameSlug ?? item.gameId;
+  return item.itemType === "product" && item.productId
+    ? `/games/${game}/products?product=${encodeURIComponent(item.productId)}`
+    : `/games/${game}/cards/${encodeURIComponent(item.cardId)}`;
 }
 
 /**

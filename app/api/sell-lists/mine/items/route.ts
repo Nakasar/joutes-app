@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
     console.error("Error adding sell-list item:", error);
-    if (error instanceof Error && error.message.includes("déjà en vente")) {
+    if (error instanceof Error && (error.message.includes("déjà en vente") || error.message.includes("ne peut pas être mis en vente"))) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof Error && error.message.includes("ne fait pas partie")) {

@@ -1,4 +1,117 @@
 {
+  "Loans": {
+    "page": {
+      "title": "Loans",
+      "nav": "Loans",
+      "back": "My collection",
+      "subtitle": "What you lend, what you borrow and borrow requests, cards and products.",
+      "tabs": {
+        "incoming": "Requests",
+        "lent": "Lent",
+        "borrowed": "Borrowed",
+        "history": "History"
+      },
+      "empty": {
+        "incoming": "No pending request.",
+        "lent": "You aren't lending anything right now.",
+        "borrowed": "You aren't borrowing anything right now.",
+        "history": "No returned loan yet."
+      },
+      "requestFrom": "{name} asks to borrow it",
+      "until": "until {date}",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "Lent to {name}",
+      "noDates": "No dates",
+      "since": "Since {date}",
+      "late": "{count, plural, one {One day late} other {# days late}}",
+      "offJoutes": "Not on Joutes",
+      "lentBy": "Lent by {name}",
+      "myRequests": "My requests",
+      "askedTo": "Asked {name}",
+      "cancelRequest": "Cancel request",
+      "period": "From {from} to {to}"
+    },
+    "socialTitle": "With my friends and groups",
+    "copies": "{count, plural, one {# copy} other {# copies}}",
+    "anyLanguage": "Any language",
+    "groupCollection": "Group collection",
+    "friend": "Friend",
+    "memberOf": "Member of {groups}",
+    "available": "Available",
+    "lentToShort": "Lent to {name}",
+    "forSalePrice": "For sale · {price}",
+    "forSale": "For sale",
+    "seeListing": "See listing",
+    "requested": "Request sent",
+    "askToBorrow": "Ask to borrow",
+    "requestSent": "Request sent to {name}",
+    "askTitle": "Ask {name}",
+    "wantedUntil": "Until (optional)",
+    "message": "Message",
+    "messagePlaceholder": "What for, when to pick it up…",
+    "cancel": "Cancel",
+    "sendRequest": "Send request",
+    "lendTitle": "Lend a copy",
+    "toWhom": "To whom?",
+    "modeUser": "A Joutes player",
+    "modeFree": "Someone else",
+    "search": "Search",
+    "searchPlaceholder": "Name of a friend or group member",
+    "loading": "Loading…",
+    "noPeople": "No one among your friends and groups",
+    "freeName": "Name",
+    "freeNamePlaceholder": "E.g. Julien from the club",
+    "freeNameHint": "This person won't see the loan: it is only tracked on your side.",
+    "lentAt": "Lent on",
+    "dueAt": "Due back on",
+    "durations": {
+      "twoWeeks": "2 weeks",
+      "oneMonth": "1 month",
+      "threeMonths": "3 months",
+      "none": "No date"
+    },
+    "noteShared": "Note (visible to the borrower)",
+    "note": "Note",
+    "remindBoth": "Remind both of us the day before",
+    "remindMe": "Remind me the day before",
+    "lendTo": "Lend to {name}",
+    "lend": "Lend",
+    "lent": "Lent to {name}",
+    "lentSince": "Lent to {name} since {date}",
+    "dueOn": "Due {date}",
+    "remind": "Remind",
+    "reminded": "Reminder sent",
+    "returned": "Returned",
+    "pdfNoLend": "A PDF can't be lent",
+    "forSaleNoLend": "Take it off sale to lend it",
+    "lentNoSale": "A lent copy can't be sold",
+    "pdfNoSale": "A PDF can't be sold",
+    "errors": {
+      "generic": "Something went wrong",
+      "lend": "The loan couldn't be saved",
+      "request": "The request couldn't be sent"
+    },
+    "sell": {
+      "trigger": "Put up for sale",
+      "editListing": "Edit listing",
+      "unlist": "Take off sale",
+      "title": "Put up for sale",
+      "editTitle": "Edit listing",
+      "price": "Price",
+      "currency": "Currency",
+      "acquisition": "Bought for {price}",
+      "note": "Note for the buyer",
+      "hint": "The listing shows in your sell list. Once sold, the copy leaves your collection.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "submit": "Put up for sale",
+      "invalidPrice": "Invalid price",
+      "error": "The listing couldn't be saved",
+      "updated": "Listing updated",
+      "listed": "Put up for sale"
+    }
+  },
   "Header": {
     "search": {
       "title": "Search",
@@ -14,6 +127,7 @@
       "groupEvents": "Events"
     },
     "menu": {
+      "Loans": "Loans",
       "Trade": "Trade",
       "Collection": "My collection",
       "Jeux": "Games",
@@ -5377,6 +5491,16 @@
         "addItem": "Unable to add this card"
       },
       "detail": {
+        "kind": {
+          "label": "Kind",
+          "all": "All",
+          "card": "Cards",
+          "product": "Products"
+        },
+        "product": "Product",
+        "anyLanguage": "Any language",
+        "circleAvailable": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}} · {available} available",
+        "circleOwners": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}}",
         "readOnlyLink": "Unlock with {plan}",
         "readOnly": "This wishlist is read-only: without advanced collection management, only your default wishlist stays editable.",
         "back": "Back",
@@ -5410,6 +5534,7 @@
         "added": "{name} added to the wishlist"
       },
       "addToWishlist": {
+        "anyLanguage": "Any language will do",
         "trigger": "Wishlist",
         "quickAdd": "Add to “{wishlist}”",
         "loadError": "Could not load your lists.",
@@ -5467,6 +5592,8 @@
         "updateItem": "Could not update this card"
       },
       "detail": {
+        "product": "Product",
+        "sealed": "Shrink-wrapped",
         "back": "Back",
         "title": "Sell list",
         "public": "Public",

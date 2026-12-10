@@ -26,7 +26,15 @@ import {
 import { type MyWishlists, pickShortcutTarget } from "@/lib/wishlists/shortcut";
 
 type AddToWishlistButtonProps = {
+  /** Pour un produit : son identifiant au catalogue (comme `productId`). */
   cardId: string;
+  /**
+   * Souhaiter un produit plutôt qu'une carte : nom, image et langue se relisent
+   * au catalogue, `setCode` et `collectorNumber` sont ignorés.
+   */
+  productId?: string;
+  /** Le produit a d'autres langues (même titre) : proposer « VF ou VO ». */
+  anyLanguageOption?: boolean;
   gameSlug: string;
   cardName: string;
   setCode: string;
@@ -48,6 +56,8 @@ type AddToWishlistButtonProps = {
 
 export default function AddToWishlistButton({
   cardId,
+  productId,
+  anyLanguageOption = false,
   gameSlug,
   cardName,
   setCode,
@@ -74,6 +84,7 @@ export default function AddToWishlistButton({
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [printingId, setPrintingId] = useState("");
+  const [anyLanguage, setAnyLanguage] = useState(anyLanguageOption);
   const printingChoice = resolvePrinting({ foil: cardFoil, image, printings }, printingId || undefined);
 
   // Les listes sont chargées d'emblée — le raccourci doit pouvoir nommer sa
@@ -107,7 +118,9 @@ export default function AddToWishlistButton({
       const [mine, containingRes] = await Promise.all([
         loadMyWishlists(),
         fetch(
-          `/api/wishlists/mine/containing?gameSlug=${encodeURIComponent(gameSlug)}&cardId=${encodeURIComponent(cardId)}`
+          productId
+            ? `/api/wishlists/mine/containing?gameSlug=${encodeURIComponent(gameSlug)}&productId=${encodeURIComponent(productId)}`
+            : `/api/wishlists/mine/containing?gameSlug=${encodeURIComponent(gameSlug)}&cardId=${encodeURIComponent(cardId)}`
         ),
       ]);
       setData(mine);
@@ -138,7 +151,7 @@ export default function AddToWishlistButton({
       const res = await fetch(`/api/wishlists/${wishlist.id}/items`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(productId ? { itemType: "product", gameSlug, productId, anyLanguage } : {
           gameSlug,
           cardId,
           name: cardName,
@@ -333,6 +346,17 @@ export default function AddToWishlistButton({
                       id={`wishlist-printing-${cardId}`}
                     />
                   </div>
+                )}
+                {productId && anyLanguageOption && (
+                  <label className="flex cursor-pointer items-center gap-2 border-b p-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={anyLanguage}
+                      onChange={(e) => setAnyLanguage(e.target.checked)}
+                      className="size-4"
+                    />
+                    {t("addToWishlist.anyLanguage")}
+                  </label>
                 )}
                 {loadError ? (
                   <div className="flex flex-col items-start gap-2 p-3 text-sm">

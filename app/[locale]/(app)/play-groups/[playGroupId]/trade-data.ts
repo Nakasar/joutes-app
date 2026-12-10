@@ -36,7 +36,7 @@ export const readGroupTradeMatches = cache(async (playGroupId: string): Promise<
 
   return matchWishesToOffers(
     wishPages.flatMap((page) =>
-      page.items.map((item) => ({
+      page.items.filter((item) => item.itemType !== "product").map((item) => ({
         cardId: item.cardId,
         name: item.name,
         gameName: item.gameName,
@@ -44,7 +44,7 @@ export const readGroupTradeMatches = cache(async (playGroupId: string): Promise<
         addedByUserId: item.addedByUserId,
       })),
     ),
-    offers.items.map((item) => ({
+    offers.items.filter((item) => item.itemType !== "product").map((item) => ({
       cardId: item.cardId,
       addedByUserId: item.addedByUserId,
       price: item.price,

@@ -2,7 +2,7 @@ import {BoosterCard} from "@/lib/types/booster.ts";
 import CardSearchBar from "./CardSearchBar.tsx";
 import CollectionManager from "./CollectionManager.tsx";
 import AddToWishlistButton from "@/components/AddToWishlistButton.tsx";
-import CardSocialOwnership, {type FriendOwnership, type PlayGroupOwnership} from "./CardSocialOwnership.tsx";
+import SocialOwnershipPanel from "@/components/loans/SocialOwnershipPanel.tsx";
 import db from "@/lib/mongodb.ts";
 import {auth} from "@/lib/auth.ts";
 import {headers} from "next/headers";
@@ -29,9 +29,6 @@ import {ObjectId} from "mongodb";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
 import {Errata} from "@/lib/types/errata.ts";
 import {getCardsByNames} from "@/lib/db/cards.ts";
-import {getCardOwnershipByOwners, type CollectionOwner} from "@/lib/db/collection.ts";
-import {getUserById, getUsersByIds, toPublicUser} from "@/lib/db/users.ts";
-import {getPlayGroupsForUser} from "@/lib/db/play-groups.ts";
 import {getWishlistIdsContainingCard} from "@/lib/db/wishlists.ts";
 import {extractBracketedMentions} from "@/lib/errata-markdown.ts";
 import {annotateCardText} from "@/lib/card-text-markdown.ts";
@@ -261,30 +258,6 @@ async function CardDetail({
     : await readCardsByNames(game.id, [...mentionedCardNames].sort());
   const cardIdByName = Object.fromEntries(mentionedCards.map((c) => [c.name.toLowerCase(), c.id]));
   const cardsById = Object.fromEntries(mentionedCards.map((c) => [c.id, c]));
-
-  let friendOwnership: FriendOwnership[] = [];
-  let playGroupOwnership: PlayGroupOwnership[] = [];
-  if (userId) {
-    const [me, myPlayGroups] = await Promise.all([getUserById(userId), getPlayGroupsForUser(userId)]);
-    const friendIds = me?.friends ?? [];
-    const owners: CollectionOwner[] = [
-      ...friendIds.map((id): CollectionOwner => ({type: "user", id})),
-      ...myPlayGroups.map((group): CollectionOwner => ({type: "playGroup", id: group.id})),
-    ];
-    const breakdown = owners.length > 0 ? await getCardOwnershipByOwners(owners, card.id) : [];
-    const countByOwnerId = new Map(breakdown.map((b) => [b.owner.id, b.count]));
-
-    const friendUsers = friendIds.length > 0 ? await getUsersByIds(friendIds) : [];
-    friendOwnership = friendUsers
-      .filter((friend) => countByOwnerId.has(friend.id))
-      .map((friend) => ({...toPublicUser(friend), count: countByOwnerId.get(friend.id)!}))
-      .sort((a, b) => b.count - a.count);
-
-    playGroupOwnership = myPlayGroups
-      .filter((group) => countByOwnerId.has(group.id))
-      .map((group) => ({id: group.id, name: group.name, count: countByOwnerId.get(group.id)!}))
-      .sort((a, b) => b.count - a.count);
-  }
 
   // Ce que le jeu renseigne sur la carte — énergie, domaines, rareté… — était
   // jusqu'ici indexé pour la recherche sans jamais être montré sur la fiche.
@@ -659,14 +632,15 @@ async function CardDetail({
         </div>
       )}
 
-      {/* Ce que les amis et les groupes possèdent demande une lecture par
-          propriétaire : c'est la partie la plus lente de la fiche, et elle
-          n'est qu'un complément. Elle arrive donc après le reste, sans
-          silhouette — lui réserver sa place laisserait un trou pour qui n'a ni
-          amis ni groupe. */}
-      <Suspense fallback={null}>
-        <CardSocialOwnership friends={friendOwnership} playGroups={playGroupOwnership} />
-      </Suspense>
+      {/* Ce que les amis et les groupes possèdent se lit après coup, dans le
+          navigateur : c'est la partie la plus lente de la fiche, et elle n'est
+          qu'un complément. Rien ne s'affiche quand personne n'a la carte. */}
+      {userId && (
+        <SocialOwnershipPanel
+          target={{itemType: "card", cardId: card.id, gameSlug: game.slug ?? gameSlugOrId}}
+          name={card.name}
+        />
+      )}
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

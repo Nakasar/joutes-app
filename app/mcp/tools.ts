@@ -458,7 +458,7 @@ async function handleGetWishlist(
         : "";
 
     const itemsText = items.items.map(item =>
-        `- ${item.name} (${item.setCode} #${item.collectorNumber}) ×${item.quantity}${item.gameName ? ` — ${item.gameName}` : ""}${typeof item.ownedQuantity === "number" && item.ownedQuantity > 0 ? ` (possédée ×${item.ownedQuantity})` : ""}${item.note ? ` — note : ${item.note}` : ""} [ID: ${item.id}]`
+        `- ${item.name} (${item.itemType === "product" ? `produit${item.anyLanguage ? ", VF ou VO" : item.language ? `, ${item.language}` : ""}` : `${item.setCode} #${item.collectorNumber}`}) ×${item.quantity}${item.gameName ? ` — ${item.gameName}` : ""}${typeof item.ownedQuantity === "number" && item.ownedQuantity > 0 ? ` (possédée ×${item.ownedQuantity})` : ""}${item.note ? ` — note : ${item.note}` : ""} [ID: ${item.id}]`
     ).join("\n");
 
     return textResult(
@@ -578,7 +578,7 @@ async function handleRemoveCardFromWishlist(
         if (docs.length > 1) {
             return errorResult(
                 `Plusieurs cartes "${args.cardName}" dans cette wishlist. Précisez itemId parmi :\n` +
-                docs.map(d => `- ${d.name} (${d.setCode} #${d.collectorNumber}${d.gameName ? `, ${d.gameName}` : ""}) [ID: ${d._id.toString()}]`).join("\n")
+                docs.map(d => `- ${d.name} (${d.itemType === "product" ? "produit" : `${d.setCode} #${d.collectorNumber}`}${d.gameName ? `, ${d.gameName}` : ""}) [ID: ${d._id.toString()}]`).join("\n")
             );
         }
         itemId = docs[0]._id.toString();

@@ -33,6 +33,17 @@ export const wishlistItemSchema = z.strictObject({
   note: z.string().max(300).optional(),
 });
 
+/** Souhaiter un produit : le reste (nom, image, langue) se relit au catalogue. */
+export const wishlistProductItemSchema = z.strictObject({
+  itemType: z.literal("product"),
+  productId: z.string().min(1).max(100),
+  gameSlug: z.string().min(1).max(100),
+  /** VF ou VO, peu importe : le titre suffit. */
+  anyLanguage: z.boolean().optional(),
+  quantity: z.number().min(1).max(99).optional(),
+  note: z.string().max(300).optional(),
+});
+
 export const wishlistItemUpdateSchema = z.strictObject({
   quantity: z.number().min(1).max(99).optional(),
   note: z.string().max(300).optional(),
@@ -47,4 +58,5 @@ export const wishlistIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, "L'ID de l
 export type WishlistInput = z.infer<typeof wishlistSchema>;
 export type WishlistUpdateInput = z.infer<typeof wishlistUpdateSchema>;
 export type WishlistItemInput = z.infer<typeof wishlistItemSchema>;
+export type WishlistProductItemInput = z.infer<typeof wishlistProductItemSchema>;
 export type WishlistItemUpdateInput = z.infer<typeof wishlistItemUpdateSchema>;

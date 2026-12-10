@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { BOOK_CONDITIONS, BOOK_FORMATS, type BookConditionKey, type BookFormatKey } from "@/lib/constants/book-copies.ts";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
@@ -315,9 +316,18 @@ export default function SellListDetailClient({
                     {item.name}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {item.setCode} #{item.collectorNumber}
+                    {item.itemType === "product" ? t("detail.product") : `${item.setCode} #${item.collectorNumber}`}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
+                    {item.format && item.format in BOOK_FORMATS && (
+                      <Badge variant="outline" className="text-[10px]">{BOOK_FORMATS[item.format as BookFormatKey]}</Badge>
+                    )}
+                    {item.bookCondition && item.bookCondition in BOOK_CONDITIONS && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {BOOK_CONDITIONS[item.bookCondition as BookConditionKey]}
+                      </Badge>
+                    )}
+                    {item.sealed && <Badge variant="secondary" className="text-[10px]">{t("detail.sealed")}</Badge>}
                     {item.foil && <Badge variant="secondary" className="text-[10px]">Foil</Badge>}
                     {item.printingName && (
                       <Badge variant="secondary" className="text-[10px]">{item.printingName}</Badge>

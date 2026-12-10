@@ -1,4 +1,117 @@
 {
+  "Loans": {
+    "page": {
+      "title": "Verleih",
+      "nav": "Verleih",
+      "back": "Meine Sammlung",
+      "subtitle": "Was du verleihst, was du ausleihst und Ausleihanfragen, Karten und Produkte.",
+      "tabs": {
+        "incoming": "Anfragen",
+        "lent": "Verliehen",
+        "borrowed": "Ausgeliehen",
+        "history": "Verlauf"
+      },
+      "empty": {
+        "incoming": "Keine offene Anfrage.",
+        "lent": "Du verleihst gerade nichts.",
+        "borrowed": "Du hast gerade nichts ausgeliehen.",
+        "history": "Noch keine Rückgabe."
+      },
+      "requestFrom": "{name} möchte es ausleihen",
+      "until": "bis {date}",
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "accepted": "An {name} verliehen",
+      "noDates": "Ohne Datum",
+      "since": "Seit {date}",
+      "late": "{count, plural, one {Einen Tag überfällig} other {# Tage überfällig}}",
+      "offJoutes": "Nicht auf Joutes",
+      "lentBy": "Verliehen von {name}",
+      "myRequests": "Meine Anfragen",
+      "askedTo": "{name} gefragt",
+      "cancelRequest": "Anfrage zurückziehen",
+      "period": "Vom {from} bis {to}"
+    },
+    "socialTitle": "Bei meinen Freunden und Gruppen",
+    "copies": "{count, plural, one {# Exemplar} other {# Exemplare}}",
+    "anyLanguage": "Jede Sprache",
+    "groupCollection": "Gruppensammlung",
+    "friend": "Freund",
+    "memberOf": "Mitglied von {groups}",
+    "available": "Verfügbar",
+    "lentToShort": "Verliehen an {name}",
+    "forSalePrice": "Zu verkaufen · {price}",
+    "forSale": "Zu verkaufen",
+    "seeListing": "Angebot ansehen",
+    "requested": "Anfrage gesendet",
+    "askToBorrow": "Ausleihen anfragen",
+    "requestSent": "Anfrage an {name} gesendet",
+    "askTitle": "{name} fragen",
+    "wantedUntil": "Bis (optional)",
+    "message": "Nachricht",
+    "messagePlaceholder": "Wofür, wann abholen…",
+    "cancel": "Abbrechen",
+    "sendRequest": "Anfrage senden",
+    "lendTitle": "Ein Exemplar verleihen",
+    "toWhom": "An wen?",
+    "modeUser": "Ein Joutes-Spieler",
+    "modeFree": "Jemand anderes",
+    "search": "Suchen",
+    "searchPlaceholder": "Name eines Freundes oder Gruppenmitglieds",
+    "loading": "Wird geladen…",
+    "noPeople": "Niemand unter deinen Freunden und Gruppen",
+    "freeName": "Name",
+    "freeNamePlaceholder": "z. B. Julien vom Verein",
+    "freeNameHint": "Diese Person sieht den Verleih nicht: er wird nur bei dir erfasst.",
+    "lentAt": "Verliehen am",
+    "dueAt": "Rückgabe am",
+    "durations": {
+      "twoWeeks": "2 Wochen",
+      "oneMonth": "1 Monat",
+      "threeMonths": "3 Monate",
+      "none": "Ohne Datum"
+    },
+    "noteShared": "Notiz (für den Ausleiher sichtbar)",
+    "note": "Notiz",
+    "remindBoth": "Uns beide am Vortag erinnern",
+    "remindMe": "Mich am Vortag erinnern",
+    "lendTo": "An {name} verleihen",
+    "lend": "Verleihen",
+    "lent": "An {name} verliehen",
+    "lentSince": "Seit {date} an {name} verliehen",
+    "dueOn": "Rückgabe {date}",
+    "remind": "Erinnern",
+    "reminded": "Erinnerung gesendet",
+    "returned": "Zurück",
+    "pdfNoLend": "Ein PDF kann nicht verliehen werden",
+    "forSaleNoLend": "Zum Verleihen aus dem Verkauf nehmen",
+    "lentNoSale": "Ein verliehenes Exemplar kann nicht verkauft werden",
+    "pdfNoSale": "Ein PDF kann nicht verkauft werden",
+    "errors": {
+      "generic": "Etwas ist schiefgelaufen",
+      "lend": "Der Verleih konnte nicht gespeichert werden",
+      "request": "Die Anfrage konnte nicht gesendet werden"
+    },
+    "sell": {
+      "trigger": "Zum Verkauf anbieten",
+      "editListing": "Angebot bearbeiten",
+      "unlist": "Aus dem Verkauf nehmen",
+      "title": "Zum Verkauf anbieten",
+      "editTitle": "Angebot bearbeiten",
+      "price": "Preis",
+      "currency": "Währung",
+      "acquisition": "Gekauft für {price}",
+      "note": "Notiz für den Käufer",
+      "hint": "Das Angebot erscheint in deiner Verkaufsliste. Nach dem Verkauf verlässt das Exemplar deine Sammlung.",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "submit": "Zum Verkauf anbieten",
+      "invalidPrice": "Ungültiger Preis",
+      "error": "Das Angebot konnte nicht gespeichert werden",
+      "updated": "Angebot aktualisiert",
+      "listed": "Zum Verkauf angeboten"
+    }
+  },
   "Header": {
     "search": {
       "title": "Suche",
@@ -14,6 +127,7 @@
       "groupEvents": "Events"
     },
     "menu": {
+      "Loans": "Verleih",
       "Trade": "Tausch",
       "Collection": "Meine Sammlung",
       "Jeux": "Spiele",
@@ -4481,6 +4595,16 @@
         "addItem": "Diese Karte konnte nicht hinzugefügt werden"
       },
       "detail": {
+        "kind": {
+          "label": "Art",
+          "all": "Alle",
+          "card": "Karten",
+          "product": "Produkte"
+        },
+        "product": "Produkt",
+        "anyLanguage": "Jede Sprache",
+        "circleAvailable": "{owners, plural, one {Bei # Freund oder Gruppe} other {Bei # Freunden oder Gruppen}} · {available} verfügbar",
+        "circleOwners": "{owners, plural, one {Bei # Freund oder Gruppe} other {Bei # Freunden oder Gruppen}}",
         "readOnlyLink": "Mit {plan} freischalten",
         "readOnly": "Diese Wunschliste ist nur lesbar: ohne erweiterte Sammlungsverwaltung bleibt nur deine Standard-Wunschliste bearbeitbar.",
         "back": "Zurück",
@@ -4514,6 +4638,7 @@
         "added": "{name} zur Wunschliste hinzugefügt"
       },
       "addToWishlist": {
+        "anyLanguage": "Sprache egal",
         "trigger": "Wunschliste",
         "quickAdd": "Zu „{wishlist}“ hinzufügen",
         "loadError": "Deine Listen konnten nicht geladen werden.",
@@ -4571,6 +4696,8 @@
         "updateItem": "Diese Karte konnte nicht aktualisiert werden"
       },
       "detail": {
+        "product": "Produkt",
+        "sealed": "Eingeschweißt",
         "back": "Zurück",
         "title": "Verkaufsliste",
         "public": "Öffentlich",

@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession, signOut } from "@/lib/auth-client";
 import Image from "next/image";
-import {Menu, Calendar, MapPin, User, UserRound, LogOut, Shield, Trophy, Dices, Library, Heart, Users, ChevronDown, Sparkles, Tag, Gamepad2, Plus, ArrowLeftRight, Boxes, BookOpen, ChartLine, Hammer, Layers, ListChecks, Newspaper, Package, Printer, Scale, Settings2, Store, Swords, HelpCircle, type LucideIcon} from "lucide-react";
+import {Menu, Calendar, MapPin, User, UserRound, LogOut, Shield, Trophy, Dices, Library, Heart, Users, ChevronDown, Sparkles, Tag, Gamepad2, Plus, ArrowLeftRight, Boxes, HandHelping, BookOpen, ChartLine, Hammer, Layers, ListChecks, Newspaper, Package, Printer, Scale, Settings2, Store, Swords, HelpCircle, type LucideIcon} from "lucide-react";
 import { isAdmin } from "@/lib/config/admins";
 import { Button } from "@/components/ui/button";
 import { NotificationDropdown } from "@/components/NotificationDropdown";
@@ -445,6 +445,12 @@ export default function Header() {
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
+                        <Link href="/collection/loans" className="flex w-full cursor-pointer">
+                          <HandHelping className="mr-2 h-4 w-4" />
+                          <span>{t('menu.Loans')}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
                         <Link href="/sell-lists" className="flex w-full cursor-pointer">
                           <Tag className="mr-2 h-4 w-4" />
                           <span>{t('menu.SellLists')}</span>
@@ -606,6 +612,12 @@ export default function Header() {
                         <Link href="/cubes" className="flex w-full cursor-pointer">
                           <Boxes className="mr-2 h-4 w-4" />
                           <span>{t('menu.Cubes')}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/collection/loans" className="flex w-full cursor-pointer">
+                          <HandHelping className="mr-2 h-4 w-4" />
+                          <span>{t('menu.Loans')}</span>
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
@@ -850,6 +862,12 @@ export default function Header() {
                     <Link href="/cubes" onClick={() => setMobileMenuOpen(false)}>
                       <Boxes className="mr-2 h-4 w-4" />
                       {t('menu.Cubes')}
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" asChild className="w-full justify-start">
+                    <Link href="/collection/loans" onClick={() => setMobileMenuOpen(false)}>
+                      <HandHelping className="mr-2 h-4 w-4" />
+                      {t('menu.Loans')}
                     </Link>
                   </Button>
                   <Button variant="ghost" asChild className="w-full justify-start">

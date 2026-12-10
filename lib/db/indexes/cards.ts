@@ -165,6 +165,52 @@ export const CARD_INDEXES: IndexDefinition[] = [
   },
 
   {
+    collection: "wishlist-items",
+    keys: { wishlistId: 1, productId: 1 },
+    options: { partialFilterExpression: { itemType: "product" }, name: "wishlistId_productId_products" },
+    why: "L'ajout d'un produit à une liste de souhaits (upsert), et « les listes qui contiennent ce produit »",
+  },
+
+  {
+    collection: "collection-loans",
+    keys: { ownerType: 1, ownerId: 1, returnedAt: 1 },
+    why: "Les prêts en cours (returnedAt nul) et l'historique d'un joueur ou d'un groupe",
+  },
+  {
+    collection: "collection-loans",
+    keys: { borrowerUserId: 1, returnedAt: 1 },
+    options: { sparse: true },
+    why: "Ce qu'un joueur a emprunté",
+  },
+  {
+    collection: "collection-loans",
+    keys: { entryId: 1, returnedAt: 1 },
+    why: "Le prêt en cours d'un exemplaire (badges, retour)",
+  },
+  {
+    collection: "collection-loans",
+    keys: { dueAt: 1, returnedAt: 1, remind: 1 },
+    options: { sparse: true },
+    why: "Le rappel de la veille du retour prévu (cron loan-reminders)",
+  },
+  {
+    collection: "loan-requests",
+    keys: { ownerId: 1, status: 1, createdAt: -1 },
+    why: "Les demandes d'emprunt reçues en attente",
+  },
+  {
+    collection: "loan-requests",
+    keys: { requesterId: 1, status: 1, itemType: 1, itemId: 1 },
+    why: "Mes demandes en attente, et le refus d'une seconde demande pour le même objet",
+  },
+  {
+    collection: "collection-products",
+    keys: { playGroupId: 1, productId: 1 },
+    options: { sparse: true, name: "playGroupId_productId" },
+    why: "Les exemplaires d'un produit dans les collections de groupe (« chez mes amis et groupes »)",
+  },
+
+  {
     collection: "sellLists",
     keys: { ownerType: 1, ownerId: 1 },
     options: { unique: true },
