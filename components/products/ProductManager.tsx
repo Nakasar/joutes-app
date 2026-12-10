@@ -5,7 +5,10 @@ import Image from "next/image";
 import { DateTime } from "luxon";
 import { useTranslations } from "next-intl";
 import {
+  BellRing,
   Boxes,
+  HandHelping,
+  Tag,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -39,6 +42,11 @@ import type { CommunityStats, Tracking } from "@/lib/products/tracking";
 import PaintStateBadge from "./PaintStateBadge";
 import ProductAbout from "./ProductAbout";
 import ProductTracking from "./ProductTracking";
+import AddToWishlistButton from "@/components/AddToWishlistButton";
+import LendDialog from "@/components/loans/LendDialog";
+import SocialOwnershipPanel from "@/components/loans/SocialOwnershipPanel";
+import SellCopyDialog, { type ForSale } from "@/components/sell/SellCopyDialog";
+import { toast } from "sonner";
 
 const CURRENCIES = ["EUR", "USD", "GBP", "JPY", "CNY"] as const;
 
@@ -67,6 +75,9 @@ type Entry = {
   box?: Completion;
   /** Ce que le retrait de cet exemplaire emporterait avec lui. */
   attachedCopies: number;
+  /** Prêt en cours (dates, emprunteur Joutes) ; un ancien prêt n'a que `borrowedBy`. */
+  loan?: { id: string; borrowerName: string; borrowerUserId?: string; lentAt: string; dueAt?: string; note?: string };
+  forSale?: ForSale;
 };
 
 export type ProductDetail = {
@@ -124,6 +135,7 @@ export default function ProductManager({
   scannedCode?: string;
 }) {
   const t = useTranslations("Collection.products");
+  const tLoans = useTranslations("Loans");
 
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -136,8 +148,8 @@ export default function ProductManager({
   const [paintState, setPaintState] = useState<PaintStateKey | "">("");
   const [format, setFormat] = useState<BookFormatKey>(DEFAULT_BOOK_FORMAT);
   const [condition, setCondition] = useState<BookConditionKey | "">("");
-  const [lendingEntry, setLendingEntry] = useState<string | null>(null);
-  const [borrower, setBorrower] = useState("");
+  const [lendTarget, setLendTarget] = useState<Entry | null>(null);
+  const [sellTarget, setSellTarget] = useState<Entry | null>(null);
   const [sealed, setSealed] = useState(false);
   const [addContents, setAddContents] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -215,6 +227,58 @@ export default function ProductManager({
     setBusy(true);
     try {
       const response = await fetch(`${apiBasePath}/products/${encodeURIComponent(entryId)}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("failed");
+      await load();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Collection d'un groupe : `apiBasePath` vaut `/api/play-groups/<id>/collection`.
+  const playGroupId = /^\/api\/play-groups\/([^/]+)\//.exec(apiBasePath)?.[1];
+
+  const postAction = async (url: string, body?: Record<string, unknown>) => {
+    setBusy(true);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        toast.error(data.error ?? tLoans("errors.generic"));
+        return false;
+      }
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const returnEntry = async (entry: Entry) => {
+    const ok = await postAction("/api/loans/return", {
+      itemType: "product",
+      entryId: entry.id,
+      ...(playGroupId ? { playGroupId } : {}),
+    });
+    if (ok) await load();
+  };
+
+  const remindBorrower = async (entry: Entry) => {
+    if (!entry.loan) return;
+    if (await postAction(`/api/loans/${entry.loan.id}/remind`)) toast.success(tLoans("reminded"));
+  };
+
+  const unlist = async (entry: Entry) => {
+    if (!entry.forSale) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/sell-lists/${entry.forSale.sellListId}/items/${entry.forSale.itemId}`, {
         method: "DELETE",
       });
       if (!response.ok) throw new Error("failed");
@@ -311,11 +375,23 @@ export default function ProductManager({
           <span className="font-semibold tabular-nums">{detail.quantity}</span>{" "}
           <span className="text-muted-foreground">{t("copies.owned", { count: detail.quantity })}</span>
         </p>
-        <Button variant="outline" size="sm" onClick={() => setShowAdd((open) => !open)}>
-          <Plus className="size-4" />
-          {t("add.trigger")}
-          {showAdd ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <AddToWishlistButton
+            cardId={detail.id}
+            productId={detail.id}
+            anyLanguageOption={books && typeof detail.attributes[RPG_ATTRIBUTES.work] === "string"}
+            gameSlug={gameSlug}
+            cardName={detail.name}
+            setCode=""
+            collectorNumber=""
+            image={detail.image ?? ""}
+          />
+          <Button variant="outline" size="sm" onClick={() => setShowAdd((open) => !open)}>
+            <Plus className="size-4" />
+            {t("add.trigger")}
+            {showAdd ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          </Button>
+        </div>
       </div>
 
       {showAdd && (
@@ -484,7 +560,29 @@ export default function ProductManager({
                     )}
                     {entry.borrowedBy && (
                       <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-300">
-                        {t("copies.lentTo", { name: entry.borrowedBy })}
+                        {entry.loan?.lentAt
+                          ? tLoans("lentSince", {
+                              name: entry.borrowedBy,
+                              date: DateTime.fromISO(entry.loan.lentAt).toLocaleString(DateTime.DATE_MED),
+                            })
+                          : t("copies.lentTo", { name: entry.borrowedBy })}
+                      </Badge>
+                    )}
+                    {entry.loan?.dueAt && (
+                      <span className="text-xs text-muted-foreground">
+                        {tLoans("dueOn", { date: DateTime.fromISO(entry.loan.dueAt).toLocaleString(DateTime.DATE_MED) })}
+                      </span>
+                    )}
+                    {entry.forSale && (
+                      <Badge variant="outline" className="border-green-500/50 text-green-700 dark:text-green-300">
+                        {entry.forSale.price !== undefined
+                          ? tLoans("forSalePrice", {
+                              price: new Intl.NumberFormat(undefined, {
+                                style: "currency",
+                                currency: entry.forSale.currency ?? "EUR",
+                              }).format(entry.forSale.price),
+                            })
+                          : tLoans("forSale")}
                       </Badge>
                     )}
                     {entry.sealed && <Badge variant="outline">{t(books ? "copies.sealedBook" : "copies.sealed")}</Badge>}
@@ -567,53 +665,57 @@ export default function ProductManager({
                   </div>
                   )}
 
-                  {lendingEntry === entry.id && (
-                    <form
-                      className="flex items-center gap-2"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const name = borrower.trim();
-                        if (!name) return;
-                        setLendingEntry(null);
-                        void patchEntry(entry.id, { borrowedBy: name });
-                      }}
-                    >
-                      <Input
-                        autoFocus
-                        value={borrower}
-                        maxLength={100}
-                        onChange={(event) => setBorrower(event.target.value)}
-                        placeholder={t("copies.lendPlaceholder")}
-                        aria-label={t("copies.lendPlaceholder")}
-                        className="h-8"
-                      />
-                      <Button type="submit" size="sm" disabled={busy || borrower.trim().length === 0}>
-                        {t("copies.lendConfirm")}
-                      </Button>
-                    </form>
-                  )}
-
                   <div className="flex flex-wrap items-center gap-2">
                     {entry.borrowedBy ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void patchEntry(entry.id, { borrowedBy: null })}
-                      >
-                        {t("copies.returned")}
-                      </Button>
+                      <>
+                        <Button variant="outline" size="sm" disabled={busy} onClick={() => void returnEntry(entry)}>
+                          {t("copies.returned")}
+                        </Button>
+                        {entry.loan?.borrowerUserId && (
+                          <Button variant="outline" size="sm" disabled={busy} onClick={() => void remindBorrower(entry)}>
+                            <BellRing className="size-3.5" />
+                            {tLoans("remind")}
+                          </Button>
+                        )}
+                      </>
                     ) : (
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          setBorrower("");
-                          setLendingEntry((current) => (current === entry.id ? null : entry.id));
-                        }}
+                        disabled={busy || entry.format === "pdf" || Boolean(entry.forSale)}
+                        title={
+                          entry.format === "pdf"
+                            ? tLoans("pdfNoLend")
+                            : entry.forSale
+                              ? tLoans("forSaleNoLend")
+                              : undefined
+                        }
+                        onClick={() => setLendTarget(entry)}
                       >
+                        <HandHelping className="size-3.5" />
                         {t("copies.lend")}
+                      </Button>
+                    )}
+                    {entry.forSale ? (
+                      <>
+                        <Button variant="outline" size="sm" disabled={busy} onClick={() => setSellTarget(entry)}>
+                          <Tag className="size-3.5" />
+                          {tLoans("sell.editListing")}
+                        </Button>
+                        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void unlist(entry)}>
+                          {tLoans("sell.unlist")}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy || Boolean(entry.borrowedBy) || entry.format === "pdf"}
+                        title={entry.borrowedBy ? tLoans("lentNoSale") : entry.format === "pdf" ? tLoans("pdfNoSale") : undefined}
+                        onClick={() => setSellTarget(entry)}
+                      >
+                        <Tag className="size-3.5" />
+                        {tLoans("sell.trigger")}
                       </Button>
                     )}
                     {entry.sealed && (
@@ -743,9 +845,59 @@ export default function ProductManager({
         </div>
       )}
 
+      {!playGroupId && (
+        <SocialOwnershipPanel
+          target={{ itemType: "product", productId: detail.id, gameSlug, anyLanguage: books }}
+          name={detail.name}
+        />
+      )}
+
+      {lendTarget && (
+        <LendDialog
+          open
+          onOpenChange={(open) => !open && setLendTarget(null)}
+          itemType="product"
+          entryId={lendTarget.id}
+          name={detail.name}
+          image={detail.image}
+          detail={copyDetail(lendTarget)}
+          gameSlug={gameSlug}
+          playGroupId={playGroupId}
+          onLent={() => void load()}
+        />
+      )}
+      {sellTarget && (
+        <SellCopyDialog
+          open
+          onOpenChange={(open) => !open && setSellTarget(null)}
+          entryId={sellTarget.id}
+          gameSlug={gameSlug}
+          name={detail.name}
+          detail={copyDetail(sellTarget)}
+          acquisitionPrice={
+            sellTarget.acquisitionPrice !== undefined
+              ? { amount: sellTarget.acquisitionPrice, currency: sellTarget.acquisitionCurrency }
+              : undefined
+          }
+          playGroupId={playGroupId}
+          forSale={sellTarget.forSale}
+          onSaved={() => void load()}
+        />
+      )}
+
       {error && <p className="text-sm text-destructive">{t("empty.loadError")}</p>}
     </div>
   );
+
+  function copyDetail(entry: Entry): string | undefined {
+    if (!books) return undefined;
+    return [
+      t(`formats.${entry.format ?? DEFAULT_BOOK_FORMAT}`),
+      entry.condition && hasPrint(entry.format) ? t(`conditions.${entry.condition}`) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
 }
 
 function ChipButton({

@@ -12,6 +12,7 @@ import { withCardOrientation } from "@/lib/db/card-orientations";
 const SELL_LISTS_COLLECTION = "sellLists";
 const SELL_LIST_ITEMS_COLLECTION = "sellListItems";
 const COLLECTION_CARDS_COLLECTION = "collection-cards";
+const COLLECTION_PRODUCTS_COLLECTION = "collection-products";
 
 export type SellListOwner = { type: "user"; id: string } | { type: "playGroup"; id: string };
 
@@ -41,7 +42,11 @@ function toSellListItem(doc: WithId<Document>): SellListItem {
     id: doc._id.toString(),
     sellListId: doc.sellListId.toString(),
     collectionEntryId: doc.collectionEntryId.toString(),
-    cardId: doc.cardId,
+    ...(doc.itemType === "product" ? { itemType: "product" as const, productId: doc.productId } : {}),
+    cardId: doc.cardId ?? "",
+    ...(doc.format ? { format: doc.format } : {}),
+    ...(doc.bookCondition ? { bookCondition: doc.bookCondition } : {}),
+    ...(doc.sealed ? { sealed: true } : {}),
     gameId: doc.gameId.toString(),
     gameName: doc.gameName || undefined,
     gameSlug: doc.gameSlug || undefined,
@@ -353,6 +358,8 @@ export async function getSellListItems(
 
 export type AddSellListItemInput = {
   collectionEntryId: string;
+  /** Exemplaire de produit plutôt que de carte. */
+  itemType?: "card" | "product";
   gameId: string;
   gameName?: string;
   gameSlug?: string;
@@ -376,6 +383,10 @@ export async function addSellListItem(
   input: AddSellListItemInput,
   addedByUserId?: string
 ): Promise<SellListItem> {
+  if (input.itemType === "product") {
+    return addProductSellListItem(sellListId, owner, input, addedByUserId);
+  }
+
   const entry = await db.collection(COLLECTION_CARDS_COLLECTION).findOne({
     _id: new ObjectId(input.collectionEntryId),
     [collectionOwnerField(owner)]: new ObjectId(owner.id),
@@ -383,6 +394,9 @@ export async function addSellListItem(
 
   if (!entry) {
     throw new Error("Cette carte ne fait pas partie de la collection");
+  }
+  if (entry.borrowedBy) {
+    throw new Error(LENT_REFUSAL);
   }
 
   const now = new Date();
@@ -419,6 +433,77 @@ export async function addSellListItem(
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) {
       throw new Error("Cette carte est déjà en vente");
+    }
+    throw error;
+  }
+}
+
+/** Un exemplaire prêté ne se met pas en vente : il faut d'abord qu'il revienne. */
+const LENT_REFUSAL = "Cet exemplaire est prêté : il ne peut pas être mis en vente avant d'être rendu.";
+
+/** Langue d'une impression de produit (`attributes.language`) ramenée à celles des annonces. */
+const SELL_LANGUAGES = new Set(["FR", "EN", "ZH", "IT", "JA", "KO"]);
+
+/**
+ * Met en vente un exemplaire de produit (un livre, une boîte). Mêmes règles
+ * qu'une carte : l'exemplaire appartient au propriétaire de la liste, il n'est
+ * ni prêté, ni déjà en vente. Un PDF ne se revend pas.
+ */
+async function addProductSellListItem(
+  sellListId: string,
+  owner: SellListOwner,
+  input: AddSellListItemInput,
+  addedByUserId?: string
+): Promise<SellListItem> {
+  const entry = await db.collection(COLLECTION_PRODUCTS_COLLECTION).findOne({
+    _id: new ObjectId(input.collectionEntryId),
+    [collectionOwnerField(owner)]: new ObjectId(owner.id),
+  });
+  if (!entry) {
+    throw new Error("Ce produit ne fait pas partie de la collection");
+  }
+  if (entry.borrowedBy) {
+    throw new Error(LENT_REFUSAL);
+  }
+  if (entry.format === "pdf") {
+    throw new Error("Un exemplaire PDF ne peut pas être mis en vente.");
+  }
+
+  const product = await db
+    .collection("products")
+    .findOne({ gameId: entry.gameId, id: entry.productId }, { projection: { attributes: 1 } });
+  const language = String(product?.attributes?.language ?? "").toUpperCase();
+
+  const now = new Date();
+  const document = {
+    sellListId: new ObjectId(sellListId),
+    collectionEntryId: entry._id,
+    itemType: "product",
+    productId: entry.productId,
+    gameId: new ObjectId(input.gameId),
+    gameName: input.gameName,
+    gameSlug: input.gameSlug,
+    name: entry.name,
+    ...(entry.setCode ? { setCode: entry.setCode } : {}),
+    ...(entry.image ? { image: entry.image } : {}),
+    ...(entry.format ? { format: entry.format } : {}),
+    ...(entry.condition ? { bookCondition: entry.condition } : {}),
+    ...(entry.sealed ? { sealed: true } : {}),
+    ...(SELL_LANGUAGES.has(language) ? { language } : {}),
+    ...(input.price !== undefined && { price: input.price, currency: input.currency }),
+    ...(input.note !== undefined && { note: input.note }),
+    ...(addedByUserId !== undefined && { addedByUserId: new ObjectId(addedByUserId) }),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  try {
+    const result = await db.collection(SELL_LIST_ITEMS_COLLECTION).insertOne(document);
+    await db.collection(SELL_LISTS_COLLECTION).updateOne({ _id: new ObjectId(sellListId) }, { $set: { updatedAt: now } });
+    return toSellListItem({ _id: result.insertedId, ...document });
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) {
+      throw new Error("Ce produit est déjà en vente");
     }
     throw error;
   }

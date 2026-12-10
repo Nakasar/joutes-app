@@ -22,10 +22,22 @@ export type Wishlist = {
   updatedAt: Date;
 };
 
+/** Une liste mêle cartes et produits (livres de JDR, boîtes…). */
+export type WishlistItemType = "card" | "product";
+
 export type WishlistItem = {
   id: string;
   wishlistId: string;
+  /** Absent sur les souhaits d'avant les produits : ce sont des cartes. */
+  itemType?: WishlistItemType;
+  /** Vide pour un produit. */
   cardId: string;
+  /** Produit souhaité (identifiant au catalogue du jeu). */
+  productId?: string;
+  /** Langue du produit choisi (`FR`, `EN`). */
+  language?: string;
+  /** Le titre suffit, VF ou VO : tout produit du même `work` comble le souhait. */
+  anyLanguage?: boolean;
   gameId: string;
   gameName?: string;
   gameSlug?: string;
@@ -45,6 +57,8 @@ export type WishlistItem = {
   /** Which member added this item — mainly meaningful for play-group wishlists. */
   addedByUserId?: string;
   createdAt: Date;
-  /** How many copies of this card the *viewing* user personally owns — only computed when the viewer is logged in. */
+  /** How many copies of this card (or product) the *viewing* user personally owns — only computed when the viewer is logged in. */
   ownedQuantity?: number;
+  /** Chez les amis et groupes du visiteur : propriétaires, et combien pourraient prêter. */
+  circle?: { owners: number; available: number };
 };

@@ -20,7 +20,16 @@ export type SellListItem = {
   id: string;
   sellListId: string;
   collectionEntryId: string;
+  /** Carte (défaut, absent sur les annonces d'avant les produits) ou produit. */
+  itemType?: "card" | "product";
+  /** Vide pour un produit. */
   cardId: string;
+  /** Produit du catalogue, pour une annonce de produit. */
+  productId?: string;
+  /** Livre de jeu de rôle : format et état de l'exemplaire (`lib/constants/book-copies.ts`). */
+  format?: string;
+  bookCondition?: string;
+  sealed?: boolean;
   gameId: string;
   gameName?: string;
   gameSlug?: string;

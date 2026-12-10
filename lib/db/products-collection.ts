@@ -3,6 +3,8 @@ import 'server-only';
 import db from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { ownerMatch, type CollectionOwner } from "@/lib/db/collection";
+import { getActiveLoansForEntries, setEntryBorrowedText } from "@/lib/db/loans";
+import type { Loan } from "@/lib/types/Loan";
 import { flattenContents } from "@/lib/products/contents";
 import {
   contentCompletion,
@@ -31,7 +33,7 @@ import {
 } from "@/lib/constants/product-editions";
 import type { CardSearchCriteria } from "@/lib/cards/search-filters";
 import { parseProductQuery, productFacetMatch, type ProductFacet } from "@/lib/products/search";
-import { removeSellListItemsByCollectionEntryIds } from "@/lib/db/sell-lists";
+import { getForSaleInfoForEntries, removeSellListItemsByCollectionEntryIds, type ForSaleInfo } from "@/lib/db/sell-lists";
 import { getCommunityStats, getTracking, getUserTrackings } from "@/lib/db/product-tracking";
 import {
   isAdventure,
@@ -754,6 +756,10 @@ export type ResolvedContent = {
 
 /** Un exemplaire possédé, avec l'état du contenu qu'il a apporté s'il est conteneur. */
 export type ProductEntryDetail = CollectionProductEntry & {
+  /** Le prêt en cours de l'exemplaire, s'il est prêté par ce module (sinon seulement `borrowedBy`). */
+  loan?: Pick<Loan, "id" | "borrowerName" | "borrowerUserId" | "lentAt" | "dueAt" | "note">;
+  /** Son annonce, s'il est en vente. */
+  forSale?: ForSaleInfo;
   box?: ContentCompletion;
   /**
    * Exemplaires encore rattachés à celui-ci, donc ce que son retrait
@@ -889,6 +895,9 @@ export async function getProductDetail(
   const brought =
     owner && contents.length > 0 ? await getBroughtCopies(owner, entries.map((entry) => entry._id)) : new Map();
 
+  const entryIds = entries.map((entry) => entry._id);
+  const [loans, sales] = await Promise.all([getActiveLoansForEntries(entryIds), getForSaleInfoForEntries(entryIds)]);
+
   const books = profile === "books";
   const [tracking, community] = await Promise.all([
     books && trackingUser ? getTracking(trackingUser, gameObjId, key) : Promise.resolve(undefined),
@@ -921,8 +930,23 @@ export async function getProductDetail(
     quantity: copies[productId] ?? 0,
     entries: entries.map((entry) => {
       const broughtByEntry: ProductCopies = brought.get(entry._id.toString()) ?? {};
+      const loan = loans.get(entry._id.toString());
+      const sale = sales.get(entry._id.toString());
       return {
         ...toEntry(entry),
+        ...(loan
+          ? {
+              loan: {
+                id: loan.id,
+                borrowerName: loan.borrowerName,
+                ...(loan.borrowerUserId ? { borrowerUserId: loan.borrowerUserId } : {}),
+                lentAt: loan.lentAt,
+                ...(loan.dueAt ? { dueAt: loan.dueAt } : {}),
+                ...(loan.note ? { note: loan.note } : {}),
+              },
+            }
+          : {}),
+        ...(sale ? { forSale: sale } : {}),
         // Somme du relevé déjà en mémoire : compter les exemplaires rattachés
         // ne coûte aucune requête de plus.
         attachedCopies: Object.values(broughtByEntry).reduce((sum, count) => sum + count, 0),
@@ -1159,9 +1183,20 @@ export class ProductEntryPatchError extends Error {}
 export async function updateProductEntry(
   owner: CollectionOwner,
   entryId: string,
-  input: UpdateProductEntryInput
+  input: UpdateProductEntryInput,
+  /** Qui agit : le propriétaire, ou le membre d'un groupe. Sert au prêt écrit par `borrowedBy`. */
+  actorUserId: string = owner.id
 ): Promise<boolean> {
-  const updated = await writeProductEntry(owner, entryId, input);
+  // Le « prêté à » passe par les prêts (`lib/db/loans.ts`) : un texte en crée un
+  // à ce nom, `null` rend l'exemplaire. Le reste de la modification suit.
+  const { borrowedBy, ...rest } = input;
+  let lent = false;
+  if (borrowedBy !== undefined) {
+    lent = await setEntryBorrowedText(owner, "product", entryId, borrowedBy, actorUserId);
+    if (!lent) return false;
+  }
+  if (Object.keys(rest).length === 0) return lent;
+  const updated = await writeProductEntry(owner, entryId, rest);
   // Une figurine qui passe à « peinte » peut faire gagner le Pinceau.
   if (updated && owner.type === "user" && input.paintState !== undefined) queueAchievementCheck(owner.id, "products");
   return updated;
@@ -1210,7 +1245,6 @@ async function writeProductEntry(
   assign("acquisitionPrice", input.acquisitionPrice);
   assign("acquisitionCurrency", input.acquisitionCurrency);
   assign("note", input.note);
-  assign("borrowedBy", input.borrowedBy);
 
   // `sealed` n'est écrit que lorsqu'il vaut `true`, comme le `foil` d'une carte.
   if (input.sealed === true) set.sealed = true;

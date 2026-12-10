@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Metadata } from "next/types";
 import { getCollectionOverview } from "@/lib/db/collection.ts";
-import { ArrowLeftRight, Boxes, Hammer, Heart, Tag } from "lucide-react";
+import { ArrowLeftRight, Boxes, HandHelping, Hammer, Heart, Tag } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import CollectionOverview from "./CollectionOverview.tsx";
 
@@ -45,6 +45,7 @@ async function CollectionPageContent() {
     { href: "/decks", label: t("menu.MyDecks"), icon: Hammer },
     { href: "/wishlists", label: t("menu.Wishlists"), icon: Heart },
     { href: "/cubes", label: t("menu.Cubes"), icon: Boxes },
+    { href: "/collection/loans", label: t("menu.Loans"), icon: HandHelping },
     { href: "/sell-lists", label: t("menu.SellLists"), icon: Tag },
     { href: "/trade", label: t("menu.Trade"), icon: ArrowLeftRight },
   ];

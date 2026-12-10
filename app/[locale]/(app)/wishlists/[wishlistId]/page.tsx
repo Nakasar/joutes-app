@@ -72,7 +72,7 @@ async function WishlistDetailPageContent({
 
   const owner = { type: wishlist.ownerType, id: wishlist.ownerId } as const;
   const [initialItems, allGames, ownerInfo, advanced, defaultId, cardnexusOrder] = await Promise.all([
-    getWishlistItems(wishlistId, { page: 1, limit: 48, viewerId: session?.user?.id }),
+    getWishlistItems(wishlistId, { page: 1, limit: 48, viewerId: session?.user?.id, withCircle: true }),
     getAllGames(),
     getWishlistOwnerInfo(wishlist),
     ownerHasAdvancedCollection(owner),

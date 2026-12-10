@@ -1,3 +1,4 @@
+import { LoanError } from "@/lib/db/loans";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -36,6 +37,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof LoanError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof ProductEntryPatchError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

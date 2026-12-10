@@ -1,3 +1,4 @@
+import { getActiveLoansForEntries, LoanError, setEntryBorrowedText } from "@/lib/db/loans";
 import { auth } from "@/lib/auth";
 import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
 import { NextRequest, NextResponse } from "next/server";
@@ -29,7 +30,10 @@ export async function GET(
       cardId: cardId,
     }).toArray();
 
-    const forSaleByEntry = await getForSaleInfoForEntries(cards.map((c) => c._id));
+    const [forSaleByEntry, loanByEntry] = await Promise.all([
+      getForSaleInfoForEntries(cards.map((c) => c._id)),
+      getActiveLoansForEntries(cards.map((c) => c._id)),
+    ]);
 
     return NextResponse.json({
       quantity: cards.length,
@@ -46,6 +50,7 @@ export async function GET(
         acquisitionCurrency: c.acquisitionCurrency,
         borrowedBy: c.borrowedBy,
         forSale: forSaleByEntry.get(c._id.toString()),
+        loan: loanByEntry.get(c._id.toString()),
       })),
     });
   } catch (error) {
@@ -85,22 +90,18 @@ export async function PATCH(
   const { entryId, borrowedBy } = validate.data;
 
   try {
-    const result = await db.collection<BoosterCardDb>("collection-cards").findOneAndUpdate(
-      {
-        _id: new ObjectId(entryId),
-        playGroupId: new ObjectId(group.id),
-        cardId,
-      },
-      borrowedBy ? { $set: { borrowedBy } } : { $unset: { borrowedBy: "" } },
-      { returnDocument: "after" }
-    );
+    // Le « prêté à » passe par les prêts : un texte en crée un à ce nom, `null` rend l'exemplaire.
+    const updated = await setEntryBorrowedText({ type: "playGroup", id: group.id }, "card", entryId, borrowedBy, session.user.id, { cardId });
 
-    if (!result) {
+    if (!updated) {
       return NextResponse.json({ error: "Card not found in collection" }, { status: 404 });
     }
 
-    return NextResponse.json({ id: entryId, borrowedBy: result.borrowedBy });
+    return NextResponse.json({ id: entryId, borrowedBy: borrowedBy ?? undefined });
   } catch (error) {
+    if (error instanceof LoanError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Error updating borrow status:", error);
     return NextResponse.json({ error: "Failed to update card" }, { status: 500 });
   }

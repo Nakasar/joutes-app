@@ -366,7 +366,7 @@ export const readProfileTradeMatches = cache(
 
     return matchWishesToOffers(
       wishPages.flatMap((page) =>
-        page.items.map((item) => ({
+        page.items.filter((item) => item.itemType !== "product").map((item) => ({
           cardId: item.cardId,
           name: item.name,
           gameName: item.gameName,
@@ -374,7 +374,7 @@ export const readProfileTradeMatches = cache(
           addedByUserId: user.id,
         })),
       ),
-      offers.items.map((item) => ({
+      offers.items.filter((item) => item.itemType !== "product").map((item) => ({
         cardId: item.cardId,
         addedByUserId: viewer.viewerId!,
         price: item.price,

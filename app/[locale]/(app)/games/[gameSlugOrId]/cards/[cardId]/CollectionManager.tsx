@@ -22,10 +22,11 @@ import { Label } from "@/components/ui/label.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
-import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command.tsx";
-import { ChevronDown, ChevronUp, HandHelping, Loader2, Plus, Tag, Trash2, X } from "lucide-react";
+import { BellRing, ChevronDown, ChevronUp, HandHelping, Loader2, Plus, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSession } from "@/lib/auth-client.ts";
+import { toast } from "sonner";
+import LendDialog from "@/components/loans/LendDialog.tsx";
+import type { Loan } from "@/lib/types/Loan.ts";
 import PrintingPicker from "@/components/PrintingPicker.tsx";
 import { resolvePrinting } from "@/lib/cards/printings.ts";
 import type { CardPrinting } from "@/lib/types/card.ts";
@@ -70,6 +71,8 @@ type CollectionEntry = {
   acquisitionCurrency?: CurrencyCode;
   borrowedBy?: string;
   forSale?: ForSaleInfo;
+  /** Prêt suivi en cours (absent pour un ancien « prêté à » en texte libre). */
+  loan?: Loan;
 };
 
 type CollectionManagerProps = {
@@ -86,7 +89,7 @@ type CollectionManagerProps = {
   onChange?: (quantity: number) => void;
   /** API prefix to use for reads/writes — override to manage a play-group's shared collection instead of the current user's. */
   apiBasePath?: string;
-  /** Set when managing a play-group's shared collection — enables username autocompletion when marking a card borrowed. */
+  /** Set when managing a play-group's shared collection — the copies are lent to the group's members. */
   playGroupId?: string;
   /**
    * Langues du jeu (`getLanguagesForGame`), en minuscules et dans l'ordre
@@ -116,6 +119,9 @@ export default function CollectionManager({
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [lendTarget, setLendTarget] = useState<CollectionEntry | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Add form state
   const [printingId, setPrintingId] = useState("");
@@ -134,6 +140,7 @@ export default function CollectionManager({
   const [adding, setAdding] = useState(false);
   const locale = useLocale();
   const t = useTranslations("Games");
+  const tLoans = useTranslations("Loans");
   const primaryLanguages = [
     { code: "FR" as const, label: t("cards.collection.languages.fr") },
     { code: "EN" as const, label: t("cards.collection.languages.en") },
@@ -184,7 +191,7 @@ export default function CollectionManager({
     return () => {
       active = false;
     };
-  }, [cardId, gameSlug, apiBasePath]);
+  }, [cardId, gameSlug, apiBasePath, reloadKey]);
 
   async function addCard() {
     setAdding(true);
@@ -268,17 +275,49 @@ export default function CollectionManager({
     }
   }
 
-  async function setBorrowed(entryId: string, borrowedBy: string | null) {
-    const res = await fetch(`${apiBasePath}/cards/${encodeURIComponent(cardId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ entryId, borrowedBy }),
-    });
-    if (res.ok) {
-      setEntries((prev) =>
-        prev.map((e) => (e.id === entryId ? { ...e, borrowedBy: borrowedBy ?? undefined } : e))
-      );
+  async function postLoanAction(url: string, body?: Record<string, unknown>) {
+    setBusy(true);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? tLoans("errors.generic"));
+        return false;
+      }
+      return true;
+    } finally {
+      setBusy(false);
     }
+  }
+
+  async function returnEntry(entry: CollectionEntry) {
+    const ok = await postLoanAction("/api/loans/return", {
+      itemType: "card",
+      entryId: entry.id,
+      ...(playGroupId ? { playGroupId } : {}),
+    });
+    if (ok) setReloadKey((key) => key + 1);
+  }
+
+  async function remindBorrower(entry: CollectionEntry) {
+    if (!entry.loan) return;
+    if (await postLoanAction(`/api/loans/${entry.loan.id}/remind`)) toast.success(tLoans("reminded"));
+  }
+
+  function entryDetail(entry: CollectionEntry): string {
+    return [
+      `${setCode}-${collectorNumber}`,
+      entry.foil ? t("cards.collection.badges.foil") : null,
+      entry.printingName,
+      entry.language,
+      entry.condition,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   async function listForSale(entryId: string, price: number | undefined, currency: CurrencyCode, note: string) {
@@ -578,7 +617,19 @@ export default function CollectionManager({
                   {entry.borrowedBy && (
                     <Badge className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
                       <HandHelping className="h-3 w-3" />
-                      {t("cards.collection.badges.borrowedBy", { name: entry.borrowedBy })}
+                      {entry.loan
+                        ? tLoans("lentSince", {
+                            name: entry.borrowedBy,
+                            date: DateTime.fromISO(entry.loan.lentAt).setLocale(locale).toLocaleString(DateTime.DATE_MED),
+                          })
+                        : t("cards.collection.badges.borrowedBy", { name: entry.borrowedBy })}
+                    </Badge>
+                  )}
+                  {entry.loan?.dueAt && (
+                    <Badge variant="outline">
+                      {tLoans("dueOn", {
+                        date: DateTime.fromISO(entry.loan.dueAt).setLocale(locale).toLocaleString(DateTime.DATE_MED),
+                      })}
                     </Badge>
                   )}
                   {entry.forSale && (
@@ -596,11 +647,46 @@ export default function CollectionManager({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1 shrink-0">
-                  <BorrowPopover
-                    entry={entry}
-                    playGroupId={playGroupId}
-                    onSet={(borrowedBy) => setBorrowed(entry.id, borrowedBy)}
-                  />
+                  {entry.borrowedBy ? (
+                    <>
+                      {entry.loan?.borrowerUserId && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 shrink-0"
+                          disabled={busy}
+                          onClick={() => void remindBorrower(entry)}
+                          aria-label={tLoans("remind")}
+                          title={tLoans("remind")}
+                        >
+                          <BellRing className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 shrink-0 text-amber-600 hover:text-amber-600"
+                        disabled={busy}
+                        onClick={() => void returnEntry(entry)}
+                        aria-label={tLoans("returned")}
+                        title={tLoans("returned")}
+                      >
+                        <Undo2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      disabled={Boolean(entry.forSale)}
+                      onClick={() => setLendTarget(entry)}
+                      aria-label={tLoans("lend")}
+                      title={entry.forSale ? tLoans("forSaleNoLend") : tLoans("lend")}
+                    >
+                      <HandHelping className="h-4 w-4" />
+                    </Button>
+                  )}
                   <SellPopover
                     entry={entry}
                     onList={(price, currency, note) =>
@@ -625,161 +711,21 @@ export default function CollectionManager({
           )}
         </div>
       )}
+      {lendTarget && (
+        <LendDialog
+          open
+          onOpenChange={(open) => !open && setLendTarget(null)}
+          itemType="card"
+          entryId={lendTarget.id}
+          name={cardName}
+          image={image}
+          detail={entryDetail(lendTarget)}
+          gameSlug={gameSlug}
+          playGroupId={playGroupId}
+          onLent={() => setReloadKey((key) => key + 1)}
+        />
+      )}
     </div>
-  );
-}
-
-function BorrowPopover({
-  entry,
-  playGroupId,
-  onSet,
-}: {
-  entry: CollectionEntry;
-  playGroupId?: string;
-  onSet: (borrowedBy: string | null) => Promise<void> | void;
-}) {
-  const t = useTranslations("Games");
-  const { data: session } = useSession();
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(entry.borrowedBy ?? "");
-  const [saving, setSaving] = useState(false);
-  const [members, setMembers] = useState<string[] | null>(null);
-  const [loadingMembers, setLoadingMembers] = useState(false);
-
-  const myName = session?.user?.name || session?.user?.email || "";
-
-  async function loadMembers() {
-    if (!playGroupId || members !== null) return;
-    setLoadingMembers(true);
-    try {
-      const res = await fetch(`/api/play-groups/${playGroupId}/members`);
-      if (res.ok) {
-        const data = await res.json();
-        type MemberWithUser = { user: { username?: string } | null };
-        const usernames = ((data.members ?? []) as MemberWithUser[])
-          .map((m) => m.user?.username)
-          .filter((u): u is string => !!u);
-        setMembers(usernames);
-      }
-    } finally {
-      setLoadingMembers(false);
-    }
-  }
-
-  function handleOpenChange(next: boolean) {
-    setOpen(next);
-    if (next) {
-      setValue(entry.borrowedBy ?? "");
-      void loadMembers();
-    }
-  }
-
-  async function handleSave(next: string) {
-    const trimmed = next.trim();
-    if (!trimmed) return;
-    setSaving(true);
-    try {
-      await onSet(trimmed);
-      setOpen(false);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleClear() {
-    setSaving(true);
-    try {
-      await onSet(null);
-      setOpen(false);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={`h-8 w-8 shrink-0 ${entry.borrowedBy ? "text-amber-600 hover:text-amber-600" : ""}`}
-          aria-label={t("cards.collection.actions.markBorrowed")}
-          title={t("cards.collection.actions.markBorrowed")}
-        >
-          <HandHelping className="h-4 w-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-72" align="end">
-        <div className="space-y-3">
-          <p className="text-sm font-medium">{t("cards.collection.borrow.title")}</p>
-          <div className="flex gap-1.5">
-            <Input
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder={t("cards.collection.borrow.placeholder")}
-              className="h-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void handleSave(value);
-                }
-              }}
-            />
-            {myName && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 shrink-0"
-                disabled={saving}
-                onClick={() => setValue(myName)}
-              >
-                {t("cards.collection.borrow.me")}
-              </Button>
-            )}
-          </div>
-          {playGroupId && (
-            <div className="max-h-32 overflow-y-auto rounded-md border">
-              <Command>
-                <CommandList>
-                  {loadingMembers ? (
-                    <div className="flex items-center justify-center gap-2 p-3 text-xs text-muted-foreground">
-                      <Loader2 className="size-3.5 animate-spin" />
-                      {t("cards.collection.borrow.loadingMembers")}
-                    </div>
-                  ) : (
-                    <>
-                      <CommandEmpty className="p-3 text-xs text-muted-foreground">
-                        {t("cards.collection.borrow.noMembers")}
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {(members ?? []).map((username) => (
-                          <CommandItem key={username} value={username} onSelect={() => setValue(username)}>
-                            {username}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </>
-                  )}
-                </CommandList>
-              </Command>
-            </div>
-          )}
-          <div className="flex justify-end gap-2">
-            {entry.borrowedBy && (
-              <Button type="button" variant="ghost" size="sm" className="gap-1" disabled={saving} onClick={handleClear}>
-                <X className="size-3.5" />
-                {t("cards.collection.borrow.clear")}
-              </Button>
-            )}
-            <Button type="button" size="sm" disabled={saving || !value.trim()} onClick={() => handleSave(value)}>
-              {saving && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-              {t("cards.collection.borrow.save")}
-            </Button>
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -793,6 +739,7 @@ function SellPopover({
   onUnlist: () => Promise<boolean> | boolean;
 }) {
   const t = useTranslations("Games");
+  const tLoans = useTranslations("Loans");
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState(entry.forSale?.price !== undefined ? String(entry.forSale.price) : "");
   const [currency, setCurrency] = useState<CurrencyCode>(entry.forSale?.currency ?? "EUR");
@@ -853,8 +800,9 @@ function SellPopover({
           variant="ghost"
           size="icon"
           className={`h-8 w-8 shrink-0 ${entry.forSale ? "text-emerald-600 hover:text-emerald-600" : ""}`}
+          disabled={Boolean(entry.borrowedBy) && !entry.forSale}
           aria-label={t("cards.collection.actions.sell")}
-          title={t("cards.collection.actions.sell")}
+          title={entry.borrowedBy && !entry.forSale ? tLoans("lentNoSale") : t("cards.collection.actions.sell")}
         >
           <Tag className="h-4 w-4" />
         </Button>

@@ -14,6 +14,8 @@ export const sellListUpdateSchema = z.object({
 
 export const sellListItemSchema = z.strictObject({
   collectionEntryId: z.string().regex(/^[0-9a-fA-F]{24}$/, "L'ID de l'entrée de collection doit être un ObjectId MongoDB valide"),
+  /** Exemplaire de carte (défaut) ou de produit. */
+  itemType: z.enum(["card", "product"]).optional(),
   gameSlug: z.string().min(1).max(100),
   price: z.number().min(0).max(1000000).optional(),
   currency: collectionCurrency.optional(),
