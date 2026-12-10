@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DateTime } from "luxon";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HandHelping, Loader2, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
@@ -26,7 +26,7 @@ function query(target: Target): string {
       }`;
 }
 
-function price(owner: SocialOwner, locale = "fr-FR"): string | null {
+function price(owner: SocialOwner, locale: string): string | null {
   if (owner.forSale?.price === undefined) return null;
   return new Intl.NumberFormat(locale, { style: "currency", currency: owner.forSale.currency ?? "EUR" }).format(
     owner.forSale.price
@@ -40,6 +40,7 @@ function price(owner: SocialOwner, locale = "fr-FR"): string | null {
  */
 export default function SocialOwnershipPanel({ target, name }: { target: Target; name: string }) {
   const t = useTranslations("Loans");
+  const locale = useLocale();
   const [owners, setOwners] = useState<SocialOwner[] | null>(null);
   const [asking, setAsking] = useState<SocialOwner | null>(null);
   const key = query(target);
@@ -107,7 +108,7 @@ export default function SocialOwnershipPanel({ target, name }: { target: Target;
               ) : null}
               {owner.forSale ? (
                 <Badge variant="outline" className="border-green-500/50 text-green-700 dark:text-green-300">
-                  {price(owner) ? t("forSalePrice", { price: price(owner)! }) : t("forSale")}
+                  {price(owner, locale) ? t("forSalePrice", { price: price(owner, locale)! }) : t("forSale")}
                 </Badge>
               ) : null}
               {owner.forSale ? (

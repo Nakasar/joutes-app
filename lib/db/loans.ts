@@ -178,13 +178,17 @@ export async function lendEntry(input: LendInput): Promise<Loan> {
   if (!borrowerName) throw new LoanError("À qui prêtez-vous cet exemplaire ?");
   borrowerName = borrowerName.slice(0, 100);
 
+  // Le jeu se résout avant de réserver l'exemplaire : sans lui, le prêt n'aurait
+  // ni lien ni filtre valables, et rien n'est à défaire.
+  const gameId = await gameIdOf(entry, input.gameId);
+  if (!gameId) throw new LoanError("Le jeu de cet exemplaire est introuvable.", 422);
+
   const claimed = await entries.updateOne(
     { _id: entryId, borrowedBy: { $exists: false } },
     { $set: { borrowedBy: borrowerName } }
   );
   if (claimed.modifiedCount === 0) throw new LoanError("Cet exemplaire est déjà prêté.", 409);
 
-  const gameId = await gameIdOf(entry, input.gameId);
   const now = new Date();
   const document = {
     ownerType: input.owner.type,
@@ -194,8 +198,8 @@ export async function lendEntry(input: LendInput): Promise<Loan> {
     itemType: input.itemType,
     entryId,
     itemId: (input.itemType === "card" ? entry.cardId : entry.productId) as string,
-    gameId: gameId ?? new ObjectId(),
-    gameSlug: gameId ? await gameSlugOf(gameId) : undefined,
+    gameId,
+    gameSlug: await gameSlugOf(gameId),
     name: entry.name as string,
     ...(entry.image ? { image: entry.image as string } : {}),
     ...(entryDetail(input.itemType, entry as LoanableEntry) ? { detail: entryDetail(input.itemType, entry as LoanableEntry) } : {}),
@@ -591,6 +595,7 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
     users.find((user) => user.id === input.ownerId),
   ]);
   const gameId = await gameIdOf(entry, input.gameId);
+  if (!gameId) throw new LoanError("Le jeu de cet objet est introuvable.", 422);
   const document = {
     requesterId: requester,
     requesterName: userLabel(requesterUser),
@@ -598,8 +603,8 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
     ownerName: userLabel(ownerUser),
     itemType: input.itemType,
     itemId: input.itemId,
-    gameId: gameId ?? new ObjectId(),
-    gameSlug: gameId ? await gameSlugOf(gameId) : undefined,
+    gameId,
+    gameSlug: await gameSlugOf(gameId),
     name: entry.name as string,
     ...(entry.image ? { image: entry.image as string } : {}),
     ...(input.wantedUntil ? { wantedUntil: input.wantedUntil } : {}),
