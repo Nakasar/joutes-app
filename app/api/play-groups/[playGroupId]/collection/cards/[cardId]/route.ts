@@ -91,7 +91,7 @@ export async function PATCH(
 
   try {
     // Le « prêté à » passe par les prêts : un texte en crée un à ce nom, `null` rend l'exemplaire.
-    const updated = await setEntryBorrowedText({ type: "playGroup", id: group.id }, "card", entryId, borrowedBy, session.user.id);
+    const updated = await setEntryBorrowedText({ type: "playGroup", id: group.id }, "card", entryId, borrowedBy, session.user.id, { cardId });
 
     if (!updated) {
       return NextResponse.json({ error: "Card not found in collection" }, { status: 404 });

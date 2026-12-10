@@ -146,6 +146,7 @@ export async function lendEntry(input: LendInput): Promise<Loan> {
   }
 
   const lentAt = input.lentAt ?? loanToday();
+  if (lentAt > loanToday()) throw new LoanError("La date du prêt ne peut pas être dans le futur.");
   const dueRefusal = dueDateRefusal(lentAt, input.dueAt);
   if (dueRefusal) throw new LoanError(dueRefusal);
 
@@ -318,6 +319,19 @@ export async function resolveLoanForUser(
   return { owner, itemType, entryId, ...(resolvedLoanId ? { loanId: resolvedLoanId } : {}) };
 }
 
+/**
+ * Rend un ancien « prêté à » (identifiant `legacy:…`) : seulement s'il n'a pas
+ * été remplacé entre-temps par un prêt suivi, qu'il ne faut pas clore.
+ */
+export async function returnLegacyEntry(owner: LoanOwner, itemType: LoanItemType, entryId: string): Promise<boolean> {
+  if (!ObjectId.isValid(entryId)) return false;
+  const tracked = await db
+    .collection(LOANS)
+    .findOne({ ...ownerFilter(owner), entryId: new ObjectId(entryId), returnedAt: null }, { projection: { _id: 1 } });
+  if (tracked) return false;
+  return returnEntry(owner, itemType, entryId);
+}
+
 /** Rend un prêt désigné par son identifiant. */
 export async function returnLoan(owner: LoanOwner, loanId: string): Promise<boolean> {
   if (!ObjectId.isValid(loanId)) return false;
@@ -336,18 +350,33 @@ export async function setEntryBorrowedText(
   itemType: LoanItemType,
   entryId: string,
   borrowedBy: string | null,
-  byUserId: string
+  byUserId: string,
+  /** Filtre de plus sur l'exemplaire, comme la carte de l'URL (`{ cardId }`). */
+  match: Record<string, unknown> = {}
 ): Promise<boolean> {
-  if (borrowedBy === null) return returnEntry(owner, itemType, entryId);
   if (!ObjectId.isValid(entryId)) return false;
+  const _id = new ObjectId(entryId);
   const entry = await entriesCollection(itemType).findOne(
-    { _id: new ObjectId(entryId), [ownerField(owner)]: new ObjectId(owner.id) },
+    { ...match, _id, [ownerField(owner)]: new ObjectId(owner.id) },
     { projection: { borrowedBy: 1 } }
   );
   if (!entry) return false;
+  if (borrowedBy === null) return returnEntry(owner, itemType, entryId);
   if (entry.borrowedBy === borrowedBy) return true;
-  // Changer de nom en cours de prêt : l'exemplaire est rendu puis reprêté.
-  if (entry.borrowedBy) await returnEntry(owner, itemType, entryId);
+  if (entry.borrowedBy) {
+    // Changer de nom en cours de prêt : le prêt garde ses dates et ne change que
+    // d'emprunteur, désormais hors Joutes. Rien n'est rendu, donc rien ne se
+    // perd si l'exemplaire ne pouvait plus être prêté (en vente, PDF…).
+    const name = borrowedBy.trim().slice(0, 100);
+    await entriesCollection(itemType).updateOne({ _id }, { $set: { borrowedBy: name } });
+    await db
+      .collection(LOANS)
+      .updateMany(
+        { ...ownerFilter(owner), entryId: _id, returnedAt: null },
+        { $set: { borrowerName: name }, $unset: { borrowerUserId: "" } }
+      );
+    return true;
+  }
   await lendEntry({ owner, itemType, entryId, lentByUserId: byUserId, borrowerName: borrowedBy });
   return true;
 }
@@ -376,7 +405,10 @@ export async function updateLoan(owner: LoanOwner, loanId: string, patch: LoanPa
     if (patch.note === null || !patch.note.trim()) unset.note = "";
     else set.note = patch.note.trim().slice(0, 300);
   }
-  if (patch.remind !== undefined) set.remind = patch.remind && Boolean(patch.dueAt ?? loan.dueAt);
+  if (patch.remind !== undefined) {
+    const hasDue = patch.dueAt !== undefined ? Boolean(patch.dueAt) : Boolean(loan.dueAt);
+    set.remind = patch.remind && hasDue;
+  }
   const updated = await db.collection(LOANS).findOneAndUpdate(
     { _id },
     {
@@ -398,7 +430,6 @@ export async function remindBorrower(owner: LoanOwner, loanId: string): Promise<
   if (!canRemind(loan.lastRemindedAt as Date | undefined)) {
     throw new LoanError("Vous l'avez déjà relancé aujourd'hui.", 429);
   }
-  await db.collection(LOANS).updateOne({ _id }, { $set: { lastRemindedAt: new Date() } });
   const due = loan.dueAt ? ` (retour prévu le ${frenchDate(loan.dueAt)})` : "";
   await notifyUser(
     loan.borrowerUserId.toString(),
@@ -406,6 +437,8 @@ export async function remindBorrower(owner: LoanOwner, loanId: string): Promise<
     `${loan.ownerName ?? "Son propriétaire"} aimerait récupérer ${loan.name}${due}.`,
     { link: LOANS_LINK }
   );
+  // Noté seulement une fois la relance partie : un échec laisse réessayer.
+  await db.collection(LOANS).updateOne({ _id }, { $set: { lastRemindedAt: new Date() } });
 }
 
 /** Le prêt en cours de chaque exemplaire donné, pour les badges des écrans de collection. */
@@ -437,6 +470,7 @@ async function legacyLoans(owners: LoanOwner[], activeEntryIds: Set<string>): Pr
       .find({ borrowedBy: { $exists: true, $ne: "" }, $or: or })
       .limit(200)
       .toArray();
+    const games = await legacyGames(itemType, docs);
     for (const doc of docs) {
       if (activeEntryIds.has(doc._id.toString())) continue;
       const owner: LoanOwner = doc.playGroupId
@@ -451,7 +485,8 @@ async function legacyLoans(owners: LoanOwner[], activeEntryIds: Set<string>): Pr
         itemType,
         entryId: doc._id.toString(),
         itemId: (itemType === "card" ? doc.cardId : doc.productId) as string,
-        gameId: doc.gameId ? doc.gameId.toString() : "",
+        gameId: games.get(doc._id.toString())?.id ?? "",
+        ...(games.get(doc._id.toString())?.slug ? { gameSlug: games.get(doc._id.toString())!.slug } : {}),
         name: doc.name as string,
         ...(doc.image ? { image: doc.image as string } : {}),
         ...(entryDetail(itemType, doc as LoanableEntry) ? { detail: entryDetail(itemType, doc as LoanableEntry) } : {}),
@@ -464,6 +499,44 @@ async function legacyLoans(owners: LoanOwner[], activeEntryIds: Set<string>): Pr
     }
   }
   return loans;
+}
+
+/**
+ * Le jeu (id et slug) de chaque ancien exemplaire prêté : écrit sur un produit,
+ * relu du catalogue pour une carte (`collection-cards` ne le porte pas), en une
+ * requête par collection.
+ */
+async function legacyGames(itemType: LoanItemType, docs: Document[]): Promise<Map<string, { id: string; slug?: string }>> {
+  const gameByEntry = new Map<string, ObjectId>();
+  if (itemType === "product") {
+    for (const doc of docs) if (doc.gameId instanceof ObjectId) gameByEntry.set(doc._id.toString(), doc.gameId);
+  } else {
+    const cardIds = [...new Set(docs.map((doc) => doc.cardId as string).filter(Boolean))];
+    const cards = cardIds.length
+      ? await db.collection("cards").find({ id: { $in: cardIds } }, { projection: { id: 1, gameId: 1 } }).toArray()
+      : [];
+    const gameByCard = new Map<string, ObjectId>();
+    for (const card of cards) {
+      const raw = card.gameId;
+      const gameId = raw instanceof ObjectId ? raw : typeof raw === "string" && ObjectId.isValid(raw) ? new ObjectId(raw) : null;
+      if (gameId && !gameByCard.has(card.id as string)) gameByCard.set(card.id as string, gameId);
+    }
+    for (const doc of docs) {
+      const gameId = gameByCard.get(doc.cardId as string);
+      if (gameId) gameByEntry.set(doc._id.toString(), gameId);
+    }
+  }
+  const gameIds = [...new Set([...gameByEntry.values()].map((id) => id.toString()))].map((id) => new ObjectId(id));
+  const games = gameIds.length
+    ? await db.collection("games").find({ _id: { $in: gameIds } }, { projection: { slug: 1 } }).toArray()
+    : [];
+  const slugById = new Map(games.map((game) => [game._id.toString(), game.slug as string | undefined]));
+  return new Map(
+    [...gameByEntry.entries()].map(([entryId, gameId]) => [
+      entryId,
+      { id: gameId.toString(), slug: slugById.get(gameId.toString()) },
+    ])
+  );
 }
 
 /** Tout ce qui concerne les prêts d'un joueur : les siens et ceux de ses groupes. */
@@ -574,8 +647,17 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
   }
 
   const owner = new ObjectId(input.ownerId);
+  // Un identifiant de produit n'est unique que dans son jeu : une demande de
+  // produit doit le dire.
+  const productGame =
+    input.itemType === "product" && input.gameId && ObjectId.isValid(input.gameId) ? new ObjectId(input.gameId) : undefined;
+  if (input.itemType === "product" && !productGame) throw new LoanError("Jeu du produit manquant.");
   const entry = await entriesCollection(input.itemType).findOne(
-    { userId: owner, [input.itemType === "card" ? "cardId" : "productId"]: input.itemId },
+    {
+      userId: owner,
+      [input.itemType === "card" ? "cardId" : "productId"]: input.itemId,
+      ...(productGame ? { gameId: productGame } : {}),
+    },
     { sort: { borrowedBy: 1 } }
   );
   if (!entry) throw new LoanError("Ce joueur ne possède pas cet objet.", 404);
@@ -586,6 +668,7 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
     ownerId: owner,
     itemType: input.itemType,
     itemId: input.itemId,
+    ...(productGame ? { gameId: productGame } : {}),
     status: "pending",
   });
   if (pending) throw new LoanError("Vous avez déjà une demande en attente pour cet objet.", 409);
@@ -643,47 +726,72 @@ export async function acceptLoanRequest(
   requestId: string,
   options: { entryId?: string; dueAt?: string; note?: string; remind?: boolean } = {}
 ): Promise<Loan> {
-  const request = await pendingRequestFor(ownerId, requestId);
-  const owner: LoanOwner = { type: "user", id: ownerId };
-  let entryId = options.entryId;
-  if (!entryId) {
-    const free = await entriesCollection(request.itemType).find(
-      {
-        userId: new ObjectId(ownerId),
-        [request.itemType === "card" ? "cardId" : "productId"]: request.itemId,
-        borrowedBy: { $exists: false },
-        ...(request.itemType === "product" ? { format: { $ne: "pdf" } } : {}),
-      },
-      { projection: { _id: 1 } }
-    ).toArray();
-    const forSale = new Set(
-      (await db
-        .collection(SELL_LIST_ITEMS)
-        .find({ collectionEntryId: { $in: free.map((doc) => doc._id) } }, { projection: { collectionEntryId: 1 } })
-        .toArray()).map((doc) => doc.collectionEntryId.toString())
-    );
-    const pick = free.find((doc) => !forSale.has(doc._id.toString()));
-    if (!pick) throw new LoanError("Aucun exemplaire libre à prêter.", 409);
-    entryId = pick._id.toString();
-  }
-
-  const loan = await lendEntry({
-    owner,
-    itemType: request.itemType,
-    entryId,
-    lentByUserId: ownerId,
-    gameId: request.gameId.toString(),
-    borrowerUserId: request.requesterId.toString(),
-    dueAt: options.dueAt ?? request.wantedUntil,
-    note: options.note ?? request.message,
-    remind: options.remind ?? Boolean(options.dueAt ?? request.wantedUntil),
-    requestId: request._id,
-  });
-
-  await db
+  if (!ObjectId.isValid(requestId)) throw new LoanError("Demande introuvable.", 404);
+  // La demande est réservée avant de prêter : une annulation simultanée ne
+  // passe plus (elle ne vise que les demandes en attente), et deux acceptations
+  // ne créent pas deux prêts.
+  const request = await db
     .collection(REQUESTS)
-    .updateOne({ _id: request._id }, { $set: { status: "accepted", resolvedAt: new Date(), loanId: new ObjectId(loan.id) } });
-  return loan;
+    .findOneAndUpdate(
+      { _id: new ObjectId(requestId), ownerId: new ObjectId(ownerId), status: "pending" },
+      { $set: { status: "accepting" } },
+      { returnDocument: "after" }
+    );
+  if (!request) throw new LoanError("Demande introuvable.", 404);
+  const release = () =>
+    db.collection(REQUESTS).updateOne({ _id: request._id, status: "accepting" }, { $set: { status: "pending" } });
+
+  try {
+    const owner: LoanOwner = { type: "user", id: ownerId };
+    let entryId = options.entryId;
+    if (!entryId) {
+      const free = await entriesCollection(request.itemType).find(
+        {
+          userId: new ObjectId(ownerId),
+          [request.itemType === "card" ? "cardId" : "productId"]: request.itemId,
+          // Un identifiant de produit n'est unique que dans son jeu.
+          ...(request.itemType === "product" ? { gameId: request.gameId, format: { $ne: "pdf" } } : {}),
+          borrowedBy: { $exists: false },
+        },
+        { projection: { _id: 1 } }
+      ).toArray();
+      const forSale = new Set(
+        (await db
+          .collection(SELL_LIST_ITEMS)
+          .find({ collectionEntryId: { $in: free.map((doc) => doc._id) } }, { projection: { collectionEntryId: 1 } })
+          .toArray()).map((doc) => doc.collectionEntryId.toString())
+      );
+      const pick = free.find((doc) => !forSale.has(doc._id.toString()));
+      if (!pick) throw new LoanError("Aucun exemplaire libre à prêter.", 409);
+      entryId = pick._id.toString();
+    }
+
+    // Une date « jusqu'au » déjà passée ne peut plus servir de retour prévu : le
+    // prêt part sans date plutôt que d'être refusé.
+    const wanted =
+      typeof request.wantedUntil === "string" && request.wantedUntil >= loanToday() ? request.wantedUntil : undefined;
+    const dueAt = options.dueAt ?? wanted;
+    const loan = await lendEntry({
+      owner,
+      itemType: request.itemType,
+      entryId,
+      lentByUserId: ownerId,
+      gameId: request.gameId.toString(),
+      borrowerUserId: request.requesterId.toString(),
+      dueAt,
+      note: options.note ?? request.message,
+      remind: options.remind ?? Boolean(dueAt),
+      requestId: request._id,
+    });
+
+    await db
+      .collection(REQUESTS)
+      .updateOne({ _id: request._id }, { $set: { status: "accepted", resolvedAt: new Date(), loanId: new ObjectId(loan.id) } });
+    return loan;
+  } catch (error) {
+    await release();
+    throw error;
+  }
 }
 
 export async function declineLoanRequest(ownerId: string, requestId: string): Promise<void> {

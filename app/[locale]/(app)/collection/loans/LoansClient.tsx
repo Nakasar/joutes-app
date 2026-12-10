@@ -14,8 +14,10 @@ import type { Loan, LoanRequest, LoansOverview } from "@/lib/types/Loan.ts";
 type Tab = "incoming" | "lent" | "borrowed" | "history";
 
 /** Fiche de la carte ou du produit prêté. */
-function itemHref(item: { itemType: "card" | "product"; itemId: string; gameSlug?: string; gameId: string }): string {
-  const game = item.gameSlug ?? item.gameId;
+/** Le lien de l'objet, ou rien quand son jeu est inconnu (vieux prêt d'une carte hors catalogue). */
+function itemHref(item: { itemType: "card" | "product"; itemId: string; gameSlug?: string; gameId: string }): string | null {
+  const game = item.gameSlug || item.gameId;
+  if (!game) return null;
   return item.itemType === "card"
     ? `/games/${game}/cards/${encodeURIComponent(item.itemId)}`
     : `/games/${game}/products?product=${encodeURIComponent(item.itemId)}`;
@@ -128,7 +130,8 @@ export default function LoansClient({ initialOverview }: { initialOverview: Loan
                     void act(
                       `accept:${request.id}`,
                       `/api/loan-requests/${request.id}`,
-                      { action: "accept", ...(request.wantedUntil ? { dueAt: request.wantedUntil, remind: true } : {}) },
+                      // Le serveur reprend la date demandée, sauf si elle est déjà passée.
+                      { action: "accept" },
                       t("page.accepted", { name: request.requesterName ?? "?" })
                     )
                   }
@@ -297,13 +300,21 @@ function LoanRow({ loan, children }: { loan: Loan; children: React.ReactNode }) 
     <div className="flex gap-3 p-3">
       <Thumb image={loan.image} name={loan.name} />
       <div className="min-w-0 flex-1 space-y-1">
-        <Link href={itemHref(loan)} className="font-medium hover:underline">
-          {loan.name}
-        </Link>
+        <ItemName href={itemHref(loan)} name={loan.name} />
         {loan.detail && <p className="text-xs text-muted-foreground">{loan.detail}</p>}
         {children}
       </div>
     </div>
+  );
+}
+
+function ItemName({ href, name }: { href: string | null; name: string }) {
+  return href ? (
+    <Link href={href} className="font-medium hover:underline">
+      {name}
+    </Link>
+  ) : (
+    <p className="font-medium">{name}</p>
   );
 }
 
@@ -312,9 +323,7 @@ function RequestRow({ request, children }: { request: LoanRequest; children: Rea
     <div className="flex gap-3 p-3">
       <Thumb image={request.image} name={request.name} />
       <div className="min-w-0 flex-1 space-y-1">
-        <Link href={itemHref(request)} className="font-medium hover:underline">
-          {request.name}
-        </Link>
+        <ItemName href={itemHref(request)} name={request.name} />
         {children}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { resolveLoanForUser, returnEntry } from "@/lib/db/loans";
+import { resolveLoanForUser, returnLegacyEntry, returnLoan } from "@/lib/db/loans";
 import { loanErrorResponse } from "@/lib/api/loan-errors";
 
 /** L'exemplaire est revenu : le prêt passe à l'historique. */
@@ -14,7 +14,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ lo
   if (!resolved) return NextResponse.json({ error: "Prêt introuvable" }, { status: 404 });
 
   try {
-    const done = await returnEntry(resolved.owner, resolved.itemType, resolved.entryId);
+    // Un prêt suivi se rend par son identifiant : s'il est déjà rendu, rien ne
+    // touche au prêt suivant du même exemplaire.
+    const done = resolved.loanId
+      ? await returnLoan(resolved.owner, resolved.loanId)
+      : await returnLegacyEntry(resolved.owner, resolved.itemType, resolved.entryId);
     if (!done) return NextResponse.json({ error: "Prêt introuvable" }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {

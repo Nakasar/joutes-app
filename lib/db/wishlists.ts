@@ -558,7 +558,11 @@ export async function getWishlistItems(
         {
           $lookup: {
             from: "collection-products",
-            let: { pids: { $ifNull: ["$matchProductIds", ["$productId"]] }, isProduct: { $eq: ["$itemType", "product"] } },
+            let: {
+              pids: { $ifNull: ["$matchProductIds", ["$productId"]] },
+              isProduct: { $eq: ["$itemType", "product"] },
+              gid: "$gameId",
+            },
             pipeline: [
               {
                 $match: {
@@ -566,6 +570,8 @@ export async function getWishlistItems(
                     $and: [
                       "$$isProduct",
                       { $eq: ["$userId", new ObjectId(viewerId)] },
+                      // Un identifiant de produit n'est unique que dans son jeu.
+                      { $eq: ["$gameId", "$$gid"] },
                       { $in: ["$productId", "$$pids"] },
                     ],
                   },

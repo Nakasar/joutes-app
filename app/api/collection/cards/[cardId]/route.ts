@@ -80,7 +80,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     // Le « prêté à » passe par les prêts : un texte en crée un à ce nom, `null` rend l'exemplaire.
-    const updated = await setEntryBorrowedText({ type: "user", id: session.user.id }, "card", entryId, borrowedBy, session.user.id);
+    const updated = await setEntryBorrowedText({ type: "user", id: session.user.id }, "card", entryId, borrowedBy, session.user.id, { cardId });
 
     if (!updated) {
       return NextResponse.json({ error: "Card not found in collection" }, { status: 404 });

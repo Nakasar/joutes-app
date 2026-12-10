@@ -36,6 +36,7 @@ type EntryRow = {
   playGroupId?: ObjectId;
   cardId?: string;
   productId?: string;
+  gameId?: ObjectId;
   format?: string;
   borrowedBy?: string;
 };
@@ -91,8 +92,13 @@ export async function getSocialOwnershipBatch(
   );
   const cardIds = targets.flatMap((target) => (target.itemType === "card" ? [target.cardId] : []));
   const productIds = [...new Set([...productIdsByTarget.values()].flat())];
+  // Un identifiant de produit n'est unique que dans son jeu : chaque requête sur
+  // les produits se limite aux jeux des cibles.
+  const productGameIds = [
+    ...new Set(targets.flatMap((target) => (target.itemType === "product" && ObjectId.isValid(target.gameId) ? [target.gameId] : []))),
+  ].map((id) => new ObjectId(id));
 
-  const projection = { _id: 1, userId: 1, playGroupId: 1, cardId: 1, productId: 1, format: 1, borrowedBy: 1 };
+  const projection = { _id: 1, userId: 1, playGroupId: 1, cardId: 1, productId: 1, gameId: 1, format: 1, borrowedBy: 1 };
   const [cardEntries, productEntries] = await Promise.all([
     cardIds.length
       ? db.collection<EntryRow>("collection-cards").find({ cardId: { $in: cardIds }, $or: ownerOr }, { projection }).toArray()
@@ -100,7 +106,7 @@ export async function getSocialOwnershipBatch(
     productIds.length
       ? db
           .collection<EntryRow>("collection-products")
-          .find({ productId: { $in: productIds }, $or: ownerOr }, { projection })
+          .find({ productId: { $in: productIds }, gameId: { $in: productGameIds }, $or: ownerOr }, { projection })
           .toArray()
       : Promise.resolve([] as EntryRow[]),
   ]);
@@ -118,7 +124,10 @@ export async function getSocialOwnershipBatch(
     productIds.length
       ? db
           .collection("products")
-          .find({ id: { $in: productIds } }, { projection: { _id: 0, id: 1, [`attributes.${RPG_ATTRIBUTES.lang}`]: 1 } })
+          .find(
+            { id: { $in: productIds }, gameId: { $in: productGameIds } },
+            { projection: { _id: 0, id: 1, gameId: 1, [`attributes.${RPG_ATTRIBUTES.lang}`]: 1 } }
+          )
           .toArray()
       : Promise.resolve([] as Document[]),
     getUsersByIds([...new Set(entries.flatMap((entry) => (entry.userId ? [entry.userId.toString()] : [])))]),
@@ -127,7 +136,10 @@ export async function getSocialOwnershipBatch(
 
   const saleByEntry = new Map(saleDocs.map((doc) => [doc.collectionEntryId.toString(), doc]));
   const langByProduct = new Map(
-    productDocs.map((doc) => [doc.id as string, doc.attributes?.[RPG_ATTRIBUTES.lang] as string | undefined])
+    productDocs.map((doc) => [
+      `${doc.gameId?.toString()}:${doc.id as string}`,
+      doc.attributes?.[RPG_ATTRIBUTES.lang] as string | undefined,
+    ])
   );
   const userById = new Map(users.map((user) => [user.id, user]));
   const groupById = new Map(circle.groups.map((group) => [group.id, group]));
@@ -138,7 +150,10 @@ export async function getSocialOwnershipBatch(
     const matching =
       target.itemType === "card"
         ? cardEntries.filter((entry) => entry.cardId === target.cardId)
-        : productEntries.filter((entry) => productIdsByTarget.get(key)!.includes(entry.productId!));
+        : productEntries.filter(
+            (entry) =>
+              entry.gameId?.toString() === target.gameId && productIdsByTarget.get(key)!.includes(entry.productId!)
+          );
 
     const byOwner = new Map<string, SocialOwner>();
     for (const entry of matching) {
@@ -181,7 +196,7 @@ export async function getSocialOwnershipBatch(
       if (free) owner.available += 1;
       const itemId = entry.productId ?? entry.cardId;
       if (itemId && (!owner.itemId || (free && owner.available === 1))) owner.itemId = itemId;
-      const lang = entry.productId ? langByProduct.get(entry.productId) : undefined;
+      const lang = entry.productId ? langByProduct.get(`${entry.gameId?.toString()}:${entry.productId}`) : undefined;
       if (lang && !owner.languages?.includes(lang)) owner.languages = [...(owner.languages ?? []), lang];
     }
 
@@ -212,20 +227,18 @@ async function pendingRequests(
           {
             requesterId: new ObjectId(viewerId),
             status: "pending",
-            $or: (["card", "product"] as LoanItemType[]).map((itemType) => ({
-              itemType,
-              itemId: {
-                $in: targets.flatMap((target) =>
-                  target.itemType !== itemType
-                    ? []
-                    : target.itemType === "card"
-                      ? [target.cardId]
-                      : (productIds.get(targetKey(target)) ?? [target.productId])
-                ),
-              },
-            })),
+            $or: targets.map((target) =>
+              target.itemType === "card"
+                ? { itemType: "card", itemId: target.cardId }
+                : {
+                    itemType: "product",
+                    // Un identifiant de produit n'est unique que dans son jeu.
+                    ...(ObjectId.isValid(target.gameId) ? { gameId: new ObjectId(target.gameId) } : {}),
+                    itemId: { $in: productIds.get(targetKey(target)) ?? [target.productId] },
+                  }
+            ),
           },
-          { projection: { itemType: 1, itemId: 1, ownerId: 1 } }
+          { projection: { itemType: 1, itemId: 1, gameId: 1, ownerId: 1 } }
         )
         .toArray()
     : [];
@@ -233,7 +246,12 @@ async function pendingRequests(
   for (const target of targets) {
     const itemIds = target.itemType === "product" ? (productIds.get(targetKey(target)) ?? [target.productId]) : [target.cardId];
     const owners = docs
-      .filter((doc) => doc.itemType === target.itemType && itemIds.includes(doc.itemId))
+      .filter(
+        (doc) =>
+          doc.itemType === target.itemType &&
+          itemIds.includes(doc.itemId) &&
+          (target.itemType === "card" || doc.gameId?.toString() === target.gameId)
+      )
       .map((doc) => doc.ownerId.toString());
     result.set(targetKey(target), new Set(owners));
   }
