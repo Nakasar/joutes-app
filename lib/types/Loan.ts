@@ -108,6 +108,12 @@ export type SocialOwner = {
   lentTo?: string;
   /** L'annonce la moins chère, s'il en a une. */
   forSale?: { sellListId: string; price?: number; currency?: string };
+  /**
+   * Ce qu'on lui demanderait : le produit qu'il a vraiment, qui peut être une
+   * autre langue du titre (souhait « VF ou VO »). Celui d'un exemplaire
+   * disponible d'abord.
+   */
+  itemId?: string;
   /** Langues possédées (produits) : `FR`, `EN`. */
   languages?: string[];
   /** Le joueur qui regarde a déjà une demande en attente auprès de lui. */

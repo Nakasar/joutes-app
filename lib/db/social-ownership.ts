@@ -122,7 +122,7 @@ export async function getSocialOwnershipBatch(
           .toArray()
       : Promise.resolve([] as Document[]),
     getUsersByIds([...new Set(entries.flatMap((entry) => (entry.userId ? [entry.userId.toString()] : [])))]),
-    pendingRequests(viewerId, targets),
+    pendingRequests(viewerId, targets, productIdsByTarget),
   ]);
 
   const saleByEntry = new Map(saleDocs.map((doc) => [doc.collectionEntryId.toString(), doc]));
@@ -177,7 +177,10 @@ export async function getSocialOwnershipBatch(
         };
       }
       if (entry.borrowedBy) owner.lentTo ??= entry.borrowedBy;
-      if (!entry.borrowedBy && !sale && entry.format !== "pdf") owner.available += 1;
+      const free = !entry.borrowedBy && !sale && entry.format !== "pdf";
+      if (free) owner.available += 1;
+      const itemId = entry.productId ?? entry.cardId;
+      if (itemId && (!owner.itemId || (free && owner.available === 1))) owner.itemId = itemId;
       const lang = entry.productId ? langByProduct.get(entry.productId) : undefined;
       if (lang && !owner.languages?.includes(lang)) owner.languages = [...(owner.languages ?? []), lang];
     }
@@ -197,8 +200,11 @@ export async function getSocialOwnershipBatch(
 }
 
 /** Pour chaque cible, les propriétaires auprès de qui le joueur a déjà une demande en attente. */
-async function pendingRequests(viewerId: string, targets: OwnershipTarget[]): Promise<Map<string, Set<string>>> {
-  const itemIdOf = (target: OwnershipTarget) => (target.itemType === "card" ? target.cardId : target.productId);
+async function pendingRequests(
+  viewerId: string,
+  targets: OwnershipTarget[],
+  productIds: Map<string, string[]>
+): Promise<Map<string, Set<string>>> {
   const docs = ObjectId.isValid(viewerId)
     ? await db
         .collection("loan-requests")
@@ -208,7 +214,15 @@ async function pendingRequests(viewerId: string, targets: OwnershipTarget[]): Pr
             status: "pending",
             $or: (["card", "product"] as LoanItemType[]).map((itemType) => ({
               itemType,
-              itemId: { $in: targets.filter((target) => target.itemType === itemType).map(itemIdOf) },
+              itemId: {
+                $in: targets.flatMap((target) =>
+                  target.itemType !== itemType
+                    ? []
+                    : target.itemType === "card"
+                      ? [target.cardId]
+                      : (productIds.get(targetKey(target)) ?? [target.productId])
+                ),
+              },
             })),
           },
           { projection: { itemType: 1, itemId: 1, ownerId: 1 } }
@@ -217,8 +231,9 @@ async function pendingRequests(viewerId: string, targets: OwnershipTarget[]): Pr
     : [];
   const result = new Map<string, Set<string>>();
   for (const target of targets) {
+    const itemIds = target.itemType === "product" ? (productIds.get(targetKey(target)) ?? [target.productId]) : [target.cardId];
     const owners = docs
-      .filter((doc) => doc.itemType === target.itemType && doc.itemId === itemIdOf(target))
+      .filter((doc) => doc.itemType === target.itemType && itemIds.includes(doc.itemId))
       .map((doc) => doc.ownerId.toString());
     result.set(targetKey(target), new Set(owners));
   }

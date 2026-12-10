@@ -134,7 +134,7 @@ export default function SocialOwnershipPanel({ target, name }: { target: Target;
         onClose={() => setAsking(null)}
         name={name}
         itemType={target.itemType}
-        itemId={itemId}
+        itemId={asking?.itemId ?? itemId}
         gameSlug={target.gameSlug}
         onSent={load}
       />
