@@ -37,6 +37,8 @@ const CONTRIBUTION_FAMILIES: Record<ContributionKind, Family> = {
 
 const REPORT_FAMILIES: Record<ReportableContentType, Family> = {
   "user-content": "contenus",
+  "library-resource": "contenus",
+  "library-collection": "contenus",
   news: "contenus",
   quiz: "contenus",
   errata: "regles",

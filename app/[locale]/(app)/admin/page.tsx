@@ -6,6 +6,7 @@ import {
   Download,
   Flag,
   Inbox,
+  Library,
   MapPin,
   MessageCircle,
   RefreshCw,
@@ -19,6 +20,7 @@ import { requireAdmin } from "@/lib/middleware/admin.ts";
 import { getPendingReportGroups } from "@/lib/db/reports.ts";
 import { countLairsNeedingAttention, getLairsNeedingAttention } from "@/lib/db/lairs.ts";
 import { listContributions } from "@/lib/db/contributions.ts";
+import { countPendingResources, listPendingResources } from "@/lib/db/library-resources.ts";
 import { getAdminUserSummaries } from "@/lib/db/users.ts";
 import { getAdminActivity } from "@/lib/db/admin-activity.ts";
 import {
@@ -51,12 +53,14 @@ export default async function AdminDashboard({
   const period: ActivityPeriod = periode === "30j" ? "month" : "week";
 
   const now = new Date();
-  const [reportGroups, lairsCount, lairsToFix, contributions, activity] = await Promise.all([
+  const [reportGroups, lairsCount, lairsToFix, contributions, activity, libraryPendingCount, libraryPending] = await Promise.all([
     getPendingReportGroups(),
     countLairsNeedingAttention(),
     getLairsNeedingAttention(3),
     listContributions({ kinds: [...CONTRIBUTION_KINDS], after: null, limit: 50 }),
     getAdminActivity(period, now),
+    countPendingResources(),
+    listPendingResources(10),
   ]);
 
   const recent = contributions.items.slice(0, 6);
@@ -72,7 +76,7 @@ export default async function AdminDashboard({
     null
   );
   const reportTypes = [...new Set(reportGroups.map((group) => REPORTABLE_CONTENT_LABELS[group.contentType]))];
-  const pendingCount = (reportGroups.length > 0 ? 1 : 0) + (lairsCount > 0 ? 1 : 0);
+  const pendingCount = (reportGroups.length > 0 ? 1 : 0) + (lairsCount > 0 ? 1 : 0) + (libraryPendingCount > 0 ? 1 : 0);
 
   const today = DateTime.fromJSDate(now).setZone("Europe/Paris").setLocale("fr");
   const firstName = session.user.name?.split(/\s+/)[0];
@@ -89,7 +93,9 @@ export default async function AdminDashboard({
             ? "Rien n'attend de décision, tout tourne tout seul."
             : pendingCount === 1
               ? "Une chose attend une décision."
-              : "Deux choses attendent une décision."}
+              : pendingCount === 2
+                ? "Deux choses attendent une décision."
+                : "Trois choses attendent une décision."}
         </p>
       </header>
 
@@ -97,7 +103,7 @@ export default async function AdminDashboard({
         <h2 id="todo-title" className="text-lg font-semibold">
           À traiter
         </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <TodoCard
             href="/admin/reports"
             tone={reportGroups.length > 0 ? "warning" : "calm"}
@@ -120,6 +126,21 @@ export default async function AdminDashboard({
                 : "Tous les imports d'agenda ont réussi."
             }
             cta={lairsCount > 0 ? "Voir les lieux concernés" : "Voir les lieux"}
+          />
+          {/* Les PDF et ZIP des comptes sans Réputation attendent une relecture : on tranche sur la fiche. */}
+          <TodoCard
+            href={libraryPending[0] ? `/library/${libraryPending[0].id}` : "/library"}
+            tone={libraryPendingCount > 0 ? "warning" : "calm"}
+            icon={<Library className="size-5" aria-hidden />}
+            chip={libraryPending[0] ? `La plus ancienne : ${relativeAge(new Date(libraryPending[0].updatedAt), now)}` : undefined}
+            count={libraryPendingCount}
+            unit={libraryPendingCount > 1 ? "ressources à relire" : "ressource à relire"}
+            detail={
+              libraryPendingCount > 0
+                ? `${libraryPending.slice(0, 3).map((resource) => resource.title).join(", ")}${libraryPendingCount > 3 ? "…" : ""}`
+                : "Aucun fichier de la librairie n'attend de relecture."
+            }
+            cta={libraryPendingCount > 0 ? "Relire la plus ancienne" : "Ouvrir la librairie"}
           />
           <TodoCard
             href="/admin/contributions"

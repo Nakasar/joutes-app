@@ -12,6 +12,7 @@ import AccountTabsBar, { readAccountTab, type AccountTab } from "./AccountTabsBa
 import { GamesTabView, ProfileTabView } from "./AccountTabViews.tsx";
 import LegacyAnchorRedirect from "./LegacyAnchorRedirect.tsx";
 import AchievementsTabView from "./achievements/AchievementsTabView.tsx";
+import LibraryTabView from "./library/LibraryTabView.tsx";
 import ContributionsTabView, { type ContributionsTabParams } from "./contributions/ContributionsTabView.tsx";
 import NotificationsTabView from "./notifications/NotificationsTabView.tsx";
 import SubscriptionTabView from "./subscription/SubscriptionTabView.tsx";
@@ -94,6 +95,8 @@ function AccountTabContent({
       return <AchievementsTabView user={user} />;
     case "contributions":
       return <ContributionsTabView user={user} params={params} />;
+    case "library":
+      return <LibraryTabView user={user} />;
     case "notifications":
       return <NotificationsTabView user={user} />;
     case "subscription":

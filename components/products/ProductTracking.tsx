@@ -33,9 +33,12 @@ export default function ProductTracking({
   scenarios,
   tracking: initial,
   onCommunity,
+  query = "",
 }: {
   /** `/api/collection/games/<jeu>/products/<id>/tracking` */
   baseUrl: string;
+  /** Ajouté à chaque adresse (`?k=…` : la clé du lien de partage d'une ressource de la librairie). */
+  query?: string;
   productName: string;
   adventure: boolean;
   scenarios: string[];
@@ -73,14 +76,14 @@ export default function ProductTracking({
     () => () => {
       const value = pendingNotes.current;
       if (value === null) return;
-      void fetch(baseUrl, {
+      void fetch(`${baseUrl}${query}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes: value.trim().length > 0 ? value.trim() : null }),
         keepalive: true,
       });
     },
-    [baseUrl]
+    [baseUrl, query]
   );
 
   const apply = (data: TrackingResponse) => {
@@ -118,11 +121,11 @@ export default function ProductTracking({
   const parts = tracking?.parts ?? [];
   const plays = [...(tracking?.plays ?? [])].reverse();
 
-  const setStatus = (next: TrackingStatus) => void send(baseUrl, "PATCH", { status: status === next ? null : next });
+  const setStatus = (next: TrackingStatus) => void send(`${baseUrl}${query}`, "PATCH", { status: status === next ? null : next });
 
   const togglePart = (scenario: string, checked: boolean) => {
     const next = checked ? [...parts, scenario] : parts.filter((part) => part !== scenario);
-    void send(baseUrl, "PATCH", { parts: next });
+    void send(`${baseUrl}${query}`, "PATCH", { parts: next });
   };
 
   const saveNotes = () => {
@@ -131,12 +134,12 @@ export default function ProductTracking({
     pendingNotes.current = null;
     const value = pending.trim();
     if (value === (tracking?.notes ?? "")) return;
-    void send(baseUrl, "PATCH", { notes: value.length > 0 ? value : null });
+    void send(`${baseUrl}${query}`, "PATCH", { notes: value.length > 0 ? value : null });
   };
 
   const removePlay = (play: Play) => {
     if (!confirm(t("tracking.deletePlayConfirm"))) return;
-    void send(`${baseUrl}/plays/${encodeURIComponent(play.id)}`, "DELETE");
+    void send(`${baseUrl}/plays/${encodeURIComponent(play.id)}${query}`, "DELETE");
   };
 
   const statusLabel = (value: TrackingStatus) =>
@@ -247,8 +250,8 @@ export default function ProductTracking({
         play={dialog.play}
         onSubmit={(body) =>
           dialog.play
-            ? send(`${baseUrl}/plays/${encodeURIComponent(dialog.play.id)}`, "PUT", body)
-            : send(`${baseUrl}/plays`, "POST", body)
+            ? send(`${baseUrl}/plays/${encodeURIComponent(dialog.play.id)}${query}`, "PUT", body)
+            : send(`${baseUrl}/plays${query}`, "POST", body)
         }
       />
     </section>

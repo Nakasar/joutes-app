@@ -13,6 +13,7 @@ import { getDeckCardInfos } from "@/lib/db/deck-cards.ts";
 import { librarySortOptions, parseLibraryParams } from "@/lib/decks/library-filters.ts";
 import { readPage, toURLSearchParams } from "@/lib/navigation/url-query.ts";
 import { DeckLibraryClient } from "@/components/decks/DeckLibraryClient.tsx";
+import { LibraryTabs } from "@/components/library/LibraryTabs.tsx";
 import { FeaturedDecks } from "./FeaturedDecks.tsx";
 
 export const metadata: Metadata = {
@@ -95,6 +96,8 @@ async function DeckLibraryContent({ searchParams }: { searchParams: SearchParams
           </Link>
         </Button>
       </header>
+
+      <LibraryTabs active="decks" />
 
       <FeaturedDecks decks={featured} legendCards={legendCards} />
 

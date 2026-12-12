@@ -28,6 +28,7 @@ export const ACCOUNT_TABS = [
   "games",
   "achievements",
   "contributions",
+  "library",
   "notifications",
   "subscription",
 ] as const;
