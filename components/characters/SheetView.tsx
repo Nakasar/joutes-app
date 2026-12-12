@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { computeSheet, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues } from "@/lib/sheets/compute";
 import type { SheetOp } from "@/lib/sheets/ops";
-import type { SheetField, TemplateBody } from "@/lib/sheets/template";
+import type { SheetField, SheetSection, SheetTab, TemplateBody } from "@/lib/sheets/template";
 import { SectionTitleContext, SheetFieldView } from "./SheetFields";
+import { sheetThemeProps } from "./sheet-theme";
 
 const COLUMNS: Record<number, string> = {
   1: "grid-cols-1",
@@ -22,6 +23,35 @@ const SPANS: Record<number, string> = {
 
 /** Les champs larges occupent toute la section, quel que soit leur `span`. */
 const WIDE: SheetField["type"][] = ["table", "skills", "cards"];
+
+/** Un champ qui ne s'affiche pas seul : une liste de compétences rangée dans les blocs des caractéristiques. */
+const isNested = (field: SheetField) => field.type === "skills" && field.look === "nested";
+
+/**
+ * Les sections d'un onglet à plusieurs colonnes de page : une section de
+ * toute la largeur (`column: 0`) coupe la page ; entre deux coupures, chaque
+ * section va dans sa colonne.
+ */
+type PageBlock = { kind: "full"; section: SheetSection } | { kind: "band"; columns: SheetSection[][] };
+function pageBlocks(tab: SheetTab): PageBlock[] {
+  const count = tab.columns ?? 1;
+  const blocks: PageBlock[] = [];
+  let band: SheetSection[][] | null = null;
+  for (const section of tab.sections) {
+    const column = section.column ?? 1;
+    if (column === 0) {
+      band = null;
+      blocks.push({ kind: "full", section });
+      continue;
+    }
+    if (!band) {
+      band = Array.from({ length: count }, () => []);
+      blocks.push({ kind: "band", columns: band });
+    }
+    band[Math.min(column, count) - 1].push(section);
+  }
+  return blocks;
+}
 
 export type SheetViewProps = {
   body: TemplateBody;
@@ -48,15 +78,16 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   const current = body.tabs.find((tab) => tab.key === active) ?? (extraTab ? undefined : body.tabs[0]);
   const loose = extraFields.filter((extra) => !extra.section || !body.tabs.some((tab) => tab.sections.some((section) => section.key === extra.section)));
 
-  const renderField = (field: SheetField) => {
+  const renderField = (field: SheetField, columns = 4) => {
     const canEdit = editable && (!editableKeys || editableKeys.has(field.key));
-    const span = WIDE.includes(field.type) ? 4 : (field.span ?? 1);
+    // Jamais plus large que la grille de la section : une colonne en trop se créerait, de largeur nulle.
+    const span = WIDE.includes(field.type) ? 1 : Math.min(field.span ?? 1, columns);
     return (
       <div
         key={field.key}
         className={cn(
-          SPANS[Math.min(span, 4)],
-          WIDE.includes(field.type) && "col-span-full",
+          // Toute la largeur de la section : col-span-full suit la grille à chaque taille d'écran.
+          WIDE.includes(field.type) || (span > 1 && span >= columns) ? "col-span-full" : SPANS[span],
           onSelect && "cursor-pointer rounded-lg outline-offset-4 hover:outline hover:outline-1 hover:outline-primary/40",
           selectedKey === field.key && "outline outline-2 outline-primary",
         )}
@@ -71,8 +102,31 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
     );
   };
 
+  const renderSection = (section: SheetSection, inColumn: boolean) => {
+    const added = extraFields.filter((extra) => extra.section === section.key).map((extra) => extra.field);
+    const fields = [...section.fields, ...added].filter((field) => !isNested(field));
+    if (fields.length === 0) return null;
+    const wide = fields.some((field) => WIDE.includes(field.type)) || (section.columns ?? 2) >= 3;
+    return (
+      <section key={section.key} data-section={section.key} className={cn("sheet-section rounded-xl border bg-card p-3 sm:p-4", !inColumn && wide && "lg:col-span-2")}>
+        {section.title && <h3 className="sheet-title mb-3 text-sm font-semibold">{section.title}</h3>}
+        <SectionTitleContext.Provider value={section.title || null}>
+          <div className={cn("grid gap-3", COLUMNS[section.columns ?? 2])}>{fields.map((field) => renderField(field, section.columns ?? 2))}</div>
+        </SectionTitleContext.Provider>
+      </section>
+    );
+  };
+
+  const pageColumns = current?.columns ?? 1;
+  const widths = current?.columnWidths ?? Array.from({ length: pageColumns }, () => 1);
+  const looseSection = current === body.tabs[0] && loose.length > 0 && (
+    <section className="sheet-section rounded-xl border border-dashed bg-card p-4 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{loose.map((extra) => renderField(extra.field, 2))}</div>
+    </section>
+  );
+
   return (
-    <div>
+    <div {...sheetThemeProps(body)}>
       {tabs.length > 1 && (
         <div className="mb-4 flex gap-5 overflow-x-auto border-b" role="tablist">
           {tabs.map((tab) => (
@@ -94,26 +148,32 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
       )}
       {extraTab ? (
         extraTab.content
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {current?.sections.map((section) => {
-            const added = extraFields.filter((extra) => extra.section === section.key).map((extra) => extra.field);
-            const fields = [...section.fields, ...added];
-            const wide = fields.some((field) => WIDE.includes(field.type)) || (section.columns ?? 2) >= 3;
-            return (
-              <section key={section.key} className={cn("rounded-xl border bg-card p-4", wide && "lg:col-span-2")}>
-                {section.title && <h3 className="mb-3 text-sm font-semibold">{section.title}</h3>}
-                <SectionTitleContext.Provider value={section.title || null}>
-                  <div className={cn("grid gap-3", COLUMNS[section.columns ?? 2])}>{fields.map(renderField)}</div>
-                </SectionTitleContext.Provider>
-              </section>
-            );
-          })}
-          {current === body.tabs[0] && loose.length > 0 && (
-            <section className="rounded-xl border border-dashed bg-card p-4 lg:col-span-2">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{loose.map((extra) => renderField(extra.field))}</div>
-            </section>
+      ) : pageColumns > 1 && current ? (
+        // Colonnes de page, comme la fiche papier ; une seule colonne sur téléphone.
+        <div className="sheet-page flex flex-col gap-4">
+          {pageBlocks(current).map((block, index) =>
+            block.kind === "full" ? (
+              renderSection(block.section, true)
+            ) : (
+              <div
+                key={`band-${index}`}
+                className="grid items-start gap-4 lg:[grid-template-columns:var(--sheet-columns)]"
+                style={{ "--sheet-columns": widths.map((width) => `minmax(0, ${width}fr)`).join(" ") } as React.CSSProperties}
+              >
+                {block.columns.map((sections, column) => (
+                  <div key={column} className="flex min-w-0 flex-col gap-4">
+                    {sections.map((section) => renderSection(section, true))}
+                  </div>
+                ))}
+              </div>
+            ),
           )}
+          {looseSection}
+        </div>
+      ) : (
+        <div className="sheet-page grid gap-4 lg:grid-cols-2">
+          {current?.sections.map((section) => renderSection(section, false))}
+          {looseSection}
         </div>
       )}
     </div>
@@ -128,7 +188,7 @@ export function SessionView({ body, values, overrides, extraFields = [], editabl
   const sorted = [...fields].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {sorted.map((field) => (
+      {sorted.filter((field) => !isNested(field)).map((field) => (
         <div key={field.key} className={cn("rounded-xl border bg-card p-3", (field.type === "gauge" || WIDE.includes(field.type)) && "sm:col-span-2")}>
           <SheetFieldView field={field} computed={computed} values={values} editable={editable && (!editableKeys || editableKeys.has(field.key))} onOps={onOps} big />
         </div>

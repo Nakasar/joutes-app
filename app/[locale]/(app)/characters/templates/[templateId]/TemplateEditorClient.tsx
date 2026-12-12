@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { defaultValues, type SheetOverrides, type SheetValues } from "@/lib/sheets/compute";
 import { applySheetOps, type SheetOp } from "@/lib/sheets/ops";
-import { FIELD_TYPES, templateBodySchema, templateFields, type FieldType, type TemplateBody, type TemplateIssue } from "@/lib/sheets/template";
+import { FIELD_TYPES, HEADING_STYLES, templateBodySchema, templateFields, type FieldType, type TemplateBody, type TemplateIssue } from "@/lib/sheets/template";
 import type { SheetTemplateDraft, TemplateVisibility } from "@/lib/types/Character";
 import { SessionView, SheetView } from "@/components/characters/SheetView";
 import { FieldInspector, Row } from "@/components/characters/FieldInspector";
@@ -80,6 +80,7 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
   const currentSection = sectionOf(body, selection);
   const selectedField = selection.kind === "field" ? findField(body, selection.key) : undefined;
   const selectedSection = selection.kind === "section" ? findSection(body, selection.key) : undefined;
+  const sectionTab = selectedSection ? body.tabs.find((tab) => tab.sections.some((section) => section.key === selectedSection.key)) : undefined;
   const selectedTab = selection.kind === "tab" ? body.tabs.find((tab) => tab.key === selection.key) : undefined;
   const fieldKeys = templateFields(body).map((field) => field.key);
 
@@ -381,6 +382,22 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
                   ))}
                 </select>
               </Row>
+              {(sectionTab?.columns ?? 1) > 1 && (
+                <Row label={t("sectionPageColumn")}>
+                  <select
+                    value={selectedSection.column ?? 1}
+                    onChange={(event) => change(updateSection(body, selectedSection.key, { column: Number(event.target.value) }))}
+                    className="h-8 w-full rounded-md border bg-background px-2 text-sm"
+                  >
+                    <option value={0}>{t("fullWidth")}</option>
+                    {Array.from({ length: sectionTab?.columns ?? 1 }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>
+                        {index + 1}
+                      </option>
+                    ))}
+                  </select>
+                </Row>
+              )}
               <div className="flex flex-wrap gap-1">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveUp")} onClick={() => change(moveSection(body, selectedSection.key, -1))}>
                   <ArrowUp />
@@ -409,6 +426,34 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("tab")}</p>
               <Row label={t("tabTitle")}>
                 <Input value={selectedTab.title} onChange={(event) => change(updateTab(body, selectedTab.key, event.target.value))} className="h-8" />
+              </Row>
+              <Row label={t("tabColumns")} hint={t("tabColumnsHint")}>
+                <select
+                  value={selectedTab.columns ?? 1}
+                  onChange={(event) => {
+                    const columns = Number(event.target.value);
+                    change({
+                      ...body,
+                      tabs: body.tabs.map((tab) =>
+                        tab.key === selectedTab.key
+                          ? {
+                              ...tab,
+                              columns,
+                              columnWidths: undefined,
+                              sections: tab.sections.map((section) => ({ ...section, column: Math.min(section.column ?? 1, columns) })),
+                            }
+                          : tab,
+                      ),
+                    });
+                  }}
+                  className="h-8 w-full rounded-md border bg-background px-2 text-sm"
+                >
+                  {[1, 2, 3].map((count) => (
+                    <option key={count} value={count}>
+                      {count}
+                    </option>
+                  ))}
+                </select>
               </Row>
               <Button
                 type="button"
@@ -446,6 +491,25 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
                   {(["private", "link", "public"] as TemplateVisibility[]).map((visibility) => (
                     <option key={visibility} value={visibility}>
                       {t(`visibilities.${visibility}`)}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+              <Row label={t("accent")}>
+                <span className="flex flex-wrap items-center gap-2">
+                  <input type="color" value={body.accent ?? "#0ea5e9"} onChange={(event) => change({ ...body, accent: event.target.value })} className="h-8 w-12 cursor-pointer rounded border bg-background" aria-label={t("accent")} />
+                  {body.accent && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => change({ ...body, accent: undefined })}>
+                      {t("accentReset")}
+                    </Button>
+                  )}
+                </span>
+              </Row>
+              <Row label={t("headings")}>
+                <select value={body.headings ?? "plain"} onChange={(event) => change({ ...body, headings: event.target.value === "plain" ? undefined : (event.target.value as TemplateBody["headings"]) })} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
+                  {HEADING_STYLES.map((style) => (
+                    <option key={style} value={style}>
+                      {t(`headingStyles.${style}`)}
                     </option>
                   ))}
                 </select>

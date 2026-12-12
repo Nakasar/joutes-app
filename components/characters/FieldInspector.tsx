@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COLUMN_TYPES, FIELD_COLORS, SKILL_MODES, keyFromLabel, type SheetField } from "@/lib/sheets/template";
+import { COLUMN_TYPES, FIELD_COLORS, FIELD_LOOKS, SKILL_MODES, keyFromLabel, type SheetField } from "@/lib/sheets/template";
 
 /** Une ligne de l'inspecteur : un libellé et sa saisie. */
 export function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -72,6 +72,24 @@ export function FieldInspector({
       <Row label={t("help")}>
         <Input value={field.help ?? ""} onChange={(event) => set("help", event.target.value || undefined)} className="h-8" />
       </Row>
+      {field.type in FIELD_LOOKS && (
+        <Row label={t("look")} hint={t("lookHint")}>
+          <select
+            value={(field as { look?: string }).look ?? FIELD_LOOKS[field.type as keyof typeof FIELD_LOOKS][0]}
+            onChange={(event) => {
+              const looks: readonly string[] = FIELD_LOOKS[field.type as keyof typeof FIELD_LOOKS];
+              set("look", event.target.value === looks[0] ? undefined : event.target.value);
+            }}
+            className="h-8 w-full rounded-md border bg-background px-2 text-sm"
+          >
+            {FIELD_LOOKS[field.type as keyof typeof FIELD_LOOKS].map((look) => (
+              <option key={look} value={look}>
+                {t(`looks.${look}`)}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
       <Row label={t("span")}>
         <select value={field.span ?? 1} onChange={(event) => set("span", Number(event.target.value) === 1 ? undefined : Number(event.target.value))} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
           {[1, 2, 3, 4].map((span) => (
