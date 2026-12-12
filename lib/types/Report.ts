@@ -20,6 +20,8 @@ export const REPORTABLE_CONTENT_TYPES = [
   "play-group",
   "deck",
   "user-content",
+  "library-resource",
+  "library-collection",
 ] as const;
 
 export type ReportableContentType = (typeof REPORTABLE_CONTENT_TYPES)[number];
@@ -40,6 +42,8 @@ export const REPORTABLE_CONTENT_LABELS: Record<ReportableContentType, string> = 
   "play-group": "Groupe de jeu",
   deck: "Deck",
   "user-content": "Publication d'un joueur",
+  "library-resource": "Ressource de la librairie",
+  "library-collection": "Collection de la librairie",
 };
 
 /**

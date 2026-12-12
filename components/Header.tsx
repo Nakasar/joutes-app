@@ -310,6 +310,9 @@ export default function Header() {
   // l'engrenage dans le coin suffit, et laisse la place à ses jeux. Le lien
   // passe par /account, qui renvoie vers la connexion pour un visiteur.
   const hasFavorites = gamesSelection.source === "favorites";
+  // La librairie (decks, ressources, collections) n'appartient à aucun jeu :
+  // elle se range à côté de « Tous les jeux », quel que soit le menu.
+  gamesMenuItems.push({ href: "/library", label: t('menu.Library'), icon: Library });
   if (!hasFavorites) {
     gamesMenuItems.push({ href: "/account?tab=games", label: t('menu.CustomizeGames'), icon: Settings2 });
   }

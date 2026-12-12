@@ -36,6 +36,7 @@ import {
   readProfileAchievementBoard,
   readProfileBadges,
   readProfileContents,
+  readProfileResources,
   readProfileDecks,
   readProfileLinks,
   readProfileLists,
@@ -192,9 +193,10 @@ function BlocksSkeleton() {
 
 /** Ce que chaque bloc a réellement à montrer — la barre d'onglets s'en déduit. */
 async function readSectionContent(userTagOrId: string) {
-  const [decks, contents, achievements, lists, subject] = await Promise.all([
+  const [decks, contents, resources, achievements, lists, subject] = await Promise.all([
     readProfileDecks(userTagOrId),
     readProfileContents(userTagOrId),
+    readProfileResources(userTagOrId),
     readProfileAchievementBoard(userTagOrId),
     readProfileLists(userTagOrId),
     requireProfile(userTagOrId),
@@ -204,7 +206,7 @@ async function readSectionContent(userTagOrId: string) {
     live: true,
     about: Boolean(subject.user.description) || (subject.user.showcase?.playStyles?.length ?? 0) > 0,
     decks: decks.length > 0,
-    publications: contents.length > 0,
+    publications: contents.length > 0 || resources.length > 0,
     achievements: achievements.board.unlocked > 0,
     follows: true,
     trade: lists.wishlists.length > 0 || (lists.sellList?.itemsCount ?? 0) > 0,

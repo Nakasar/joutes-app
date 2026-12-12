@@ -23,25 +23,26 @@ export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Rep
 
 /** Par section : ce que ses composants client lisent en plus du commun. */
 export const SECTION_NAMESPACES = {
-  account: ["Account", "AccountSubscription", "Contributions", "Lairs"],
+  account: ["Account", "AccountSubscription", "Contributions", "Lairs", "Library"],
   admin: ["Contributions"],
   affiches: ["Lairs", "Posters"],
   b: ["EventDetail"],
   characters: ["Characters"],
-  collection: ["Collection", "Contributions", "Games", "Loans", "Wishlists"],
+  collection: ["Collection", "Contributions", "Games", "Library", "Loans", "Wishlists"],
   contributions: ["Contributions"],
   companion: ["Games"],
   cubes: ["Cubes", "Games"],
   decks: ["DeckComments", "Games", "PlayGroups"],
   events: ["EventCreate", "EventDetail", "EventsCalendar", "Tournaments"],
-  games: ["Collection", "Contributions", "Cubes", "Games", "Loans", "Wishlists"],
+  games: ["Collection", "Contributions", "Cubes", "Games", "Library", "Loans", "Wishlists"],
   lairs: ["EventsCalendar", "Lairs"],
+  library: ["Collection", "Games", "Library"],
   "play-groups": ["Characters", "Collection", "DeckComments", "Games", "Loans", "PlayGroups", "Wishlists"],
   policies: ["Games"],
   t: ["Tournaments"],
   tournaments: ["Tournaments"],
   trade: ["Trade"],
-  users: ["Users"],
+  users: ["Library", "Users"],
   wishlists: ["Games", "Loans", "Wishlists"],
 } as const;
 

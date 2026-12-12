@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
 import ProductManager from "@/components/products/ProductManager.tsx";
 import { ProposalPanel } from "@/components/contributions/ProposeProductDialog.tsx";
+import { ProductResourcesSection } from "@/components/library/ProductResourcesSection.tsx";
 
 /** La fiche ouverte : par un clic sur une tuile, un lien partagé ou le scanner. */
 export type OpenProduct = {
@@ -96,6 +97,7 @@ export default function ProductSheetDialog({
               onChanged={onChanged}
               onTrackingChanged={onTrackingChanged}
             />
+            <ProductResourcesSection gameSlug={gameSlug} productId={product.id} />
             {!publicView && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
                 <span>{tContrib("prompt")}</span>

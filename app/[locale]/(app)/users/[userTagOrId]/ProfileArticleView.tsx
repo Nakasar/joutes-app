@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DateTime } from "luxon";
 import { ArrowLeft } from "lucide-react";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button.tsx";
 import GameMarkdown from "@/components/GameMarkdown.tsx";
 import ReportButton from "@/components/ReportButton.tsx";
 import { getUserContentById } from "@/lib/db/user-contents.ts";
+import { findResourceIdByLegacyContent } from "@/lib/db/library-resources.ts";
 import { userProfilePath } from "@/lib/users/handle.ts";
 
 import { requireProfile } from "./profile-data.ts";
@@ -37,6 +38,12 @@ export default async function ProfileArticleView({
     getTranslations("Users.profile.publications"),
     getLocale(),
   ]);
+
+  // Les articles sont devenus des Guides de la librairie : l'ancienne adresse y mène.
+  if (!content) {
+    const resourceId = await findResourceIdByLegacyContent(contentId);
+    if (resourceId) redirect(`/${locale}/library/${resourceId}`);
+  }
 
   if (
     !content ||

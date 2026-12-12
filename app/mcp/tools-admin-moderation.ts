@@ -5,6 +5,7 @@ import { deleteReportedContentAs, ignoreReportedContentAs, restoreIgnoredReports
 import { getPendingReportGroups } from "@/lib/db/reports";
 import { countLairsNeedingAttention, getLairsNeedingAttention } from "@/lib/db/lairs";
 import { listContributions } from "@/lib/db/contributions";
+import { countPendingResources, listPendingResources } from "@/lib/db/library-resources";
 import { getAdminUserSummaries } from "@/lib/db/users";
 import {
   CONTRIBUTION_KIND_LABELS,
@@ -52,11 +53,13 @@ function describeContributions(items: Contribution[], authors: Map<string, strin
 }
 
 async function handleGetInbox(): Promise<ToolResult> {
-  const [reportGroups, lairsCount, lairsToFix, contributions] = await Promise.all([
+  const [reportGroups, lairsCount, lairsToFix, contributions, libraryPendingCount, libraryPending] = await Promise.all([
     getPendingReportGroups(),
     countLairsNeedingAttention(),
     getLairsNeedingAttention(5),
     listContributions({ kinds: [...CONTRIBUTION_KINDS], after: null, limit: 50 }),
+    countPendingResources(),
+    listPendingResources(5),
   ]);
 
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -78,10 +81,14 @@ async function handleGetInbox(): Promise<ToolResult> {
       ? `**Lieux** : ${lairsCount} lieu(x) dont l'agenda demande une intervention (import en échec ou demande d'aide du gérant).\n` +
         lairsToFix.map((lair) => `- ${lair.name} — ${mcpLinks.adminLair(lair.id)}`).join("\n")
       : "**Lieux** : tous les imports d'agenda ont réussi.",
+    libraryPendingCount > 0
+      ? `**Librairie** : ${libraryPendingCount} ressource(s) à relire (PDF ou ZIP d'un compte sans Réputation), à approuver ou refuser sur leur fiche.\n` +
+        libraryPending.map((resource) => `- ${untrusted(resource.title)} — ${mcpLinks.libraryResource(resource.id)}`).join("\n")
+      : "**Librairie** : aucune ressource à relire.",
     `**Contributions** : ${lastDay >= contributions.items.length && lastDay > 0 ? `${lastDay}+` : lastDay} publiée(s) ces dernières 24 heures.` +
       (recent.length > 0 ? `\n${describeContributions(recent, authors)}\nLa suite : admin_list_contributions.` : ""),
   ];
-  if (reportGroups.length > 0 || recent.length > 0) sections.push(UNTRUSTED_NOTE);
+  if (reportGroups.length > 0 || recent.length > 0 || libraryPending.length > 0) sections.push(UNTRUSTED_NOTE);
 
   return textResult(sections.join("\n\n"));
 }

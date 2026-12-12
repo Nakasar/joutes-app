@@ -19,6 +19,8 @@ import { deleteLeague } from "@/lib/db/leagues";
 import { deleteTournament } from "@/lib/db/tournaments";
 import { moderateUserDescription } from "@/lib/db/users";
 import { deleteUserContentAsModerator } from "@/lib/db/user-contents";
+import { deleteResourceAsModerator, findResourceDoc } from "@/lib/db/library-resources";
+import { deleteCollection, findCollectionDoc } from "@/lib/db/library-collections";
 
 /** Texte qui remplace la biographie d'un profil modéré. */
 export const MODERATED_BIO_TEXT = "Contenu modéré";
@@ -327,6 +329,35 @@ const HANDLERS: Record<ReportableContentType, ReportableContentHandler> = {
       };
     },
     moderate: (id) => deleteUserContentAsModerator(id),
+  },
+  "library-resource": {
+    preview: async (id) => {
+      const doc = await findResourceDoc(id);
+      if (!doc) return MISSING_CONTENT;
+      const files = (doc.files ?? []).map((file) => file.name).join(", ");
+      return {
+        exists: true,
+        title: doc.title ?? "Ressource",
+        // Les fichiers comptent autant que le texte : c'est par eux qu'un
+        // livre du commerce scanné se glisse dans la librairie.
+        excerpt: excerpt([doc.summary ?? doc.body, files && `Fichiers : ${files}`].filter(Boolean).join("\n")),
+        url: `/library/${id}`,
+      };
+    },
+    moderate: (id) => deleteResourceAsModerator(id),
+  },
+  "library-collection": {
+    preview: async (id) => {
+      const doc = await findCollectionDoc(id);
+      if (!doc) return MISSING_CONTENT;
+      return { exists: true, title: doc.title, excerpt: excerpt(doc.description), url: `/library/collections/${id}` };
+    },
+    moderate: async (id) => {
+      const doc = await findCollectionDoc(id);
+      if (!doc) return false;
+      await deleteCollection(id, doc.ownerId.toString(), { moderator: true });
+      return true;
+    },
   },
 };
 
