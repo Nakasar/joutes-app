@@ -1,0 +1,298 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { COLUMN_TYPES, FIELD_COLORS, SKILL_MODES, keyFromLabel, type SheetField } from "@/lib/sheets/template";
+
+/** Une ligne de l'inspecteur : un libellé et sa saisie. */
+export function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <label className="block space-y-1">
+      <span className="block text-xs text-muted-foreground">{label}</span>
+      {children}
+      {hint && <span className="block text-[11px] text-muted-foreground/80">{hint}</span>}
+    </label>
+  );
+}
+
+const numberOrUndefined = (value: string) => (value.trim() === "" ? undefined : Number(value));
+
+/** Nombre ou formule (`@niveau + 2`) : un texte qui commence par un chiffre devient un nombre. */
+function numberOrFormula(value: string): number | string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return /^-?\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : trimmed;
+}
+
+function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+/**
+ * Les réglages du champ choisi. Chaque saisie remplace le champ entier : le
+ * brouillon garde tout, la publication vérifie (clés, formules, références).
+ */
+export function FieldInspector({ field, onChange, onRename }: { field: SheetField; onChange: (field: SheetField) => void; onRename: (key: string) => void }) {
+  const t = useTranslations("Characters.editor.inspector");
+  const tTypes = useTranslations("Characters.types");
+  const set = <K extends string>(key: K, value: unknown) => {
+    const next = { ...field, [key]: value } as Record<string, unknown>;
+    if (value === undefined || value === "" || value === false) delete next[key];
+    onChange(next as SheetField);
+  };
+  const show = new Set(field.show ?? []);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tTypes(field.type)}</p>
+      <Row label={t("label")}>
+        <Input value={field.label} onChange={(event) => set("label", event.target.value)} className="h-8" />
+      </Row>
+      <Row label={t("key")} hint={t("keyHint")}>
+        <Input value={field.key} onChange={(event) => onRename(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} className="h-8 font-mono text-xs" />
+      </Row>
+      <Row label={t("help")}>
+        <Input value={field.help ?? ""} onChange={(event) => set("help", event.target.value || undefined)} className="h-8" />
+      </Row>
+      <Row label={t("span")}>
+        <select value={field.span ?? 1} onChange={(event) => set("span", Number(event.target.value) === 1 ? undefined : Number(event.target.value))} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
+          {[1, 2, 3, 4].map((span) => (
+            <option key={span} value={span}>
+              {t("columns", { count: span })}
+            </option>
+          ))}
+        </select>
+      </Row>
+
+      {(field.type === "number" || field.type === "stat") && (
+        <div className="grid grid-cols-3 gap-2">
+          <Row label={t("min")}>
+            <Input type="number" value={field.min ?? ""} onChange={(event) => set("min", numberOrUndefined(event.target.value))} className="h-8" />
+          </Row>
+          <Row label={t("max")}>
+            <Input type="number" value={field.max ?? ""} onChange={(event) => set("max", numberOrUndefined(event.target.value))} className="h-8" />
+          </Row>
+          <Row label={t("default")}>
+            <Input type="number" value={field.default ?? ""} onChange={(event) => set("default", numberOrUndefined(event.target.value))} className="h-8" />
+          </Row>
+        </div>
+      )}
+      {field.type === "number" && (
+        <>
+          <Row label={t("formula")} hint={t("formulaHint")}>
+            <Input value={field.formula ?? ""} onChange={(event) => set("formula", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder="@niveau + 2" />
+          </Row>
+          <div className="grid grid-cols-2 gap-2">
+            <Row label={t("unit")}>
+              <Input value={field.unit ?? ""} onChange={(event) => set("unit", event.target.value || undefined)} className="h-8" />
+            </Row>
+            <div className="flex items-end pb-1">
+              <Checkbox label={t("signed")} checked={Boolean(field.signed)} onChange={(checked) => set("signed", checked)} />
+            </div>
+          </div>
+        </>
+      )}
+      {field.type === "stat" && (
+        <Row label={t("mod")} hint={t("modHint")}>
+          <Input value={field.mod ?? ""} onChange={(event) => set("mod", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder={`floor((@${field.key} - 10) / 2)`} />
+        </Row>
+      )}
+      {field.type === "text" && <Checkbox label={t("multiline")} checked={Boolean(field.multiline)} onChange={(checked) => set("multiline", checked)} />}
+      {field.type === "select" && (
+        <>
+          <Row label={t("options")} hint={t("optionsHint")}>
+            <textarea
+              value={field.options.join("\n")}
+              onChange={(event) => set("options", event.target.value.split("\n").map((item) => item.trimStart()).filter((item, index, all) => item || index === all.length - 1))}
+              className="min-h-24 w-full rounded-md border bg-background p-2 text-sm"
+            />
+          </Row>
+          <Checkbox label={t("multiple")} checked={Boolean(field.multiple)} onChange={(checked) => set("multiple", checked)} />
+        </>
+      )}
+      {field.type === "gauge" && (
+        <>
+          <Row label={t("gaugeMax")} hint={t("gaugeMaxHint")}>
+            <Input value={field.max === undefined ? "" : String(field.max)} onChange={(event) => set("max", numberOrFormula(event.target.value))} className="h-8 font-mono text-xs" />
+          </Row>
+          <Checkbox label={t("temp")} checked={Boolean(field.temp)} onChange={(checked) => set("temp", checked)} />
+          <Checkbox label={t("inverted")} checked={Boolean(field.inverted)} onChange={(checked) => set("inverted", checked)} />
+        </>
+      )}
+      {field.type === "dots" && (
+        <Row label={t("count")} hint={t("formulaHint")}>
+          <Input value={String(field.count)} onChange={(event) => set("count", numberOrFormula(event.target.value) ?? 1)} className="h-8 font-mono text-xs" />
+        </Row>
+      )}
+      {(field.type === "gauge" || field.type === "dots") && (
+        <Row label={t("color")}>
+          <select value={field.color ?? ""} onChange={(event) => set("color", event.target.value || undefined)} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
+            <option value="">—</option>
+            {FIELD_COLORS.map((color) => (
+              <option key={color} value={color}>
+                {t(`colors.${color}`)}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {field.type === "track" && (
+        <div className="grid grid-cols-3 gap-2">
+          <Row label={t("min")}>
+            <Input type="number" value={field.min} onChange={(event) => set("min", Number(event.target.value) || 0)} className="h-8" />
+          </Row>
+          <Row label={t("max")}>
+            <Input type="number" value={field.max} onChange={(event) => set("max", Number(event.target.value) || 0)} className="h-8" />
+          </Row>
+          <Row label={t("default")}>
+            <Input type="number" value={field.default ?? ""} onChange={(event) => set("default", numberOrUndefined(event.target.value))} className="h-8" />
+          </Row>
+        </div>
+      )}
+      {field.type === "dice" && (
+        <Row label={t("formula")} hint={t("diceHint")}>
+          <Input value={field.formula ?? ""} onChange={(event) => set("formula", event.target.value || undefined)} className="h-8 font-mono text-xs" />
+        </Row>
+      )}
+      {field.type === "cards" && (
+        <Row label={t("tags")} hint={t("optionsHint")}>
+          <textarea
+            value={(field.tags ?? []).join("\n")}
+            onChange={(event) => set("tags", event.target.value ? event.target.value.split("\n") : undefined)}
+            className="min-h-20 w-full rounded-md border bg-background p-2 text-sm"
+          />
+        </Row>
+      )}
+      {field.type === "table" && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">{t("tableColumns")}</p>
+          {field.columns.map((column, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-1">
+              <Input
+                value={column.label}
+                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.columns.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
+                className="h-8 min-w-0 flex-1"
+              />
+              <select
+                value={column.type}
+                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number] } : item)))}
+                className="h-8 rounded-md border bg-background px-1 text-xs"
+              >
+                {COLUMN_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {tTypes(type)}
+                  </option>
+                ))}
+              </select>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove")} onClick={() => set("columns", field.columns.filter((_, at) => at !== index))} disabled={field.columns.length <= 1}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => set("columns", [...field.columns, { key: keyFromLabel(t("newColumn"), field.columns.map((column) => column.key)), label: t("newColumn"), type: "text" }])}
+            disabled={field.columns.length >= 8}
+          >
+            <Plus /> {t("addColumn")}
+          </Button>
+        </div>
+      )}
+      {field.type === "skills" && (
+        <div className="space-y-2">
+          <Row label={t("skillMode")}>
+            <select value={field.mode} onChange={(event) => set("mode", event.target.value)} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
+              {SKILL_MODES.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t(`skillModes.${mode}`)}
+                </option>
+              ))}
+            </select>
+          </Row>
+          {field.mode === "bonus" && (
+            <Row label={t("skillTotal")} hint={t("skillTotalHint")}>
+              <Input value={field.total ?? ""} onChange={(event) => set("total", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder="@stat.mod + @rank * @maitrise" />
+            </Row>
+          )}
+          {field.mode !== "percent" && (
+            <Row label={t("rankMax")}>
+              <Input type="number" value={field.rankMax ?? ""} onChange={(event) => set("rankMax", numberOrUndefined(event.target.value))} className="h-8" />
+            </Row>
+          )}
+          <Checkbox label={t("custom")} checked={Boolean(field.custom)} onChange={(checked) => set("custom", checked)} />
+          <p className="text-xs text-muted-foreground">{t("skillRows")}</p>
+          {field.rows.map((row, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-1">
+              <Input
+                value={row.label}
+                onChange={(event) => set("rows", field.rows.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.rows.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
+                className="h-8 min-w-0 flex-1"
+              />
+              <Input
+                value={row.stat ?? ""}
+                placeholder={t("skillStat")}
+                onChange={(event) => set("rows", field.rows.map((item, at) => (at === index ? { ...item, stat: event.target.value || undefined } : item)))}
+                className="h-8 w-20 font-mono text-xs"
+              />
+              {field.mode === "percent" && (
+                <Input
+                  type="number"
+                  value={row.base ?? ""}
+                  placeholder="%"
+                  onChange={(event) => set("rows", field.rows.map((item, at) => (at === index ? { ...item, base: numberOrUndefined(event.target.value) } : item)))}
+                  className="h-8 w-14 text-xs"
+                />
+              )}
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove")} onClick={() => set("rows", field.rows.filter((_, at) => at !== index))} disabled={field.rows.length <= 1}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => set("rows", [...field.rows, { key: keyFromLabel(t("newSkill"), field.rows.map((row) => row.key)), label: t("newSkill") }])}
+          >
+            <Plus /> {t("addSkill")}
+          </Button>
+        </div>
+      )}
+
+      <div className="space-y-2 border-t pt-3">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("flags")}</p>
+        <Checkbox
+          label={t("showSession")}
+          checked={show.has("session")}
+          onChange={(checked) => {
+            const next = new Set(show);
+            if (checked) next.add("session");
+            else next.delete("session");
+            set("show", next.size ? [...next] : undefined);
+          }}
+        />
+        <Checkbox
+          label={t("showTable")}
+          checked={show.has("table")}
+          onChange={(checked) => {
+            const next = new Set(show);
+            if (checked) next.add("table");
+            else next.delete("table");
+            set("show", next.size ? [...next] : undefined);
+          }}
+        />
+        <Checkbox label={t("private")} checked={Boolean(field.private)} onChange={(checked) => set("private", checked)} />
+        <Checkbox label={t("gmEdit")} checked={Boolean(field.gmEdit)} onChange={(checked) => set("gmEdit", checked)} />
+      </div>
+    </div>
+  );
+}

@@ -104,6 +104,8 @@ export const RATE_LIMITS = {
   scannerMatch: { name: "scanner-match", max: 300, windowSeconds: 60 },
   /** Le scan par IA appelle un modèle payant : plafond par compte et par jour. */
   scannerAiDaily: { name: "scanner-ai-day", max: 300, windowSeconds: 86_400 },
+  /** Import de fiche par IA (photo ou PDF) : modèle payant, par compte et par jour. */
+  sheetImportDaily: { name: "sheet-import-day", max: 40, windowSeconds: 86_400 },
   /** Par compte. */
   report: { name: "report", max: 10, windowSeconds: 3_600 },
   friendRequest: { name: "friend-request", max: 30, windowSeconds: 3_600 },

@@ -34,6 +34,12 @@ export const mcpLinks = {
     boosters: (gameSlugOrId: string, env?: Env) => joutesUrl(`/collection/${segment(gameSlugOrId)}/boosters`, env),
     booster: (gameSlugOrId: string, boosterId: string, env?: Env) =>
         joutesUrl(`/collection/${segment(gameSlugOrId)}/boosters/${segment(boosterId)}`, env),
+    /** Mes personnages de jeu de rôle, une fiche, un modèle de fiche dans l'éditeur. */
+    characters: (env?: Env) => joutesUrl(`/characters`, env),
+    character: (characterId: string, env?: Env) => joutesUrl(`/characters/${segment(characterId)}`, env),
+    sheetTemplate: (templateId: string, env?: Env) => joutesUrl(`/characters/templates/${segment(templateId)}`, env),
+    campaign: (playGroupId: string, campaignId: string, env?: Env) =>
+        joutesUrl(`/play-groups/${segment(playGroupId)}?view=characters&campaign=${segment(campaignId)}`, env),
     wishlist: (wishlistId: string, env?: Env) => joutesUrl(`/wishlists/${segment(wishlistId)}`, env),
     playGroup: (playGroupId: string, env?: Env) => joutesUrl(`/play-groups/${segment(playGroupId)}`, env),
     tournament: (tournamentId: string, env?: Env) => joutesUrl(`/tournaments/${segment(tournamentId)}/organizer`, env),

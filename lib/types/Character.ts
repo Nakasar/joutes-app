@@ -1,0 +1,175 @@
+import type { ExtraField, SheetOverrides, SheetValues } from "@/lib/sheets/compute";
+import type { FormerValue, TemplateChange } from "@/lib/sheets/migrate";
+import type { TemplateBody } from "@/lib/sheets/template";
+
+/**
+ * Personnages de jeu de rôle, modèles de fiche et campagnes.
+ *
+ * Un personnage pointe vers **une version** d'un modèle : un modèle officiel
+ * (`official:dnd-2024`, écrit dans le code, `lib/sheets/templates`) ou un
+ * modèle de joueur (en base, une version figée à chaque publication). Il ne
+ * garde que ses valeurs ; tout ce qui se calcule est recalculé.
+ */
+
+export type CharacterVisibility = "private" | "group" | "link" | "public";
+export const CHARACTER_VISIBILITIES: CharacterVisibility[] = ["private", "group", "link", "public"];
+
+export type TemplateRef = {
+  id: string;
+  version: number;
+  /** Langue d'un modèle officiel (ses libellés existent en VF et en VO). */
+  locale?: "fr" | "en";
+};
+
+export type Character = {
+  id: string;
+  ownerId: string;
+  ownerName?: string;
+  gameId?: string;
+  gameSlug?: string;
+  gameName?: string;
+  template: TemplateRef;
+  /** Recopiés des valeurs à chaque écriture, pour les listes et la recherche. */
+  name: string;
+  subtitle?: string;
+  portrait?: string;
+  values: SheetValues;
+  overrides: SheetOverrides;
+  extraFields: ExtraField[];
+  /** Les valeurs que la version actuelle du modèle ne range plus. */
+  former: Record<string, FormerValue>;
+  visibility: CharacterVisibility;
+  /** Jeton du lien de partage ; présent seulement pour le propriétaire. */
+  linkToken?: string;
+  /** Le groupe qui voit la fiche (visibilité `group`). */
+  playGroupId?: string;
+  playGroupName?: string;
+  campaignId?: string;
+  campaignName?: string;
+  /** Le MJ de la campagne peut modifier les champs qui le permettent. */
+  gmCanEdit: boolean;
+  /** Un pré-tiré : les autres en font une copie. */
+  pregen: boolean;
+  copiedFrom?: { characterId: string; rev: number; name?: string };
+  archived: boolean;
+  /** Révision : monte à chaque écriture, sert de verrou optimiste. */
+  rev: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Ce que voit le lecteur d'une fiche, en plus d'elle. */
+export type CharacterAccess = {
+  isOwner: boolean;
+  /** MJ de la campagne, autorisé à modifier les champs `gmEdit`. */
+  isGm: boolean;
+  canCopy: boolean;
+};
+
+export type CharacterSummary = Pick<
+  Character,
+  | "id"
+  | "ownerId"
+  | "ownerName"
+  | "name"
+  | "subtitle"
+  | "portrait"
+  | "gameId"
+  | "gameSlug"
+  | "gameName"
+  | "template"
+  | "visibility"
+  | "playGroupId"
+  | "playGroupName"
+  | "campaignId"
+  | "campaignName"
+  | "pregen"
+  | "archived"
+  | "updatedAt"
+> & {
+  templateName: string;
+  /** La première jauge montrée sur la tablée (PV, blessures, santé mentale). */
+  gauge?: { label: string; current: number; max: number | null; inverted?: boolean; color?: string };
+};
+
+export type CharacterVersionKind = "auto" | "milestone" | "session" | "restore" | "template";
+
+/**
+ * Le titre d'une version écrite par l'app (création, copie, mise à jour du
+ * modèle, séance) : traduit à l'affichage, jamais stocké en toutes lettres.
+ */
+export type CharacterVersionTitle =
+  | { key: "created" }
+  | { key: "copy"; name?: string }
+  | { key: "template"; version: number }
+  | { key: "session"; session: number };
+
+export type CharacterVersion = {
+  id: string;
+  characterId: string;
+  rev: number;
+  kind: CharacterVersionKind;
+  /** Saisi par une personne (jalon, séance nommée). */
+  label?: string;
+  title?: CharacterVersionTitle;
+  /** Ce qui a changé depuis la version précédente, en une phrase. */
+  summary?: string;
+  createdAt: string;
+  createdById?: string;
+  createdByName?: string;
+};
+
+export type TemplateVisibility = "private" | "link" | "public";
+
+/** Un modèle, officiel ou de joueur, tel qu'on le choisit. */
+export type SheetTemplateInfo = {
+  id: string;
+  official: boolean;
+  name: string;
+  description?: string;
+  ownerId?: string;
+  ownerName?: string;
+  gameId?: string;
+  gameSlug?: string;
+  gameName?: string;
+  /** Dernière version publiée (0 : jamais publié). */
+  version: number;
+  visibility: TemplateVisibility;
+  usageCount: number;
+  forkedFrom?: { templateId: string; version: number; name?: string };
+  updatedAt?: string;
+};
+
+/** Un modèle de joueur, avec son brouillon : ce que l'éditeur ouvre. */
+export type SheetTemplateDraft = SheetTemplateInfo & {
+  draft: TemplateBody;
+  /** Le brouillon diffère de la dernière version publiée. */
+  dirty: boolean;
+};
+
+export type SheetTemplateVersion = {
+  templateId: string;
+  version: number;
+  body: TemplateBody;
+  changes: TemplateChange[];
+  publishedAt: string;
+};
+
+export type CampaignStatus = "active" | "ended";
+
+export type Campaign = {
+  id: string;
+  playGroupId: string;
+  name: string;
+  gameId?: string;
+  gameSlug?: string;
+  gameName?: string;
+  gmUserId: string;
+  gmName?: string;
+  /** Le livre ou le scénario joué (fiche produit du catalogue). */
+  product?: { gameSlug: string; productId: string; name: string };
+  status: CampaignStatus;
+  sessionCount: number;
+  createdAt: string;
+  updatedAt: string;
+};

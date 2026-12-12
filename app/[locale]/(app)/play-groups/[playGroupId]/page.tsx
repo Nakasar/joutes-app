@@ -18,6 +18,7 @@ import DecksView, { type DeckSearchParams } from "./decks/DecksView.tsx";
 import DeckInGroupView from "./decks/DeckInGroupView.tsx";
 import TournamentsView from "./tournaments/TournamentsView.tsx";
 import MetaView from "./meta/MetaView.tsx";
+import CharactersView from "./characters/CharactersView.tsx";
 import MembersView from "./members/MembersView.tsx";
 import SettingsView from "./settings/SettingsView.tsx";
 import ShowcaseView from "./showcase/ShowcaseView.tsx";
@@ -114,6 +115,8 @@ export async function generateMetadata({
       return { title: t("tournaments.metadataTitle", { group: group.name }) };
     case "meta":
       return { title: t("meta.metadataTitle", { group: group.name }) };
+    case "characters":
+      return { title: t("characters.metadataTitle", { group: group.name }) };
     case "lists":
       return { title: t("lists.metadataTitle", { group: group.name }) };
     case "members":
@@ -217,6 +220,8 @@ function PlayGroupViewContent({
       );
     case "tournaments":
       return <TournamentsView playGroupId={playGroupId} searchParams={search} />;
+    case "characters":
+      return <CharactersView playGroupId={playGroupId} campaignId={typeof search.campaign === "string" ? search.campaign : undefined} />;
     case "meta":
       return <MetaView playGroupId={playGroupId} searchParams={search} />;
     case "lists":
