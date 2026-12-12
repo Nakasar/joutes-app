@@ -9347,7 +9347,48 @@
     }
   },
   "Navigation": {
-    "back": "Zurück"
+    "notFound": {
+      "title": "Seite nicht gefunden",
+      "description": "Diese Seite existiert nicht oder wurde verschoben.",
+      "games": "Spiele durchsuchen",
+      "home": "Zurück zur Startseite"
+    },
+    "back": "Zurück",
+    "gameTools": {
+      "hub": "Spielseite",
+      "cards": "Karten",
+      "products": "Produkte",
+      "news": "Neuigkeiten",
+      "social": "Netzwerke",
+      "decks": "Decks",
+      "meta": "Meta",
+      "deckChecker": "Deck-Prüfer",
+      "cubes": "Cubes",
+      "play": "Spielen",
+      "tournaments": "Turniere",
+      "companion": "Begleiter",
+      "battleReports": "Spielbericht",
+      "rules": "Regeln",
+      "policies": "Richtlinien",
+      "quizz": "Quiz",
+      "loop": "Lupe",
+      "scanner": "Scanner",
+      "collection": "Meine Sammlung",
+      "groups": {
+        "discover": "Entdecken",
+        "build": "Bauen",
+        "play": "Spielen",
+        "reference": "Nachschlagen",
+        "table": "Am Tisch"
+      },
+      "breadcrumb": "Spiel-Navigationspfad",
+      "games": "Spiele",
+      "findGame": "Spiel suchen",
+      "allGames": "Alle Spiele",
+      "findTool": "Zu einem {game}-Werkzeug…",
+      "shortcuts": "Schnellzugriffe",
+      "allTools": "Alle Werkzeuge…"
+    }
   },
   "EventHighlights": {
     "lairPick": "Tipp des Ladens",

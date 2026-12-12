@@ -1,4 +1,5 @@
 import type { GameFeatureKey } from "@/lib/constants/game-features";
+import { isCompanionGame } from "@/lib/companion/state";
 
 /**
  * Ce que le menu « Jeux » de la barre de navigation propose.
@@ -74,28 +75,60 @@ export function showsGameTools(selection: GamesMenuSelection): boolean {
 export type GameToolKey =
   | "hub"
   | "cards"
-  | "tournaments"
   | "products"
-  | "battleReports"
-  | "collection"
-  | "rules"
-  | "policies"
-  | "cubes"
-  | "deckChecker"
+  | "news"
+  | "social"
   | "decks"
   | "meta"
-  | "news"
-  | "quizz";
+  | "deckChecker"
+  | "cubes"
+  | "play"
+  | "tournaments"
+  | "companion"
+  | "battleReports"
+  | "rules"
+  | "policies"
+  | "quizz"
+  | "loop"
+  | "scanner"
+  | "collection";
+
+/**
+ * Le rayon où un outil se range. Le sélecteur d'outil du fil d'Ariane les
+ * présente en colonnes dans cet ordre ; `hub` et `collection` sont à part (la
+ * fiche du jeu en tête, ce que je possède en pied).
+ */
+export type GameToolGroup = "home" | "discover" | "build" | "play" | "reference" | "table" | "mine";
+
+export const GAME_TOOL_GROUPS: readonly GameToolGroup[] = ["discover", "build", "play", "reference", "table"];
 
 export type GameToolLink = {
   key: GameToolKey;
   href: string;
+  group: GameToolGroup;
 };
 
 /**
- * Les outils d'un jeu, dans l'ordre où sa fiche les présente et sous les mêmes
- * conditions : un fanion éteint ferme la page autant que la tuile, et un menu
- * qui y mènerait quand même promettrait ce que le jeu n'a pas.
+ * Les outils que le menu « Jeux » de la barre montre pour un jeu : les plus
+ * utilisés. Le reste est à un clic, sur la fiche du jeu et dans le sélecteur
+ * d'outil de ses pages.
+ */
+export const MENU_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "meta", "play", "tournaments", "rules"];
+
+/**
+ * Les raccourcis à droite du fil d'Ariane, dans cet ordre : les trois premiers
+ * que le jeu ouvre, hors l'outil où l'on est.
+ */
+export const SHORTCUT_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "play", "collection", "products", "rules"];
+
+/**
+ * Tous les outils d'un jeu, dans l'ordre et sous les conditions de sa fiche :
+ * un fanion éteint ferme la page autant que l'entrée, et un menu qui y
+ * mènerait quand même promettrait ce que le jeu n'a pas.
+ *
+ * C'est la **seule** liste : la fiche du jeu, le sélecteur d'outil des pages du
+ * jeu et le menu « Jeux » de la barre la lisent tous. Ajouter un outil, c'est
+ * l'ajouter ici.
  *
  * Les liens passent par le slug quand il existe, sinon par l'identifiant : les
  * routes acceptent les deux (`getGameBySlugOrId`), et tous les jeux n'ont pas
@@ -103,24 +136,49 @@ export type GameToolLink = {
  */
 export function gameToolLinks(game: NavGame): GameToolLink[] {
   const path = game.slug ?? game.id;
-  const features = game.features ?? {};
+  const f = game.features ?? {};
+  const tools: GameToolLink[] = [{ key: "hub", href: `/games/${path}`, group: "home" }];
+  const add = (on: unknown, key: GameToolKey, href: string, group: GameToolGroup) => {
+    if (on) tools.push({ key, href, group });
+  };
 
-  const tools: GameToolLink[] = [{ key: "hub", href: `/games/${path}` }];
+  add(f.cards, "cards", `/games/${path}/cards`, "discover");
+  add(f.products, "products", `/games/${path}/products`, "discover");
+  add(f.news, "news", `/games/${path}/news`, "discover");
+  add(f.socialFeed, "social", `/games/${path}/social`, "discover");
 
-  if (features.cards) tools.push({ key: "cards", href: `/games/${path}/cards` });
-  if (features.tournaments) tools.push({ key: "tournaments", href: `/games/${path}/tournaments` });
-  if (features.products) tools.push({ key: "products", href: `/games/${path}/products` });
-  // Le formulaire d'une partie prend l'identifiant, pas le slug.
-  if (features.battleReports) tools.push({ key: "battleReports", href: `/game-matches/new?gameId=${game.id}` });
-  if (features.collection) tools.push({ key: "collection", href: `/collection/${path}` });
-  if (features.rules) tools.push({ key: "rules", href: `/games/${path}/rules` });
-  if (features.policies) tools.push({ key: "policies", href: `/games/${path}/policies` });
-  if (features.cubes) tools.push({ key: "cubes", href: `/games/${path}/cubes` });
-  if (features.deckChecker) tools.push({ key: "deckChecker", href: `/games/${path}/deck-checker` });
-  if (features.decks) tools.push({ key: "decks", href: `/games/${path}/decks` });
-  if (features.meta) tools.push({ key: "meta", href: `/games/${path}/meta` });
-  if (features.news) tools.push({ key: "news", href: `/games/${path}/news` });
-  if (features.quizz) tools.push({ key: "quizz", href: `/games/${path}/quizz` });
+  add(f.decks, "decks", `/games/${path}/decks`, "build");
+  add(f.meta, "meta", `/games/${path}/meta`, "build");
+  add(f.deckChecker, "deckChecker", `/games/${path}/deck-checker`, "build");
+  add(f.cubes, "cubes", `/games/${path}/cubes`, "build");
+
+  add(f.play, "play", `/games/${path}/play`, "play");
+  add(f.tournaments, "tournaments", "/tournaments", "play");
+  add(isCompanionGame(game.slug), "companion", `/games/${path}/companion`, "play");
+  add(f.battleReports, "battleReports", `/game-matches/new?gameId=${game.id}`, "play");
+
+  add(f.rules, "rules", `/games/${path}/rules`, "reference");
+  add(f.policies, "policies", `/games/${path}/policies`, "reference");
+  add(f.quizz, "quizz", `/games/${path}/quizz`, "reference");
+
+  add(f.cards, "loop", `/games/${path}/loop`, "table");
+  add(f.cards, "scanner", `/games/${path}/scanner`, "table");
+
+  add(f.cards || f.collection, "collection", `/collection/${path}`, "mine");
 
   return tools;
+}
+
+/** Les outils du menu « Jeux » de la barre, dans l'ordre de `MENU_TOOL_KEYS`. */
+export function menuToolLinks(game: NavGame): GameToolLink[] {
+  const all = gameToolLinks(game);
+  return MENU_TOOL_KEYS.flatMap((key) => all.filter((tool) => tool.key === key));
+}
+
+/** Les raccourcis du fil d'Ariane : trois au plus, jamais l'outil courant. */
+export function shortcutToolLinks(game: NavGame, current: GameToolKey | undefined): GameToolLink[] {
+  const all = gameToolLinks(game);
+  return SHORTCUT_TOOL_KEYS.filter((key) => key !== current)
+    .flatMap((key) => all.filter((tool) => tool.key === key))
+    .slice(0, 3);
 }

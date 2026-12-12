@@ -9347,7 +9347,48 @@
     }
   },
   "Navigation": {
-    "back": "Back"
+    "notFound": {
+      "title": "Page not found",
+      "description": "This page doesn't exist or has moved.",
+      "games": "Browse games",
+      "home": "Back to home"
+    },
+    "back": "Back",
+    "gameTools": {
+      "hub": "Game home",
+      "cards": "Cards",
+      "products": "Products",
+      "news": "News",
+      "social": "Socials",
+      "decks": "Decks",
+      "meta": "Meta",
+      "deckChecker": "Deck checker",
+      "cubes": "Cubes",
+      "play": "Play",
+      "tournaments": "Tournaments",
+      "companion": "Companion",
+      "battleReports": "Battle report",
+      "rules": "Rules",
+      "policies": "Policies",
+      "quizz": "Quizzes",
+      "loop": "Magnifier",
+      "scanner": "Scanner",
+      "collection": "My collection",
+      "groups": {
+        "discover": "Discover",
+        "build": "Build",
+        "play": "Play",
+        "reference": "Reference",
+        "table": "At the table"
+      },
+      "breadcrumb": "Game breadcrumb",
+      "games": "Games",
+      "findGame": "Find a game",
+      "allGames": "All games",
+      "findTool": "Go to a {game} tool…",
+      "shortcuts": "Shortcuts",
+      "allTools": "All tools…"
+    }
   },
   "EventHighlights": {
     "lairPick": "Venue's pick",

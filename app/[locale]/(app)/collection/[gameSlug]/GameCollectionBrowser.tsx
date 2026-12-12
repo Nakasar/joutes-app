@@ -317,13 +317,17 @@ export default function GameCollectionBrowser({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3">
-        <BackLink
-          href={basePath}
-          className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          label={t("game.backToOverview")}
-        >
-          <ArrowLeft className="size-4" />
-        </BackLink>
+        {/* La collection personnelle porte le fil d'Ariane du jeu, posé par la
+            page ; celle d'un groupe garde son retour vers le groupe. */}
+        {basePath !== "/collection" && (
+          <BackLink
+            href={basePath}
+            className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            label={t("game.backToOverview")}
+          >
+            <ArrowLeft className="size-4" />
+          </BackLink>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold tracking-tight">{gameName}</h1>
           <div className="flex flex-wrap items-center gap-2">

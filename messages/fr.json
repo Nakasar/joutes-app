@@ -9347,7 +9347,48 @@
     }
   },
   "Navigation": {
-    "back": "Retour"
+    "notFound": {
+      "title": "Page introuvable",
+      "description": "Cette page n'existe pas ou a été déplacée.",
+      "games": "Parcourir les jeux",
+      "home": "Retour à l'accueil"
+    },
+    "back": "Retour",
+    "gameTools": {
+      "hub": "Accueil du jeu",
+      "cards": "Cartes",
+      "products": "Produits",
+      "news": "Actualités",
+      "social": "Réseaux",
+      "decks": "Decks",
+      "meta": "Méta",
+      "deckChecker": "Vérificateur de deck",
+      "cubes": "Cubes",
+      "play": "Jouer",
+      "tournaments": "Tournois",
+      "companion": "Compagnon",
+      "battleReports": "Rapport de bataille",
+      "rules": "Règles",
+      "policies": "Politiques",
+      "quizz": "Quiz",
+      "loop": "Loupe",
+      "scanner": "Scanner",
+      "collection": "Ma collection",
+      "groups": {
+        "discover": "Découvrir",
+        "build": "Construire",
+        "play": "Jouer",
+        "reference": "Référence",
+        "table": "À la table"
+      },
+      "breadcrumb": "Fil d'Ariane du jeu",
+      "games": "Jeux",
+      "findGame": "Chercher un jeu",
+      "allGames": "Tous les jeux",
+      "findTool": "Aller à un outil de {game}…",
+      "shortcuts": "Raccourcis",
+      "allTools": "Tous les outils…"
+    }
   },
   "EventHighlights": {
     "lairPick": "Choix du lieu",

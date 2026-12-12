@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
-import { ArrowLeft, ChevronLeft, ChevronRight, PenSquare } from "lucide-react";
+import { ChevronLeft, ChevronRight, PenSquare } from "lucide-react";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -13,7 +13,6 @@ import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
 import { GameToolHeaderSkeleton } from "@/components/games/GameToolSkeletons.tsx";
 import QuizCard from "./QuizCard.tsx";
 import { QuizzListSkeleton } from "./QuizzSkeletons.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 const PAGE_SIZE = 9;
 
@@ -101,17 +100,13 @@ async function QuizzHeader({ params }: { params: GameParams }) {
   const t = await getTranslations("Games.quizz");
 
   return (
-    <div className="flex flex-row flex-wrap justify-between gap-4">
+    <>
+      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="quizz" />
+      <div className="flex flex-row flex-wrap justify-between gap-4">
       <div className="flex flex-row flex-wrap items-center gap-4">
-        <Button asChild variant="outline">
-          <BackLink href={`/games/${game.slug ?? gameSlugOrId}`} label={t("back")}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-          </BackLink>
-        </Button>
         <h1 className="text-3xl font-bold">{t("title", { gameName: game.name })}</h1>
       </div>
       <div className="flex flex-row flex-wrap items-center gap-4">
-        <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="quizz" />
         {/* Pas de silhouette : ce bouton ne s'affiche qu'aux comptes connectés,
             et lui réserver sa place la ferait sauter aux autres. Sa frontière
             est ici plutôt qu'autour de l'en-tête : la session est lue à la
@@ -121,6 +116,7 @@ async function QuizzHeader({ params }: { params: GameParams }) {
         </Suspense>
       </div>
     </div>
+    </>
   );
 }
 

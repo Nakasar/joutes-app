@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button.tsx";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
 import { hasPermission } from "@/lib/db/permissions.ts";
 import { Suspense } from "react";
@@ -7,7 +6,6 @@ import { Metadata } from "next/types";
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
 import { GameToolHeaderSkeleton } from "@/components/games/GameToolSkeletons.tsx";
 import ScannerClient from "./ScannerClient.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 type GameParams = Promise<{ gameSlugOrId: string }>;
 
@@ -67,17 +65,16 @@ async function ScannerHeader({ params }: { params: GameParams }) {
   const enabled = Boolean(game?.features?.cards);
 
   return (
-    <div className="flex flex-row flex-wrap justify-between">
+    <>
+      <GameToolsNavBar gameSlug={game?.slug ?? gameSlugOrId} currentTab={"scanner"} />
+      <div className="flex flex-row flex-wrap justify-between">
       <div className="flex flex-row flex-wrap gap-4">
-        <Button asChild>
-          <BackLink href={`/games/${game?.slug ?? gameSlugOrId}`} className="text-blue-600 hover:underline" label={<><span className={enabled ? undefined : "hidden lg:inline"}>{t("back")}</span></>}>← </BackLink>
-        </Button>
         <h1 className="text-3xl font-bold mb-4">
           {enabled && game ? t("title", { gameName: game.name }) : t("notFoundTitle")}
         </h1>
       </div>
-      <GameToolsNavBar gameSlug={game?.slug ?? gameSlugOrId} currentTab={"scanner"} />
     </div>
+    </>
   );
 }
 

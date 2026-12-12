@@ -35,16 +35,17 @@ export async function PlayShell({ params, back, game: slug = "riftbound", childr
 
   return (
     <div className="mx-auto w-full max-w-[112rem] p-4 sm:p-6">
-      <div className="mb-4 flex flex-row flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-row flex-wrap items-center gap-4">
-          <Button asChild>
-            <Link href={back === "game" ? `/games/${slug}` : `/games/${slug}/play`}>
-              ← <span className="hidden lg:inline">{back === "game" ? t("back") : t("backToLobby")}</span>
+      <GameToolsNavBar gameSlug={slug} currentTab="play" />
+      <div className="mb-4 flex flex-row flex-wrap items-center gap-4">
+        {/* Le fil d'Ariane ramène au jeu ; dans une partie, ce bouton ramène au salon. */}
+        {back === "lobby" && (
+          <Button asChild variant="outline">
+            <Link href={`/games/${slug}/play`}>
+              ← <span className="hidden lg:inline">{t("backToLobby")}</span>
             </Link>
           </Button>
-          <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-        </div>
-        <GameToolsNavBar gameSlug={slug} currentTab="play" />
+        )}
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
       </div>
       {children}
     </div>

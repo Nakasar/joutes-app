@@ -77,15 +77,17 @@ async function DocumentHeader({params}: { params: DocumentParams }) {
   }
 
   return (
-    <div className="flex flex-row flex-wrap justify-between">
+    <>
+      <GameToolsNavBar gameSlug={game.slug} currentTab={'rules'}/>
+      <div className="flex flex-row flex-wrap justify-between">
       <div className="flex flex-row flex-wrap gap-4">
         <Button asChild>
           <BackLink href={`/games/${game.slug}/rules`} className="text-blue-600 hover:underline" label={t('rules.backToList')}>← </BackLink>
         </Button>
         <h1 className="text-3xl font-bold">{t('rules.document.title', {gameName: game.name})}</h1>
       </div>
-      <GameToolsNavBar gameSlug={game.slug} currentTab={'rules'}/>
     </div>
+    </>
   );
 }
 
