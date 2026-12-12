@@ -1,0 +1,405 @@
+/*
+  Habillages des fiches de personnage.
+
+  Chaque thème redéfinit les variables de couleur de Joutes sur la racine de
+  la fiche (`.sheet-root[data-sheet-theme=…]`) : les champs, boutons et
+  saisies suivent sans rien changer à leurs classes. Le reste dessine les
+  cadres, les titres et les présentations propres au jeu, en CSS seulement :
+  ni illustration ni logo d'éditeur.
+
+  Classes posées par les composants : `.sheet-section`, `.sheet-title`,
+  `.sheet-medallion`, `.sheet-block`, `.sheet-threshold`, `.sheet-track`,
+  `.sheet-skill-group`, `.sheet-skills-table`, `.sheet-table`.
+*/
+
+/* ---------- Joutes : accent et style des titres d'un modèle de joueur ---------- */
+
+.sheet-root {
+  --sheet-accent: var(--primary);
+}
+.sheet-root[data-headings="band"] .sheet-title {
+  display: block;
+  margin-inline: -1rem;
+  padding: 0.35rem 1rem;
+  background: var(--sheet-accent);
+  color: white;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+.sheet-root[data-headings="rule"] .sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--sheet-accent);
+}
+.sheet-root[data-headings="rule"] .sheet-title::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--sheet-accent);
+  opacity: 0.6;
+}
+.sheet-root[data-headings="frame"] .sheet-section {
+  border-color: var(--sheet-accent);
+  border-width: 2px;
+}
+.sheet-root[data-headings="frame"] .sheet-title {
+  color: var(--sheet-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+}
+
+/* ---------- Commun aux thèmes de jeu ---------- */
+
+.sheet-root[data-sheet-theme="starwars"],
+.sheet-root[data-sheet-theme="dnd"],
+.sheet-root[data-sheet-theme="cthulhu"] {
+  color-scheme: light;
+  position: relative;
+  color: var(--foreground);
+  background: var(--background);
+  padding: 1.25rem;
+  border-radius: 0.5rem;
+}
+/* Sur téléphone, le cadre se fait mince : la place va aux compétences. */
+@media (max-width: 639px) {
+  .sheet-root[data-sheet-theme="starwars"] {
+    border-width: 7px;
+    padding: 0.6rem;
+  }
+  .sheet-root[data-sheet-theme="dnd"],
+  .sheet-root[data-sheet-theme="cthulhu"] {
+    padding: 0.85rem 0.6rem;
+  }
+  .sheet-root[data-sheet-theme="starwars"] .sheet-section {
+    border-width: 3px;
+  }
+  .sheet-root[data-sheet-theme="starwars"] .sheet-title {
+    margin-inline: -0.75rem;
+  }
+}
+@media (min-width: 640px) {
+  .sheet-root[data-sheet-theme="starwars"],
+  .sheet-root[data-sheet-theme="dnd"],
+  .sheet-root[data-sheet-theme="cthulhu"] {
+    padding: 1.75rem;
+  }
+}
+
+/* ---------- Star Wars : cadres métalliques rivetés, panneaux vert pâle du livret ---------- */
+
+.sheet-root[data-sheet-theme="starwars"] {
+  --sw-metal: linear-gradient(135deg, #6f777e, #eef1f3 28%, #7f8890 55%, #d9dee2 80%, #5f676e);
+  --sw-ink: #2d3237;
+  --sw-red: #8f2f26;
+  --background: #e6ecda;
+  --foreground: #1d2328;
+  --card: #f5f8ef;
+  --card-foreground: #1d2328;
+  --popover: #f5f8ef;
+  --popover-foreground: #1d2328;
+  --primary: #8f2f26;
+  --primary-foreground: #fff4ef;
+  --secondary: #dfe6d3;
+  --secondary-foreground: #1d2328;
+  --muted: #dfe6d3;
+  --muted-foreground: #586259;
+  --accent: #dfe6d3;
+  --accent-foreground: #1d2328;
+  --border: #b9c2ac;
+  --input: #a9b39c;
+  --ring: #8f2f26;
+  --sheet-accent: #8f2f26;
+  font-family: var(--font-sheet-sw), var(--font-sans), sans-serif;
+  font-size: 15px;
+  border: 12px solid transparent;
+  border-radius: 0;
+  background:
+    radial-gradient(circle, #f6f8f9 0 1.6px, #59616a 2.6px 3.6px, transparent 4.2px) 34px 0 / 12px 12px no-repeat border-box,
+    radial-gradient(circle, #f6f8f9 0 1.6px, #59616a 2.6px 3.6px, transparent 4.2px) calc(100% - 34px) 0 / 12px 12px no-repeat border-box,
+    radial-gradient(circle, #f6f8f9 0 1.6px, #59616a 2.6px 3.6px, transparent 4.2px) 34px 100% / 12px 12px no-repeat border-box,
+    radial-gradient(circle, #f6f8f9 0 1.6px, #59616a 2.6px 3.6px, transparent 4.2px) calc(100% - 34px) 100% / 12px 12px no-repeat border-box,
+    repeating-linear-gradient(0deg, rgb(80 100 70 / 5%) 0 1px, transparent 1px 22px) padding-box,
+    linear-gradient(180deg, #eef2e4, #e1e8d4) padding-box,
+    var(--sw-metal) border-box;
+  clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px);
+  box-shadow: inset 0 0 0 2px var(--sw-ink);
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-section {
+  position: relative;
+  border: 5px solid transparent;
+  border-radius: 0;
+  background: linear-gradient(180deg, #f7f9f1, #e8eedd) padding-box, var(--sw-metal) border-box;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  padding-top: 0;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-title {
+  margin: 0 -1rem 0.85rem;
+  padding: 0.45rem 1rem;
+  background: linear-gradient(180deg, #3a4046, #23282c);
+  border-bottom: 3px solid var(--sw-red);
+  color: #eef2e4;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.sheet-root[data-sheet-theme="starwars"] [role="tablist"] {
+  border-color: var(--sw-ink);
+}
+.sheet-root[data-sheet-theme="starwars"] [role="tab"] {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-medallion-value {
+  border: 6px solid transparent;
+  background:
+    radial-gradient(circle at 40% 35%, #ffffff, #eef1e6) padding-box,
+    conic-gradient(from 30deg, #7f8890, #f1f4f6, #6f777e, #d9dee2, #7f8890) border-box;
+  box-shadow: 0 0 0 2px var(--sw-ink), 0 3px 0 2px var(--sw-red);
+  color: #1d2328;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-medallion-label {
+  background: var(--sw-ink);
+  color: #eef2e4;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  border-radius: 0;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-threshold-label.is-max {
+  background: #5c201a;
+  color: #fde8e4;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-threshold-label.is-current {
+  background: #0e6f8f;
+  color: #ffffff;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-skills-table thead th,
+.sheet-root[data-sheet-theme="starwars"] .sheet-table thead th {
+  background: linear-gradient(180deg, #3a4046, #23282c);
+  color: #eef2e4;
+  border-bottom: 3px solid var(--sw-red);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-skill-group td {
+  background: linear-gradient(90deg, #8f2f26, #6e2119);
+  color: #fff4ef;
+  letter-spacing: 0.14em;
+}
+.sheet-root[data-sheet-theme="starwars"] .sheet-skills-table tbody tr:nth-child(even):not(.sheet-skill-group) td {
+  background: #e3eadb;
+}
+
+/* ---------- D&D : parchemin et cadres gravés ---------- */
+
+.sheet-root[data-sheet-theme="dnd"] {
+  --dnd-ink: #3b2a1c;
+  --dnd-red: #7a1f1a;
+  --background: #ece0c2;
+  --foreground: #2b2118;
+  --card: #f8f0dc;
+  --card-foreground: #2b2118;
+  --popover: #f8f0dc;
+  --popover-foreground: #2b2118;
+  --primary: #7a1f1a;
+  --primary-foreground: #fff8ee;
+  --secondary: #efe2c4;
+  --secondary-foreground: #2b2118;
+  --muted: #efe2c4;
+  --muted-foreground: #6e5b45;
+  --accent: #efe2c4;
+  --accent-foreground: #2b2118;
+  --border: #c9b38c;
+  --input: #b49b74;
+  --ring: #7a1f1a;
+  --sheet-accent: #7a1f1a;
+  font-family: var(--font-sheet-dnd), Georgia, serif;
+  font-size: 15.5px;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgb(255 250 235 / 60%), transparent 60%),
+    radial-gradient(ellipse at 85% 90%, rgb(140 100 50 / 18%), transparent 60%),
+    linear-gradient(180deg, #efe3c6, #e6d5b0);
+  border: 3px solid var(--dnd-ink);
+  outline: 1.5px solid var(--dnd-ink);
+  outline-offset: -10px;
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-section {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(180deg, #f8f0dc, #f1e5c8);
+  box-shadow:
+    inset 0 0 0 1.5px var(--dnd-ink),
+    inset 0 0 0 4px #f8f0dc,
+    inset 0 0 0 5px #8a6f4e;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--dnd-ink) 0 7px, transparent 7px) top left / 14px 14px no-repeat,
+    linear-gradient(225deg, var(--dnd-ink) 0 7px, transparent 7px) top right / 14px 14px no-repeat,
+    linear-gradient(45deg, var(--dnd-ink) 0 7px, transparent 7px) bottom left / 14px 14px no-repeat,
+    linear-gradient(315deg, var(--dnd-ink) 0 7px, transparent 7px) bottom right / 14px 14px no-repeat;
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-title,
+.sheet-root[data-sheet-theme="dnd"] [role="tab"],
+.sheet-root[data-sheet-theme="dnd"] .sheet-block-title {
+  font-family: var(--font-sheet-dnd-title), Georgia, serif;
+  color: var(--dnd-red);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-title {
+  text-align: center;
+  font-size: 12.5px;
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-block-mod {
+  border: 2px solid var(--dnd-ink);
+  background: #fffaf0;
+  box-shadow: 0 0 0 3px #f1e5c8, 0 0 0 4px #8a6f4e;
+  font-family: var(--font-sheet-dnd-title), Georgia, serif;
+}
+.sheet-root[data-sheet-theme="dnd"] .sheet-table thead th {
+  font-family: var(--font-sheet-dnd-title), Georgia, serif;
+  color: var(--dnd-red);
+  background: transparent;
+  border-bottom: 2px solid var(--dnd-ink);
+}
+
+/* ---------- Cthulhu : vieux dossier d'enquête ---------- */
+
+.sheet-root[data-sheet-theme="cthulhu"] {
+  --coc-ink: #2a2116;
+  --coc-red: #96201a;
+  /* Le fond des saisies : du papier, pas le carton de la chemise (dessinée plus bas). */
+  --background: #fbf5e6;
+  --foreground: #2a2116;
+  --card: #f3e8cc;
+  --card-foreground: #2a2116;
+  --popover: #f5ecd4;
+  --popover-foreground: #2a2116;
+  --primary: #7a1f16;
+  --primary-foreground: #fff8ec;
+  --secondary: #eadcb8;
+  --secondary-foreground: #2a2116;
+  --muted: #eadcb8;
+  --muted-foreground: #6b5636;
+  --accent: #eadcb8;
+  --accent-foreground: #2a2116;
+  --border: #a68b5c;
+  --input: #8a6d3f;
+  --ring: #7a1f16;
+  --sheet-accent: #7a1f16;
+  font-family: var(--font-sheet-coc), "Courier New", monospace;
+  margin-top: 2rem;
+  border-radius: 4px 10px 6px 6px;
+  background:
+    radial-gradient(ellipse 260px 160px at 88% 78%, rgb(120 80 30 / 16%), transparent 70%),
+    radial-gradient(circle 70px at 12% 92%, transparent 52px, rgb(110 70 30 / 18%) 54px, rgb(110 70 30 / 6%) 58px, transparent 62px),
+    radial-gradient(ellipse 400px 260px at 30% 20%, rgb(255 250 230 / 35%), transparent 70%),
+    linear-gradient(180deg, #d9c08b, #cdb07a 60%, #c3a46c);
+  box-shadow: 0 0 0 1px #8a6d3f, inset 0 0 60px rgb(90 60 20 / 35%);
+}
+/* L'onglet de la chemise cartonnée. */
+.sheet-root[data-sheet-theme="cthulhu"]::before {
+  content: "";
+  position: absolute;
+  top: -1.75rem;
+  left: 2rem;
+  width: 14rem;
+  max-width: 50%;
+  height: 1.75rem;
+  background: linear-gradient(180deg, #e0c995, #d9c08b);
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -1px 0 1px #8a6d3f;
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-section {
+  position: relative;
+  border: none;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 25px, rgb(100 130 170 / 16%) 25px 26px),
+    linear-gradient(180deg, #f5ecd4, #efe2c2);
+  box-shadow: 0 1px 0 #b99a63, 0 2px 6px rgb(60 40 10 / 35%);
+}
+/* Un bout de ruban adhésif en haut de chaque feuillet. */
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-section::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 84px;
+  height: 20px;
+  margin-left: -42px;
+  background: rgb(240 230 190 / 65%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  transform: rotate(-2deg);
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-title,
+.sheet-root[data-sheet-theme="cthulhu"] [role="tab"] {
+  font-family: var(--font-sheet-coc-title), "Courier New", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 16px;
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-title::before,
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-title::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--coc-ink) 0 6px, transparent 6px 9px);
+}
+.sheet-root[data-sheet-theme="cthulhu"] [data-section="portrait_section"] img,
+.sheet-root[data-sheet-theme="cthulhu"] [data-section="portrait_section"] .aspect-square {
+  filter: sepia(0.45);
+}
+.sheet-root[data-sheet-theme="cthulhu"] [data-section="portrait_section"] .aspect-square {
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 0 0 6px #f3ead6, 0 0 0 7px #b99a63, 0 4px 10px rgb(0 0 0 / 35%);
+  transform: rotate(2deg);
+  margin: 0.5rem auto;
+}
+/* Sur les pistes : les valeurs passées barrées, la valeur actuelle entourée au crayon rouge. */
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-track button.is-past {
+  background: none;
+  border-color: transparent;
+  color: #8a7552;
+  text-decoration: line-through;
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-track button.is-current {
+  background: none;
+  border-color: transparent;
+  border-radius: 9999px;
+  color: var(--coc-red);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgb(150 30 22 / 85%);
+  transform: rotate(-8deg);
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-track button.is-future {
+  border-color: transparent;
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-table thead th {
+  font-family: var(--font-sheet-coc-title), "Courier New", monospace;
+  background: transparent;
+  border-bottom: 2px solid var(--coc-ink);
+}
+.sheet-root[data-sheet-theme="cthulhu"] .sheet-mark.is-on::after {
+  content: "✗";
+  font-family: var(--font-sheet-coc-title), monospace;
+  color: #1d3a8a;
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
 import { templateBodySchema, validateTemplate, keyFromLabel, type TemplateBody } from "./template.ts";
-import { computeSheet, defaultValues, displayValue } from "./compute.ts";
+import { computeSheet, defaultValues, displayValue, groupSkillRows } from "./compute.ts";
 import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
 import { OFFICIAL_TEMPLATES, officialBody } from "./templates/index.ts";
@@ -260,5 +260,102 @@ describe("versions d'un modèle", () => {
     const back = migrateValues(v2, v1, migrated.values, {}, migrated.former);
     assert.equal(back.values.monnaie, 12);
     assert.equal(back.values.classe, "A");
+  });
+});
+
+describe("fiches façon papier", () => {
+  const sw = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES[1], "fr"));
+  const coc = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES[2], "fr"));
+  it("range les compétences par groupe, puis par ordre alphabétique", () => {
+    const groups = groupSkillRows(
+      [
+        { label: "Zèbre", group: "Combat" },
+        { label: "Banane" },
+        { label: "Arme", group: "Combat" },
+        { label: "Astrogation" },
+        { label: "Savoir", group: "Connaissance" },
+      ],
+      "fr",
+    );
+    assert.deepEqual(
+      groups.map((group) => [group.group, group.rows.map((row) => row.label)]),
+      [
+        [null, ["Astrogation", "Banane"]],
+        ["Combat", ["Arme", "Zèbre"]],
+        ["Connaissance", ["Savoir"]],
+      ],
+    );
+  });
+  it("la réserve d'une arme se lit de sa compétence, sans tenir compte des accents ni de la casse", () => {
+    const sheet = computeSheet(sw, { agilite: 3, competences: { ranks: { distance_lourde: 2 } } });
+    assert.deepEqual(sheet.skillByLabel("competences", "distance (ARMES lourdes)")?.pool, { proficiency: 2, ability: 1 });
+    assert.equal(sheet.skillByLabel("competences", "Inconnue"), null);
+    const cthulhu = computeSheet(coc, { competences: { ranks: { armes_poing: 45 } } });
+    const found = cthulhu.skillByLabel("competences", "Armes à feu (armes de poing)");
+    assert.deepEqual([found?.total, found?.half, found?.fifth], [45, 22, 9]);
+  });
+  it("une colonne calculée ne se garde pas dans la fiche", () => {
+    const state = applySheetOps(coc, { values: {}, overrides: {} }, [{ op: "set", key: "armes", value: [{ id: "a", nom: "Revolver", ord: 99, notes: "Une ligne" }] }]);
+    assert.deepEqual(state.values.armes, [{ id: "a", nom: "Revolver", notes: "Une ligne" }]);
+  });
+  it("garde les réussites cochées des compétences connues", () => {
+    const state = applySheetOps(coc, { values: {}, overrides: {} }, [{ op: "set", key: "competences", value: { ranks: {}, marked: ["bibliotheque", "bibliotheque", "inconnue"] } }]);
+    assert.deepEqual((state.values.competences as { marked?: string[] }).marked, ["bibliotheque"]);
+  });
+  it("une compétence ajoutée ne prend qu'un groupe du modèle", () => {
+    const state = applySheetOps(sw, { values: {}, overrides: {} }, [
+      {
+        op: "set",
+        key: "competences",
+        value: { ranks: {}, extra: [{ key: "x_a", label: "A", group: "Compétences de combat" }, { key: "x_b", label: "B", group: "Inventé" }] },
+      },
+    ]);
+    assert.deepEqual((state.values.competences as { extra: { group?: string }[] }).extra.map((row) => row.group), ["Compétences de combat", undefined]);
+  });
+  it("vérifie colonnes de page, colonnes calculées, détail et blocs de caractéristiques", () => {
+    const body = (patch: { table?: Record<string, unknown>; stat?: Record<string, unknown>; skills?: Record<string, unknown>; column?: number }) =>
+      templateBodySchema.parse({
+        nameField: "nom",
+        tabs: [
+          {
+            key: "t",
+            title: "T",
+            columns: 2,
+            sections: [
+              {
+                key: "s",
+                title: "S",
+                column: patch.column ?? 1,
+                fields: [
+                  { key: "nom", label: "Nom", type: "text" },
+                  { key: "force", label: "Force", type: "stat", ...patch.stat },
+                  { key: "comp", label: "Compétences", type: "skills", mode: "bonus", rows: [{ key: "a", label: "A", stat: "force" }], ...patch.skills },
+                  {
+                    key: "armes",
+                    label: "Armes",
+                    type: "table",
+                    columns: [
+                      { key: "c", label: "C", type: "text", suggest: "comp" },
+                      { key: "n", label: "N", type: "text" },
+                      { key: "v", label: "V", type: "number", from: { column: "c" } },
+                    ],
+                    ...patch.table,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    assert.deepEqual(validateTemplate(body({ table: { detail: "n" }, stat: { look: "block", with: ["comp"] }, skills: { look: "nested" } })), []);
+    assert.ok(validateTemplate(body({ column: 3 })).some((issue) => issue.path === "sections.s"));
+    assert.ok(validateTemplate(body({ table: { detail: "v" } })).some((issue) => issue.path === "armes.detail"));
+    assert.ok(validateTemplate(body({ skills: { look: "nested" } })).some((issue) => issue.path === "comp"));
+    assert.ok(validateTemplate(body({ stat: { with: ["nom"] } })).some((issue) => issue.path === "force.with"));
+    assert.ok(
+      validateTemplate(body({ table: { columns: [{ key: "c", label: "C", type: "text" }, { key: "v", label: "V", type: "number", from: { column: "c" } }] } })).some(
+        (issue) => issue.path === "armes.v",
+      ),
+    );
   });
 });

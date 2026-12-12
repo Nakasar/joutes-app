@@ -119,7 +119,7 @@ export function moveField(body: TemplateBody, key: string, by: -1 | 1): Template
   return body;
 }
 
-export function updateSection(body: TemplateBody, key: string, patch: Partial<Pick<SheetSection, "title" | "columns">>): TemplateBody {
+export function updateSection(body: TemplateBody, key: string, patch: Partial<Pick<SheetSection, "title" | "columns" | "column">>): TemplateBody {
   const next = clone(body);
   for (const tab of next.tabs) tab.sections = tab.sections.map((section) => (section.key === key ? { ...section, ...patch } : section));
   return next;
