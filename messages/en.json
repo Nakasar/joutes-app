@@ -998,7 +998,9 @@
           "unknownCard": "A card is not recognised.",
           "noLeader": "The leader is missing.",
           "noBase": "The base is missing.",
-          "noLegends": "The Legends are missing."
+          "noLegends": "The Legends are missing.",
+          "noEsbroufe": "The Esbroufe is missing.",
+          "noMainframe": "The Mainframe is missing."
         }
       },
       "lobby": {
@@ -1372,6 +1374,182 @@
         "piloting": "Piloting {n}",
         "plot": "Plot",
         "fortify": "Fortify"
+      }
+    },
+    "PlayDnp": {
+      "title": "Play Donjon & Procrastination",
+      "description": "Play Donjon & Procrastination in your browser against the AI, with your decks or an automatic deck. The engine applies the duel rules and narrates every round.",
+      "lobby": {
+        "whoTitle": "Who is playing?",
+        "resumeHint": "{players}, {moves, plural, one {# move played} other {# moves played}}.",
+        "sets": "The engine plays series 1 to 5 and their starter decks, as a duel.",
+        "watchInfo": "You watch the game without playing: the AIs' hands and face-down cards are visible, and you can pause it.",
+        "about": "The Joutes engine knows the rules of Donjon & Procrastination: it only offers what is allowed, rolls the dice, resolves every effect and narrates the round in the log. Cards keep their French text.",
+        "rules": "Each player starts with ten of their fifteen cards, drawn at random, and their Esbroufe. Every round: a face-down Fighter, a Reinforcement, the dice, then the highest total scores.",
+        "deckAuto": "Automatic deck with this Esbroufe",
+        "deckRandomHint": "Fifteen cards and an Esbroufe drawn at random each game",
+        "deckSearch": "Deck name, author…"
+      },
+      "round": "Round {round}",
+      "phase": {
+        "setup": "Setup",
+        "face_off": "Face-off",
+        "support": "Reinforcement",
+        "dice": "Dice",
+        "resolve": "Resolution",
+        "end": "End of round",
+        "over": "Game over"
+      },
+      "role": {
+        "fighter": "Fighter",
+        "support": "Reinforcement",
+        "extra": "Extra",
+        "next": "Next round"
+      },
+      "slot": {
+        "fighter": "Fighter to place",
+        "support": "Reinforcement to place",
+        "hidden": "Face-down card",
+        "hiddenMine": "Face down",
+        "placed": "Placed face down",
+        "yours": "Your move"
+      },
+      "doubled": "× 2",
+      "zone": {
+        "score": "Score ({count})",
+        "dice": "Dice",
+        "notRolled": "Not rolled yet",
+        "die": "{name}'s die: {face}",
+        "total": "Total",
+        "beforeDice": "before the dice",
+        "withDice": "dice included"
+      },
+      "stat": {
+        "hand": "Hand",
+        "deck": "Deck",
+        "discard": "Discard",
+        "destroyed": "Destroyed",
+        "points": "Points"
+      },
+      "flag": {
+        "no_support": "No Reinforcement",
+        "no_more_plays": "Cannot play anymore",
+        "immune": "Protected",
+        "muted": "Effects off"
+      },
+      "wheel": {
+        "title": "Dominance wheel",
+        "beats": "beats",
+        "wins": "{name} dominates: its base value is doubled.",
+        "rule": "The Fighter that dominates the other doubles its base value."
+      },
+      "hint": {
+        "fighter": "Pick this round's Fighter from your hand: it is placed face down.",
+        "support": "Place a Support as Reinforcement, or play your Esbroufe.",
+        "die": "Pick a die on the table.",
+        "recover": "Pick a card from the discard pile.",
+        "discard": "Pick the card to discard.",
+        "from_score": "Pick a card in a score zone."
+      },
+      "hand": {
+        "empty": "No card left in hand."
+      },
+      "esbroufe": {
+        "title": "Esbroufe",
+        "hint": "Once per game, instead of a Reinforcement."
+      },
+      "inspect": {
+        "class": "Class",
+        "value": "Value",
+        "rarity": "Rarity",
+        "unsupported": "The engine does not play this card yet."
+      },
+      "pile": {
+        "discard": "{name}'s discard pile",
+        "destroyed": "{name}'s destroyed cards",
+        "score": "{name}'s score zone",
+        "empty": "No card."
+      }
+    },
+    "PlayNeuro": {
+      "title": "Play NeuroScape",
+      "description": "Play NeuroScape in your browser against the AI, with your decks or an automatic deck. The engine applies the constructed duel rules and narrates every turn.",
+      "lobby": {
+        "whoTitle": "Who is playing?",
+        "resumeHint": "{players}, {moves, plural, one {# move played} other {# moves played}}.",
+        "sets": "The engine plays the Genesis set, as a constructed duel.",
+        "watchInfo": "You watch the game without playing: the AIs' hands are visible, and you can pause it.",
+        "about": "The Joutes engine knows the rules of NeuroScape: it only offers what is allowed, keeps the cache and the swift checks, resolves every effect and narrates the turn in the log.",
+        "rules": "Each player has a Mainframe (MF), a Bioframe (BF) and a 50-card cyberdeck. On your turn: System Check, draw or install a RAM, deploy, then fight. A player whose MF or BF drops to zero loses.",
+        "deckAuto": "Automatic deck around a Mainframe",
+        "deckRandomHint": "A Mainframe drawn at random each game",
+        "deckSearch": "Deck name, Mainframe, author…"
+      },
+      "turn": "Turn {turn}",
+      "turnOf": "{name}'s turn",
+      "steps": "Turn steps",
+      "step": {
+        "SystemCheck": "System Check",
+        "DrawInstall": "Draw/Install",
+        "ForceQuit": "Force Quit",
+        "Netcheck": "Netcheck",
+        "Deploy": "Deployment",
+        "Combat": "Combat"
+      },
+      "hidden": "Face-down card",
+      "stat": {
+        "hand": "Hand",
+        "deck": "Cyberdeck",
+        "bin": "Recycle bin",
+        "purge": "Purged",
+        "ramDeck": "RAM in reserve",
+        "committed": "+{n} committed",
+        "tier": "Tier {n}",
+        "corruption": "Corruption {n}"
+      },
+      "zone": {
+        "mainframe": "Mainframe",
+        "cache": "Cache",
+        "cacheEmpty": "empty",
+        "noCharacters": "No character in play."
+      },
+      "tag": {
+        "attacking": "Attacking",
+        "blocking": "Blocking",
+        "reversed": "reversed",
+        "ability": "ability",
+        "psychosis": "PSYCHOSIS {n}"
+      },
+      "hint": {
+        "Mulligan": "Click the cards in your hand to put back, then finish.",
+        "Deploy": "Click a card in your hand to play it, or a card in play to activate an ability.",
+        "Swift": "Only swift cards and abilities can respond.",
+        "Attackers": "Click your attacking characters, then finish.",
+        "Blockers": "Click one of your characters to block, then finish.",
+        "Target": "Click the target: a card, a player or an action in the cache."
+      },
+      "hand": {
+        "empty": "No card left in hand."
+      },
+      "inspect": {
+        "kind": "Type",
+        "class": "Class",
+        "cost": "Cost",
+        "stats": "ATK/DEF",
+        "factions": "Factions",
+        "unsupported": "The engine does not play this card yet."
+      },
+      "kind": {
+        "Character": "Character",
+        "Program": "Program",
+        "Gear": "Gear",
+        "Mainframe": "Mainframe",
+        "Ram": "RAM"
+      },
+      "pile": {
+        "bin": "{name}'s recycle bin",
+        "purge": "{name}'s purged cards",
+        "empty": "No card."
       }
     },
     "PlayCp": {

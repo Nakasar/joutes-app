@@ -1,0 +1,94 @@
+/*
+ * Ce que partagent les tables de Donjon & Procrastination et de NeuroScape :
+ * barre du haut, bandeaux des joueurs, question, journal, carte en grand.
+ * Chaque table pose ses couleurs dans les variables --tk-*.
+ */
+.tk-table {
+  --tk-bg: #101018;
+  --tk-panel: #181824;
+  --tk-line: #33334a;
+  --tk-ink: #f1f1f6;
+  --tk-soft: #a9a9c2;
+  --tk-me: #ffd166;
+  --tk-other: #ff8fa3;
+  --tk-accent: var(--tk-me);
+  --tk-on-accent: #1c1400;
+  --tk-radius: 10px;
+  --tk-mono: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--tk-bg);
+  color: var(--tk-ink);
+}
+.tk-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--tk-panel); border-bottom: 1px solid var(--tk-line); font-size: 12px; }
+.tk-sp { flex: 1; }
+.tk-chip { border: 1px solid var(--tk-line); border-radius: 999px; padding: 3px 10px; color: var(--tk-soft); white-space: nowrap; background: none; font: inherit; }
+.tk-chip[data-hot] { color: var(--tk-accent); border-color: var(--tk-accent); }
+.tk-chipbtn { color: var(--tk-ink); font-weight: 600; cursor: pointer; min-height: 28px; }
+.tk-chipbtn:hover { border-color: var(--tk-accent); }
+.tk-chipbtn[data-danger] { color: #ff8a8a; border-color: #ff8a8a; }
+.tk-speed { display: inline-flex; align-items: center; gap: 6px; color: var(--tk-soft); }
+.tk-speed select { background: var(--tk-bg); color: var(--tk-ink); border: 1px solid var(--tk-line); border-radius: 6px; padding: 3px 6px; font: inherit; }
+
+.tk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.tk-scene { min-width: 0; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.tk-band { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 7px 12px; border-radius: 8px; background: rgb(0 0 0 / 0.28); border-left: 4px solid var(--who); font-size: 12.5px; font-family: var(--tk-mono); }
+.tk-band[data-active] { box-shadow: inset 0 0 0 1px var(--who); }
+.tk-band[data-can], .tk-band[data-tgt] { cursor: pointer; box-shadow: 0 0 0 2px var(--tk-accent), 0 0 14px var(--tk-accent); }
+.tk-band .tk-name { font-weight: 700; color: var(--who); font-size: 13.5px; }
+.tk-stat { white-space: nowrap; color: var(--tk-ink); background: none; border: 0; padding: 0; font: inherit; }
+.tk-stat i { font-style: normal; color: var(--tk-soft); margin-right: 4px; }
+button.tk-stat { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+.tk-prompt { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 11px 16px; border-radius: var(--tk-radius); border: 1px solid var(--tk-accent); background: color-mix(in srgb, var(--tk-accent) 8%, transparent); }
+.tk-prompt[data-waiting] { border-color: var(--tk-line); background: rgb(0 0 0 / 0.2); }
+.tk-prompt-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 260px; }
+.tk-prompt-text strong { font-size: 15px; }
+.tk-prompt-text span { font-size: 12.5px; color: var(--tk-soft); }
+.tk-prompt-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.tk-btn { font-weight: 600; font-size: 13px; padding: 8px 14px; min-height: 44px; border-radius: 8px; background: var(--tk-accent); color: var(--tk-on-accent); border: 1px solid var(--tk-accent); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+.tk-btn[data-plain] { background: transparent; color: var(--tk-ink); border-color: var(--tk-line); }
+.tk-btn:hover { filter: brightness(1.1); }
+.tk-btn img { width: 30px; border-radius: 3px; }
+.tk-menuitem { text-align: left; padding: 10px 12px; min-height: 44px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.tk-menuitem:hover { border-color: var(--primary); }
+
+.tk-journal { border-left: 1px solid var(--tk-line); background: var(--tk-panel); padding: 12px 14px; display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.tk-journal h2 { font: 10.5px var(--tk-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tk-accent); padding-bottom: 6px; }
+.tk-lines { flex: 1; min-height: 120px; max-height: 760px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.tk-line { font-size: 12.5px; line-height: 1.35; padding: 3px 0 3px 8px; border-left: 2px solid var(--tk-line); }
+.tk-line[data-who="me"] { border-left-color: var(--tk-me); }
+.tk-line[data-who="other"] { border-left-color: var(--tk-other); }
+.tk-line[data-now] { background: color-mix(in srgb, var(--tk-accent) 12%, transparent); }
+.tk-cardname { color: var(--tk-accent); font-weight: 600; background: none; border: 0; padding: 0; font-size: inherit; text-align: inherit; }
+button.tk-cardname { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tk-who[data-seat="0"] { color: var(--tk-seat0, var(--tk-me)); }
+.tk-who[data-seat="1"] { color: var(--tk-seat1, var(--tk-other)); }
+
+.tk-result { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: var(--tk-radius); border: 1px solid var(--tk-accent); background: color-mix(in srgb, var(--tk-accent) 10%, transparent); text-align: center; }
+.tk-result strong { font-size: 20px; }
+/* Le bouton clair du site garde une encre sombre sur la table sombre. */
+.tk-result [data-variant="outline"] { color: #14141c; }
+.tk-result span { font-size: 13px; color: var(--tk-soft); }
+
+.tk-inspect { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; }
+.tk-inspect img, .tk-inspect-blank { width: 100%; border-radius: 10px; object-fit: cover; }
+.tk-inspect-blank { display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; border: 1px dashed var(--border); color: var(--muted-foreground); }
+.tk-inspect-body { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.tk-inspect-body dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+.tk-inspect-body dl > div { display: contents; }
+.tk-inspect-body dt { color: var(--muted-foreground); }
+.tk-inspect-text { white-space: pre-line; }
+.tk-inspect-note { font-size: 12.5px; color: var(--muted-foreground); }
+.tk-pile { display: flex; flex-wrap: wrap; gap: 10px; max-height: 70dvh; overflow-y: auto; padding: 4px; }
+
+@media (max-width: 900px) {
+  .tk-layout { grid-template-columns: minmax(0, 1fr); }
+  .tk-journal { border-left: 0; border-top: 1px solid var(--tk-line); }
+  .tk-lines { max-height: 220px; }
+  .tk-scene { padding: 10px; }
+  .tk-inspect { grid-template-columns: minmax(0, 1fr); }
+  .tk-inspect img, .tk-inspect-blank { max-width: 240px; margin: 0 auto; }
+}

@@ -68,4 +68,6 @@ next-env.d.ts
 /lib/engine/wasm.generated.ts
 /lib/engine/swu/wasm.generated.ts
 /lib/engine/cyberpunk/wasm.generated.ts
+/lib/engine/dnp/wasm.generated.ts
+/lib/engine/neuro/wasm.generated.ts
 /public/vendor/zxing_reader.wasm

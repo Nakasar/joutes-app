@@ -998,7 +998,9 @@
           "unknownCard": "Eine Karte wird nicht erkannt.",
           "noLeader": "Der Anführer fehlt.",
           "noBase": "Die Basis fehlt.",
-          "noLegends": "Die Legends fehlen."
+          "noLegends": "Die Legends fehlen.",
+          "noEsbroufe": "Die Esbroufe fehlt.",
+          "noMainframe": "Der Mainframe fehlt."
         }
       },
       "lobby": {
@@ -1372,6 +1374,182 @@
         "piloting": "Pilotieren {n}",
         "plot": "Komplott",
         "fortify": "Befestigen"
+      }
+    },
+    "PlayDnp": {
+      "title": "Donjon & Procrastination spielen",
+      "description": "Spiele Donjon & Procrastination im Browser gegen die KI, mit deinen Decks oder einem automatischen Deck. Die Engine wendet die Duellregeln an und erzählt jede Runde.",
+      "lobby": {
+        "whoTitle": "Wer spielt?",
+        "resumeHint": "{players}, {moves, plural, one {# Zug gespielt} other {# Züge gespielt}}.",
+        "sets": "Die Engine spielt die Serien 1 bis 5 und ihre Starterdecks, im Duell.",
+        "watchInfo": "Du schaust der Partie zu, ohne mitzuspielen: Die Hände und verdeckten Karten der KIs sind sichtbar, und du kannst pausieren.",
+        "about": "Die Joutes-Engine kennt die Regeln von Donjon & Procrastination: Sie bietet nur Erlaubtes an, würfelt, wickelt jeden Effekt ab und erzählt die Runde im Protokoll. Die Karten behalten ihren französischen Text.",
+        "rules": "Jeder Spieler beginnt mit zehn seiner fünfzehn Karten, zufällig gezogen, und seiner Esbroufe. Jede Runde: ein verdeckter Kämpfer, eine Verstärkung, die Würfel, dann punktet die höchste Summe.",
+        "deckAuto": "Automatisches Deck mit dieser Esbroufe",
+        "deckRandomHint": "Fünfzehn Karten und eine Esbroufe, in jeder Partie neu gezogen",
+        "deckSearch": "Deckname, Autor…"
+      },
+      "round": "Runde {round}",
+      "phase": {
+        "setup": "Aufbau",
+        "face_off": "Duell",
+        "support": "Verstärkung",
+        "dice": "Würfel",
+        "resolve": "Auswertung",
+        "end": "Rundenende",
+        "over": "Partie beendet"
+      },
+      "role": {
+        "fighter": "Kämpfer",
+        "support": "Verstärkung",
+        "extra": "Zusätzlich",
+        "next": "Nächste Runde"
+      },
+      "slot": {
+        "fighter": "Kämpfer legen",
+        "support": "Verstärkung legen",
+        "hidden": "Verdeckte Karte",
+        "hiddenMine": "Verdeckt",
+        "placed": "Verdeckt gelegt",
+        "yours": "Du bist dran"
+      },
+      "doubled": "× 2",
+      "zone": {
+        "score": "Punkte ({count})",
+        "dice": "Würfel",
+        "notRolled": "Noch nicht gewürfelt",
+        "die": "Würfel von {name}: {face}",
+        "total": "Summe",
+        "beforeDice": "vor den Würfeln",
+        "withDice": "mit Würfeln"
+      },
+      "stat": {
+        "hand": "Hand",
+        "deck": "Deck",
+        "discard": "Ablage",
+        "destroyed": "Zerstört",
+        "points": "Punkte"
+      },
+      "flag": {
+        "no_support": "Ohne Verstärkung",
+        "no_more_plays": "Kann nicht mehr spielen",
+        "immune": "Geschützt",
+        "muted": "Effekte aus"
+      },
+      "wheel": {
+        "title": "Dominanzrad",
+        "beats": "schlägt",
+        "wins": "{name} dominiert: Der Grundwert wird verdoppelt.",
+        "rule": "Der Kämpfer, der den anderen dominiert, verdoppelt seinen Grundwert."
+      },
+      "hint": {
+        "fighter": "Wähle den Kämpfer dieser Runde aus deiner Hand: Er wird verdeckt gelegt.",
+        "support": "Lege eine Unterstützung als Verstärkung oder spiele deine Esbroufe.",
+        "die": "Wähle einen Würfel auf dem Tisch.",
+        "recover": "Wähle eine Karte aus der Ablage.",
+        "discard": "Wähle die Karte, die abgelegt wird.",
+        "from_score": "Wähle eine Karte in einer Punktezone."
+      },
+      "hand": {
+        "empty": "Keine Karte mehr auf der Hand."
+      },
+      "esbroufe": {
+        "title": "Esbroufe",
+        "hint": "Einmal pro Partie, anstelle einer Verstärkung."
+      },
+      "inspect": {
+        "class": "Klasse",
+        "value": "Wert",
+        "rarity": "Seltenheit",
+        "unsupported": "Die Engine spielt diese Karte noch nicht."
+      },
+      "pile": {
+        "discard": "Ablage von {name}",
+        "destroyed": "Zerstörte Karten von {name}",
+        "score": "Punktezone von {name}",
+        "empty": "Keine Karte."
+      }
+    },
+    "PlayNeuro": {
+      "title": "NeuroScape spielen",
+      "description": "Spiele NeuroScape im Browser gegen die KI, mit deinen Decks oder einem automatischen Deck. Die Engine wendet die Regeln des Constructed-Duells an und erzählt jeden Zug.",
+      "lobby": {
+        "whoTitle": "Wer spielt?",
+        "resumeHint": "{players}, {moves, plural, one {# Zug gespielt} other {# Züge gespielt}}.",
+        "sets": "Die Engine spielt die Erweiterung Genesis, im Constructed-Duell.",
+        "watchInfo": "Du schaust der Partie zu, ohne mitzuspielen: Die Hände der KIs sind sichtbar, und du kannst pausieren.",
+        "about": "Die Joutes-Engine kennt die Regeln von NeuroScape: Sie bietet nur Erlaubtes an, führt den Cache und die Swift Checks, wickelt jeden Effekt ab und erzählt den Zug im Protokoll. Die Karten behalten ihren englischen Text.",
+        "rules": "Jeder Spieler hat einen Mainframe (MF), einen Bioframe (BF) und ein Cyberdeck mit 50 Karten. In deinem Zug: System Check, ziehen oder eine RAM installieren, ausspielen, dann kämpfen. Wer bei MF oder BF auf null fällt, verliert.",
+        "deckAuto": "Automatisches Deck um einen Mainframe",
+        "deckRandomHint": "Ein Mainframe, in jeder Partie neu gezogen",
+        "deckSearch": "Deckname, Mainframe, Autor…"
+      },
+      "turn": "Zug {turn}",
+      "turnOf": "Zug von {name}",
+      "steps": "Schritte des Zuges",
+      "step": {
+        "SystemCheck": "System Check",
+        "DrawInstall": "Draw/Install",
+        "ForceQuit": "Force Quit",
+        "Netcheck": "Netcheck",
+        "Deploy": "Ausspielen",
+        "Combat": "Kampf"
+      },
+      "hidden": "Verdeckte Karte",
+      "stat": {
+        "hand": "Hand",
+        "deck": "Cyberdeck",
+        "bin": "Recycle bin",
+        "purge": "Entfernt",
+        "ramDeck": "RAM in Reserve",
+        "committed": "+{n} gebunden",
+        "tier": "Stufe {n}",
+        "corruption": "Korruption {n}"
+      },
+      "zone": {
+        "mainframe": "Mainframe",
+        "cache": "Cache",
+        "cacheEmpty": "leer",
+        "noCharacters": "Kein Charakter im Spiel."
+      },
+      "tag": {
+        "attacking": "Greift an",
+        "blocking": "Blockt",
+        "reversed": "umgekehrt",
+        "ability": "Fähigkeit",
+        "psychosis": "PSYCHOSIS {n}"
+      },
+      "hint": {
+        "Mulligan": "Klicke die Handkarten an, die zurückgelegt werden, und beende dann.",
+        "Deploy": "Klicke eine Handkarte an, um sie zu spielen, oder eine Karte im Spiel, um eine Fähigkeit zu aktivieren.",
+        "Swift": "Nur schnelle Karten und Fähigkeiten können antworten.",
+        "Attackers": "Klicke deine angreifenden Charaktere an und beende dann.",
+        "Blockers": "Klicke einen deiner Charaktere an, um zu blocken, und beende dann.",
+        "Target": "Klicke das Ziel an: eine Karte, einen Spieler oder eine Aktion im Cache."
+      },
+      "hand": {
+        "empty": "Keine Karte mehr auf der Hand."
+      },
+      "inspect": {
+        "kind": "Typ",
+        "class": "Klasse",
+        "cost": "Kosten",
+        "stats": "ATK/DEF",
+        "factions": "Fraktionen",
+        "unsupported": "Die Engine spielt diese Karte noch nicht."
+      },
+      "kind": {
+        "Character": "Charakter",
+        "Program": "Programm",
+        "Gear": "Ausrüstung",
+        "Mainframe": "Mainframe",
+        "Ram": "RAM"
+      },
+      "pile": {
+        "bin": "Recycle bin von {name}",
+        "purge": "Entfernte Karten von {name}",
+        "empty": "Keine Karte."
       }
     },
     "PlayCp": {

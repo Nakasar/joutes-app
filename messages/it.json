@@ -998,7 +998,9 @@
           "unknownCard": "Una carta non è riconosciuta.",
           "noLeader": "Manca il leader.",
           "noBase": "Manca la base.",
-          "noLegends": "Mancano le Legend."
+          "noLegends": "Mancano le Legend.",
+          "noEsbroufe": "Manca l'Esbroufe.",
+          "noMainframe": "Manca il Mainframe."
         }
       },
       "lobby": {
@@ -1372,6 +1374,182 @@
         "piloting": "Pilotare {n}",
         "plot": "Complotto",
         "fortify": "Fortificare"
+      }
+    },
+    "PlayDnp": {
+      "title": "Gioca a Donjon & Procrastination",
+      "description": "Gioca a Donjon & Procrastination nel browser contro l'IA, con i tuoi mazzi o un mazzo automatico. Il motore applica le regole del duello e racconta ogni round.",
+      "lobby": {
+        "whoTitle": "Chi gioca?",
+        "resumeHint": "{players}, {moves, plural, one {# mossa giocata} other {# mosse giocate}}.",
+        "sets": "Il motore gioca le serie da 1 a 5 e i loro mazzi introduttivi, in duello.",
+        "watchInfo": "Guardi la partita senza giocare: le mani delle IA e le loro carte coperte sono visibili, e puoi metterla in pausa.",
+        "about": "Il motore di Joutes conosce le regole di Donjon & Procrastination: propone solo ciò che è permesso, lancia i dadi, risolve ogni effetto e racconta il round nel registro. Le carte mantengono il testo francese.",
+        "rules": "Ogni giocatore parte con dieci delle sue quindici carte, pescate a caso, e la sua Esbroufe. A ogni round: un Combattente coperto, un Rinforzo, i dadi, poi il totale più alto segna.",
+        "deckAuto": "Mazzo automatico con questa Esbroufe",
+        "deckRandomHint": "Quindici carte e un'Esbroufe estratte a ogni partita",
+        "deckSearch": "Nome del mazzo, autore…"
+      },
+      "round": "Round {round}",
+      "phase": {
+        "setup": "Preparazione",
+        "face_off": "Faccia a faccia",
+        "support": "Rinforzo",
+        "dice": "Dadi",
+        "resolve": "Risoluzione",
+        "end": "Fine del round",
+        "over": "Partita finita"
+      },
+      "role": {
+        "fighter": "Combattente",
+        "support": "Rinforzo",
+        "extra": "In più",
+        "next": "Round successivo"
+      },
+      "slot": {
+        "fighter": "Combattente da posare",
+        "support": "Rinforzo da posare",
+        "hidden": "Carta coperta",
+        "hiddenMine": "Coperta",
+        "placed": "Posata coperta",
+        "yours": "Tocca a te"
+      },
+      "doubled": "× 2",
+      "zone": {
+        "score": "Punteggio ({count})",
+        "dice": "Dadi",
+        "notRolled": "Non ancora lanciati",
+        "die": "Dado di {name}: {face}",
+        "total": "Totale",
+        "beforeDice": "prima dei dadi",
+        "withDice": "dadi compresi"
+      },
+      "stat": {
+        "hand": "Mano",
+        "deck": "Mazzo",
+        "discard": "Scarti",
+        "destroyed": "Distrutte",
+        "points": "Punti"
+      },
+      "flag": {
+        "no_support": "Senza Rinforzo",
+        "no_more_plays": "Non può più giocare",
+        "immune": "Protetto",
+        "muted": "Effetti spenti"
+      },
+      "wheel": {
+        "title": "Ruota del dominio",
+        "beats": "batte",
+        "wins": "{name} domina: il suo valore base è raddoppiato.",
+        "rule": "Il Combattente che domina l'altro raddoppia il suo valore base."
+      },
+      "hint": {
+        "fighter": "Scegli dalla mano il Combattente del round: viene posato coperto.",
+        "support": "Posa un Supporto come Rinforzo o gioca la tua Esbroufe.",
+        "die": "Scegli un dado sul tavolo.",
+        "recover": "Scegli una carta dagli scarti.",
+        "discard": "Scegli la carta da scartare.",
+        "from_score": "Scegli una carta in una zona punteggio."
+      },
+      "hand": {
+        "empty": "Nessuna carta in mano."
+      },
+      "esbroufe": {
+        "title": "Esbroufe",
+        "hint": "Una volta a partita, al posto di un Rinforzo."
+      },
+      "inspect": {
+        "class": "Classe",
+        "value": "Valore",
+        "rarity": "Rarità",
+        "unsupported": "Il motore non gioca ancora questa carta."
+      },
+      "pile": {
+        "discard": "Scarti di {name}",
+        "destroyed": "Carte distrutte di {name}",
+        "score": "Zona punteggio di {name}",
+        "empty": "Nessuna carta."
+      }
+    },
+    "PlayNeuro": {
+      "title": "Gioca a NeuroScape",
+      "description": "Gioca a NeuroScape nel browser contro l'IA, con i tuoi mazzi o un mazzo automatico. Il motore applica le regole del duello costruito e racconta ogni turno.",
+      "lobby": {
+        "whoTitle": "Chi gioca?",
+        "resumeHint": "{players}, {moves, plural, one {# mossa giocata} other {# mosse giocate}}.",
+        "sets": "Il motore gioca l'espansione Genesis, in duello costruito.",
+        "watchInfo": "Guardi la partita senza giocare: le mani delle IA sono visibili, e puoi metterla in pausa.",
+        "about": "Il motore di Joutes conosce le regole di NeuroScape: propone solo ciò che è permesso, gestisce la cache e gli swift check, risolve ogni effetto e racconta il turno nel registro. Le carte mantengono il testo inglese.",
+        "rules": "Ogni giocatore ha un Mainframe (MF), un Bioframe (BF) e un cyberdeck di 50 carte. Nel tuo turno: System Check, pesca o installa una RAM, schiera, poi combatti. Chi scende a zero di MF o BF ha perso.",
+        "deckAuto": "Mazzo automatico attorno a un Mainframe",
+        "deckRandomHint": "Un Mainframe estratto a ogni partita",
+        "deckSearch": "Nome del mazzo, Mainframe, autore…"
+      },
+      "turn": "Turno {turn}",
+      "turnOf": "Turno di {name}",
+      "steps": "Fasi del turno",
+      "step": {
+        "SystemCheck": "System Check",
+        "DrawInstall": "Draw/Install",
+        "ForceQuit": "Force Quit",
+        "Netcheck": "Netcheck",
+        "Deploy": "Schieramento",
+        "Combat": "Combattimento"
+      },
+      "hidden": "Carta coperta",
+      "stat": {
+        "hand": "Mano",
+        "deck": "Cyberdeck",
+        "bin": "Recycle bin",
+        "purge": "Eliminate",
+        "ramDeck": "RAM di riserva",
+        "committed": "+{n} impegnate",
+        "tier": "Livello {n}",
+        "corruption": "Corruzione {n}"
+      },
+      "zone": {
+        "mainframe": "Mainframe",
+        "cache": "Cache",
+        "cacheEmpty": "vuota",
+        "noCharacters": "Nessun personaggio in gioco."
+      },
+      "tag": {
+        "attacking": "Attacca",
+        "blocking": "Blocca",
+        "reversed": "rovesciata",
+        "ability": "abilità",
+        "psychosis": "PSYCHOSIS {n}"
+      },
+      "hint": {
+        "Mulligan": "Clicca le carte della mano da rimettere, poi termina.",
+        "Deploy": "Clicca una carta della mano per giocarla, o una carta in gioco per attivare un'abilità.",
+        "Swift": "Solo le carte e le abilità rapide possono rispondere.",
+        "Attackers": "Clicca i tuoi personaggi che attaccano, poi termina.",
+        "Blockers": "Clicca uno dei tuoi personaggi per bloccare, poi termina.",
+        "Target": "Clicca il bersaglio: una carta, un giocatore o un'azione nella cache."
+      },
+      "hand": {
+        "empty": "Nessuna carta in mano."
+      },
+      "inspect": {
+        "kind": "Tipo",
+        "class": "Classe",
+        "cost": "Costo",
+        "stats": "ATK/DEF",
+        "factions": "Fazioni",
+        "unsupported": "Il motore non gioca ancora questa carta."
+      },
+      "kind": {
+        "Character": "Personaggio",
+        "Program": "Programma",
+        "Gear": "Equipaggiamento",
+        "Mainframe": "Mainframe",
+        "Ram": "RAM"
+      },
+      "pile": {
+        "bin": "Recycle bin di {name}",
+        "purge": "Carte eliminate di {name}",
+        "empty": "Nessuna carta."
       }
     },
     "PlayCp": {
