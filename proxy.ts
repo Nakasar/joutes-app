@@ -66,7 +66,8 @@ export function proxy(request: NextRequest) {
     // l'une les en-têtes calculés pour l'autre.
     res.headers.append("Vary", "Origin");
     res.headers.set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
-    res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    // `x-joutes-locale` : la langue des libellés des modèles de fiche officiels.
+    res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-joutes-locale");
 
     return res;
   }
