@@ -9973,7 +9973,9 @@
       "skills": "Compétences",
       "cards": "Cartes",
       "image": "Image",
-      "file": "Fichier"
+      "file": "Fichier",
+      "zones": "Localisations",
+      "note": "Rappel"
     },
     "list": {
       "title": "Mes personnages",
@@ -10090,7 +10092,12 @@
       "addCard": "Ajouter une entrée",
       "changeImage": "Changer l'image",
       "file": "Fichier",
-      "attach": "Joindre une image"
+      "attach": "Joindre une image",
+      "zoneArmor": "Armure",
+      "zoneProtection": "Protection",
+      "zoneWounds": "Blessures",
+      "zoneHit": "Valeur",
+      "approaches": "Approches"
     },
     "share": {
       "title": "Partager la fiche",
@@ -10207,7 +10214,8 @@
         "plain": "Simple",
         "band": "Bandeau",
         "rule": "Filet",
-        "frame": "Cadre"
+        "frame": "Cadre",
+        "side": "Dans la marge"
       },
       "title": "Éditeur de modèle",
       "back": "Mes modèles",
@@ -10289,7 +10297,13 @@
           "diamond": "Losanges",
           "list": "Liste",
           "table": "Tableau",
-          "nested": "Dans les caractéristiques"
+          "nested": "Dans les caractéristiques",
+          "plain": "Simple",
+          "ring": "Anneau",
+          "band": "Bandeau avec compétences",
+          "menu": "Liste déroulante",
+          "checks": "Cases",
+          "silhouette": "Silhouette"
         },
         "label": "Libellé",
         "key": "Clé",
@@ -10337,7 +10351,8 @@
         "skillModes": {
           "bonus": "Bonus (D&D, Pathfinder)",
           "pool": "Réserve de dés (Star Wars Edge)",
-          "percent": "Pourcentage (Cthulhu)"
+          "percent": "Pourcentage (Cthulhu)",
+          "rank": "Rang seul"
         },
         "skillTotal": "Total d'une compétence",
         "skillTotalHint": "@rank, @stat et @stat.mod pour la ligne.",
@@ -10351,7 +10366,20 @@
         "showSession": "Montré en mode séance",
         "showTable": "Montré sur la tablée du MJ",
         "private": "Visible du joueur seul",
-        "gmEdit": "Le MJ peut le modifier"
+        "gmEdit": "Le MJ peut le modifier",
+        "modLabel": "Libellé du modificateur",
+        "glyph": "Signe (kanji, lettre)",
+        "marks": "Une case par ligne",
+        "marksLabel": "Libellé de la case",
+        "zones": "Zones (plage du dé, nom, modificateur)",
+        "zoneRange": "Dé",
+        "zoneMod": "Mod.",
+        "newZone": "Zone",
+        "addZone": "Ajouter une zone",
+        "zoneHit": "Valeur calculée par zone",
+        "zoneHitHint": "@protection : l'armure saisie dans la zone ; @mod : le modificateur de la zone.",
+        "hitLabel": "Nom de la valeur",
+        "noteText": "Texte affiché"
       }
     },
     "group": {

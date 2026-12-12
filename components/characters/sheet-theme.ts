@@ -1,11 +1,12 @@
-import { Cinzel, Courier_Prime, EB_Garamond, Rajdhani, Special_Elite } from "next/font/google";
+import { Alegreya, Alegreya_SC, Cinzel, Cormorant_Garamond, Courier_Prime, EB_Garamond, Fira_Sans_Condensed, IM_Fell_English, IM_Fell_English_SC, Rajdhani, Special_Elite, Uncial_Antiqua } from "next/font/google";
 import type { TemplateBody } from "@/lib/sheets/template";
 import "./sheet-themes.css";
 
 /**
  * L'habillage d'une fiche. Les modèles officiels portent celui de leur jeu
  * (cadres métalliques de Star Wars, parchemin de D&D, vieux dossier de
- * Cthulhu), écrit en CSS dans `sheet-themes.css` : pas d'illustration ni de
+ * Cthulhu, encre rouge de L'Anneau Unique, gravure de Te Deum, papier de riz
+ * de L5A), écrit en CSS dans `sheet-themes.css` : pas d'illustration ni de
  * logo d'éditeur. Un modèle de joueur garde Joutes, avec son accent et son
  * style de titres.
  */
@@ -15,7 +16,18 @@ const garamond = EB_Garamond({ subsets: ["latin"], weight: ["400", "600", "700"]
 const specialElite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-sheet-coc-title", display: "swap" });
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-sheet-coc", display: "swap" });
 
+const uncial = Uncial_Antiqua({ subsets: ["latin"], weight: "400", variable: "--font-sheet-tor-title", display: "swap" });
+const alegreya = Alegreya({ subsets: ["latin"], weight: ["400", "600", "700"], style: ["normal", "italic"], variable: "--font-sheet-tor", display: "swap" });
+const alegreyaSc = Alegreya_SC({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-sheet-tor-sc", display: "swap" });
+const fell = IM_Fell_English({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-sheet-td", display: "swap" });
+const fellSc = IM_Fell_English_SC({ subsets: ["latin"], weight: "400", variable: "--font-sheet-td-sc", display: "swap" });
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-sheet-l5r", display: "swap" });
+const firaCondensed = Fira_Sans_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-sheet-l5r-band", display: "swap" });
+
 const FONTS: Record<string, string> = {
+  onering: `${uncial.variable} ${alegreya.variable} ${alegreyaSc.variable}`,
+  tedeum: `${fell.variable} ${fellSc.variable}`,
+  l5r: `${cormorant.variable} ${firaCondensed.variable}`,
   starwars: rajdhani.variable,
   dnd: `${cinzel.variable} ${garamond.variable}`,
   cthulhu: `${specialElite.variable} ${courier.variable}`,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
-import { templateBodySchema, validateTemplate, keyFromLabel, type TemplateBody } from "./template.ts";
+import { templateBodySchema, validateTemplate, keyFromLabel, embeddedKeys, templateFields, type TemplateBody } from "./template.ts";
 import { computeSheet, defaultValues, displayValue, groupSkillRows } from "./compute.ts";
 import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
@@ -357,5 +357,70 @@ describe("fiches façon papier", () => {
         (issue) => issue.path === "armes.v",
       ),
     );
+  });
+});
+
+describe("losanges, bandeaux, localisations (L'Anneau Unique, Te Deum, L5A)", () => {
+  const td = officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:te-deum")!, "fr");
+  const tor = officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:one-ring-2")!, "fr");
+  it("une compétence en mode rang vaut son rang", () => {
+    const sheet = computeSheet(td, { competences: { ranks: { endurance: 3 } } });
+    assert.deepEqual(sheet.skill("competences", "endurance"), { rank: 3, total: 3 });
+  });
+  it("calcule le Touché de chaque localisation", () => {
+    const sheet = computeSheet(td, { competences: { ranks: { endurance: 3 } }, localisations: { tete: { protection: 1, armor: "Morion" } } });
+    assert.deepEqual(sheet.zone("localisations", "tete"), { protection: 1, hit: 2 });
+    assert.deepEqual(sheet.zone("localisations", "pied_droit"), { protection: 0, hit: 3 });
+  });
+  it("le seuil de réussite vaut 20 moins la caractéristique", () => {
+    const sheet = computeSheet(tor, { corps: 6 });
+    assert.equal(sheet.stat("corps").mod, 14);
+  });
+  it("nettoie les localisations et refuse d'écrire un rappel", () => {
+    const state = applySheetOps(td, { values: {}, overrides: {} }, [
+      { op: "set", key: "localisations", value: { tete: { protection: 5000, armor: "x".repeat(300), wounds: "Égratignure" }, inconnue: { protection: 2 } } },
+    ]);
+    const zones = state.values.localisations as Record<string, { protection?: number; armor?: string; wounds?: string }>;
+    assert.equal(zones.tete.protection, 999);
+    assert.equal(zones.tete.armor!.length, 200);
+    assert.equal(zones.inconnue, undefined);
+    const l5r = officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:l5r-5")!, "fr");
+    const note = templateFields(l5r).find((field) => field.type === "note")!;
+    assert.throws(() => applySheetOps(l5r, { values: {}, overrides: {} }, [{ op: "set", key: note.key, value: "x" }]), SheetOpError);
+  });
+  it("les compétences et extras d'un bandeau ne s'affichent pas deux fois", () => {
+    const keys = embeddedKeys(templateFields(td));
+    assert.ok(keys.has("competences"));
+    assert.ok(keys.has("de_savoir") && keys.has("xp_savoir"));
+  });
+  it("vérifie groupes, approches, extras et localisations", () => {
+    const body = (patch: { skills?: Record<string, unknown>; stat?: Record<string, unknown>; zones?: unknown[] }) =>
+      templateBodySchema.parse({
+        nameField: "nom",
+        tabs: [
+          {
+            key: "t",
+            title: "T",
+            sections: [
+              {
+                key: "s",
+                title: "S",
+                fields: [
+                  { key: "nom", label: "Nom", type: "text" },
+                  { key: "de", label: "Dé", type: "text" },
+                  { key: "air", label: "Air", type: "stat", ...patch.stat },
+                  { key: "comp", label: "Compétences", type: "skills", mode: "rank", rows: [{ key: "a", label: "A", group: "G" }], ...patch.skills },
+                  { key: "loc", label: "Localisations", type: "zones", zones: patch.zones ?? [{ key: "tete", label: "Tête", mod: -2 }], hit: "@protection + @mod" },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    assert.deepEqual(validateTemplate(body({ skills: { groups: [{ group: "G", approaches: [{ label: "Ruse", stat: "air" }] }] }, stat: { extras: ["de"] } })), []);
+    assert.ok(validateTemplate(body({ skills: { groups: [{ group: "Inconnu" }] } })).length > 0);
+    assert.ok(validateTemplate(body({ skills: { groups: [{ group: "G", approaches: [{ label: "Ruse", stat: "nope" }] }] } })).length > 0);
+    assert.ok(validateTemplate(body({ stat: { extras: ["comp"] } })).length > 0);
+    assert.ok(validateTemplate(body({ zones: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).length > 0);
   });
 });

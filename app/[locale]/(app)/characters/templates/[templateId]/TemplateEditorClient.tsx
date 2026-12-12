@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   AlignLeft, ArrowDown, ArrowLeft, ArrowUp, Braces, Check, CheckSquare, CircleDot, Dices, FileText, Gauge, Hash, Image as ImageIcon, LayoutList,
-  List, ListChecks, Loader2, Percent, Plus, Rows3, Smartphone, Sparkles, SquareStack, Table2, Trash2, TriangleAlert, Upload,
+  List, ListChecks, Loader2, Percent, Plus, Rows3, Smartphone, Sparkles, SquareStack, Table2, Trash2, TriangleAlert, Upload, PersonStanding,
+  StickyNote,
 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import {
 
 const ICONS: Record<FieldType, typeof Hash> = {
   text: AlignLeft, number: Hash, select: List, checkbox: CheckSquare, stat: SquareStack, gauge: Gauge, dots: CircleDot, percent: Percent,
-  dice: Dices, track: Rows3, table: Table2, skills: ListChecks, cards: LayoutList, image: ImageIcon, file: FileText,
+  dice: Dices, track: Rows3, table: Table2, skills: ListChecks, cards: LayoutList, image: ImageIcon, file: FileText, zones: PersonStanding, note: StickyNote,
 };
 
 type Game = { id: string; name: string };

@@ -39,8 +39,11 @@ export function valueShape(field: SheetField): string | null {
     }
     case "cards":
       return 'liste de {"title": texte, "text": texte, "tags": [texte]}';
+    case "zones":
+      return `{clé de zone: {"armor": texte, "protection": nombre, "wounds": texte}} — zones : ${field.zones.map((zone) => zone.key).join(", ")}`;
     case "image":
     case "file":
+    case "note":
       return null;
   }
 }

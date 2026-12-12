@@ -1,7 +1,10 @@
 import { CTHULHU_7 } from "./cthulhu7.ts";
 import { DND_2024 } from "./dnd2024.ts";
 import { localize, type OfficialBody, type OfficialLocale } from "./helpers.ts";
+import { L5R } from "./l5r.ts";
+import { ONE_RING } from "./onering.ts";
 import { STARWARS_EDGE } from "./starwars-edge.ts";
+import { TE_DEUM } from "./tedeum.ts";
 import type { TemplateBody } from "../template.ts";
 
 /**
@@ -56,6 +59,39 @@ export const OFFICIAL_TEMPLATES: OfficialTemplate[] = [
     },
     gameSlugs: ["cthulhu", "appel-de-cthulhu"],
     body: CTHULHU_7,
+  },
+  {
+    id: "official:one-ring-2",
+    version: 1,
+    name: { fr: "L'Anneau Unique (2e édition)", en: "The One Ring (2nd edition)" },
+    description: {
+      fr: "Seuils de réussite, compétences favorites, endurance, espoir, ombre, charge et parade calculées.",
+      en: "Target numbers, favoured skills, endurance, hope, shadow, load and parry computed.",
+    },
+    gameSlugs: ["one-ring", "the-one-ring", "anneau-unique"],
+    body: ONE_RING,
+  },
+  {
+    id: "official:te-deum",
+    version: 1,
+    name: { fr: "Te Deum pour un massacre", en: "Te Deum pour un massacre" },
+    description: {
+      fr: "Caractéristiques et compétences en bandeaux, Providence, localisations avec « Touché » calculé.",
+      en: "Characteristics and skills in bands, Providence, hit locations with computed Hit.",
+    },
+    gameSlugs: ["te-deum", "tedeum", "te-deum-pour-un-massacre"],
+    body: TE_DEUM,
+  },
+  {
+    id: "official:l5r-5",
+    version: 1,
+    name: { fr: "La Légende des Cinq Anneaux (5e édition)", en: "Legend of the Five Rings (5th edition)" },
+    description: {
+      fr: "Anneaux, approches par famille de compétences, endurance, sang-froid, attention et vigilance calculés.",
+      en: "Rings, approaches per skill group, endurance, composure, focus and vigilance computed.",
+    },
+    gameSlugs: ["l5r", "l5a", "legende-des-5-anneaux"],
+    body: L5R,
   },
 ];
 

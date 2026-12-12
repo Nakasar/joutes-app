@@ -9973,7 +9973,9 @@
       "skills": "Skills",
       "cards": "Cards",
       "image": "Image",
-      "file": "File"
+      "file": "File",
+      "zones": "Hit locations",
+      "note": "Reminder"
     },
     "list": {
       "title": "My characters",
@@ -10090,7 +10092,12 @@
       "addCard": "Add an entry",
       "changeImage": "Change image",
       "file": "File",
-      "attach": "Attach an image"
+      "attach": "Attach an image",
+      "zoneArmor": "Armour",
+      "zoneProtection": "Protection",
+      "zoneWounds": "Wounds",
+      "zoneHit": "Value",
+      "approaches": "Approaches"
     },
     "share": {
       "title": "Share the sheet",
@@ -10207,7 +10214,8 @@
         "plain": "Plain",
         "band": "Band",
         "rule": "Rule",
-        "frame": "Frame"
+        "frame": "Frame",
+        "side": "In the margin"
       },
       "title": "Template editor",
       "back": "My templates",
@@ -10289,7 +10297,13 @@
           "diamond": "Diamonds",
           "list": "List",
           "table": "Table",
-          "nested": "Inside the characteristics"
+          "nested": "Inside the characteristics",
+          "plain": "Plain",
+          "ring": "Ring",
+          "band": "Band with skills",
+          "menu": "Drop-down",
+          "checks": "Checkboxes",
+          "silhouette": "Silhouette"
         },
         "label": "Label",
         "key": "Key",
@@ -10337,7 +10351,8 @@
         "skillModes": {
           "bonus": "Bonus (D&D, Pathfinder)",
           "pool": "Dice pool (Star Wars Edge)",
-          "percent": "Percentage (Cthulhu)"
+          "percent": "Percentage (Cthulhu)",
+          "rank": "Rank only"
         },
         "skillTotal": "Skill total",
         "skillTotalHint": "@rank, @stat and @stat.mod for the row.",
@@ -10351,7 +10366,20 @@
         "showSession": "Shown in session mode",
         "showTable": "Shown on the GM table view",
         "private": "Visible to the player only",
-        "gmEdit": "The GM can edit it"
+        "gmEdit": "The GM can edit it",
+        "modLabel": "Modifier label",
+        "glyph": "Sign (kanji, letter)",
+        "marks": "One box per row",
+        "marksLabel": "Box label",
+        "zones": "Locations (die range, name, modifier)",
+        "zoneRange": "Die",
+        "zoneMod": "Mod.",
+        "newZone": "Location",
+        "addZone": "Add a location",
+        "zoneHit": "Value computed per location",
+        "zoneHitHint": "@protection: the armour entered for the location; @mod: the location's modifier.",
+        "hitLabel": "Value name",
+        "noteText": "Text shown"
       }
     },
     "group": {
