@@ -106,6 +106,18 @@ export const TOOL_POLICIES = {
     update_product_tracking: { access: "account", effect: "update" },
     log_product_play: { access: "account", effect: "create" },
 
+    // Librairie de ressources (scénarios maison, aides de jeu, guides…)
+    search_library: { access: "optional", effect: "read" },
+    get_library_resource: { access: "optional", effect: "read" },
+    list_my_library: { access: "account", effect: "read" },
+    create_library_resource: { access: "account", effect: "create" },
+    update_library_resource: { access: "account", effect: "update" },
+    favorite_library_resource: { access: "account", effect: "update", idempotent: true },
+    review_library_resource: { access: "account", effect: "create" },
+    get_library_collection: { access: "optional", effect: "read" },
+    create_library_collection: { access: "account", effect: "create" },
+    add_to_library_collection: { access: "account", effect: "update" },
+
     // Wishlists
     list_wishlists: { access: "account", effect: "read" },
     get_wishlist: { access: "optional", effect: "read" },

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea.tsx";
 import ImageDropzone from "@/components/ImageDropzone.tsx";
 import { USER_CONTENT_KINDS, type UserContent, type UserContentKind } from "@/lib/types/UserContent";
 import { cn } from "@/lib/utils.ts";
+import { Link } from "@/i18n/navigation.ts";
 
 import { saveUserContentAction, type ContentError } from "./content-actions.ts";
 
@@ -36,6 +37,7 @@ export default function ContentForm({
   onCancel: () => void;
 }) {
   const t = useTranslations("Account.contents");
+  const tLibrary = useTranslations("Library.account");
   const [kind, setKind] = useState<UserContentKind>(content?.kind ?? "video");
   const [title, setTitle] = useState(content?.title ?? "");
   const [summary, setSummary] = useState(content?.summary ?? "");
@@ -86,7 +88,9 @@ export default function ContentForm({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">{t("form.kind")}</legend>
           <div className="flex flex-wrap gap-2">
-            {USER_CONTENT_KINDS.map((value) => (
+            {/* Les articles s'écrivent désormais dans la librairie, en Guide : seul un
+                article déjà là se modifie encore ici, le temps de la migration. */}
+            {USER_CONTENT_KINDS.filter((value) => value !== "article" || content?.kind === "article").map((value) => (
               <button
                 key={value}
                 type="button"
@@ -103,6 +107,11 @@ export default function ContentForm({
               </button>
             ))}
           </div>
+          <p className="text-xs text-muted-foreground">
+            <Link href="/library/new" className="underline">
+              {tLibrary("articlesMoved")}
+            </Link>
+          </p>
         </fieldset>
 
         <div className="flex flex-col gap-1.5">

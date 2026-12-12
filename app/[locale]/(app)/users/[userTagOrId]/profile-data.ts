@@ -8,6 +8,7 @@ import { connection } from "next/server";
 import { unlockedMostRecentFirst } from "@/lib/achievements/unlocked.ts";
 import { auth } from "@/lib/auth.ts";
 import { getAchievementsForUser } from "@/lib/db/achievements.ts";
+import { searchResources } from "@/lib/db/library-resources.ts";
 import { readAchievementShowcase } from "@/lib/achievements/board-data.ts";
 import { searchDecks } from "@/lib/db/decks.ts";
 import { areUsersFriends, getPendingRequestBetween } from "@/lib/db/friends.ts";
@@ -273,6 +274,14 @@ export const readProfileDecks = cache(async (userTagOrId: string): Promise<Deck[
 
   const pinned = decks.find((deck) => deck.id === pinnedId);
   return pinned ? [pinned, ...decks.filter((deck) => deck.id !== pinnedId)] : decks;
+});
+
+/** Les ressources publiques du compte dans la librairie (guides, scénarios…). */
+export const readProfileResources = cache(async (userTagOrId: string) => {
+  const { user, isPublic } = await requireProfile(userTagOrId);
+  if (!isPublic) return [];
+  const page = await searchResources({ authorId: user.id, sort: "recent", page: 1, limit: 12 });
+  return page.resources;
 });
 
 export const readProfileContents = cache(async (userTagOrId: string) => {

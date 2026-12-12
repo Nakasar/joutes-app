@@ -17,10 +17,12 @@ import { readLiveEmbed } from "@/lib/media/live-embed.ts";
 import { userProfilePath } from "@/lib/users/handle.ts";
 
 import ProfileContents from "./ProfileContents.tsx";
+import { ResourceCard } from "@/components/library/ResourceCard.tsx";
 import PinnedDeckGrid from "./PinnedDeckGrid.tsx";
 import {
   readProfileAchievementBoard,
   readProfileContents,
+  readProfileResources,
   readProfileDecks,
   readProfileLists,
   readProfileLive,
@@ -199,14 +201,16 @@ export async function DecksSection({ userTagOrId }: { userTagOrId: string }) {
 
 /** Les publications du compte, filtrables par genre. */
 export async function PublicationsSection({ userTagOrId }: { userTagOrId: string }) {
-  const [contents, subject, viewer, t] = await Promise.all([
+  const [contents, resources, subject, viewer, t, tLibrary] = await Promise.all([
     readProfileContents(userTagOrId),
+    readProfileResources(userTagOrId),
     requireProfile(userTagOrId),
     readProfileViewer(userTagOrId),
     getTranslations("Users.profile.publications"),
+    getTranslations("Library"),
   ]);
 
-  if (contents.length === 0) {
+  if (contents.length === 0 && resources.length === 0) {
     return null;
   }
 
@@ -221,7 +225,25 @@ export async function PublicationsSection({ userTagOrId }: { userTagOrId: string
         )}
       </div>
 
-      <ProfileContents
+      {resources.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold">{tLibrary("profile.title")}</h3>
+            {viewer.isOwner && (
+              <Button variant="ghost" size="sm" asChild className="ml-auto">
+                <Link href="/account?tab=library">{t("manage")}</Link>
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {resources.map((resource) => (
+              <ResourceCard key={resource.id} resource={resource} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {contents.length > 0 ? <ProfileContents
         contents={contents.map((content) => ({
           id: content.id,
           kind: content.kind,
@@ -233,7 +255,7 @@ export async function PublicationsSection({ userTagOrId }: { userTagOrId: string
           publishedAt: content.publishedAt,
         }))}
         profilePath={`/users/${encodeURIComponent(subject.user.displayName && subject.user.discriminator ? `${subject.user.displayName}${subject.user.discriminator}` : subject.user.id)}`}
-      />
+      /> : null}
     </section>
   );
 }

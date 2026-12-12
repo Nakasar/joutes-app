@@ -56,6 +56,9 @@ export const mcpLinks = {
     metaTournament: (gameSlugOrId: string, date: string, slug: string, env?: Env) =>
         joutesUrl(`/games/${segment(gameSlugOrId)}/meta/tournois/${segment(date)}/${segment(slug)}`, env),
     deck: (deckId: string, env?: Env) => joutesUrl(`/decks/${segment(deckId)}`, env),
+    /** Une ressource de la librairie (scénario maison, aide de jeu, guide…). */
+    libraryResource: (resourceId: string, env?: Env) => joutesUrl(`/library/${segment(resourceId)}`, env),
+    libraryCollection: (collectionId: string, env?: Env) => joutesUrl(`/library/collections/${segment(collectionId)}`, env),
     /** « Mes decks ». */
     decks: (env?: Env) => joutesUrl(`/decks`, env),
     deckEdit: (deckId: string, env?: Env) => joutesUrl(`/decks/${segment(deckId)}/edit`, env),
