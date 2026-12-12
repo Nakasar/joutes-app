@@ -11,7 +11,9 @@ export async function sheetFetch<T = unknown>(url: string, init: RequestInit & {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error((data as { error?: string }).error ?? `Erreur ${response.status}`) as Error & { status?: number; data?: unknown };
+    const raw = (data as { error?: string | { message?: string } }).error;
+    const message = typeof raw === "string" ? raw : (raw?.message ?? `Erreur ${response.status}`);
+    const error = new Error(message) as Error & { status?: number; data?: unknown };
     error.status = response.status;
     error.data = data;
     throw error;

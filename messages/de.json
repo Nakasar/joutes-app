@@ -9901,6 +9901,13 @@
         "session": "Sitzungsende",
         "restore": "Vor Wiederherstellung",
         "template": "Vor Vorlagen-Update"
+      },
+      "title": {
+        "created": "Erstellt",
+        "copy": "Kopie von {name}",
+        "copyUnnamed": "Kopie eines Charakters",
+        "template": "Vor Version {version} der Vorlage",
+        "session": "Sitzung {session}"
       }
     },
     "update": {

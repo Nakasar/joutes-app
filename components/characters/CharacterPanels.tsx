@@ -210,7 +210,12 @@ export function HistoryPanel({ characterId, onRestored }: { characterId: string;
               <History className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
-                  {version.label ?? t(`kind.${version.kind}`)}
+                  {version.label ??
+                    (version.title
+                      ? version.title.key === "copy" && !version.title.name
+                        ? t("title.copyUnnamed")
+                        : t(`title.${version.title.key}`, version.title)
+                      : t(`kind.${version.kind}`))}
                   <Badge variant="outline" className="ml-2">
                     {t(`kind.${version.kind}`)}
                   </Badge>

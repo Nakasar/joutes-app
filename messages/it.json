@@ -9901,6 +9901,13 @@
         "session": "Fine sessione",
         "restore": "Prima del ripristino",
         "template": "Prima dell'aggiornamento del modello"
+      },
+      "title": {
+        "created": "Creazione",
+        "copy": "Copia di {name}",
+        "copyUnnamed": "Copia di un personaggio",
+        "template": "Prima della versione {version} del modello",
+        "session": "Sessione {session}"
       }
     },
     "update": {

@@ -9,9 +9,9 @@ import { isGroupMember } from "@/lib/db/social-circle";
 import { countCampaignSession, getCampaign } from "@/lib/db/campaigns";
 import { countTemplateUse, getLatestTemplateVersion, getTemplateBody, getTemplateInfo, isOfficialTemplateId, templateNames } from "@/lib/db/sheet-templates";
 import { computeSheet, defaultValues, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues, type FileValue } from "@/lib/sheets/compute";
-import { applySheetOps, cleanFieldValue, publicValues, SheetOpError, type SheetOp, type SheetWriter } from "@/lib/sheets/ops";
+import { applySheetOps, cleanFieldValue, publicOverrides, publicValues, SheetOpError, type SheetOp, type SheetWriter } from "@/lib/sheets/ops";
 import { diffTemplates, migrateValues, type FormerValue, type TemplateChange } from "@/lib/sheets/migrate";
-import { fieldSchema, isFieldKey, templateFields, type TemplateBody } from "@/lib/sheets/template";
+import { fieldSchema, isFieldKey, templateFields, type SheetField, type TemplateBody } from "@/lib/sheets/template";
 import { officialLocale } from "@/lib/sheets/templates";
 import type {
   Campaign,
@@ -20,6 +20,7 @@ import type {
   CharacterSummary,
   CharacterVersion,
   CharacterVersionKind,
+  CharacterVersionTitle,
   CharacterVisibility,
   TemplateRef,
 } from "@/lib/types/Character";
@@ -48,13 +49,15 @@ function newToken(): string {
 }
 
 /** Ce que les listes montrent, recopié des valeurs à chaque écriture. */
-function digest(body: TemplateBody, values: SheetValues, overrides: SheetOverrides, extra: ExtraField[]): { name: string; subtitle?: string; portrait?: string } {
+function digest(body: TemplateBody, allValues: SheetValues, overrides: SheetOverrides, extra: ExtraField[]): { name: string; subtitle?: string; portrait?: string } {
+  // Le nom, le sous-titre et le portrait sont lus par tout le groupe : un champ réservé au joueur n'y entre pas.
+  const values = publicValues(body, allValues, extra);
   const name = typeof values[body.nameField] === "string" && (values[body.nameField] as string).trim() ? (values[body.nameField] as string).trim().slice(0, 120) : "";
   const computed = computeSheet(body, values, overrides, extra);
   const parts = (body.subtitleFields ?? [])
     .map((fieldKey) => {
       const field = computed.fields.get(fieldKey);
-      if (!field) return "";
+      if (!field || field.private) return "";
       const value = computed.value(fieldKey);
       if (value === null || value === "" || (Array.isArray(value) && !value.length)) return "";
       return field.type === "number" ? `${field.label} ${value}` : String(value);
@@ -62,6 +65,31 @@ function digest(body: TemplateBody, values: SheetValues, overrides: SheetOverrid
     .filter(Boolean);
   const portrait = body.portraitField && typeof values[body.portraitField] === "string" ? (values[body.portraitField] as string) : undefined;
   return { name, ...(parts.length ? { subtitle: parts.join(" · ").slice(0, 200) } : {}), ...(portrait ? { portrait } : {}) };
+}
+
+/** Un champ qui calcule quelque chose (nombre, modificateur, maximum, total, dés). */
+function hasFormula(field: SheetField): boolean {
+  switch (field.type) {
+    case "number":
+    case "dice":
+      return Boolean(field.formula);
+    case "stat":
+      return Boolean(field.mod);
+    case "gauge":
+      return typeof field.max === "string";
+    case "dots":
+      return typeof field.count === "string";
+    case "skills":
+      return Boolean(field.total);
+    default:
+      return false;
+  }
+}
+
+/** Le modèle augmenté des champs ajoutés à la fiche, dans un onglet à part (pour la migration). */
+function withExtraFields(body: TemplateBody, extra: ExtraField[]): TemplateBody {
+  if (!extra.length) return body;
+  return { ...body, tabs: [...body.tabs, { key: "x_extra", title: "+", sections: [{ key: "x_extra", title: "", fields: extra.map((item) => item.field) }] }] };
 }
 
 async function hydrate(docs: Doc[], viewerId: string | null): Promise<Character[]> {
@@ -164,6 +192,7 @@ export async function getCharacterView(id: string, viewerId: string | null, opti
   if (!body) throw new CharacterError("Le modèle de cette fiche est introuvable.", 500);
   if (!access.isOwner) {
     character.values = publicValues(body, character.values, character.extraFields);
+    character.overrides = publicOverrides(body, character.overrides, character.extraFields);
     character.extraFields = character.extraFields.filter((extra) => !extra.field.private);
     character.former = {};
   }
@@ -243,6 +272,7 @@ export async function listCampaignCharacters(campaignId: string, viewerId: strin
     const body = await getTemplateBody(character.template);
     if (body && character.ownerId !== viewerId) {
       character.values = publicValues(body, character.values, character.extraFields);
+      character.overrides = publicOverrides(body, character.overrides, character.extraFields);
       character.extraFields = character.extraFields.filter((extra) => !extra.field.private);
     }
     result.push({ ...summarize(character, body, names.get(character.template.id) ?? ""), character, body });
@@ -364,14 +394,14 @@ export async function createCharacter(ownerId: string, input: CreateCharacterInp
     updatedAt: now,
   });
   await countTemplateUse(info.id, 1);
-  await recordVersion(result.insertedId, { kind: "milestone", label: "Création", createdById: ownerId });
+  await recordVersion(result.insertedId, { kind: "milestone", title: { key: "created" }, createdById: ownerId });
   return result.insertedId.toString();
 }
 
 /** Garde l'état actuel de la fiche dans son historique. */
 async function recordVersion(
   characterId: ObjectId,
-  { kind, label, summary, createdById, at }: { kind: CharacterVersionKind; label?: string; summary?: string; createdById?: string; at?: Date },
+  { kind, label, title, summary, createdById, at }: { kind: CharacterVersionKind; label?: string; title?: CharacterVersionTitle; summary?: string; createdById?: string; at?: Date },
   snapshot?: Doc,
 ): Promise<void> {
   const doc = snapshot ?? (await db.collection(CHARACTERS).findOne({ _id: characterId }));
@@ -381,6 +411,7 @@ async function recordVersion(
     rev: doc.rev ?? 0,
     kind,
     ...(label ? { label: label.slice(0, 80) } : {}),
+    ...(title ? { title } : {}),
     ...(summary ? { summary: summary.slice(0, 200) } : {}),
     template: doc.template,
     values: doc.values ?? {},
@@ -437,7 +468,9 @@ export async function applyCharacterOps(id: string, viewerId: string, ops: Sheet
       const last = await db.collection(VERSIONS).findOne({ characterId: doc._id }, { sort: { createdAt: -1 }, projection: { rev: 1 } });
       if (!last || last.rev !== doc.rev) await recordVersion(doc._id, { kind: "auto", at: doc.updatedAt as Date, createdById: doc.lastEditorId }, doc);
     }
-    return { rev, values: writer === "owner" ? next.values : publicValues(body, next.values, extra), overrides: next.overrides };
+    return writer === "owner"
+      ? { rev, values: next.values, overrides: next.overrides }
+      : { rev, values: publicValues(body, next.values, extra), overrides: publicOverrides(body, next.overrides, extra) };
   }
   throw new CharacterError("La fiche change trop vite : réessayez.", 409);
 }
@@ -490,7 +523,7 @@ export async function updateCharacterSettings(id: string, ownerId: string, input
       const item = (raw ?? {}) as { section?: unknown; field?: unknown };
       const parsed = fieldSchema.safeParse(item.field);
       if (!parsed.success) throw new CharacterError(`Champ ajouté invalide : ${parsed.error.issues[0]?.message ?? ""}`);
-      if (["skills", "number"].includes(parsed.data.type) && "formula" in parsed.data && parsed.data.formula) throw new CharacterError("Un champ ajouté à une fiche n'a pas de formule.");
+      if (hasFormula(parsed.data)) throw new CharacterError("Un champ ajouté à une fiche n'a pas de formule.");
       if (taken.has(parsed.data.key)) throw new CharacterError(`La clé « ${parsed.data.key} » existe déjà.`);
       taken.add(parsed.data.key);
       const section = typeof item.section === "string" && isFieldKey(item.section) ? item.section : undefined;
@@ -508,12 +541,19 @@ export async function upgradeCharacterTemplate(id: string, ownerId: string): Pro
   const before = await getTemplateBody(doc.template);
   const latest = await getLatestTemplateVersion(doc.template.id, doc.template.locale);
   if (!before || !latest || latest.version <= doc.template.version) return;
-  await recordVersion(doc._id, { kind: "template", label: `Avant la version ${latest.version} du modèle`, createdById: ownerId }, doc);
-  const migrated = migrateValues(before, latest.body, doc.values ?? {}, doc.overrides ?? {}, (doc.former ?? {}) as Record<string, FormerValue>);
   const taken = new Set(templateFields(latest.body).map((field) => field.key));
-  const extra = ((doc.extraFields ?? []) as ExtraField[]).filter((item) => !taken.has(item.field.key));
-  await db.collection(CHARACTERS).updateOne(
-    { _id: doc._id },
+  const oldExtra = (doc.extraFields ?? []) as ExtraField[];
+  const extra = oldExtra.filter((item) => !taken.has(item.field.key));
+  // Les champs ajoutés à la fiche font partie de la migration : sans eux, leurs valeurs partiraient dans « Anciens champs ».
+  const migrated = migrateValues(
+    withExtraFields(before, oldExtra),
+    withExtraFields(latest.body, extra),
+    doc.values ?? {},
+    doc.overrides ?? {},
+    (doc.former ?? {}) as Record<string, FormerValue>,
+  );
+  const result = await db.collection(CHARACTERS).updateOne(
+    { _id: doc._id, rev: doc.rev ?? 0 },
     {
       $set: {
         template: { ...doc.template, version: latest.version },
@@ -527,6 +567,8 @@ export async function upgradeCharacterTemplate(id: string, ownerId: string): Pro
       },
     },
   );
+  if (result.modifiedCount === 0) throw new CharacterError("La fiche vient de changer : réessayez la mise à jour.", 409);
+  await recordVersion(doc._id, { kind: "template", title: { key: "template", version: latest.version }, createdById: ownerId }, doc);
 }
 
 /** Copie une fiche (la sienne, ou un pré-tiré) dans son propre compte. */
@@ -539,6 +581,7 @@ export async function copyCharacter(id: string, viewerId: string, options: { lin
   if (!body) throw new CharacterError("Le modèle de cette fiche est introuvable.", 500);
   const isOwner = access.isOwner;
   const values = isOwner ? doc.values : publicValues(body, doc.values ?? {}, doc.extraFields ?? []);
+  const overrides = isOwner ? (doc.overrides ?? {}) : publicOverrides(body, doc.overrides ?? {}, doc.extraFields ?? []);
   const extra = ((doc.extraFields ?? []) as ExtraField[]).filter((item) => isOwner || !item.field.private);
   const attach = await attachTargets(viewerId, { campaignId: options.campaignId });
   const now = new Date();
@@ -547,10 +590,10 @@ export async function copyCharacter(id: string, viewerId: string, options: { lin
     ...(attach.gameId ?? doc.gameId ? { gameId: attach.gameId ?? doc.gameId } : {}),
     template: doc.template,
     values,
-    overrides: doc.overrides ?? {},
+    overrides,
     extraFields: extra,
     former: {},
-    ...digest(body, values, doc.overrides ?? {}, extra),
+    ...digest(body, values, overrides, extra),
     visibility: attach.playGroupId ? "group" : "private",
     ...(attach.playGroupId ? { playGroupId: attach.playGroupId } : {}),
     ...(attach.campaignId ? { campaignId: attach.campaignId } : {}),
@@ -563,7 +606,7 @@ export async function copyCharacter(id: string, viewerId: string, options: { lin
     updatedAt: now,
   });
   await countTemplateUse(doc.template.id, 1);
-  await recordVersion(result.insertedId, { kind: "milestone", label: `Copie de ${doc.name || "personnage"}`, createdById: viewerId });
+  await recordVersion(result.insertedId, { kind: "milestone", title: { key: "copy", ...(doc.name ? { name: String(doc.name).slice(0, 120) } : {}) }, createdById: viewerId });
   return result.insertedId.toString();
 }
 
@@ -593,6 +636,7 @@ export async function listCharacterVersions(id: string, ownerId: string): Promis
     rev: version.rev,
     kind: version.kind,
     ...(version.label ? { label: version.label } : {}),
+    ...(version.title ? { title: version.title } : {}),
     ...(version.summary ? { summary: version.summary } : {}),
     createdAt: (version.createdAt as Date).toISOString(),
     ...(version.createdById ? { createdById: version.createdById, createdByName: names.get(version.createdById) } : {}),
@@ -620,11 +664,10 @@ export async function restoreCharacterVersion(id: string, versionId: string, own
   if (!doc || doc.ownerId.toString() !== ownerId || !ObjectId.isValid(versionId)) throw new CharacterError("Fiche introuvable.", 404);
   const version = await db.collection(VERSIONS).findOne({ _id: new ObjectId(versionId), characterId: doc._id });
   if (!version) throw new CharacterError("Version introuvable.", 404);
-  await recordVersion(doc._id, { kind: "restore", label: "Avant restauration", createdById: ownerId }, doc);
   const body = await getTemplateBody(version.template);
   if (!body) throw new CharacterError("Le modèle de cette version est introuvable.", 500);
-  await db.collection(CHARACTERS).updateOne(
-    { _id: doc._id },
+  const result = await db.collection(CHARACTERS).updateOne(
+    { _id: doc._id, rev: doc.rev ?? 0 },
     {
       $set: {
         template: version.template,
@@ -638,6 +681,30 @@ export async function restoreCharacterVersion(id: string, versionId: string, own
       },
     },
   );
+  if (result.modifiedCount === 0) throw new CharacterError("La fiche vient de changer : réessayez la restauration.", 409);
+  // L'état d'avant entre dans l'historique une fois la restauration acquise.
+  await recordVersion(doc._id, { kind: "restore", createdById: ownerId }, doc);
+}
+
+/**
+ * Verse l'expérience sur la dernière révision de la fiche : une saisie du
+ * joueur faite pendant la clôture n'est pas écrasée.
+ */
+async function grantXp(characterId: ObjectId, body: TemplateBody, xp: number, gmUserId: string): Promise<void> {
+  const xpField = body.xpField!;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const doc = await db.collection(CHARACTERS).findOne({ _id: characterId });
+    if (!doc) return;
+    const current = typeof doc.values?.[xpField] === "number" ? (doc.values[xpField] as number) : 0;
+    const values = { ...(doc.values ?? {}), [xpField]: current + xp };
+    const extra = (doc.extraFields ?? []) as ExtraField[];
+    const result = await db.collection(CHARACTERS).updateOne(
+      { _id: characterId, rev: doc.rev ?? 0 },
+      { $set: { values, ...digest(body, values, doc.overrides ?? {}, extra), rev: (doc.rev ?? 0) + 1, updatedAt: new Date(), lastEditorId: gmUserId } },
+    );
+    if (result.modifiedCount > 0) return;
+  }
+  throw new CharacterError("Une fiche change trop vite : relancez la fin de séance.", 409);
 }
 
 /**
@@ -652,17 +719,13 @@ export async function closeCampaignSession(campaignId: string, gmUserId: string,
     .collection(CHARACTERS)
     .find({ campaignId: new ObjectId(campaignId), deleted: { $ne: true }, archived: { $ne: true }, visibility: { $ne: "private" } })
     .toArray();
-  const label = input.label?.trim() || `Séance ${session}`;
+  const label = input.label?.trim();
   for (const doc of docs) {
     const body = await getTemplateBody(doc.template);
-    if (body?.xpField && input.xp && input.xp > 0) {
-      const current = typeof doc.values?.[body.xpField] === "number" ? (doc.values[body.xpField] as number) : 0;
-      const values = { ...(doc.values ?? {}), [body.xpField]: current + input.xp };
-      await db.collection(CHARACTERS).updateOne({ _id: doc._id }, { $set: { values, rev: (doc.rev ?? 0) + 1, updatedAt: new Date() } });
-    }
+    if (body?.xpField && input.xp && input.xp > 0) await grantXp(doc._id, body, input.xp, gmUserId);
     await recordVersion(doc._id, {
       kind: "session",
-      label,
+      ...(label ? { label } : { title: { key: "session", session } }),
       ...(input.xp && body?.xpField ? { summary: `+${input.xp} XP` } : {}),
       createdById: gmUserId,
     });

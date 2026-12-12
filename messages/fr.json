@@ -9901,6 +9901,13 @@
         "session": "Fin de séance",
         "restore": "Avant restauration",
         "template": "Avant mise à jour du modèle"
+      },
+      "title": {
+        "created": "Création",
+        "copy": "Copie de {name}",
+        "copyUnnamed": "Copie d'un personnage",
+        "template": "Avant la version {version} du modèle",
+        "session": "Séance {session}"
       }
     },
     "update": {

@@ -9901,6 +9901,13 @@
         "session": "End of session",
         "restore": "Before restore",
         "template": "Before template update"
+      },
+      "title": {
+        "created": "Created",
+        "copy": "Copy of {name}",
+        "copyUnnamed": "Copy of a character",
+        "template": "Before template version {version}",
+        "session": "Session {session}"
       }
     },
     "update": {

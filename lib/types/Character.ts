@@ -94,12 +94,24 @@ export type CharacterSummary = Pick<
 
 export type CharacterVersionKind = "auto" | "milestone" | "session" | "restore" | "template";
 
+/**
+ * Le titre d'une version écrite par l'app (création, copie, mise à jour du
+ * modèle, séance) : traduit à l'affichage, jamais stocké en toutes lettres.
+ */
+export type CharacterVersionTitle =
+  | { key: "created" }
+  | { key: "copy"; name?: string }
+  | { key: "template"; version: number }
+  | { key: "session"; session: number };
+
 export type CharacterVersion = {
   id: string;
   characterId: string;
   rev: number;
   kind: CharacterVersionKind;
+  /** Saisi par une personne (jalon, séance nommée). */
   label?: string;
+  title?: CharacterVersionTitle;
   /** Ce qui a changé depuis la version précédente, en une phrase. */
   summary?: string;
   createdAt: string;

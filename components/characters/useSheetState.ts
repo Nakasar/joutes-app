@@ -31,7 +31,21 @@ export function useSheetState(
   const [status, setStatus] = useState<SaveStatus>("idle");
   const confirmed = useRef<SheetState>(initial);
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef(0);
+  /** Les lots envoyés ou en attente, dans l'ordre : l'écran = l'état confirmé + ces lots rejoués. */
+  const pending = useRef<SheetOp[][]>([]);
+
+  /** Rejoue sur l'état confirmé ce qui n'a pas encore de réponse (un lot devenu impossible est oublié). */
+  const replay = useCallback(() => {
+    let next = confirmed.current;
+    for (const ops of pending.current) {
+      try {
+        next = applySheetOps(body, next, ops, { writer, extra });
+      } catch {
+        // Le serveur le refusera aussi : l'écran ne le montre plus.
+      }
+    }
+    setState(next);
+  }, [body, writer, extra, setState]);
 
   const apply = useCallback(
     (ops: SheetOp[]) => {
@@ -44,33 +58,33 @@ export function useSheetState(
       }
       setState(next);
       setStatus("saving");
-      pending.current += 1;
+      pending.current.push(ops);
       queue.current = queue.current.then(async () => {
         try {
           const result = await sheetFetch<{ values: SheetState["values"]; overrides: SheetState["overrides"] }>(`/api/characters/${characterId}`, {
             method: "PATCH",
             json: { ops },
           });
+          // Le MJ ne reçoit que les champs publics, ceux qu'il voit déjà : la réponse remplace l'état confirmé.
           confirmed.current = { values: result.values, overrides: result.overrides };
-          pending.current -= 1;
-          if (pending.current === 0) {
-            // Le MJ ne reçoit que les champs publics : on garde ce qu'il voit déjà.
-            setState((current) => (writer === "owner" ? confirmed.current : { values: { ...current.values, ...result.values }, overrides: current.overrides }));
-            setStatus("saved");
-          }
+          pending.current.shift();
+          replay();
+          if (pending.current.length === 0) setStatus("saved");
         } catch (error) {
-          pending.current -= 1;
+          // Seul le lot refusé disparaît : ceux qui suivent partiront quand même, l'écran les garde.
+          pending.current.shift();
           toast.error((error as Error).message);
-          setState(confirmed.current);
+          replay();
           setStatus("error");
         }
       });
     },
-    [body, writer, extra, characterId, setState],
+    [body, writer, extra, characterId, setState, replay],
   );
 
   const reset = useCallback((next: SheetState) => {
     confirmed.current = next;
+    pending.current = [];
     setState(next);
   }, [setState]);
 

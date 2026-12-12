@@ -11,5 +11,11 @@ export async function importGate(request: Request, userId: string): Promise<Next
   if (!(await userHasEntitlement(userId, "sub:sheet-import"))) {
     return NextResponse.json({ error: "L'import par IA est réservé à Joutes Expert.", code: "expert" }, { status: 403 });
   }
-  return (await rateLimitResponse(request, RATE_LIMITS.sheetImportDaily, `user:${userId}`)) ?? null;
+  const limited = await rateLimitResponse(request, RATE_LIMITS.sheetImportDaily, `user:${userId}`);
+  if (!limited) return null;
+  // Le corps générique (`{ error: { message } }`) s'afficherait « [object Object] » : les routes des fiches rendent une phrase.
+  return NextResponse.json(
+    { error: "Vous avez atteint la limite d'imports par IA pour aujourd'hui. Réessayez demain.", code: "rate_limited" },
+    { status: 429, headers: { "Retry-After": limited.headers.get("Retry-After") ?? "86400" } },
+  );
 }

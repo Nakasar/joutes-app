@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { CharacterError, applyCharacterOps, closeCampaignSession, createCharacter, getCharacterView, listCampaignCharacters, listMyCharacters } from "@/lib/db/characters";
 import { CampaignError, getCampaign, listCampaignsForUser } from "@/lib/db/campaigns";
-import { getLatestTemplateVersion, listTemplatesForCreation, SheetTemplateError } from "@/lib/db/sheet-templates";
+import { getLatestTemplateVersion, getTemplateInfo, listTemplatesForCreation, SheetTemplateError } from "@/lib/db/sheet-templates";
 import { describeCharacterLine, describeSheet, describeWritable } from "@/lib/mcp/characters";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import { describeTemplateForAi } from "@/lib/sheets/describe";
@@ -68,6 +68,8 @@ async function handleGet(args: { characterId: string }, extra: ServerContext): P
 async function handleTemplates(args: { gameName?: string; templateId?: string }, extra: ServerContext): Promise<ToolResult> {
     const userId = userIdFrom(extra)!;
     if (args.templateId) {
+        // Même règle que la route HTTP : un modèle privé d'un autre joueur reste introuvable.
+        if (!(await getTemplateInfo(args.templateId, userId, LOCALE))) return errorResult("Modèle introuvable.");
         const latest = await getLatestTemplateVersion(args.templateId, args.templateId.startsWith("official:") ? LOCALE : undefined);
         if (!latest) return errorResult("Modèle introuvable.");
         return textResult(`Modèle ${args.templateId}, version ${latest.version} :\n\n${describeTemplateForAi(latest.body)}`);

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
 import { templateBodySchema, validateTemplate, keyFromLabel, type TemplateBody } from "./template.ts";
 import { computeSheet, defaultValues, displayValue } from "./compute.ts";
-import { applySheetOps, publicValues, SheetOpError, type SheetState } from "./ops.ts";
+import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
 import { OFFICIAL_TEMPLATES, officialBody } from "./templates/index.ts";
 
@@ -70,6 +70,10 @@ describe("validateTemplate", () => {
     assert.match(messages, /introuvable/);
     assert.match(messages, /tournent en rond/);
     assert.match(messages, /pas de partie « max »/);
+  });
+  it("refuse un champ « pour moi seul » dans le nom ou le sous-titre", () => {
+    const body = { ...tiny([{ key: "secret", label: "Secret", type: "text", private: true }]), subtitleFields: ["secret"] };
+    assert.match(validateTemplate(body).map((issue) => issue.message).join("\n"), /réservé au joueur/);
   });
   it("refuse une clé mal formée", () => {
     assert.throws(() => tiny([{ key: "Mauvaise Clé", label: "X", type: "text" }]));
@@ -145,8 +149,12 @@ describe("fiche D&D 2024", () => {
     applySheetOps(body, { values, overrides: {} }, [{ op: "inc", key: "pv", by: -2 }], { writer: "gm" });
     assert.throws(() => applySheetOps(body, { values, overrides: {} }, [{ op: "set", key: "nom", value: "X" }], { writer: "gm" }), SheetOpError);
   });
-  it("cache les champs « pour moi seul »", () => {
+  it("le repos reste au joueur", () => {
+    assert.throws(() => applySheetOps(body, { values, overrides: {} }, [{ op: "rest", rest: (body.rests ?? [])[0].key }], { writer: "gm" }), SheetOpError);
+  });
+  it("cache les champs « pour moi seul », valeurs forcées comprises", () => {
     assert.equal("notes_privees" in publicValues(body, { ...values, notes_privees: "secret" }), false);
+    assert.deepEqual(publicOverrides(body, { notes_privees: 3, "for.mod": 2 }), { "for.mod": 2 });
   });
   it("refuse un choix hors liste", () => {
     assert.throws(() => applySheetOps(body, { values, overrides: {} }, [{ op: "set", key: "etats", value: "Volant" }]), SheetOpError);

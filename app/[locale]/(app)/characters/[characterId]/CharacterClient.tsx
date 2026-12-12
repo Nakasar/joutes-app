@@ -31,7 +31,7 @@ function Sheet({ view, session, onReload }: { view: CharacterView; session: bool
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {editable && (body.rests ?? []).map((rest) => (
+        {access.isOwner && (body.rests ?? []).map((rest) => (
           <Button key={rest.key} type="button" variant="outline" size="sm" onClick={() => apply([{ op: "rest", rest: rest.key }])}>
             {rest.key.includes("long") ? <Moon /> : <Sun />} {rest.label}
           </Button>
