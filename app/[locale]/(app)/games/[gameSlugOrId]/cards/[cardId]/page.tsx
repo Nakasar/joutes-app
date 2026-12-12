@@ -140,6 +140,7 @@ async function CardDetail({
   if (!game) {
     return (
       <div className="container mx-auto p-6">
+        <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'}/>
         <div className="flex flex-row flex-wrap justify-between">
           <div className="flex flex-row flex-wrap gap-4">
             <Button asChild>
@@ -147,7 +148,6 @@ async function CardDetail({
             </Button>
             <h1 className="text-3xl font-bold mb-6">{t("cards.detail.notFoundTitle")}</h1>
           </div>
-          <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'}/>
         </div>
 
         <p>{t("cards.detail.notFoundMessage", {cardId})}</p>
@@ -170,6 +170,7 @@ async function CardDetail({
   if (!card) {
     return (
       <div className="container mx-auto p-6">
+        <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'}/>
         <div className="flex flex-row flex-wrap justify-between">
           <div className="flex flex-row flex-wrap gap-4">
             <Button asChild>
@@ -177,7 +178,6 @@ async function CardDetail({
             </Button>
             <h1 className="text-3xl font-bold mb-6">{t("cards.detail.notFoundTitle")}</h1>
           </div>
-          <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'}/>
         </div>
 
         <p>{t("cards.detail.notFoundMessage", {cardId})}</p>
@@ -717,13 +717,15 @@ async function CardNav({params}: {params: Promise<{ cardId: string; gameSlugOrId
   const t = await getTranslations("Games");
 
   return (
-    <div className="flex flex-row flex-wrap justify-between gap-4">
+    <>
+      <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'} />
+      <div className="flex flex-row flex-wrap justify-between gap-4">
       <div className="flex flex-row flex-wrap items-center gap-4">
         <Button asChild variant="outline">
           <BackLink href={`/games/${gameSlugOrId}/cards`} label={t("cards.detail.backToList")}>← </BackLink>
         </Button>
       </div>
-      <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'cards'} />
     </div>
+    </>
   );
 }

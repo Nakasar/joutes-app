@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   type NavGame,
   gameToolLinks,
+  menuToolLinks,
   selectMenuGames,
+  shortcutToolLinks,
   showsGameTools,
 } from "./nav-menu";
 
@@ -116,7 +118,7 @@ describe("gameToolLinks", () => {
   it("n'ouvre que les outils activés par le jeu", () => {
     assert.deepEqual(
       gameToolLinks(magic).map((tool) => tool.key),
-      ["hub", "cards", "collection", "deckChecker", "decks"],
+      ["hub", "cards", "decks", "deckChecker", "companion", "loop", "scanner", "collection"],
     );
   });
 
@@ -132,9 +134,9 @@ describe("gameToolLinks", () => {
       gameToolLinks(game).map((tool) => tool.href),
       [
         "/games/shatterpoint",
+        "/games/shatterpoint/news",
         "/games/shatterpoint/decks",
         "/games/shatterpoint/meta",
-        "/games/shatterpoint/news",
         "/games/shatterpoint/quizz",
       ],
     );
@@ -158,7 +160,36 @@ describe("gameToolLinks", () => {
   it("rend au moins la fiche du jeu, même sans aucun fanion", () => {
     assert.deepEqual(
       gameToolLinks({ id: "abc", name: "Nu", slug: "nu" }),
-      [{ key: "hub", href: "/games/nu" }],
+      [{ key: "hub", href: "/games/nu", group: "home" }],
+    );
+  });
+});
+
+describe("menuToolLinks", () => {
+  it("ne garde que les outils les plus utilisés, dans l'ordre du menu", () => {
+    const game: NavGame = {
+      id: "r",
+      name: "Riftbound",
+      slug: "riftbound",
+      features: { cards: true, rules: true, decks: true, meta: true, play: true, quizz: true, news: true },
+    };
+
+    assert.deepEqual(
+      menuToolLinks(game).map((tool) => tool.key),
+      ["cards", "decks", "meta", "play", "rules"],
+    );
+  });
+});
+
+describe("shortcutToolLinks", () => {
+  it("propose trois raccourcis, jamais l'outil courant", () => {
+    assert.deepEqual(
+      shortcutToolLinks(magic, "cards").map((tool) => tool.key),
+      ["decks", "collection"],
+    );
+    assert.deepEqual(
+      shortcutToolLinks({ ...magic, features: { ...magic.features, play: true, rules: true } }, "decks").map((tool) => tool.key),
+      ["cards", "play", "collection"],
     );
   });
 });

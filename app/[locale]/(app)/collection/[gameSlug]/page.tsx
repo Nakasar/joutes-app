@@ -20,6 +20,7 @@ import { hasProducts } from "@/lib/db/products.ts";
 import { ObjectId } from "mongodb";
 import { collectionFormatsForGame } from "@/lib/collection/formats";
 import GameCollectionBrowser from "./GameCollectionBrowser.tsx";
+import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
 
 export async function generateMetadata({
   params,
@@ -86,7 +87,8 @@ async function GameCollectionPageContent({
   const gameSlugOrId = game.slug ?? game.id;
 
   return (
-    <div className="container mx-auto p-4 sm:p-6">
+    <div className="container mx-auto space-y-4 p-4 sm:p-6">
+      <GameToolsNavBar gameSlug={gameSlugOrId} currentTab="collection" />
       <GameCollectionBrowser
         gameSlug={gameSlugOrId}
         gameName={game.name}

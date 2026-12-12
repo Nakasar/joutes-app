@@ -9347,7 +9347,48 @@
     }
   },
   "Navigation": {
-    "back": "Indietro"
+    "notFound": {
+      "title": "Pagina non trovata",
+      "description": "Questa pagina non esiste o è stata spostata.",
+      "games": "Sfoglia i giochi",
+      "home": "Torna alla home"
+    },
+    "back": "Indietro",
+    "gameTools": {
+      "hub": "Pagina del gioco",
+      "cards": "Carte",
+      "products": "Prodotti",
+      "news": "Notizie",
+      "social": "Social",
+      "decks": "Mazzi",
+      "meta": "Meta",
+      "deckChecker": "Verifica mazzo",
+      "cubes": "Cubi",
+      "play": "Gioca",
+      "tournaments": "Tornei",
+      "companion": "Compagno",
+      "battleReports": "Resoconto",
+      "rules": "Regole",
+      "policies": "Politiche",
+      "quizz": "Quiz",
+      "loop": "Lente",
+      "scanner": "Scanner",
+      "collection": "La mia collezione",
+      "groups": {
+        "discover": "Scopri",
+        "build": "Costruisci",
+        "play": "Gioca",
+        "reference": "Riferimento",
+        "table": "Al tavolo"
+      },
+      "breadcrumb": "Percorso del gioco",
+      "games": "Giochi",
+      "findGame": "Cerca un gioco",
+      "allGames": "Tutti i giochi",
+      "findTool": "Vai a uno strumento di {game}…",
+      "shortcuts": "Scorciatoie",
+      "allTools": "Tutti gli strumenti…"
+    }
   },
   "EventHighlights": {
     "lairPick": "Scelta del locale",

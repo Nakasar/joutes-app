@@ -9,7 +9,7 @@ import { GAME_TYPES } from "@/lib/constants/game-types.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
-import { ArrowLeft, Calendar, Users, MapPin } from "lucide-react";
+import { Calendar, Users, MapPin } from "lucide-react";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
 import { getUserById } from "@/lib/db/users.ts";
@@ -29,7 +29,7 @@ import {
   GameHeroSkeleton,
   GameSectionSkeleton,
 } from "./GamePortalSkeletons.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
+import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { isCompanionGame } from "@/lib/companion/state";
 
 interface GameDetailPageProps {
@@ -183,12 +183,11 @@ async function GameHero({ params }: GameDetailPageProps) {
         <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-900 to-black" />
       )}
 
-      <div className="absolute top-8 left-8 z-20">
-        <Button variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-black/70" asChild>
-          <BackLink href="/games" label={t("detail.back")}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-          </BackLink>
-        </Button>
+      {/* Le fil d'Ariane du jeu, le même que sur ses pages d'outil : il tient
+          lieu de bouton retour et ouvre tous les outils sans descendre jusqu'à
+          la section « Outils ». */}
+      <div className="absolute inset-x-0 top-4 z-20 mx-auto w-full max-w-7xl px-8">
+        <GameToolsNavBar gameSlug={game.slug ?? game.id} />
       </div>
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-8 pt-24 pb-16 space-y-6">
@@ -299,7 +298,7 @@ async function GameTools({ params }: GameDetailPageProps) {
 
   return (
     <section>
-      <h2 className="text-3xl font-bold text-white">{t("detail.tools")}</h2>
+      <h2 id="outils" className="scroll-mt-24 text-3xl font-bold text-white">{t("detail.tools")}</h2>
         <div className="grid md:grid-cols-2 gap-6 mt-4">
           {game.features?.cards && (
             <Link href={`/games/${game.slug}/cards`} className="group">
@@ -311,7 +310,7 @@ async function GameTools({ params }: GameDetailPageProps) {
           )}
 
           {game.features?.tournaments && (
-            <Link href={`/games/${game.slug}/tournaments`} className="group">
+            <Link href="/tournaments" className="group">
               <div className="bg-gradient-to-br from-green-900/30 to-green-800/20 backdrop-blur-sm rounded-xl border border-green-500/20 p-8 hover:border-green-500/50 transition-all hover:scale-105">
                 <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsTournaments.title")}</h3>
                 <p className="text-gray-300">{t("detail.toolsTournaments.description")}</p>

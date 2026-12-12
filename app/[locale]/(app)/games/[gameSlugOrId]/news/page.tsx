@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
-import { ArrowLeft, ChevronLeft, ChevronRight, PenSquare } from "lucide-react";
+import { ChevronLeft, ChevronRight, PenSquare } from "lucide-react";
 import { auth } from "@/lib/auth.ts";
 import { hasPermission } from "@/lib/db/permissions.ts";
 import { headers } from "next/headers";
@@ -16,7 +16,6 @@ import {
   GameToolHeaderSkeleton,
 } from "@/components/games/GameToolSkeletons.tsx";
 import NewsCard from "./NewsCard.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 const PAGE_SIZE = 9;
 
@@ -93,17 +92,13 @@ async function NewsHeader({ params }: { params: GameParams }) {
   const t = await getTranslations("Games.news");
 
   return (
-    <div className="flex flex-row flex-wrap justify-between gap-4">
+    <>
+      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="news" />
+      <div className="flex flex-row flex-wrap justify-between gap-4">
       <div className="flex flex-row flex-wrap items-center gap-4">
-        <Button asChild variant="outline">
-          <BackLink href={`/games/${game.slug ?? gameSlugOrId}`} label={t("back")}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-          </BackLink>
-        </Button>
         <h1 className="text-3xl font-bold">{t("title", { gameName: game.name })}</h1>
       </div>
       <div className="flex flex-row flex-wrap items-center gap-4">
-        <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="news" />
         {/* Pas de silhouette : ce bouton ne s'affiche qu'à la rédaction, et lui
             réserver sa place la ferait sauter pour tous les autres. Sa frontière
             est ici plutôt qu'autour de l'en-tête : le droit se lit à la requête,
@@ -113,6 +108,7 @@ async function NewsHeader({ params }: { params: GameParams }) {
         </Suspense>
       </div>
     </div>
+    </>
   );
 }
 

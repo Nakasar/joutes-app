@@ -3,7 +3,7 @@ import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../../globals.css";
-import Header from "@/components/Header.tsx";
+import HeaderWithGames from "@/components/HeaderWithGames.tsx";
 import HeaderFallback from "@/components/HeaderFallback.tsx";
 import FooterFallback from "@/components/FooterFallback.tsx";
 import { DateTime } from "luxon";
@@ -237,7 +237,7 @@ async function LocalizedFrame({ children }: { children: React.ReactNode }) {
             site. Le repli en reprend la silhouette pour que rien ne saute
             quand le vrai en-tête le remplace. */}
         <Suspense fallback={<HeaderFallback />}>
-          <Header />
+          <HeaderWithGames />
         </Suspense>
         <main className="flex-1">
           {children}

@@ -15,9 +15,7 @@ import {
   GameToolGridSkeleton,
   GameToolHeaderSkeleton,
 } from "@/components/games/GameToolSkeletons.tsx";
-import { Button } from "@/components/ui/button.tsx";
 import { GameDeckCreateButton } from "./GameDeckCreateButton.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 type GameParams = Promise<{ gameSlugOrId: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -99,15 +97,14 @@ async function DecksHeader({ params }: { params: GameParams }) {
   const t = await getTranslations("Games.decks");
 
   return (
-    <div className="flex flex-row flex-wrap justify-between gap-4">
+    <>
+      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="decks" />
+      <div className="flex flex-row flex-wrap justify-between gap-4">
       <div className="flex flex-row flex-wrap items-center gap-4">
-        <Button asChild variant="outline">
-          <BackLink href={`/games/${game.slug ?? gameSlugOrId}`} label={t("back")}>← </BackLink>
-        </Button>
         <h1 className="text-3xl font-bold">{t("title", { gameName: game.name })}</h1>
       </div>
-      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="decks" />
     </div>
+    </>
   );
 }
 

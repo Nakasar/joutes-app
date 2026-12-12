@@ -28,12 +28,13 @@ import {
 } from "@/components/ui/navigation-menu";
 import { GAMES_CHANGED_EVENT } from "@/lib/games/games-changed";
 import {
-  type GameToolKey,
   type NavGame,
   gameToolLinks,
+  menuToolLinks,
   selectMenuGames,
   showsGameTools,
 } from "@/lib/games/nav-menu";
+import { TOOL_ICONS } from "@/components/games/tool-icons";
 import {useTranslations} from "next-intl";
 import LocaleSwitcher from "@/components/locale-switcher";
 import { CommandBox } from "@/components/CommandBox";
@@ -84,23 +85,6 @@ const MAX_GAMES_IN_MENU = 5;
  */
 const navLinkStyle = cn(navigationMenuTriggerStyle(), "flex-row gap-0");
 
-/** Illustration de chaque outil d'un jeu, quand le menu les propose. */
-const GAME_TOOL_ICONS: Record<GameToolKey, LucideIcon> = {
-  hub: Dices,
-  cards: Layers,
-  tournaments: Trophy,
-  products: Package,
-  battleReports: Swords,
-  collection: Library,
-  rules: BookOpen,
-  policies: Scale,
-  cubes: Boxes,
-  deckChecker: ListChecks,
-  decks: Hammer,
-  meta: ChartLine,
-  news: Newspaper,
-  quizz: HelpCircle,
-};
 
 /**
  * Le coin du menu « Jeux » : son titre, et l'engrenage qui mène au choix des
@@ -172,8 +156,9 @@ function GameToolsSubmenu({ item, tools }: { item: MenuEntry; tools: MenuEntry[]
   );
 }
 
-export default function Header() {
+export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?: NavGame[] } = {}) {
   const t = useTranslations('Header');
+  const tTools = useTranslations('Navigation.gameTools');
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: session, isPending } = useSession();
@@ -241,36 +226,27 @@ export default function Header() {
   const gamesSelection = selectMenuGames({
     followed: followedGames,
     favoriteIds: favoriteGameIds,
-    defaults: DEFAULT_GAMES,
+    defaults: defaultGames,
   });
 
-  const toolLabels: Record<GameToolKey, string> = {
-    // « hub » n'est jamais rendu avec ce libellé : la fiche d'un jeu porte le
-    // nom du jeu, que l'appelant substitue. Il est là pour que la table reste
-    // complète, et que l'ajout d'un outil ne puisse pas l'oublier.
-    hub: t('menu.Jeux'),
-    cards: t('menu.tools.cards'),
-    tournaments: t('menu.Tournois'),
-    products: t('menu.tools.products'),
-    battleReports: t('menu.tools.battleReports'),
-    collection: t('menu.Collection'),
-    rules: t('menu.tools.rules'),
-    policies: t('menu.tools.policies'),
-    cubes: t('menu.tools.cubes'),
-    deckChecker: t('menu.tools.deckChecker'),
-    decks: t('menu.tools.decks'),
-    meta: t('menu.tools.meta'),
-    news: t('menu.tools.news'),
-    quizz: t('menu.tools.quizz'),
-  };
 
-  /** Les outils d'un jeu, prêts à afficher : lien, libellé, illustration. */
-  const toolsOf = (game: NavGame) =>
-    gameToolLinks(game).map((tool) => ({
-      href: tool.href,
-      label: tool.key === "hub" ? game.name : toolLabels[tool.key],
-      icon: GAME_TOOL_ICONS[tool.key],
-    }));
+  /**
+   * Les outils d'un jeu que le menu montre, prêts à afficher : les plus
+   * utilisés (`menuToolLinks`), puis « Tous les outils… » vers la fiche du jeu.
+   * La liste complète est dans le fil d'Ariane des pages du jeu.
+   */
+  const toolsOf = (game: NavGame) => {
+    const hub = gameToolLinks(game)[0];
+    return [
+      { href: hub.href, label: game.name, icon: TOOL_ICONS.hub },
+      ...menuToolLinks(game).map((tool) => ({
+        href: tool.href,
+        label: tTools(tool.key),
+        icon: TOOL_ICONS[tool.key],
+      })),
+      { href: `${hub.href}#outils`, label: tTools('allTools'), icon: TOOL_ICONS.hub },
+    ];
+  };
 
   // Un seul jeu à proposer : ses outils valent mieux qu'une liste d'un élément,
   // qui ne ferait qu'ajouter un clic avant d'y arriver.
@@ -301,7 +277,7 @@ export default function Header() {
           const tools = toolsOf(game);
           // Un jeu qui n'ouvre aucun outil n'a pas de sous-menu à montrer :
           // il ne resterait que sa fiche, déjà atteinte par l'entrée elle-même.
-          return [`/games/${game.slug ?? game.id}`, tools.length > 1 ? tools.slice(1) : []];
+          return [`/games/${game.slug ?? game.id}`, tools.length > 2 ? tools.slice(1) : []];
         })
       );
 

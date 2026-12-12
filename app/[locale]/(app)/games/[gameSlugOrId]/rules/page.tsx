@@ -1,9 +1,7 @@
-import {Button} from "@/components/ui/button.tsx";
 import {readGameBySlugOrId} from "@/lib/db/games-cached.ts";
 import { Link } from "@/i18n/navigation.ts";
 import {getTranslations, setRequestLocale} from "next-intl/server";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 
 export default async function GameRulesPage({params}: { params: Promise<{ locale: string; gameSlugOrId: string }> }) {
   const {locale, gameSlugOrId} = await params;
@@ -16,14 +14,11 @@ export default async function GameRulesPage({params}: { params: Promise<{ locale
   if (!game?.features?.rules) {
     return (
       <div className="container mx-auto p-6">
+        <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'rules'}/>
         <div className="flex flex-row flex-wrap justify-between">
           <div className="flex flex-row flex-wrap gap-4">
-            <Button asChild>
-              <BackLink href={`/games/${gameSlugOrId}`} className="text-blue-600 hover:underline" label={<><span className="hidden lg:inline">{t("cards.back")}</span></>}>← </BackLink>
-            </Button>
             <h1 className="text-3xl font-bold mb-4">{t("rules.notFoundTitle")}</h1>
           </div>
-          <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'rules'}/>
         </div>
         <p>{t("rules.notFoundDescription")}</p>
       </div>
@@ -40,14 +35,11 @@ export default async function GameRulesPage({params}: { params: Promise<{ locale
 
   return (
     <div className="container mx-auto p-6">
+      <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'rules'}/>
       <div className="flex flex-row flex-wrap justify-between">
         <div className="flex flex-row flex-wrap gap-4">
-          <Button asChild>
-            <BackLink href={`/games/${game.slug}`} className="text-blue-600 hover:underline" label={t("rules.back")}>← </BackLink>
-          </Button>
           <h1 className="text-3xl font-bold mb-4">{t("rules.title", {gameName: game.name})}</h1>
         </div>
-        <GameToolsNavBar gameSlug={gameSlugOrId} currentTab={'rules'}/>
       </div>
       <p className="mb-6">{t("rules.description", {gameName: game.name})}</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import {RiftboundDeckChecker} from "@/app/[locale]/(app)/games/riftbound/deck-checker/deck-checker.tsx";
 import {getTranslations} from "next-intl/server";
-import {Button} from "@/components/ui/button.tsx";
-import { Link } from "@/i18n/navigation.ts";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
 import {notFound} from "next/navigation";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
@@ -61,17 +59,8 @@ export default async function RiftboundDeckCheckerPage({ searchParams }: { searc
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex flex-row flex-wrap justify-between">
-        <div className="flex flex-row flex-wrap gap-4">
-          <Button asChild>
-            <Link href={`/games/riftbound`} className="text-blue-600 hover:underline">
-              ← <span className="hidden lg:inline">{t("back")}</span>
-            </Link>
-          </Button>
-          <h1 className="text-3xl font-bold mb-6">{t("title")}</h1>
-        </div>
-        <GameToolsNavBar gameSlug="riftbound" currentTab={'deckChecker'} />
-      </div>
+      <GameToolsNavBar gameSlug="riftbound" currentTab="deckChecker" />
+      <h1 className="text-3xl font-bold mb-6">{t("title")}</h1>
 
       <RiftboundDeckChecker input={input} />
     </div>

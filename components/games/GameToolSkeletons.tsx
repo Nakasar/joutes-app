@@ -1,44 +1,43 @@
 /**
  * Silhouettes du cadre commun aux outils de jeu.
  *
- * Onze pages partagent la même tête : un bouton de retour, un titre, et la
- * barre d'outils à droite. Elles partagent donc la même silhouette, plutôt que
+ * Les pages d'un jeu partagent la même tête : le fil d'Ariane du jeu, puis un
+ * titre. Elles partagent donc la même silhouette, plutôt que
  * onze approximations qui dériveraient chacune de leur côté.
  *
  * Les hauteurs sont relevées sur l'écran réel : bouton par défaut de 36 px,
- * titre en `text-3xl` (36 px de hauteur de ligne), boutons `secondary` de la
- * barre d'outils de 36 px eux aussi.
+ * titre en `text-3xl` (36 px de hauteur de ligne), sélecteurs du fil de 36 px
+ * eux aussi.
  *
  * Aucun `Link` localisé dedans : il rebloquerait la navigation que la frontière
  * vient de rendre instantanée (voir `components/HeaderFallback.tsx`).
  */
 
 /**
- * La barre d'outils seule. Elle montre trois pastilles sur grand écran et une
- * seule en dessous, comme la vraie barre qui bascule en menu déroulant à
- * `lg`. Le nombre exact d'outils dépend du jeu et reste inconnu ici : trois est
- * la valeur la plus fréquente, et un écart d'une pastille ne décale rien
- * puisque le bloc est aligné à droite.
+ * Le fil d'Ariane seul (`GameBreadcrumb`) : « Jeux », le sélecteur du jeu, le
+ * sélecteur de l'outil, puis les raccourcis à droite sur grand écran. Mêmes
+ * hauteurs (boutons de 36 px), même filet et même marge basse que le vrai.
  */
 export function GameToolsNavBarSkeleton() {
   return (
-    <div className="flex flex-row flex-wrap justify-end gap-2" aria-hidden>
-      <div className="hidden h-9 w-24 rounded-md bg-muted lg:block" />
-      <div className="hidden h-9 w-24 rounded-md bg-muted lg:block" />
+    <div className="mb-4 flex flex-row flex-wrap items-center gap-2 border-b pb-3" aria-hidden>
+      <div className="h-4 w-10 rounded bg-muted/60" />
+      <div className="h-9 w-32 rounded-md bg-muted" />
       <div className="h-9 w-28 rounded-md bg-muted" />
+      <div className="ml-auto hidden flex-row gap-2 md:flex">
+        <div className="h-8 w-20 rounded-full bg-muted/60" />
+        <div className="h-8 w-20 rounded-full bg-muted/60" />
+      </div>
     </div>
   );
 }
 
-/** Le cadre complet : retour, titre, barre d'outils. */
+/** Le cadre complet : fil d'Ariane, puis titre. */
 export function GameToolHeaderSkeleton({ titleWidth = "w-72" }: { titleWidth?: string }) {
   return (
-    <div className="flex animate-pulse flex-row flex-wrap justify-between" aria-hidden>
-      <div className="flex flex-row flex-wrap gap-4">
-        <div className="h-9 w-24 rounded-md bg-muted" />
-        <div className={`h-9 max-w-full rounded bg-muted ${titleWidth}`} />
-      </div>
+    <div className="animate-pulse" aria-hidden>
       <GameToolsNavBarSkeleton />
+      <div className={`h-9 max-w-full rounded bg-muted ${titleWidth}`} />
     </div>
   );
 }

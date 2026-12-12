@@ -6,8 +6,6 @@ import { ChartLine } from "lucide-react";
 import { DateTime } from "luxon";
 
 import { Link } from "@/i18n/navigation.ts";
-import { Button } from "@/components/ui/button.tsx";
-import { BackLink } from "@/components/navigation/BackLink.tsx";
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
 import { GameToolGridSkeleton, GameToolHeaderSkeleton } from "@/components/games/GameToolSkeletons.tsx";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
@@ -100,14 +98,11 @@ async function MetaHeader({ params }: { params: GameParams }) {
   const t = await getTranslations("Games.meta");
 
   return (
-    <div className="flex flex-row flex-wrap justify-between gap-4">
+    <>
+      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="meta" />
+      <div className="flex flex-row flex-wrap justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-row flex-wrap items-center gap-4">
-          <Button asChild variant="outline">
-            <BackLink href={`/games/${game.slug ?? gameSlugOrId}`} label={t("back")}>
-              ←{" "}
-            </BackLink>
-          </Button>
           <h1 className="flex items-center gap-2.5 text-3xl font-bold">
             <ChartLine className="size-7 text-primary" aria-hidden />
             {t("title", { gameName: game.name })}
@@ -115,8 +110,8 @@ async function MetaHeader({ params }: { params: GameParams }) {
         </div>
         <p className="text-muted-foreground">{t("description")}</p>
       </div>
-      <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="meta" />
     </div>
+    </>
   );
 }
 
