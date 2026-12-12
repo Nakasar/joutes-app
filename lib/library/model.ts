@@ -135,8 +135,9 @@ export function fileKindOf(contentType: string): FileKind | null {
 export type ResourceFile = {
   id: string;
   name: string;
-  url: string;
-  pathname: string;
+  /** Adresse du blob : montrée à l'auteur seulement ; les autres passent par la route de téléchargement. */
+  url?: string;
+  pathname?: string;
   size: number;
   contentType: string;
   kind: FileKind;
@@ -212,6 +213,13 @@ export type LibraryResource = {
   createdAt: string;
   updatedAt: string;
   publishedAt?: string;
+  /** Vrai si la ressource a un texte : les listes ne transportent pas le texte lui-même. */
+  hasBody?: boolean;
+  /**
+   * La clé du lien de partage d'une ressource « par lien » (`?k=`). Montrée à
+   * l'auteur seulement : l'identifiant seul se devine, pas cette clé.
+   */
+  shareKey?: string;
 };
 
 export type ResourceViewer = {
@@ -220,25 +228,67 @@ export type ResourceViewer = {
   playGroupIds?: string[];
   /** Modérateur de la librairie (administrateur). */
   moderator?: boolean;
+  /** La clé `?k=` du lien de partage, si la personne est arrivée par lui. */
+  shareKey?: string;
 };
 
 /** Qui peut lire une ressource (le lien direct compris). */
 export function canReadResource(
-  resource: Pick<LibraryResource, "authorId" | "visibility" | "playGroupId" | "status">,
+  resource: Pick<LibraryResource, "authorId" | "visibility" | "playGroupId" | "status" | "shareKey">,
   viewer: ResourceViewer,
+  options: { unlocked?: boolean } = {},
 ): boolean {
   if (viewer.moderator) return true;
   if (viewer.userId && viewer.userId === resource.authorId) return true;
   if (resource.status !== "published") return false;
   switch (resource.visibility) {
     case "public":
-    case "unlisted":
       return true;
+    case "unlisted":
+      // Le lien porte une clé aléatoire : l'identifiant seul ne suffit pas.
+      // `unlocked` : la personne l'a déjà eue (favori), ou l'auteur l'a mise dans sa collection.
+      return Boolean(options.unlocked || (resource.shareKey && viewer.shareKey === resource.shareKey));
     case "group":
       return Boolean(resource.playGroupId && viewer.playGroupIds?.includes(resource.playGroupId));
     default:
       return false;
   }
+}
+
+/**
+ * Le statut d'une ressource après une modification.
+ *
+ * Un compte sans Réputation (rang Page) qui montre à d'autres un PDF ou une
+ * archive que personne n'a relu attend un modérateur : c'est là que se glisse
+ * un livre du commerce scanné. « Pas relu » se juge sur la date d'ajout du
+ * fichier, comparée à la dernière relecture : un PDF ajouté pendant que la
+ * ressource était privée n'y échappe pas au moment où elle devient publique.
+ * Une ressource refusée ne repasse pas d'elle-même : l'auteur doit la modifier.
+ */
+export function nextResourceStatus(
+  resource: {
+    visibility: ResourceVisibility;
+    status: ResourceStatus;
+    files: { kind: FileKind; uploadedAt: Date }[];
+    filesReviewedAt?: Date;
+  },
+  context: { lowReputation: boolean; edited: boolean },
+): ResourceStatus {
+  const keepRejected = resource.status === "rejected" && !context.edited;
+  const reviewedAt = resource.filesReviewedAt;
+  const unreviewed = resource.files.some(
+    (file) => (file.kind === "pdf" || file.kind === "zip") && (!reviewedAt || file.uploadedAt > reviewedAt),
+  );
+  if (!unreviewed || resource.visibility === "private" || !context.lowReputation) return keepRejected ? "rejected" : "published";
+  return keepRejected ? "rejected" : "pending";
+}
+
+/** Un PDF ou un ZIP jamais relu : la réputation de l'auteur n'est lue que dans ce cas. */
+export function hasUnreviewedRiskyFile(resource: { files: { kind: FileKind; uploadedAt: Date }[]; filesReviewedAt?: Date }): boolean {
+  return resource.files.some(
+    (file) =>
+      (file.kind === "pdf" || file.kind === "zip") && (!resource.filesReviewedAt || file.uploadedAt > resource.filesReviewedAt),
+  );
 }
 
 /** Ce qui s'affiche dans une liste (librairie, fiche produit, profil). */
@@ -352,19 +402,41 @@ export type LibraryCollection = {
   description?: string;
   gameId?: string;
   visibility: CollectionVisibility;
+  /** Les entrées brutes : au propriétaire seulement (les autres lisent `entries`, filtrées). */
   items: CollectionItem[];
+  /** Le nombre d'entrées, pour les listes. */
+  itemCount: number;
   followers: number;
   createdAt: string;
   updatedAt: string;
+  /** Clé du lien de partage d'une collection « par lien », montrée au propriétaire seulement. */
+  shareKey?: string;
 };
 
 export function canReadCollection(
-  collection: Pick<LibraryCollection, "ownerId" | "visibility">,
+  collection: Pick<LibraryCollection, "ownerId" | "visibility" | "shareKey">,
   viewer: ResourceViewer,
+  options: { unlocked?: boolean } = {},
 ): boolean {
   if (viewer.moderator) return true;
   if (viewer.userId && viewer.userId === collection.ownerId) return true;
-  return collection.visibility !== "private";
+  if (collection.visibility === "public") return true;
+  if (collection.visibility === "unlisted") {
+    return Boolean(options.unlocked || (collection.shareKey && viewer.shareKey === collection.shareKey));
+  }
+  return false;
+}
+
+/** Une clé de lien de partage : 128 bits aléatoires, lisibles dans une adresse. */
+export function newShareKey(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** L'adresse d'une page de la librairie, avec la clé de partage s'il y en a une. */
+export function withShareKey(path: string, shareKey?: string): string {
+  return shareKey ? `${path}${path.includes("?") ? "&" : "?"}k=${shareKey}` : path;
 }
 
 /** La clé du suivi d'un scénario maison, à côté des titres du commerce. */

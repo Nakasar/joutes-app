@@ -79,7 +79,10 @@ export function ResourceView({
   authorOthers,
   tracking,
   community: initialCommunity,
+  shareKey: viewedWithKey,
 }: {
+  /** La clé `?k=` avec laquelle la page a été ouverte (ressource « par lien »). */
+  shareKey?: string;
   resource: LibraryResource;
   favorite: boolean;
   myReview: LibraryReview | null;
@@ -104,6 +107,9 @@ export function ResourceView({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [community, setCommunity] = useState(initialCommunity);
+  // Une ressource « par lien » se lit avec sa clé : chaque appel la reporte.
+  const shareKey = resource.visibility === "unlisted" ? (resource.shareKey ?? viewedWithKey) : undefined;
+  const keyQuery = shareKey ? `?k=${shareKey}` : "";
 
   const Icon = KIND_ICONS[resource.kind];
   const playable = isPlayableKind(resource.kind) && Boolean(resource.gameId);
@@ -120,7 +126,7 @@ export function ResourceView({
     }
     const next = !favorite;
     setFavorite(next);
-    const response = await fetch(`/api/library/resources/${resource.id}/favorite`, {
+    const response = await fetch(`/api/library/resources/${resource.id}/favorite${keyQuery}`, {
       method: next ? "PUT" : "DELETE",
     }).catch(() => null);
     if (!response?.ok) {
@@ -132,7 +138,8 @@ export function ResourceView({
   };
 
   const copyLink = async () => {
-    await navigator.clipboard?.writeText(window.location.href.split("?")[0]!).catch(() => undefined);
+    const link = `${window.location.href.split("?")[0]!}${keyQuery}`;
+    await navigator.clipboard?.writeText(link).catch(() => undefined);
     toast.success(t("resource.copied"));
   };
 
@@ -292,14 +299,14 @@ export function ResourceView({
               <h2 className="text-lg font-semibold">{t("resource.files")}</h2>
               <ul className="flex flex-col gap-2">
                 {playerFiles.map((file) => (
-                  <FileRow key={file.id} resourceId={resource.id} file={file} locale={locale} />
+                  <FileRow key={file.id} resourceId={resource.id} file={file} locale={locale} keyQuery={keyQuery} />
                 ))}
               </ul>
               {gmFiles.length > 0 ? (
                 showGmFiles ? (
                   <ul className="flex flex-col gap-2">
                     {gmFiles.map((file) => (
-                      <FileRow key={file.id} resourceId={resource.id} file={file} locale={locale} />
+                      <FileRow key={file.id} resourceId={resource.id} file={file} locale={locale} keyQuery={keyQuery} />
                     ))}
                   </ul>
                 ) : (
@@ -349,6 +356,7 @@ export function ResourceView({
           {playable && signedIn ? (
             <ProductTracking
               baseUrl={`/api/library/resources/${resource.id}/tracking`}
+              query={keyQuery}
               productName={resource.title}
               adventure
               scenarios={[]}
@@ -366,6 +374,7 @@ export function ResourceView({
             signedIn={signedIn}
             isAuthor={isAuthor}
             moderator={moderator}
+            shareKey={shareKey}
           />
         </div>
 
@@ -479,7 +488,17 @@ export function ResourceView({
   );
 }
 
-function FileRow({ resourceId, file, locale }: { resourceId: string; file: ResourceFile; locale: string }) {
+function FileRow({
+  resourceId,
+  file,
+  locale,
+  keyQuery,
+}: {
+  resourceId: string;
+  file: ResourceFile;
+  locale: string;
+  keyQuery: string;
+}) {
   const t = useTranslations("Library.resource");
   const FileIcon = FILE_ICONS[file.kind];
   return (
@@ -494,7 +513,7 @@ function FileRow({ resourceId, file, locale }: { resourceId: string; file: Resou
         </p>
       </div>
       <Button asChild size="sm" variant="outline">
-        <a href={`/api/library/resources/${resourceId}/files/${file.id}`} target="_blank" rel="noopener">
+        <a href={`/api/library/resources/${resourceId}/files/${file.id}${keyQuery}`} target="_blank" rel="noopener">
           <Download />
           {t("download")}
         </a>

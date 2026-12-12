@@ -7,10 +7,13 @@
  * Chaque article (`userContents`, genre `article`) devient une ressource
  * `library-resources` de type Guide, qui garde son identifiant d'origine
  * (`legacyContentId`) : l'ancienne adresse `/users/<tag>?article=<id>` mène
- * ainsi au Guide. L'article est ensuite retiré du profil. Les vidéos et les
- * replays ne bougent pas.
+ * ainsi au Guide. L'article est ensuite retiré du profil, après une copie
+ * de sauvegarde dans `userContents-migrated-articles`, et ses signalements en
+ * attente suivent le Guide. Les vidéos et les replays ne bougent pas.
  *
- * Idempotent : un article déjà recopié n'est que retiré. La base visée est
+ * Idempotent, et sûr si deux exécutions se croisent : le Guide se crée par
+ * un upsert sur `legacyContentId` (index unique), un article déjà recopié
+ * n'est que retiré. La base visée est
  * celle de `MONGODB_URI`, lue dans l'environnement ou dans `.env.local` / `.env`.
  */
 
@@ -22,6 +25,8 @@ const dryRun = process.argv.includes("--dry-run");
 async function main() {
   const contents = db.collection<LegacyArticle>("userContents");
   const resources = db.collection("library-resources");
+  const backup = db.collection<LegacyArticle>("userContents-migrated-articles");
+  const reports = db.collection("reports");
   const now = new Date();
 
   let seen = 0;
@@ -41,9 +46,21 @@ async function main() {
     }
     if (dryRun) continue;
     if (doc) {
-      await resources.insertOne(doc);
-      created += 1;
+      const { _id, ...fields } = doc;
+      const result = await resources.updateOne(
+        { legacyContentId: article._id },
+        { $setOnInsert: { _id, ...fields } },
+        { upsert: true },
+      );
+      if (result.upsertedCount > 0) created += 1;
     }
+    const guide = await resources.findOne({ legacyContentId: article._id }, { projection: { _id: 1 } });
+    if (!guide) continue;
+    await backup.replaceOne({ _id: article._id }, article, { upsert: true });
+    await reports.updateMany(
+      { contentType: "user-content", contentId: article._id.toString() },
+      { $set: { contentType: "library-resource", contentId: guide._id.toString() } },
+    );
     await contents.deleteOne({ _id: article._id });
   }
 

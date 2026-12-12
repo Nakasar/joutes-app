@@ -27,17 +27,24 @@ import { plansForUserId } from "@/lib/subscriptions/access";
 type Params = Promise<{ locale: string; resourceId: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-async function sessionAndViewer() {
+/** La clé `?k=` du lien de partage, si elle a la bonne forme. */
+function shareKeyFrom(query: Record<string, string | string[] | undefined>): string | undefined {
+  const key = typeof query.k === "string" ? query.k.trim() : "";
+  return /^[a-f0-9]{32}$/.test(key) ? key : undefined;
+}
+
+async function sessionAndViewer(shareKey?: string) {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
   const moderator = isAdmin(session?.user?.email);
-  return { userId, moderator, viewer: await viewerFor(userId, moderator) };
+  const viewer = await viewerFor(userId, moderator);
+  return { userId, moderator, viewer: { ...viewer, ...(shareKey ? { shareKey } : {}) } };
 }
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }): Promise<Metadata> {
   const { resourceId } = await params;
   if (resourceId === "new") return { title: "Publier une ressource", robots: { index: false } };
-  const { viewer } = await sessionAndViewer();
+  const { viewer } = await sessionAndViewer(shareKeyFrom(await searchParams));
   const resource = await getResourceForViewer(resourceId, viewer);
   if (!resource) return { title: "Librairie" };
   const listed = resource.visibility === "public" && resource.status === "published";
@@ -79,11 +86,9 @@ export default async function LibraryResourcePage({
   params: Params;
   searchParams: SearchParams;
 }) {
-  const [{ locale, resourceId }, query, { userId, moderator, viewer }] = await Promise.all([
-    params,
-    searchParams,
-    sessionAndViewer(),
-  ]);
+  const [{ locale, resourceId }, query] = await Promise.all([params, searchParams]);
+  const shareKey = shareKeyFrom(query);
+  const { userId, moderator, viewer } = await sessionAndViewer(shareKey);
 
   if (resourceId === "new") {
     if (!userId) redirect(`/${locale}/login`);
@@ -144,6 +149,7 @@ export default async function LibraryResourcePage({
       authorOthers={others.resources.filter((other) => other.id !== resource.id).slice(0, 3)}
       tracking={tracking}
       community={community}
+      shareKey={shareKey}
     />
   );
 }

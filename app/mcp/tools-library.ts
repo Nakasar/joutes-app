@@ -241,9 +241,15 @@ async function handleSearch(
     );
 }
 
-async function handleGet(args: { resourceId: string; includeGmContent?: boolean }, extra: ServerContext): Promise<ToolResult> {
+/** La clé d'un lien de partage (`?k=` d'une adresse « par lien »), si elle a la bonne forme. */
+function shareKeyArg(value?: string): { shareKey?: string } {
+    const key = value?.trim();
+    return key && /^[a-f0-9]{32}$/.test(key) ? { shareKey: key } : {};
+}
+
+async function handleGet(args: { resourceId: string; includeGmContent?: boolean; shareKey?: string }, extra: ServerContext): Promise<ToolResult> {
     const userId = userIdFrom(extra);
-    const resource = await getResourceForViewer(args.resourceId, await viewerFor(userId));
+    const resource = await getResourceForViewer(args.resourceId, { ...(await viewerFor(userId)), ...shareKeyArg(args.shareKey) });
     if (!resource) return errorResult("Ressource introuvable, ou pas visible pour ce compte.");
     const [favorite, mine] = userId
         ? await Promise.all([isFavorite(resource.id, userId), getMyReview(resource.id, userId)])
@@ -268,7 +274,7 @@ async function handleListMine(_args: Record<string, never>, extra: ServerContext
             ...(favorites.length ? favorites.map(summaryLine) : ["(aucun)"]),
             `\nMes collections (${collections.length}) :`,
             ...(collections.length
-                ? collections.map((collection) => `- ${collection.title} [${collection.id}] · ${collection.items.length} élément(s) · ${collection.visibility}`)
+                ? collections.map((collection) => `- ${collection.title} [${collection.id}] · ${collection.itemCount} élément(s) · ${collection.visibility}`)
                 : ["(aucune)"]),
         ].join("\n"),
     );
@@ -361,8 +367,11 @@ async function handleReview(
     }
 }
 
-async function handleGetCollection(args: { collectionId: string }, extra: ServerContext): Promise<ToolResult> {
-    const collection = await getCollectionForViewer(args.collectionId, await viewerFor(userIdFrom(extra)));
+async function handleGetCollection(args: { collectionId: string; shareKey?: string }, extra: ServerContext): Promise<ToolResult> {
+    const collection = await getCollectionForViewer(args.collectionId, {
+        ...(await viewerFor(userIdFrom(extra))),
+        ...shareKeyArg(args.shareKey),
+    });
     if (!collection) return errorResult("Collection introuvable, ou pas visible pour ce compte.");
     const lines = (collection.entries ?? []).map((entry, index) =>
         entry.type === "resource"
@@ -424,7 +433,7 @@ async function handleAddToCollection(
     try {
         const collection = await addCollectionItem(args.collectionId, userId, item);
         return textResult(
-            `Ajouté à « ${collection.title} » (${collection.items.length} élément(s)).${linkLine(mcpLinks.libraryCollection(collection.id))}`,
+            `Ajouté à « ${collection.title} » (${collection.itemCount} élément(s)).${linkLine(mcpLinks.libraryCollection(collection.id))}`,
         );
     } catch (error) {
         return failure(error);
@@ -457,6 +466,7 @@ export function registerLibraryTools(server: McpServer) {
         inputSchema: {
             resourceId: z.string(),
             includeGmContent: z.boolean().optional().describe("Lire aussi les passages réservés au meneur, qui révèlent l'intrigue"),
+            shareKey: z.string().optional().describe("Pour une ressource « par lien » d'un autre membre : la valeur k= de son adresse de partage"),
         },
     }, withToolLogging("get_library_resource", handleGet));
 
@@ -507,7 +517,10 @@ export function registerLibraryTools(server: McpServer) {
     registerJoutesTool(server, "get_library_collection", {
         title: "Get a library collection",
         description: "Lit une collection thématique : ressources et produits du catalogue, dans l'ordre, avec leurs notes.",
-        inputSchema: { collectionId: z.string() },
+        inputSchema: {
+            collectionId: z.string(),
+            shareKey: z.string().optional().describe("Pour une collection « par lien » d'un autre membre : la valeur k= de son adresse de partage"),
+        },
     }, withToolLogging("get_library_collection", handleGetCollection));
 
     registerJoutesTool(server, "create_library_collection", {

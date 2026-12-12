@@ -6,14 +6,14 @@ import {
   isFollowingCollection,
   updateCollection,
 } from "@/lib/db/library-collections";
-import { invalid, librarySession, libraryErrorResponse, unauthenticated } from "@/lib/api/library";
+import { invalid, librarySession, libraryErrorResponse, shareKeyOf, unauthenticated } from "@/lib/api/library";
 import { collectionPatchSchema } from "@/lib/schemas/library.schema";
 
 type Params = { params: Promise<{ collectionId: string }> };
 
-export async function GET(_request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params }: Params) {
   const { collectionId } = await params;
-  const { userId, viewer } = await librarySession();
+  const { userId, viewer } = await librarySession(shareKeyOf(request));
   const collection = await getCollectionForViewer(collectionId, viewer);
   if (!collection) return NextResponse.json({ error: "Collection introuvable" }, { status: 404 });
   return NextResponse.json({

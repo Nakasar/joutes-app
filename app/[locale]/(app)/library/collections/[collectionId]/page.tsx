@@ -9,17 +9,25 @@ import { getCollectionForViewer, isFollowingCollection } from "@/lib/db/library-
 import { viewerFor } from "@/lib/db/library-resources";
 
 type Params = Promise<{ collectionId: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-async function load(collectionId: string) {
+/** La clé `?k=` du lien de partage, si elle a la bonne forme. */
+function shareKeyFrom(query: Record<string, string | string[] | undefined>): string | undefined {
+  const key = typeof query.k === "string" ? query.k.trim() : "";
+  return /^[a-f0-9]{32}$/.test(key) ? key : undefined;
+}
+
+async function load(collectionId: string, shareKey?: string) {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
   const moderator = isAdmin(session?.user?.email);
-  const collection = await getCollectionForViewer(collectionId, await viewerFor(userId, moderator));
+  const viewer = await viewerFor(userId, moderator);
+  const collection = await getCollectionForViewer(collectionId, { ...viewer, ...(shareKey ? { shareKey } : {}) });
   return { userId, moderator, collection };
 }
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { collection } = await load((await params).collectionId);
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }): Promise<Metadata> {
+  const { collection } = await load((await params).collectionId, shareKeyFrom(await searchParams));
   if (!collection) return { title: "Collection" };
   return {
     title: collection.title,
@@ -28,9 +36,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function LibraryCollectionPage({ params }: { params: Params }) {
+export default async function LibraryCollectionPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { collectionId } = await params;
-  const { userId, moderator, collection } = await load(collectionId);
+  const shareKey = shareKeyFrom(await searchParams);
+  const { userId, moderator, collection } = await load(collectionId, shareKey);
   if (!collection) notFound();
   const following = userId ? await isFollowingCollection(collection.id, userId) : false;
   return (
@@ -41,6 +50,7 @@ export default async function LibraryCollectionPage({ params }: { params: Params
       isOwner={userId === collection.ownerId}
       moderator={moderator}
       signedIn={Boolean(userId)}
+      shareKey={shareKey}
     />
   );
 }

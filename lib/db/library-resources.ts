@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { ObjectId, type Document, type Filter } from "mongodb";
-import { del, head } from "@vercel/blob";
+import { del, head, list } from "@vercel/blob";
 
 import db from "@/lib/mongodb";
 import { getGameById } from "@/lib/db/games";
@@ -20,8 +20,12 @@ import {
   blobFolderFor,
   canReadResource,
   fileKindOf,
+  hasUnreviewedRiskyFile,
+  newShareKey,
+  nextResourceStatus,
   nextVersionNumber,
   safeFileName,
+  withShareKey,
   sniffFileKind,
   type AuthorRef,
   type LibraryResource,
@@ -57,9 +61,10 @@ import type {
 const RESOURCES = "library-resources";
 const FAVORITES = "library-favorites";
 const REVIEWS = "library-reviews";
+const DOWNLOADS = "library-downloads";
 const USERS = "user";
 
-type FileDoc = Omit<ResourceFile, "uploadedAt"> & { uploadedAt: Date };
+type FileDoc = Omit<ResourceFile, "uploadedAt" | "url" | "pathname"> & { url: string; pathname: string; uploadedAt: Date };
 
 type ResourceDoc = {
   _id: ObjectId;
@@ -91,6 +96,12 @@ type ResourceDoc = {
   publishedAt?: Date;
   /** L'article du profil dont ce Guide vient (scripts/db/migrate-articles-to-library.ts). */
   legacyContentId?: ObjectId;
+  /** Clé du lien de partage (`?k=`) : sans elle, une ressource « par lien » ne se lit pas. */
+  shareKey?: string;
+  /** Vrai si `body` n'est pas vide : les listes ne lisent pas le texte, seulement ce drapeau. */
+  hasBody?: boolean;
+  /** Dernière relecture des fichiers par un modérateur : un PDF ou un ZIP plus récent n'est pas relu. */
+  filesReviewedAt?: Date;
 };
 
 type FavoriteDoc = { _id: ObjectId; userId: ObjectId; resourceId: ObjectId; createdAt: Date };
@@ -131,6 +142,10 @@ export class LibraryError extends Error {
 const resources = () => db.collection<ResourceDoc>(RESOURCES);
 const favorites = () => db.collection<FavoriteDoc>(FAVORITES);
 const reviews = () => db.collection<ReviewDoc>(REVIEWS);
+const downloads = () => db.collection<{ _id: ObjectId; resourceId: ObjectId; userId: ObjectId; at: Date }>(DOWNLOADS);
+
+/** Ce qu'une liste lit d'une ressource : ni le texte, ni l'historique des versions. */
+const LIST_PROJECTION = { body: 0, versions: 0 } as const;
 
 const EMPTY_STATS: LibraryResource["stats"] = {
   favorites: 0,
@@ -180,7 +195,15 @@ async function authorsByIds(ids: ObjectId[]): Promise<Map<string, AuthorRef>> {
   );
 }
 
-function toResource(doc: ResourceDoc): LibraryResource {
+/**
+ * Une ressource telle qu'elle sort de la base.
+ *
+ * Par défaut, ce qu'un lecteur quelconque peut recevoir : ni la clé de
+ * partage, ni l'adresse directe des fichiers (le téléchargement passe par la
+ * route qui contrôle l'accès). `owner` : l'auteur ou un modérateur.
+ */
+function toResource(doc: ResourceDoc, options: { owner?: boolean } = {}): LibraryResource {
+  const owner = Boolean(options.owner);
   return {
     id: doc._id.toString(),
     authorId: doc.authorId.toString(),
@@ -200,7 +223,11 @@ function toResource(doc: ResourceDoc): LibraryResource {
     ...(doc.play ? { play: doc.play } : {}),
     tags: doc.tags ?? [],
     ...(doc.coverUrl ? { coverUrl: doc.coverUrl } : {}),
-    files: (doc.files ?? []).map((file) => ({ ...file, uploadedAt: file.uploadedAt.toISOString() })),
+    files: (doc.files ?? []).map(({ url, pathname, ...file }) => ({
+      ...file,
+      ...(owner ? { url, pathname } : {}),
+      uploadedAt: file.uploadedAt.toISOString(),
+    })),
     links: doc.links ?? [],
     version: doc.version,
     versions: (doc.versions ?? []).map((version) => ({ ...version, at: version.at.toISOString() })),
@@ -208,11 +235,22 @@ function toResource(doc: ResourceDoc): LibraryResource {
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
     ...(doc.publishedAt ? { publishedAt: doc.publishedAt.toISOString() } : {}),
+    hasBody: doc.hasBody ?? Boolean(doc.body),
+    ...(owner && doc.shareKey ? { shareKey: doc.shareKey } : {}),
   };
 }
 
+/** Le lecteur peut-il lire ce document ? La clé de partage reste dans le serveur. */
+function readable(doc: ResourceDoc, viewer: ResourceViewer, options: { unlocked?: boolean } = {}): boolean {
+  return canReadResource({ ...toResource(doc), shareKey: doc.shareKey }, viewer, options);
+}
+
+function isOwner(doc: ResourceDoc, viewer: ResourceViewer): boolean {
+  return Boolean(viewer.moderator || (viewer.userId && viewer.userId === doc.authorId.toString()));
+}
+
 /** Auteurs, jeux et groupes, en une lecture par sorte plutôt qu'une par ressource. */
-async function hydrate(docs: ResourceDoc[]): Promise<LibraryResource[]> {
+async function hydrate(docs: ResourceDoc[], options: { owner?: boolean } = {}): Promise<LibraryResource[]> {
   const authors = await authorsByIds(docs.map((doc) => doc.authorId));
   const gameIds = [...new Set(docs.map((doc) => doc.gameId?.toString()).filter((id): id is string => Boolean(id)))];
   const games = new Map(
@@ -227,7 +265,7 @@ async function hydrate(docs: ResourceDoc[]): Promise<LibraryResource[]> {
     ),
   );
   return docs.map((doc) => {
-    const resource = toResource(doc);
+    const resource = toResource(doc, options);
     const author = authors.get(resource.authorId);
     return {
       ...resource,
@@ -252,10 +290,14 @@ export async function getResourceForViewer(id: string, viewer: ResourceViewer): 
   const _id = oid(id);
   if (!_id) return null;
   const doc = await resources().findOne({ _id });
-  if (!doc) return null;
-  const resource = toResource(doc);
-  if (!canReadResource(resource, viewer)) return null;
-  return (await hydrate([doc]))[0]!;
+  if (!doc || !readable(doc, viewer)) return null;
+  const owner = isOwner(doc, viewer);
+  if (owner && !doc.shareKey) {
+    // Ressource d'avant la clé de partage (articles migrés) : l'auteur en reçoit une.
+    doc.shareKey = newShareKey();
+    await resources().updateOne({ _id, shareKey: { $exists: false } }, { $set: { shareKey: doc.shareKey } });
+  }
+  return (await hydrate([doc], { owner }))[0]!;
 }
 
 async function getOwnedDoc(id: string, userId: string, moderator = false): Promise<ResourceDoc> {
@@ -320,8 +362,11 @@ export async function searchResources(search: ResourceSearch, viewerId?: string)
   if (search.sort === "favorites") {
     const userId = viewerId ? oid(viewerId) : null;
     if (!userId) return { resources: [], total: 0, page: 1, totalPages: 0 };
+    // Les 1 000 derniers favoris : au-delà, la liste ne se parcourt plus de toute façon.
     const ids = await favorites()
       .find({ userId }, { projection: { resourceId: 1 } })
+      .sort({ createdAt: -1 })
+      .limit(1000)
       .toArray();
     and.push({ _id: { $in: ids.map((favorite) => favorite.resourceId) } });
   }
@@ -332,11 +377,11 @@ export async function searchResources(search: ResourceSearch, viewerId?: string)
       ? { publishedAt: -1, _id: -1 }
       : search.sort === "rating"
         ? { "stats.score": -1, "stats.reviewCount": -1, _id: -1 }
-        : { "stats.favorites": -1, "stats.downloads": -1, publishedAt: -1, _id: -1 };
+        : { "stats.favorites": -1, publishedAt: -1, _id: -1 };
 
   const skip = (search.page - 1) * search.limit;
   const [docs, total] = await Promise.all([
-    resources().find(filter).sort(sort).skip(skip).limit(search.limit).toArray(),
+    resources().find(filter, { projection: LIST_PROJECTION }).sort(sort).skip(skip).limit(search.limit).toArray(),
     resources().countDocuments(filter),
   ]);
 
@@ -367,7 +412,7 @@ export async function listResourcesForProduct(
     $or: [{ productIds: productId }, { works: work }],
   };
   const [docs, total] = await Promise.all([
-    resources().find(filter).sort({ "stats.favorites": -1, publishedAt: -1 }).limit(limit).toArray(),
+    resources().find(filter, { projection: LIST_PROJECTION }).sort({ "stats.favorites": -1, publishedAt: -1, _id: -1 }).limit(limit).toArray(),
     resources().countDocuments(filter),
   ]);
   return { resources: await hydrate(docs), total };
@@ -377,8 +422,12 @@ export async function listResourcesForProduct(
 export async function listMyResources(authorId: string): Promise<HydratedResource[]> {
   const _id = oid(authorId);
   if (!_id) return [];
-  const docs = await resources().find({ authorId: _id }).sort({ updatedAt: -1 }).limit(MAX_RESOURCES_PER_USER).toArray();
-  return hydrate(docs);
+  const docs = await resources()
+    .find({ authorId: _id }, { projection: LIST_PROJECTION })
+    .sort({ updatedAt: -1 })
+    .limit(MAX_RESOURCES_PER_USER)
+    .toArray();
+  return hydrate(docs, { owner: true });
 }
 
 /** Les ressources réservées aux groupes de la personne. */
@@ -386,7 +435,7 @@ export async function listGroupResources(userId: string, limit = 50): Promise<Hy
   const groups = await getPlayGroupsForUser(userId);
   if (groups.length === 0) return [];
   const docs = await resources()
-    .find({ visibility: "group", status: "published", playGroupId: { $in: groups.map((group) => group.id) } })
+    .find({ visibility: "group", status: "published", playGroupId: { $in: groups.map((group) => group.id) } }, { projection: LIST_PROJECTION })
     .sort({ updatedAt: -1 })
     .limit(limit)
     .toArray();
@@ -398,20 +447,54 @@ export async function listFavoriteResources(userId: string, limit = 100): Promis
   if (!_id) return [];
   const favs = await favorites().find({ userId: _id }).sort({ createdAt: -1 }).limit(limit).toArray();
   if (favs.length === 0) return [];
-  const docs = await resources().find({ _id: { $in: favs.map((fav) => fav.resourceId) } }).toArray();
+  const docs = await resources()
+    .find({ _id: { $in: favs.map((fav) => fav.resourceId) } }, { projection: LIST_PROJECTION })
+    .toArray();
   const viewer = await viewerFor(userId);
   const byId = new Map(docs.map((doc) => [doc._id.toString(), doc]));
+  // Une ressource « par lien » mise en favori reste lisible : la personne a eu le lien.
   const ordered = favs
     .map((fav) => byId.get(fav.resourceId.toString()))
-    .filter((doc): doc is ResourceDoc => Boolean(doc) && canReadResource(toResource(doc!), viewer));
+    .filter((doc): doc is ResourceDoc => Boolean(doc) && readable(doc!, viewer, { unlocked: true }));
   return hydrate(ordered);
 }
 
-/** Lecture groupée pour les collections et le MCP, sans contrôle d'accès : l'appelant filtre. */
-export async function getResourcesByIds(ids: string[]): Promise<HydratedResource[]> {
+/**
+ * Lecture groupée pour les collections, filtrée pour le lecteur.
+ *
+ * `unlockedFor` : le propriétaire d'une collection ; ses propres ressources
+ * « par lien » se montrent dans sa collection, puisqu'il les y a mises.
+ */
+export async function getReadableResourcesByIds(
+  ids: string[],
+  viewer: ResourceViewer,
+  options: { unlockedFor?: string } = {},
+): Promise<HydratedResource[]> {
   const oids = ids.map(oid).filter((id): id is ObjectId => Boolean(id));
   if (oids.length === 0) return [];
-  return hydrate(await resources().find({ _id: { $in: oids } }).toArray());
+  const docs = await resources().find({ _id: { $in: oids } }, { projection: LIST_PROJECTION }).toArray();
+  return hydrate(
+    docs.filter((doc) => readable(doc, viewer, { unlocked: options.unlockedFor === doc.authorId.toString() })),
+  );
+}
+
+/** Pour vérifier les entrées d'une collection : le minimum, sans contrôle d'accès (l'appelant filtre). */
+export async function getResourceRefs(
+  ids: string[],
+): Promise<{ id: string; authorId: string; title: string; visibility: ResourceVisibility; status: ResourceStatus; playGroupId?: string }[]> {
+  const oids = ids.map(oid).filter((id): id is ObjectId => Boolean(id));
+  if (oids.length === 0) return [];
+  const docs = await resources()
+    .find({ _id: { $in: oids } }, { projection: { authorId: 1, title: 1, visibility: 1, status: 1, playGroupId: 1 } })
+    .toArray();
+  return docs.map((doc) => ({
+    id: doc._id.toString(),
+    authorId: doc.authorId.toString(),
+    title: doc.title,
+    visibility: doc.visibility,
+    status: doc.status,
+    ...(doc.playGroupId ? { playGroupId: doc.playGroupId } : {}),
+  }));
 }
 
 /** L'espace occupé par les fichiers d'un compte. */
@@ -428,6 +511,39 @@ export async function usedBytes(userId: string): Promise<number> {
   return row?.total ?? 0;
 }
 
+/** Un dépôt jamais rattaché est effacé au bout d'une heure : l'éditeur rattache dans la foulée. */
+const ORPHAN_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * L'espace occupé, compté dans le magasin de blobs lui-même : les fichiers
+ * déposés mais jamais rattachés pèsent aussi, sans quoi des jetons de dépôt
+ * à répétition contourneraient le quota. Les dépôts abandonnés depuis plus
+ * d'une heure sont effacés au passage.
+ */
+export async function storedBytes(userId: string): Promise<number> {
+  const _id = oid(userId);
+  if (!_id) return 0;
+  const attached = new Set(
+    (await resources().find({ authorId: _id }, { projection: { "files.pathname": 1 } }).toArray()).flatMap((doc) =>
+      (doc.files ?? []).map((file) => file.pathname),
+    ),
+  );
+  const cutoff = Date.now() - ORPHAN_GRACE_MS;
+  const stale: string[] = [];
+  let total = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: blobFolderFor(userId), cursor, limit: 1000 });
+    for (const blob of page.blobs) {
+      if (!attached.has(blob.pathname) && new Date(blob.uploadedAt).getTime() < cutoff) stale.push(blob.url);
+      else total += blob.size;
+    }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  if (stale.length > 0) await deleteBlobs(stale);
+  return total;
+}
+
 // ---------------------------------------------------------------- écriture
 
 async function authorReputation(userId: ObjectId): Promise<number> {
@@ -437,28 +553,14 @@ async function authorReputation(userId: ObjectId): Promise<number> {
   return user?.contributor?.reputation ?? 0;
 }
 
-/**
- * Le statut d'une ressource après une modification.
- *
- * Un compte sans Réputation (rang Page) qui montre un PDF ou une archive à
- * d'autres que lui attend la relecture d'un modérateur : c'est là que se
- * glisse un livre du commerce scanné. Une ressource déjà publiée le reste,
- * sauf si un nouveau fichier de ce genre arrive. Une ressource refusée ne
- * repasse pas d'elle-même : l'auteur doit la modifier, ce qui la remet en
- * relecture.
- */
-async function statusFor(
-  doc: Pick<ResourceDoc, "authorId" | "visibility" | "files" | "status">,
-  options: { newRiskyFile?: boolean; edited?: boolean } = {},
+/** Le statut après une modification : la règle est dans `nextResourceStatus` (lib/library/model.ts). */
+export async function statusFor(
+  doc: Pick<ResourceDoc, "authorId" | "visibility" | "files" | "status" | "filesReviewedAt">,
+  options: { edited?: boolean } = {},
 ): Promise<ResourceStatus> {
-  const risky = doc.files.some((file) => file.kind === "pdf" || file.kind === "zip");
-  const shown = doc.visibility !== "private";
-  if (!risky || !shown) return doc.status === "rejected" && !options.edited ? "rejected" : "published";
-  const lowReputation = (await authorReputation(doc.authorId)) <= 0;
-  if (!lowReputation) return doc.status === "rejected" && !options.edited ? "rejected" : "published";
-  if (doc.status === "published" && !options.newRiskyFile) return "published";
-  if (doc.status === "rejected" && !options.edited) return "rejected";
-  return "pending";
+  const lowReputation =
+    doc.visibility !== "private" && hasUnreviewedRiskyFile(doc) ? (await authorReputation(doc.authorId)) <= 0 : false;
+  return nextResourceStatus(doc, { lowReputation, edited: Boolean(options.edited) });
 }
 
 async function resolveGameAndWorks(
@@ -520,6 +622,7 @@ export async function createResource(authorId: string, input: ResourceInput): Pr
     title: input.title,
     ...(input.summary ? { summary: input.summary } : {}),
     ...(input.body ? { body: input.body } : {}),
+    hasBody: Boolean(input.body),
     ...(gameId ? { gameId } : {}),
     productIds,
     works,
@@ -527,6 +630,7 @@ export async function createResource(authorId: string, input: ResourceInput): Pr
     visibility: input.visibility,
     ...(playGroupId ? { playGroupId } : {}),
     status: "published",
+    shareKey: newShareKey(),
     license: input.license,
     ...(input.rightsAttested ? { rightsAttestedAt: now } : {}),
     ...(cleanPlay(input.play) ? { play: cleanPlay(input.play) } : {}),
@@ -542,7 +646,7 @@ export async function createResource(authorId: string, input: ResourceInput): Pr
     ...(input.visibility !== "private" ? { publishedAt: now } : {}),
   };
   await resources().insertOne(doc);
-  return (await hydrate([doc]))[0]!;
+  return (await hydrate([doc], { owner: true }))[0]!;
 }
 
 export async function updateResource(
@@ -561,6 +665,7 @@ export async function updateResource(
     if (patch[field] === null || patch[field] === "") unset[field] = "";
     else if (patch[field] !== undefined) set[field] = patch[field]!;
   }
+  if (patch.body !== undefined) set.hasBody = Boolean(patch.body);
   if (patch.language) set.language = patch.language;
   if (patch.license) set.license = patch.license;
   if (patch.tags) set.tags = patch.tags;
@@ -596,10 +701,7 @@ export async function updateResource(
   if (patch.rightsAttested && !doc.rightsAttestedAt) set.rightsAttestedAt = new Date();
   if (visibility !== "private" && !doc.publishedAt) set.publishedAt = new Date();
 
-  const status = await statusFor(
-    { authorId: doc.authorId, visibility, files: doc.files, status: doc.status },
-    { edited: !options.moderator },
-  );
+  const status = await statusFor({ ...doc, visibility }, { edited: !options.moderator });
   set.status = status;
   if (status !== "rejected") unset.statusReason = "";
   set.updatedAt = new Date();
@@ -610,7 +712,7 @@ export async function updateResource(
     { returnDocument: "after" },
   );
   if (!updated) throw new LibraryError("Ressource introuvable", 404);
-  return (await hydrate([updated]))[0]!;
+  return (await hydrate([updated], { owner: true }))[0]!;
 }
 
 async function deleteBlobs(urls: string[]) {
@@ -639,8 +741,13 @@ export async function deleteResource(id: string, userId: string, options: { mode
 
 // ---------------------------------------------------------------- fichiers
 
-export async function quotaState(userId: string, quotaBytes: number) {
-  const used = await usedBytes(userId);
+/**
+ * L'espace du compte. `strict` compte dans le magasin de blobs (dépôts non
+ * rattachés compris) : pour accorder un dépôt. Sinon, les fichiers rattachés :
+ * pour l'affichage, sans appel au magasin.
+ */
+export async function quotaState(userId: string, quotaBytes: number, options: { strict?: boolean } = {}) {
+  const used = options.strict ? await storedBytes(userId) : await usedBytes(userId);
   return { used, quota: quotaBytes, allowed: allowedUploadBytes(used, quotaBytes) };
 }
 
@@ -666,13 +773,9 @@ export async function attachFile(
   quotaBytes: number,
 ): Promise<HydratedResource> {
   const doc = await getOwnedDoc(id, userId);
-  const reject = async (message: string, status: 400 | 413 = 400): Promise<never> => {
-    await deleteBlobs([input.url]);
-    throw new LibraryError(message, status);
-  };
 
-  if (doc.files.length >= MAX_FILES_PER_RESOURCE) await reject(`${MAX_FILES_PER_RESOURCE} fichiers au plus par ressource`);
-
+  // Rien n'est effacé avant d'avoir vérifié que le blob est bien dans le
+  // dossier du compte : l'adresse vient du navigateur.
   let blob: Awaited<ReturnType<typeof head>>;
   try {
     blob = await head(input.url);
@@ -681,15 +784,21 @@ export async function attachFile(
   }
   if (!blob.pathname.startsWith(blobFolderFor(userId))) throw new LibraryError("Ce fichier n'appartient pas à votre espace", 403);
   if (doc.files.some((file) => file.pathname === blob.pathname)) throw new LibraryError("Fichier déjà rattaché", 409);
+  const ownBlobUrl = blob.url;
+  const reject = async (message: string, status: 400 | 413 = 400): Promise<never> => {
+    await deleteBlobs([ownBlobUrl]);
+    throw new LibraryError(message, status);
+  };
+
+  if (doc.files.length >= MAX_FILES_PER_RESOURCE) await reject(`${MAX_FILES_PER_RESOURCE} fichiers au plus par ressource`);
 
   const kind = fileKindOf(blob.contentType);
   if (!kind) await reject("Format refusé : PDF, image (JPEG, PNG, WebP) ou ZIP");
   const sniffed = sniffFileKind(await readMagic(blob.url));
   if (sniffed !== kind) await reject("Le contenu du fichier ne correspond pas à son format");
 
-  // L'espace se compte après coup : le blob est déjà là, il pèse déjà.
-  const used = await usedBytes(userId);
-  if (used + blob.size > quotaBytes) await reject("Espace de stockage plein", 413);
+  // L'espace se compte après coup, dans le magasin : le blob est déjà là, il pèse déjà.
+  if ((await storedBytes(userId)) > quotaBytes) await reject("Espace de stockage plein", 413);
 
   const file: FileDoc = {
     id: randomUUID(),
@@ -705,17 +814,14 @@ export async function attachFile(
     uploadedAt: new Date(),
   };
   const files = [...doc.files, file];
-  const status = await statusFor(
-    { authorId: doc.authorId, visibility: doc.visibility, files, status: doc.status },
-    { newRiskyFile: kind === "pdf" || kind === "zip", edited: true },
-  );
+  const status = await statusFor({ ...doc, files }, { edited: true });
   const updated = await resources().findOneAndUpdate(
     { _id: doc._id, "files.pathname": { $ne: blob.pathname } },
     { $push: { files: file }, $set: { status, updatedAt: new Date() } },
     { returnDocument: "after" },
   );
   if (!updated) throw new LibraryError("Fichier déjà rattaché", 409);
-  return (await hydrate([updated]))[0]!;
+  return (await hydrate([updated], { owner: true }))[0]!;
 }
 
 export async function updateFile(
@@ -736,20 +842,25 @@ export async function updateFile(
     { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) },
     { returnDocument: "after" },
   );
-  return (await hydrate([updated!]))[0]!;
+  if (!updated) throw new LibraryError("Fichier introuvable", 404);
+  return (await hydrate([updated], { owner: true }))[0]!;
 }
 
 export async function removeFile(id: string, userId: string, fileId: string): Promise<HydratedResource> {
   const doc = await getOwnedDoc(id, userId);
   const file = doc.files.find((entry) => entry.id === fileId);
   if (!file) throw new LibraryError("Fichier introuvable", 404);
+  const files = doc.files.filter((entry) => entry.id !== fileId);
+  // Sans le fichier qui attendait la relecture, la ressource peut repasser publiée.
+  const status = await statusFor({ ...doc, files }, { edited: false });
   const updated = await resources().findOneAndUpdate(
-    { _id: doc._id },
-    { $pull: { files: { id: fileId } }, $set: { updatedAt: new Date() } },
+    { _id: doc._id, "files.id": fileId },
+    { $pull: { files: { id: fileId } }, $set: { status, updatedAt: new Date() } },
     { returnDocument: "after" },
   );
+  if (!updated) throw new LibraryError("Fichier introuvable", 404);
   await deleteBlobs([file.url]);
-  return (await hydrate([updated!]))[0]!;
+  return (await hydrate([updated], { owner: true }))[0]!;
 }
 
 /** L'adresse d'un fichier, après contrôle d'accès ; compte le téléchargement. */
@@ -761,11 +872,19 @@ export async function fileForDownload(
   const _id = oid(id);
   if (!_id) return null;
   const doc = await resources().findOne({ _id });
-  if (!doc || !canReadResource(toResource(doc), viewer)) return null;
+  if (!doc || !readable(doc, viewer)) return null;
   const file = doc.files.find((entry) => entry.id === fileId);
   if (!file) return null;
-  if (viewer.userId !== doc.authorId.toString()) {
-    await resources().updateOne({ _id }, { $inc: { "stats.downloads": 1 } });
+  // Un téléchargement compte une fois par membre et par ressource, hors auteur ;
+  // un visiteur anonyme ne compte pas (rien ne le distingue d'un robot).
+  const userId = viewer.userId ? oid(viewer.userId) : null;
+  if (userId && !userId.equals(doc.authorId)) {
+    const result = await downloads().updateOne(
+      { resourceId: _id, userId },
+      { $setOnInsert: { _id: new ObjectId(), resourceId: _id, userId, at: new Date() } },
+      { upsert: true },
+    );
+    if (result.upsertedCount > 0) await resources().updateOne({ _id }, { $inc: { "stats.downloads": 1 } });
   }
   return { url: file.url, name: file.name };
 }
@@ -801,6 +920,7 @@ export async function publishVersion(
     { returnDocument: "after" },
   );
   if (!updated) throw new LibraryError("La ressource a changé entre-temps, réessayez", 409);
+  const result = (await hydrate([updated], { owner: true }))[0]!;
 
   if (updated.status === "published" && updated.visibility !== "private") {
     const fans = await favorites()
@@ -817,12 +937,12 @@ export async function publishVersion(
             fan.userId.toString(),
             `Nouvelle version : ${updated.title}`,
             input.notes ? `Version ${number} · ${input.notes}` : `Version ${number}`,
-            { link: `/library/${updated._id.toString()}` },
+            { link: withShareKey(`/library/${updated._id.toString()}`, updated.visibility === "unlisted" ? updated.shareKey : undefined) },
           ).catch(() => undefined),
         ),
     );
   }
-  return (await hydrate([updated]))[0]!;
+  return result;
 }
 
 // ---------------------------------------------------------------- favoris
@@ -834,11 +954,17 @@ export async function isFavorite(resourceId: string, userId: string): Promise<bo
   return Boolean(await favorites().findOne({ resourceId: r, userId: u }, { projection: { _id: 1 } }));
 }
 
-export async function setFavorite(resourceId: string, userId: string, on: boolean): Promise<{ favorite: boolean; count: number }> {
-  const viewer = await viewerFor(userId);
-  const resource = await getResourceForViewer(resourceId, viewer);
-  if (!resource) throw new LibraryError("Ressource introuvable", 404);
-  const r = new ObjectId(resource.id);
+export async function setFavorite(
+  resourceId: string,
+  userId: string,
+  on: boolean,
+  shareKey?: string,
+): Promise<{ favorite: boolean; count: number }> {
+  const viewer = { ...(await viewerFor(userId)), ...(shareKey ? { shareKey } : {}) };
+  const r = oid(resourceId);
+  const target = r ? await resources().findOne({ _id: r }, { projection: LIST_PROJECTION }) : null;
+  // Retirer un favori reste possible sans la clé : la personne l'avait.
+  if (!r || !target || !readable(target, viewer, { unlocked: !on })) throw new LibraryError("Ressource introuvable", 404);
   const u = new ObjectId(userId);
   if (on) {
     const result = await favorites().updateOne(
@@ -866,18 +992,34 @@ function ratingScore(count: number, sum: number): number {
   return Math.round(((sum + 3 * 3) / (count + 3)) * 1000) / 1000;
 }
 
+/** Les compteurs d'avis, recalculés dans la base : deux agrégations bornées, quel que soit le nombre d'avis. */
 async function recomputeReviewStats(resourceId: ObjectId) {
-  const docs = await reviews().find({ resourceId }, { projection: { rating: 1, tags: 1 } }).toArray();
-  const tagCounts: Partial<Record<LibraryReviewTag, number>> = {};
-  for (const review of docs) for (const tag of review.tags ?? []) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+  const [[totals], tags] = await Promise.all([
+    reviews()
+      .aggregate<{ count: number; sum: number }>([
+        { $match: { resourceId } },
+        { $group: { _id: null, count: { $sum: 1 }, sum: { $sum: "$rating" } } },
+      ])
+      .toArray(),
+    reviews()
+      .aggregate<{ _id: LibraryReviewTag; count: number }>([
+        { $match: { resourceId } },
+        { $unwind: "$tags" },
+        { $group: { _id: "$tags", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+  const count = totals?.count ?? 0;
+  const sum = totals?.sum ?? 0;
+  const tagCounts: Partial<Record<LibraryReviewTag, number>> = Object.fromEntries(tags.map((tag) => [tag._id, tag.count]));
   await resources().updateOne(
     { _id: resourceId },
     {
       $set: {
-        "stats.reviewCount": docs.length,
-        "stats.ratingSum": docs.reduce((sum, review) => sum + review.rating, 0),
+        "stats.reviewCount": count,
+        "stats.ratingSum": sum,
         "stats.tagCounts": tagCounts,
-        "stats.score": ratingScore(docs.length, docs.reduce((sum, review) => sum + review.rating, 0)),
+        "stats.score": ratingScore(count, sum),
       },
     },
   );
@@ -902,8 +1044,8 @@ async function toReviews(docs: ReviewDoc[]): Promise<LibraryReview[]> {
 }
 
 /** Noter une ressource : un avis par membre, que l'on peut reprendre. L'auteur ne se note pas. */
-export async function upsertReview(resourceId: string, userId: string, input: ReviewInput): Promise<LibraryReview> {
-  const viewer = await viewerFor(userId);
+export async function upsertReview(resourceId: string, userId: string, input: ReviewInput, shareKey?: string): Promise<LibraryReview> {
+  const viewer = { ...(await viewerFor(userId)), ...(shareKey ? { shareKey } : {}) };
   const resource = await getResourceForViewer(resourceId, viewer);
   if (!resource || resource.status !== "published") throw new LibraryError("Ressource introuvable", 404);
   if (resource.authorId === userId) throw new LibraryError("On ne note pas sa propre ressource", 403);
@@ -969,8 +1111,8 @@ export async function getMyReview(resourceId: string, userId: string): Promise<L
 // ---------------------------------------------------------------- modération
 
 export async function listPendingResources(limit = 50): Promise<HydratedResource[]> {
-  const docs = await resources().find({ status: "pending" }).sort({ updatedAt: 1 }).limit(limit).toArray();
-  return hydrate(docs);
+  const docs = await resources().find({ status: "pending" }, { projection: LIST_PROJECTION }).sort({ updatedAt: 1 }).limit(limit).toArray();
+  return hydrate(docs, { owner: true });
 }
 
 export async function countPendingResources(): Promise<number> {
@@ -983,7 +1125,7 @@ export async function reviewPendingResource(id: string, decision: "approve" | "r
   const updated = await resources().findOneAndUpdate(
     { _id, status: "pending" },
     decision === "approve"
-      ? { $set: { status: "published", updatedAt: new Date() }, $unset: { statusReason: "" } }
+      ? { $set: { status: "published", filesReviewedAt: new Date(), updatedAt: new Date() }, $unset: { statusReason: "" } }
       : { $set: { status: "rejected", updatedAt: new Date(), ...(reason ? { statusReason: reason } : {}) } },
     { returnDocument: "after" },
   );
@@ -996,7 +1138,7 @@ export async function reviewPendingResource(id: string, decision: "approve" | "r
       : reason ?? "Votre ressource n'a pas été acceptée. Modifiez-la pour la soumettre à nouveau.",
     { link: `/library/${updated._id.toString()}` },
   ).catch(() => undefined);
-  return (await hydrate([updated]))[0]!;
+  return (await hydrate([updated], { owner: true }))[0]!;
 }
 
 /** Signalements : ce que l'écran de modération montre d'une ressource. */

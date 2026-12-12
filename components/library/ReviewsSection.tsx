@@ -30,7 +30,10 @@ export function ReviewsSection({
   signedIn,
   isAuthor,
   moderator,
+  shareKey,
 }: {
+  /** Clé du lien de partage, pour une ressource « par lien ». */
+  shareKey?: string;
   resourceId: string;
   stats: ResourceStats;
   initial: { reviews: LibraryReview[]; total: number };
@@ -42,6 +45,7 @@ export function ReviewsSection({
 }) {
   const t = useTranslations("Library");
   const locale = useLocale();
+  const keyParam = shareKey ? `k=${shareKey}` : "";
   const router = useRouter();
   const [mine, setMine] = useState(initialMine);
   const [reviews, setReviews] = useState(initial.reviews);
@@ -61,7 +65,7 @@ export function ReviewsSection({
   const save = async (input: { rating: number; tags: LibraryReviewTag[]; text?: string; role?: Role }) => {
     setBusy(true);
     try {
-      const response = await fetch(`/api/library/resources/${resourceId}/reviews`, {
+      const response = await fetch(`/api/library/resources/${resourceId}/reviews${keyParam ? `?${keyParam}` : ""}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -100,7 +104,7 @@ export function ReviewsSection({
 
   const more = async () => {
     const next = page + 1;
-    const response = await fetch(`/api/library/resources/${resourceId}/reviews?page=${next}`).catch(() => null);
+    const response = await fetch(`/api/library/resources/${resourceId}/reviews?page=${next}${keyParam ? `&${keyParam}` : ""}`).catch(() => null);
     if (!response?.ok) return;
     const data: { reviews: LibraryReview[]; total: number } = await response.json();
     setReviews((current) => [...current, ...data.reviews]);

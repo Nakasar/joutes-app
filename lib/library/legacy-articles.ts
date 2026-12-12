@@ -8,6 +8,9 @@
 
 import { ObjectId } from "mongodb";
 
+import { isAppBlobImageUrl } from "../media/blob-image-url.ts";
+import { newShareKey } from "./model.ts";
+
 export type LegacyArticle = {
   _id: ObjectId;
   authorId: string;
@@ -17,6 +20,7 @@ export type LegacyArticle = {
   summary?: string;
   body?: string;
   gameId?: string;
+  thumbnail?: string;
   publishedAt: string;
   updatedAt?: string;
 };
@@ -40,12 +44,16 @@ export function articleToResource(article: LegacyArticle, now: Date) {
     title: article.title.slice(0, 140),
     ...(article.summary ? { summary: article.summary.slice(0, 600) } : {}),
     ...(article.body ? { body: article.body.slice(0, 60_000) } : {}),
+    hasBody: Boolean(article.body),
     ...(article.gameId && hexId.test(article.gameId) ? { gameId: new ObjectId(article.gameId) } : {}),
+    // La vignette suit si elle vient de notre stockage (la seule couverture que la librairie affiche).
+    ...(article.thumbnail && isAppBlobImageUrl(article.thumbnail) ? { coverUrl: article.thumbnail } : {}),
     productIds: [] as string[],
     works: [] as string[],
     language: "fr" as const,
     visibility: article.visibility === "public" ? ("public" as const) : ("private" as const),
     status: "published" as const,
+    shareKey: newShareKey(),
     // L'auteur n'a jamais choisi de licence ouverte : on ne lui en prête pas.
     license: "all-rights-reserved" as const,
     // Un article public avait été publié par son auteur, sur son profil.

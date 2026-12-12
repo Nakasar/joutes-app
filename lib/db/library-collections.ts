@@ -5,7 +5,7 @@ import { ObjectId, type Filter } from "mongodb";
 import db from "@/lib/mongodb";
 import { getGameById } from "@/lib/db/games";
 import { getProductSummariesByIds } from "@/lib/db/products";
-import { getResourcesByIds, LibraryError, viewerFor, type HydratedResource } from "@/lib/db/library-resources";
+import { getReadableResourcesByIds, getResourceRefs, LibraryError, viewerFor, type HydratedResource } from "@/lib/db/library-resources";
 import { formatUserTag, userProfilePath } from "@/lib/users/handle";
 import {
   MAX_COLLECTIONS_PER_USER,
@@ -13,6 +13,7 @@ import {
   canReadCollection,
   canReadResource,
   isListed,
+  newShareKey,
   type CollectionItem,
   type CollectionVisibility,
   type LibraryCollection,
@@ -41,6 +42,8 @@ type CollectionDoc = {
   followers: number;
   createdAt: Date;
   updatedAt: Date;
+  /** Clé du lien de partage d'une collection « par lien ». */
+  shareKey?: string;
 };
 
 type FollowDoc = { _id: ObjectId; userId: ObjectId; collectionId: ObjectId; createdAt: Date };
@@ -69,7 +72,12 @@ export type HydratedCollection = LibraryCollection & {
   hiddenCount?: number;
 };
 
-function toCollection(doc: CollectionDoc): LibraryCollection {
+/**
+ * Une collection telle qu'elle sort de la base. Les entrées brutes et la clé
+ * de partage ne vont qu'au propriétaire (`owner`) : les autres lisent les
+ * entrées filtrées de `getCollectionForViewer`.
+ */
+function toCollection(doc: CollectionDoc, options: { owner?: boolean } = {}): LibraryCollection {
   return {
     id: doc._id.toString(),
     ownerId: doc.ownerId.toString(),
@@ -77,11 +85,17 @@ function toCollection(doc: CollectionDoc): LibraryCollection {
     ...(doc.description ? { description: doc.description } : {}),
     ...(doc.gameId ? { gameId: doc.gameId.toString() } : {}),
     visibility: doc.visibility,
-    items: doc.items ?? [],
+    items: options.owner ? (doc.items ?? []) : [],
+    itemCount: (doc.items ?? []).length,
     followers: doc.followers ?? 0,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
+    ...(options.owner && doc.shareKey ? { shareKey: doc.shareKey } : {}),
   };
+}
+
+function collectionReadable(doc: CollectionDoc, viewer: ResourceViewer, options: { unlocked?: boolean } = {}): boolean {
+  return canReadCollection({ ownerId: doc.ownerId.toString(), visibility: doc.visibility, shareKey: doc.shareKey }, viewer, options);
 }
 
 async function owners(docs: CollectionDoc[]) {
@@ -106,10 +120,10 @@ async function owners(docs: CollectionDoc[]) {
   );
 }
 
-async function summarize(docs: CollectionDoc[]): Promise<HydratedCollection[]> {
+async function summarize(docs: CollectionDoc[], options: { owner?: boolean } = {}): Promise<HydratedCollection[]> {
   const byOwner = await owners(docs);
   return docs.map((doc) => {
-    const collection = toCollection(doc);
+    const collection = toCollection(doc, options);
     const owner = byOwner.get(collection.ownerId);
     return { ...collection, ...(owner ? { owner } : {}) };
   });
@@ -120,11 +134,18 @@ export async function getCollectionForViewer(id: string, viewer: ResourceViewer)
   const _id = oid(id);
   if (!_id) return null;
   const doc = await collections().findOne({ _id });
-  if (!doc || !canReadCollection(toCollection(doc), viewer)) return null;
-  const [summary] = await summarize([doc]);
+  if (!doc || !collectionReadable(doc, viewer)) return null;
+  const owner = Boolean(viewer.moderator || viewer.userId === doc.ownerId.toString());
+  const [summary] = await summarize([doc], { owner });
 
+  // Les ressources « par lien » du propriétaire se montrent dans sa collection : il les y a mises.
   const resourceIds = doc.items.filter((item) => item.type === "resource").map((item) => item.id);
-  const resourcesById = new Map((await getResourcesByIds(resourceIds)).map((resource) => [resource.id, resource]));
+  const resourcesById = new Map(
+    (await getReadableResourcesByIds(resourceIds, viewer, { unlockedFor: doc.ownerId.toString() })).map((resource) => [
+      resource.id,
+      resource,
+    ]),
+  );
 
   const productsByGame = new Map<string, string[]>();
   for (const item of doc.items) {
@@ -151,7 +172,7 @@ export async function getCollectionForViewer(id: string, viewer: ResourceViewer)
   for (const item of doc.items) {
     if (item.type === "resource") {
       const resource = resourcesById.get(item.id);
-      if (resource && canReadResource(resource, viewer)) {
+      if (resource) {
         entries.push({ type: "resource", ...(item.note ? { note: item.note } : {}), resource });
       } else hiddenCount += 1;
     } else {
@@ -166,7 +187,9 @@ export async function getCollectionForViewer(id: string, viewer: ResourceViewer)
 export async function listMyCollections(userId: string): Promise<HydratedCollection[]> {
   const _id = oid(userId);
   if (!_id) return [];
-  return summarize(await collections().find({ ownerId: _id }).sort({ updatedAt: -1 }).limit(MAX_COLLECTIONS_PER_USER).toArray());
+  return summarize(await collections().find({ ownerId: _id }).sort({ updatedAt: -1 }).limit(MAX_COLLECTIONS_PER_USER).toArray(), {
+    owner: true,
+  });
 }
 
 export async function listPublicCollections(
@@ -219,39 +242,45 @@ async function ownedDoc(id: string, userId: string, moderator = false): Promise<
   return doc;
 }
 
+function itemKey(item: CollectionItem): string {
+  return item.type === "resource" ? `r:${item.id}` : `p:${item.gameId}:${item.id}`;
+}
+
 /**
- * Les entrées acceptées : une ressource que le propriétaire peut lire et qui
- * se montre à d'autres (une collection publique ne doit pas révéler une
- * ressource privée), un produit qui existe. Les doublons tombent.
+ * Les entrées acceptées, les doublons retirés. Seules les entrées nouvelles
+ * (absentes de `existing`) sont vérifiées : une ressource déjà dans la liste
+ * et devenue privée depuis ne bloque ni l'ajout ni le retrait des autres
+ * (elle est simplement masquée aux lecteurs).
+ *
+ * Une entrée nouvelle : une ressource publique et publiée, ou une ressource du
+ * propriétaire lui-même (une collection publique ne doit pas lister la
+ * ressource « par lien » ou de groupe d'un autre) ; un produit qui existe.
  */
-async function checkItems(items: CollectionItem[], userId: string): Promise<CollectionItem[]> {
+async function checkItems(items: CollectionItem[], userId: string, existing: CollectionItem[] = []): Promise<CollectionItem[]> {
   if (items.length > MAX_COLLECTION_ITEMS) throw new LibraryError(`${MAX_COLLECTION_ITEMS} entrées au plus`);
   const seen = new Set<string>();
   const unique = items.filter((item) => {
-    const key = item.type === "resource" ? `r:${item.id}` : `p:${item.gameId}:${item.id}`;
+    const key = itemKey(item);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+  const known = new Set(existing.map(itemKey));
+  const fresh = unique.filter((item) => !known.has(itemKey(item)));
 
   const viewer = await viewerFor(userId);
-  const resources = new Map(
-    (await getResourcesByIds(unique.filter((item) => item.type === "resource").map((item) => item.id))).map((resource) => [
-      resource.id,
-      resource,
-    ]),
+  const refs = new Map(
+    (await getResourceRefs(fresh.filter((item) => item.type === "resource").map((item) => item.id))).map((ref) => [ref.id, ref]),
   );
-  for (const item of unique) {
+  for (const item of fresh) {
     if (item.type === "resource") {
-      const resource = resources.get(item.id);
-      if (!resource || !canReadResource(resource, viewer)) throw new LibraryError("Une ressource de la liste est introuvable", 404);
-      if (!isListed(resource) && resource.visibility !== "unlisted" && resource.authorId !== userId) {
-        throw new LibraryError(`« ${resource.title} » n'est pas publique`);
-      }
+      const ref = refs.get(item.id);
+      if (!ref || !canReadResource(ref, viewer)) throw new LibraryError("Une ressource de la liste est introuvable", 404);
+      if (!isListed(ref) && ref.authorId !== userId) throw new LibraryError(`« ${ref.title} » n'est pas publique`);
     }
   }
   const byGame = new Map<string, string[]>();
-  for (const item of unique) if (item.type === "product") byGame.set(item.gameId, [...(byGame.get(item.gameId) ?? []), item.id]);
+  for (const item of fresh) if (item.type === "product") byGame.set(item.gameId, [...(byGame.get(item.gameId) ?? []), item.id]);
   for (const [gameId, ids] of byGame) {
     const game = await getGameById(gameId);
     if (!game) throw new LibraryError("Jeu introuvable", 404);
@@ -285,9 +314,10 @@ export async function createCollection(userId: string, input: CollectionInput): 
     followers: 0,
     createdAt: now,
     updatedAt: now,
+    shareKey: newShareKey(),
   };
   await collections().insertOne(doc);
-  return (await summarize([doc]))[0]!;
+  return (await summarize([doc], { owner: true }))[0]!;
 }
 
 export async function updateCollection(id: string, userId: string, patch: CollectionPatch): Promise<HydratedCollection> {
@@ -304,13 +334,15 @@ export async function updateCollection(id: string, userId: string, patch: Collec
     if (!game) throw new LibraryError("Jeu introuvable", 404);
     set.gameId = new ObjectId(game.id);
   }
-  if (patch.items) set.items = await checkItems(patch.items, userId);
+  if (patch.items) set.items = await checkItems(patch.items, userId, doc.items);
+  if (!doc.shareKey) set.shareKey = newShareKey();
   const updated = await collections().findOneAndUpdate(
     { _id: doc._id },
     { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) },
     { returnDocument: "after" },
   );
-  return (await summarize([updated!]))[0]!;
+  if (!updated) throw new LibraryError("Collection introuvable", 404);
+  return (await summarize([updated], { owner: true }))[0]!;
 }
 
 /** Ajoute une entrée en fin de liste (ou remplace sa note si elle y est déjà). */
@@ -322,9 +354,20 @@ export async function addCollectionItem(id: string, userId: string, item: Collec
   return updateCollection(id, userId, { items });
 }
 
-export async function removeCollectionItem(id: string, userId: string, itemType: "resource" | "product", itemId: string) {
+/** Retire une entrée, sans revérifier les autres. Un produit se désigne avec son jeu. */
+export async function removeCollectionItem(
+  id: string,
+  userId: string,
+  item: { type: "resource"; id: string } | { type: "product"; id: string; gameId: string },
+): Promise<HydratedCollection> {
   const doc = await ownedDoc(id, userId);
-  return updateCollection(id, userId, { items: doc.items.filter((entry) => !(entry.type === itemType && entry.id === itemId)) });
+  const updated = await collections().findOneAndUpdate(
+    { _id: doc._id },
+    { $pull: { items: item }, $set: { updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+  if (!updated) throw new LibraryError("Collection introuvable", 404);
+  return (await summarize([updated], { owner: true }))[0]!;
 }
 
 export async function deleteCollection(id: string, userId: string, options: { moderator?: boolean } = {}): Promise<void> {
@@ -340,12 +383,20 @@ export async function isFollowingCollection(id: string, userId: string): Promise
   return Boolean(await follows().findOne({ collectionId: c, userId: u }, { projection: { _id: 1 } }));
 }
 
-export async function setCollectionFollow(id: string, userId: string, on: boolean): Promise<{ following: boolean; followers: number }> {
-  const viewer = await viewerFor(userId);
-  const collection = await getCollectionForViewer(id, viewer);
-  if (!collection) throw new LibraryError("Collection introuvable", 404);
-  if (collection.ownerId === userId) throw new LibraryError("On ne suit pas sa propre collection");
-  const c = new ObjectId(collection.id);
+export async function setCollectionFollow(
+  id: string,
+  userId: string,
+  on: boolean,
+  shareKey?: string,
+): Promise<{ following: boolean; followers: number }> {
+  const c = oid(id);
+  const doc = c ? await collections().findOne({ _id: c }, { projection: { ownerId: 1, visibility: 1, shareKey: 1 } }) : null;
+  const viewer = { ...(await viewerFor(userId)), ...(shareKey ? { shareKey } : {}) };
+  // Ne plus suivre reste possible sans la clé : la personne suivait déjà.
+  if (!doc || !c || !collectionReadable(doc as CollectionDoc, viewer, { unlocked: !on })) {
+    throw new LibraryError("Collection introuvable", 404);
+  }
+  if (doc.ownerId.toString() === userId) throw new LibraryError("On ne suit pas sa propre collection");
   const u = new ObjectId(userId);
   if (on) {
     const result = await follows().updateOne(
@@ -358,8 +409,8 @@ export async function setCollectionFollow(id: string, userId: string, on: boolea
     const result = await follows().deleteOne({ collectionId: c, userId: u });
     if (result.deletedCount > 0) await collections().updateOne({ _id: c }, { $inc: { followers: -1 } });
   }
-  const doc = await collections().findOne({ _id: c }, { projection: { followers: 1 } });
-  return { following: on, followers: Math.max(0, doc?.followers ?? 0) };
+  const after = await collections().findOne({ _id: c }, { projection: { followers: 1 } });
+  return { following: on, followers: Math.max(0, after?.followers ?? 0) };
 }
 
 export async function findCollectionDoc(id: string) {

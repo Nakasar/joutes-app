@@ -33,7 +33,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (!pathname.startsWith(blobFolderFor(userId)) || traverses || segments.length !== 3) {
           throw new Error("Chemin de dépôt refusé");
         }
-        const { allowed } = await quotaState(userId, quotaFor(await plansForUserId(userId)));
+        const { allowed } = await quotaState(userId, quotaFor(await plansForUserId(userId)), { strict: true });
         if (allowed <= 0) throw new Error("Espace de stockage plein");
         return {
           allowedContentTypes: ALLOWED_CONTENT_TYPES,

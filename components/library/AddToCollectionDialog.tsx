@@ -54,7 +54,12 @@ export function AddToCollectionDialog({
   }, [open]);
 
   const contains = (collection: LibraryCollection) =>
-    collection.items.some((entry) => entry.type === item.type && entry.id === item.id);
+    collection.items.some(
+      (entry) =>
+        entry.type === item.type &&
+        entry.id === item.id &&
+        (entry.type !== "product" || item.type !== "product" || entry.gameId === item.gameId),
+    );
 
   const entry = { ...item, ...(note.trim() ? { note: note.trim() } : {}) };
 

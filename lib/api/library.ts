@@ -9,7 +9,7 @@ import { LibraryError, viewerFor } from "@/lib/db/library-resources";
 import type { ResourceViewer } from "@/lib/library/model";
 
 /** La session de la requête, et ce qu'elle a le droit de voir dans la librairie. */
-export async function librarySession(): Promise<{
+export async function librarySession(shareKey?: string | null): Promise<{
   userId?: string;
   moderator: boolean;
   viewer: ResourceViewer;
@@ -17,7 +17,14 @@ export async function librarySession(): Promise<{
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
   const moderator = isAdmin(session?.user?.email);
-  return { ...(userId ? { userId } : {}), moderator, viewer: await viewerFor(userId, moderator) };
+  const viewer = await viewerFor(userId, moderator);
+  return { ...(userId ? { userId } : {}), moderator, viewer: { ...viewer, ...(shareKey ? { shareKey } : {}) } };
+}
+
+/** La clé `?k=` d'un lien de partage, telle que la requête la porte. */
+export function shareKeyOf(request: { nextUrl: URL }): string | undefined {
+  const key = request.nextUrl.searchParams.get("k")?.trim();
+  return key && /^[a-f0-9]{32}$/.test(key) ? key : undefined;
 }
 
 export function unauthenticated() {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { deleteReview, getResourceForViewer, listReviews, upsertReview } from "@/lib/db/library-resources";
-import { invalid, librarySession, libraryErrorResponse, unauthenticated } from "@/lib/api/library";
+import { invalid, librarySession, libraryErrorResponse, shareKeyOf, unauthenticated } from "@/lib/api/library";
 import { reviewInputSchema } from "@/lib/schemas/library.schema";
 
 type Params = { params: Promise<{ resourceId: string }> };
@@ -9,7 +9,7 @@ type Params = { params: Promise<{ resourceId: string }> };
 /** Les avis d'une ressource, paginés (`?page=`). */
 export async function GET(request: NextRequest, { params }: Params) {
   const { resourceId } = await params;
-  const { viewer } = await librarySession();
+  const { viewer } = await librarySession(shareKeyOf(request));
   if (!(await getResourceForViewer(resourceId, viewer))) {
     return NextResponse.json({ error: "Ressource introuvable" }, { status: 404 });
   }
@@ -25,7 +25,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
   const parsed = reviewInputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalid(parsed.error.issues);
   try {
-    return NextResponse.json(await upsertReview(resourceId, userId, parsed.data));
+    return NextResponse.json(await upsertReview(resourceId, userId, parsed.data, shareKeyOf(request)));
   } catch (error) {
     return libraryErrorResponse(error, "Avis en échec");
   }

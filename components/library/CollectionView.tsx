@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowLeft, ArrowUp, BookMarked, Check, Loader2, Package, Pencil, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, BookMarked, Check, Link2, Loader2, Package, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import ReportButton from "@/components/ReportButton";
@@ -32,12 +32,15 @@ export function CollectionView({
   isOwner,
   moderator,
   signedIn,
+  shareKey: viewedWithKey,
 }: {
   collection: HydratedCollection;
   following: boolean;
   isOwner: boolean;
   moderator: boolean;
   signedIn: boolean;
+  /** La clé `?k=` avec laquelle la page a été ouverte (collection « par lien »). */
+  shareKey?: string;
 }) {
   const t = useTranslations("Library");
   const router = useRouter();
@@ -52,6 +55,14 @@ export function CollectionView({
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const entries = collection.entries ?? [];
+  // Une collection « par lien » se lit avec sa clé : le suivi et le lien copié la reportent.
+  const shareKey = collection.visibility === "unlisted" ? (collection.shareKey ?? viewedWithKey) : undefined;
+  const keyQuery = shareKey ? `?k=${shareKey}` : "";
+
+  const copyLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.href.split("?")[0]!}${keyQuery}`).catch(() => undefined);
+    toast.success(t("resource.copied"));
+  };
 
   const patch = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -101,7 +112,7 @@ export function CollectionView({
   const toggleFollow = async () => {
     const next = !following;
     setFollowing(next);
-    const response = await fetch(`/api/library/collections/${collection.id}/follow`, {
+    const response = await fetch(`/api/library/collections/${collection.id}/follow${keyQuery}`, {
       method: next ? "PUT" : "DELETE",
     }).catch(() => null);
     if (!response?.ok) {
@@ -188,6 +199,12 @@ export function CollectionView({
               <Button type="button" variant={following ? "default" : "outline"} onClick={() => void toggleFollow()}>
                 {following ? <Check /> : null}
                 {following ? t("collections.following") : t("collections.follow")}
+              </Button>
+            ) : null}
+            {collection.visibility !== "private" ? (
+              <Button type="button" variant="ghost" onClick={() => void copyLink()}>
+                <Link2 />
+                {t("resource.share")}
               </Button>
             ) : null}
             {isOwner ? (

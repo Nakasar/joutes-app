@@ -9,6 +9,14 @@ import { Crown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { splitGmBlocks } from "@/lib/library/model";
 
+/** Une adresse de lien sûre : http(s), courriel, ou ancre de la page. */
+function safeHref(href: string | undefined): string | undefined {
+  if (!href) return undefined;
+  const value = href.trim();
+  if (value.startsWith("#")) return value;
+  return /^(https?:|mailto:)/i.test(value) ? value : undefined;
+}
+
 /** Du markdown de membre : pas de HTML brut, liens ouverts à part. */
 export function LibraryMarkdown({ markdown }: { markdown: string }) {
   return (
@@ -16,13 +24,20 @@ export function LibraryMarkdown({ markdown }: { markdown: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
-              {children}
-            </a>
-          ),
-          // eslint-disable-next-line @next/next/no-img-element
-          img: ({ src, alt }) => <img src={typeof src === "string" ? src : undefined} alt={alt ?? ""} className="max-w-full rounded-md" loading="lazy" />,
+          // react-markdown neutralise déjà `javascript:` ; on ne garde de toute façon que le web et le courriel.
+          a: ({ href, children }) =>
+            safeHref(href) ? (
+              <a href={safeHref(href)} target="_blank" rel="noopener noreferrer nofollow ugc">
+                {children}
+              </a>
+            ) : (
+              <span>{children}</span>
+            ),
+          img: ({ src, alt }) => {
+            const url = typeof src === "string" ? safeHref(src) : undefined;
+            // eslint-disable-next-line @next/next/no-img-element
+            return url ? <img src={url} alt={alt ?? ""} className="max-w-full rounded-md" loading="lazy" /> : null;
+          },
         }}
       >
         {markdown}

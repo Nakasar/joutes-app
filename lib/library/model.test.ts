@@ -12,6 +12,7 @@ import {
   canReadCollection,
   canReadResource,
   fileKindOf,
+  nextResourceStatus,
   formatBytes,
   isListed,
   nextVersionNumber,
@@ -68,12 +69,44 @@ describe("fichiers", () => {
   });
 });
 
+describe("relecture des PDF et ZIP", () => {
+  const pdf = (day: number) => ({ kind: "pdf" as const, uploadedAt: new Date(Date.UTC(2026, 11, day)) });
+  const low = { lowReputation: true, edited: true };
+
+  it("un PDF ajouté en privé attend la relecture quand la ressource devient publique", () => {
+    const draft = { visibility: "private" as const, status: "published" as const, files: [pdf(1)] };
+    assert.equal(nextResourceStatus(draft, low), "published");
+    assert.equal(nextResourceStatus({ ...draft, visibility: "public" }, low), "pending");
+    assert.equal(nextResourceStatus({ ...draft, visibility: "unlisted" }, low), "pending");
+  });
+
+  it("un PDF relu ne repasse pas en relecture ; un PDF ajouté après, si", () => {
+    const reviewed = { visibility: "public" as const, status: "published" as const, files: [pdf(1)], filesReviewedAt: new Date(Date.UTC(2026, 11, 2)) };
+    assert.equal(nextResourceStatus(reviewed, low), "published");
+    assert.equal(nextResourceStatus({ ...reviewed, files: [pdf(1), pdf(3)] }, low), "pending");
+  });
+
+  it("un compte réputé, une image, ou une ressource refusée non modifiée", () => {
+    const shown = { visibility: "public" as const, status: "published" as const, files: [pdf(1)] };
+    assert.equal(nextResourceStatus(shown, { lowReputation: false, edited: true }), "published");
+    assert.equal(nextResourceStatus({ ...shown, files: [{ kind: "image" as const, uploadedAt: new Date() }] }, low), "published");
+    assert.equal(nextResourceStatus({ ...shown, status: "rejected" }, { lowReputation: true, edited: false }), "rejected");
+    assert.equal(nextResourceStatus({ ...shown, status: "rejected" }, low), "pending");
+  });
+});
+
 describe("qui lit quoi", () => {
   const base = { authorId: "a", status: "published" as const };
 
-  it("publique et par lien : tout le monde ; privée : l'auteur", () => {
+  it("publique : tout le monde ; par lien : avec la clé ; privée : l'auteur", () => {
     assert.ok(canReadResource({ ...base, visibility: "public" }, {}));
-    assert.ok(canReadResource({ ...base, visibility: "unlisted" }, {}));
+    const unlisted = { ...base, visibility: "unlisted" as const, shareKey: "k1" };
+    assert.ok(!canReadResource(unlisted, {}));
+    assert.ok(!canReadResource(unlisted, { shareKey: "k2" }));
+    assert.ok(canReadResource(unlisted, { shareKey: "k1" }));
+    assert.ok(canReadResource(unlisted, {}, { unlocked: true }));
+    assert.ok(!canReadResource({ ...base, visibility: "unlisted" }, { shareKey: "" }));
+    assert.ok(canReadResource(unlisted, { userId: "a" }));
     assert.ok(!canReadResource({ ...base, visibility: "private" }, { userId: "b" }));
     assert.ok(canReadResource({ ...base, visibility: "private" }, { userId: "a" }));
   });
@@ -93,7 +126,8 @@ describe("qui lit quoi", () => {
   });
 
   it("collections privées : leur propriétaire", () => {
-    assert.ok(canReadCollection({ ownerId: "a", visibility: "unlisted" }, {}));
+    assert.ok(!canReadCollection({ ownerId: "a", visibility: "unlisted", shareKey: "k" }, {}));
+    assert.ok(canReadCollection({ ownerId: "a", visibility: "unlisted", shareKey: "k" }, { shareKey: "k" }));
     assert.ok(!canReadCollection({ ownerId: "a", visibility: "private" }, { userId: "b" }));
   });
 });

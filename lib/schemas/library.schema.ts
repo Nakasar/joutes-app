@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { externalUrl } from "@/lib/lairs/urls";
+import { isAppBlobImageUrl } from "@/lib/media/blob-image-url";
 import {
   COLLECTION_VISIBILITIES,
   LIBRARY_REVIEW_TAGS,
@@ -54,6 +55,13 @@ export const playInfoSchema = z
     path: ["hoursMax"],
   });
 
+/** La couverture : une image de notre propre stockage, jamais une adresse tierce (qui verrait l'IP des lecteurs). */
+const coverUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(isAppBlobImageUrl, { message: "La couverture doit être une image déposée sur Joutes" });
+
 export const resourceLinkSchema = z.object({
   url: z
     .string()
@@ -80,7 +88,7 @@ export const resourceInputSchema = z.object({
   play: playInfoSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
   links: z.array(resourceLinkSchema).max(MAX_LINKS_PER_RESOURCE).optional(),
-  coverUrl: z.string().trim().max(2048).optional(),
+  coverUrl: coverUrlSchema.optional(),
 });
 
 export type ResourceInput = z.infer<typeof resourceInputSchema>;
@@ -99,7 +107,7 @@ export const resourcePatchSchema = resourceInputSchema.partial().extend({
   gameId: z.string().trim().max(64).nullable().optional(),
   playGroupId: z.string().trim().max(64).nullable().optional(),
   play: playInfoSchema.nullable().optional(),
-  coverUrl: z.string().trim().max(2048).nullable().optional(),
+  coverUrl: z.union([coverUrlSchema, z.literal("")]).nullable().optional(),
 });
 
 export type ResourcePatch = z.infer<typeof resourcePatchSchema>;

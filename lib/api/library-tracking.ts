@@ -13,8 +13,8 @@ import { isPlayableKind, libraryTrackingKey } from "@/lib/library/model";
  * joué par N membres) se calcule donc de la même façon, et l'écran
  * `ProductTracking` sert tel quel.
  */
-export async function libraryTrackingTarget(resourceId: string, options: { requireUser: boolean }) {
-  const { userId, viewer } = await librarySession();
+export async function libraryTrackingTarget(resourceId: string, options: { requireUser: boolean; shareKey?: string }) {
+  const { userId, viewer } = await librarySession(options.shareKey);
   if (options.requireUser && !userId) return { response: unauthenticated() };
   const resource = await getResourceForViewer(resourceId, viewer);
   if (!resource) return { response: NextResponse.json({ error: "Ressource introuvable" }, { status: 404 }) };

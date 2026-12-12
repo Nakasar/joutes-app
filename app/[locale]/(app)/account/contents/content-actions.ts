@@ -103,6 +103,12 @@ export async function saveUserContentAction(
       return { success: true, id: updated.id };
     }
 
+    // Les articles vivent désormais dans la librairie (Guides) : on n'en crée plus ici.
+    // Un article existant se modifie encore, jusqu'à la migration.
+    if (parsed.data.kind === "article") {
+      return { success: false, error: "INVALID", issues: { kind: "Les articles se publient dans la librairie, en Guide" } };
+    }
+
     const created = await createUserContent(userId, parsed.data);
     await revalidateContents(userId);
     return { success: true, id: created.id };

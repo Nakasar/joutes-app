@@ -9,17 +9,17 @@ import type { IndexDefinition } from "./ensure";
 export const LIBRARY_INDEXES: IndexDefinition[] = [
   {
     collection: "library-resources",
-    keys: { visibility: 1, status: 1, "stats.favorites": -1, publishedAt: -1 },
-    why: "La librairie publique, triée par popularité",
+    keys: { visibility: 1, status: 1, "stats.favorites": -1, publishedAt: -1, _id: -1 },
+    why: "La librairie publique, triée par popularité (clés exactes du tri de searchResources)",
   },
   {
     collection: "library-resources",
-    keys: { visibility: 1, status: 1, publishedAt: -1 },
+    keys: { visibility: 1, status: 1, publishedAt: -1, _id: -1 },
     why: "La librairie publique, triée par date",
   },
   {
     collection: "library-resources",
-    keys: { visibility: 1, status: 1, "stats.score": -1, "stats.reviewCount": -1 },
+    keys: { visibility: 1, status: 1, "stats.score": -1, "stats.reviewCount": -1, _id: -1 },
     why: "La librairie publique, triée par note",
   },
   {
@@ -40,7 +40,7 @@ export const LIBRARY_INDEXES: IndexDefinition[] = [
   {
     collection: "library-resources",
     keys: { legacyContentId: 1 },
-    options: { sparse: true },
+    options: { unique: true, sparse: true },
     why: "Les anciens articles du profil devenus Guides : leur adresse y mène encore",
   },
   {
@@ -81,6 +81,12 @@ export const LIBRARY_INDEXES: IndexDefinition[] = [
     collection: "library-reviews",
     keys: { resourceId: 1, updatedAt: -1 },
     why: "Les avis d'une ressource, les plus récents d'abord",
+  },
+  {
+    collection: "library-downloads",
+    keys: { resourceId: 1, userId: 1 },
+    options: { unique: true },
+    why: "Un téléchargement compté par membre et par ressource",
   },
   {
     collection: "library-collections",

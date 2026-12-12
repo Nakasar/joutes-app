@@ -20,7 +20,7 @@ export function CollectionCard({
     >
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <BookMarked className="size-4 text-primary" />
-        <span>{t("collections.items", { count: collection.items.length })}</span>
+        <span>{t("collections.items", { count: collection.itemCount })}</span>
         {showVisibility ? (
           <span className="ml-auto inline-flex items-center gap-1">
             {collection.visibility === "private" ? <Lock className="size-3" /> : null}
