@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
+import { templateBodySchema, validateTemplate, keyFromLabel, type TemplateBody } from "./template.ts";
+import { computeSheet, defaultValues, displayValue } from "./compute.ts";
+import { applySheetOps, publicValues, SheetOpError, type SheetState } from "./ops.ts";
+import { diffTemplates, migrateValues } from "./migrate.ts";
+import { OFFICIAL_TEMPLATES, officialBody } from "./templates/index.ts";
+
+const run = (source: string, refs: Record<string, unknown> = {}) =>
+  evaluateFormula(parseFormula(source), (path) => refs[path.join(".")] as never);
+
+describe("formules", () => {
+  it("respecte les priorités et les parenthèses", () => {
+    assert.equal(run("1 + 2 * 3"), 7);
+    assert.equal(run("(1 + 2) * 3"), 9);
+    assert.equal(run("-2 + 5"), 3);
+    assert.equal(run("10 - 4 - 3"), 3);
+  });
+  it("lit les références et leurs parties", () => {
+    assert.equal(run("floor((@sag - 10) / 2)", { sag: 18 }), 4);
+    assert.equal(run("floor((@sag - 10) / 2)", { sag: 9 }), -1);
+    assert.equal(run("@pv.max - @pv.current", { "pv.max": 30, "pv.current": 12 }), 18);
+    assert.deepEqual(formulaRefs(parseFormula("@a + @b.mod * max(@c, 2)")), ["a", "b.mod", "c"]);
+  });
+  it("une référence absente vaut 0", () => {
+    assert.equal(run("@inconnu + 1"), 1);
+  });
+  it("connaît if, comparaisons, and/or/not et les chaînes", () => {
+    assert.equal(run('if(@c == "Sagesse", 1, 2)', { c: "Sagesse" }), 1);
+    assert.equal(run("if(@a > 3 and not @b, 10, 20)", { a: 5, b: false }), 10);
+    assert.equal(run("clamp(@a, 0, 5)", { a: 12 }), 5);
+  });
+  it("additionne et compte une colonne", () => {
+    assert.equal(run("sum(@sac.poids)", { "sac.poids": [1, 2.5, null] }), 3.5);
+    assert.equal(run("count(@sac.poids)", { "sac.poids": [1, 2.5, null] }), 2);
+  });
+  it("une division par zéro rend 0", () => {
+    assert.equal(run("5 / 0"), 0);
+  });
+  it("refuse ce qui n'est pas du langage", () => {
+    for (const bad of ["alert(1)", "1 +", "@", "(1", "constructor.constructor", "1;2", "@a[0]", "x".repeat(400)]) {
+      assert.throws(() => parseFormula(bad), FormulaError, bad);
+    }
+  });
+});
+
+const tiny = (fields: unknown[], extra: Partial<TemplateBody> = {}): TemplateBody =>
+  templateBodySchema.parse({ nameField: "nom", tabs: [{ key: "t", title: "Fiche", sections: [{ key: "s", title: "", fields: [{ key: "nom", label: "Nom", type: "text" }, ...fields] }] }], ...extra });
+
+describe("validateTemplate", () => {
+  it("accepte les modèles officiels, dans les deux langues", () => {
+    for (const template of OFFICIAL_TEMPLATES) {
+      for (const locale of ["fr", "en"] as const) {
+        const body = templateBodySchema.parse(officialBody(template, locale));
+        assert.deepEqual(validateTemplate(body), [], `${template.id} ${locale}`);
+      }
+    }
+  });
+  it("signale clés en double, références absentes et cycles", () => {
+    const body = tiny([
+      { key: "a", label: "A", type: "number", formula: "@b + 1" },
+      { key: "b", label: "B", type: "number", formula: "@a + 1" },
+      { key: "c", label: "C", type: "number", formula: "@nulle_part" },
+      { key: "c", label: "C bis", type: "text" },
+      { key: "d", label: "D", type: "stat", mod: "@d.max" },
+    ]);
+    const messages = validateTemplate(body).map((issue) => issue.message).join("\n");
+    assert.match(messages, /en double/);
+    assert.match(messages, /introuvable/);
+    assert.match(messages, /tournent en rond/);
+    assert.match(messages, /pas de partie « max »/);
+  });
+  it("refuse une clé mal formée", () => {
+    assert.throws(() => tiny([{ key: "Mauvaise Clé", label: "X", type: "text" }]));
+  });
+  it("fabrique une clé depuis un libellé", () => {
+    assert.equal(keyFromLabel("Points de vie"), "points_de_vie");
+    assert.equal(keyFromLabel("Âme", ["ame"]), "ame_2");
+    assert.equal(keyFromLabel("42"), "champ");
+  });
+});
+
+describe("fiche D&D 2024", () => {
+  const body = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES[0], "fr"));
+  const values = {
+    ...defaultValues(body),
+    nom: "Ysolde",
+    niveau: 5,
+    sag: 18,
+    dex: 14,
+    int: 12,
+    carac_incantation: "Sagesse",
+    competences: { ranks: { perception: 1, medecine: 1 } },
+    sauvegardes: { ranks: { sag: 1, int: 1 } },
+    pv: { current: 26, max: 38 },
+  };
+  const sheet = computeSheet(body, values);
+  it("calcule modificateurs, maîtrise et compétences", () => {
+    assert.deepEqual(sheet.stat("sag"), { value: 18, mod: 4 });
+    assert.equal(sheet.value("maitrise"), 3);
+    assert.equal(sheet.skill("competences", "perception").total, 7);
+    assert.equal(sheet.skill("competences", "arcanes").total, 1);
+    assert.equal(sheet.skill("sauvegardes", "sag").total, 7);
+    assert.equal(sheet.value("perception_passive"), 17);
+    assert.equal(sheet.value("dd_sorts"), 15);
+    assert.equal(sheet.value("initiative"), 2);
+  });
+  it("une valeur forcée l'emporte sur la formule", () => {
+    assert.equal(computeSheet(body, values, { initiative: 5 }).value("initiative"), 5);
+  });
+  it("les dés de vie suivent le niveau", () => {
+    assert.equal(sheet.dots("des_vie").max, 5);
+  });
+  it("un maximum saisi pour la première fois remplit la jauge", () => {
+    let state: SheetState = { values: {}, overrides: {} };
+    state = applySheetOps(body, state, [{ op: "part", key: "pv", part: "max", value: 38 }]);
+    assert.deepEqual(state.values.pv, { current: 38, max: 38 });
+    state = applySheetOps(body, state, [{ op: "inc", key: "pv", by: -5 }, { op: "part", key: "pv", part: "max", value: 45 }]);
+    assert.deepEqual(state.values.pv, { current: 33, max: 45 });
+  });
+  it("les PV temporaires partent en premier, et le max borne les soins", () => {
+    let state: SheetState = { values: { ...values, pv: { current: 26, temp: 5, max: 38 } }, overrides: {} };
+    state = applySheetOps(body, state, [{ op: "inc", key: "pv", by: -8 }]);
+    assert.deepEqual(state.values.pv, { current: 23, max: 38 });
+    state = applySheetOps(body, state, [{ op: "inc", key: "pv", by: 50 }]);
+    assert.equal((state.values.pv as { current: number }).current, 38);
+  });
+  it("une jauge ne descend pas sous zéro", () => {
+    let state: SheetState = { values: { ...values, pv: { current: 4, max: 38 } }, overrides: {} };
+    state = applySheetOps(body, state, [{ op: "inc", key: "pv", by: -12 }]);
+    assert.equal((state.values.pv as { current: number }).current, 0);
+  });
+  it("le repos long rend PV, dés de vie et emplacements", () => {
+    const state = applySheetOps(
+      body,
+      { values: { ...values, pv: { current: 3, max: 38 }, des_vie: 3, emplacements_1: { current: 0, max: 4 } }, overrides: {} },
+      [{ op: "rest", rest: "long" }],
+    );
+    assert.equal((state.values.pv as { current: number }).current, 38);
+    assert.equal(state.values.des_vie, 0);
+    assert.equal((state.values.emplacements_1 as { current: number }).current, 4);
+  });
+  it("le MJ ne touche qu'aux champs qui le permettent", () => {
+    applySheetOps(body, { values, overrides: {} }, [{ op: "inc", key: "pv", by: -2 }], { writer: "gm" });
+    assert.throws(() => applySheetOps(body, { values, overrides: {} }, [{ op: "set", key: "nom", value: "X" }], { writer: "gm" }), SheetOpError);
+  });
+  it("cache les champs « pour moi seul »", () => {
+    assert.equal("notes_privees" in publicValues(body, { ...values, notes_privees: "secret" }), false);
+  });
+  it("refuse un choix hors liste", () => {
+    assert.throws(() => applySheetOps(body, { values, overrides: {} }, [{ op: "set", key: "etats", value: "Volant" }]), SheetOpError);
+    const state = applySheetOps(body, { values, overrides: {} }, [{ op: "set", key: "etats", value: ["Empoisonné", "Volant"] }]);
+    assert.deepEqual(state.values.etats, ["Empoisonné"]);
+  });
+});
+
+describe("fiche Star Wars", () => {
+  const body = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES[1], "fr"));
+  it("calcule la réserve de dés narratifs", () => {
+    const sheet = computeSheet(body, { agilite: 4, competences: { ranks: { pilotage_spatial: 3, tromperie: 2 } }, ruse: 3 });
+    assert.deepEqual(sheet.skill("competences", "pilotage_spatial").pool, { proficiency: 3, ability: 1 });
+    assert.deepEqual(sheet.skill("competences", "tromperie").pool, { proficiency: 2, ability: 1 });
+    assert.deepEqual(sheet.skill("competences", "negociation").pool, { proficiency: 0, ability: 2 });
+  });
+  it("les blessures montent et ne passent pas sous zéro", () => {
+    let state: SheetState = { values: { blessures: { current: 0, max: 13 } }, overrides: {} };
+    state = applySheetOps(body, state, [{ op: "inc", key: "blessures", by: 4 }]);
+    assert.equal((state.values.blessures as { current: number }).current, 4);
+    state = applySheetOps(body, state, [{ op: "inc", key: "blessures", by: -10 }]);
+    assert.equal((state.values.blessures as { current: number }).current, 0);
+  });
+});
+
+describe("fiche Cthulhu", () => {
+  const body = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES[2], "fr"));
+  it("calcule PV, moitiés, cinquièmes, santé mentale et impact", () => {
+    const sheet = computeSheet(body, { con: 60, tai: 65, for: 55, pou: 70, competences: { ranks: { mythe: 4, bibliotheque: 70 } } });
+    assert.equal(sheet.gauge("pv").max, 12);
+    assert.equal(sheet.gauge("pm").max, 14);
+    assert.equal(sheet.gauge("sm").max, 95);
+    assert.deepEqual(sheet.skill("competences", "bibliotheque"), { rank: 70, total: 70, half: 35, fifth: 14 });
+    assert.equal(sheet.skill("competences", "ecouter").total, 20);
+    assert.equal(sheet.value("impact"), "0");
+    assert.equal(displayValue(sheet, sheet.fields.get("pv")!, {}), "12 / 12");
+  });
+});
+
+describe("versions d'un modèle", () => {
+  const v1 = tiny([
+    { key: "pv", label: "PV", type: "gauge", max: 10 },
+    { key: "monnaie", label: "Monnaie", type: "number" },
+    { key: "classe", label: "Classe", type: "select", options: ["A", "B"] },
+  ]);
+  const v2 = tiny([
+    { key: "pv", label: "Points de vie", type: "gauge", max: "10 + @niveau" },
+    { key: "niveau", label: "Niveau", type: "number" },
+    { key: "classe", label: "Classe", type: "number" },
+  ]);
+  it("liste ce qui change", () => {
+    const changes = diffTemplates(v1, v2);
+    assert.ok(changes.some((change) => change.kind === "added" && change.key === "niveau"));
+    assert.ok(changes.some((change) => change.kind === "removed" && change.key === "monnaie"));
+    assert.ok(changes.some((change) => change.kind === "changed" && change.key === "pv" && change.what.includes("formula") && change.what.includes("label")));
+  });
+  it("garde les valeurs qui ne se rangent plus dans les anciens champs", () => {
+    const migrated = migrateValues(v1, v2, { nom: "N", pv: { current: 4 }, monnaie: 12, classe: "A" });
+    assert.deepEqual(migrated.values, { nom: "N", pv: { current: 4 } });
+    assert.deepEqual(migrated.former, { monnaie: { label: "Monnaie", value: 12 }, classe: { label: "Classe", value: "A" } });
+    const back = migrateValues(v2, v1, migrated.values, {}, migrated.former);
+    assert.equal(back.values.monnaie, 12);
+    assert.equal(back.values.classe, "A");
+  });
+});

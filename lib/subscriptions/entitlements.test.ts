@@ -146,6 +146,8 @@ describe("droits de la méta", () => {
     assert.ok(!grantsEntitlement(["pro"], "sub:meta"));
     assert.ok(!grantsEntitlement(["supporter"], "sub:meta"));
     assert.ok(!grantsEntitlement([], "sub:meta"));
+    assert.ok(grantsEntitlement(["expert"], "sub:sheet-import"));
+    assert.ok(!grantsEntitlement(["pro"], "sub:sheet-import"));
   });
 });
 

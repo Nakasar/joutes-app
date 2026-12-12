@@ -106,6 +106,15 @@ export const TOOL_POLICIES = {
     update_product_tracking: { access: "account", effect: "update" },
     log_product_play: { access: "account", effect: "create" },
 
+    // Fiches de personnage de jeu de rôle
+    list_my_characters: { access: "account", effect: "read" },
+    get_character: { access: "account", effect: "read" },
+    create_character: { access: "account", effect: "create" },
+    update_character: { access: "account", effect: "update" },
+    list_sheet_templates: { access: "account", effect: "read" },
+    get_campaign_table: { access: "account", effect: "read" },
+    close_campaign_session: { access: "account", effect: "update" },
+
     // Wishlists
     list_wishlists: { access: "account", effect: "read" },
     get_wishlist: { access: "optional", effect: "read" },

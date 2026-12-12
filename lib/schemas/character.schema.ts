@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { CHARACTER_VISIBILITIES } from "@/lib/types/Character";
+import { sheetOpsSchema } from "@/lib/sheets/ops";
+
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Identifiant invalide");
+
+export const createCharacterSchema = z.object({
+  templateId: z.string().min(1).max(80),
+  gameId: objectId.optional(),
+  name: z.string().trim().max(120).optional(),
+  values: z.record(z.string(), z.unknown()).optional(),
+  campaignId: objectId.optional(),
+  playGroupId: z.string().min(1).max(80).optional(),
+  visibility: z.enum(CHARACTER_VISIBILITIES as [string, ...string[]]).optional(),
+});
+
+export const characterOpsSchema = z.object({
+  ops: sheetOpsSchema,
+  /** La révision que le client a sous les yeux (indicatif : les opérations se rejouent sur la dernière). */
+  rev: z.number().int().optional(),
+});
+
+export const characterSettingsSchema = z.object({
+  visibility: z.enum(CHARACTER_VISIBILITIES as [string, ...string[]]).optional(),
+  playGroupId: z.string().min(1).max(80).nullable().optional(),
+  campaignId: objectId.nullable().optional(),
+  gmCanEdit: z.boolean().optional(),
+  pregen: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  extraFields: z.array(z.unknown()).max(60).optional(),
+  regenerateLink: z.boolean().optional(),
+});
+
+export const copyCharacterSchema = z.object({
+  token: z.string().max(60).optional(),
+  campaignId: objectId.optional(),
+});
+
+export const milestoneSchema = z.object({ label: z.string().trim().min(1).max(80) });
+
+export const createTemplateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  gameId: objectId.optional(),
+  from: z.object({ id: z.string().min(1).max(80), version: z.number().int().min(1).optional() }).optional(),
+});
+
+export const saveTemplateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  gameId: objectId.nullable().optional(),
+  visibility: z.enum(["private", "link", "public"]).optional(),
+  draft: z.unknown().optional(),
+});
+
+export const campaignSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  gameId: objectId.nullable().optional(),
+  product: z.object({ gameSlug: z.string().max(80), productId: objectId, name: z.string().max(160) }).nullable().optional(),
+  gmUserId: z.string().min(1).max(80).optional(),
+  status: z.enum(["active", "ended"]).optional(),
+});
+
+export const closeSessionSchema = z.object({
+  xp: z.number().int().min(0).max(1_000_000).optional(),
+  label: z.string().trim().max(80).optional(),
+});

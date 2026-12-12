@@ -88,6 +88,9 @@ export const SUBSCRIPTION_PLANS = {
     // ou « Mon serveur » (`lib/engine/table-actions.ts`). Rejoindre reste libre.
     // `sub:play-filmed` : la table filmée (suivre une partie réelle à la caméra
     // ou depuis une vidéo), ouverte aussi à Pro.
+    // `sub:sheet-import` : remplir une fiche de personnage, ou créer un modèle
+    // de fiche, depuis une photo ou un PDF lu par l'IA (les fiches elles-mêmes
+    // et l'éditeur de modèle restent ouverts à tous).
     // `sub:meta` : la méta des jeux (`/games/[jeu]/meta`, ses tournois, ses
     // joueurs, ses winrates), la méta des groupes de jeu, leurs routes et leurs
     // outils MCP (`lib/meta/access.ts`). Réservée à Expert seul : c'est un outil
@@ -101,6 +104,7 @@ export const SUBSCRIPTION_PLANS = {
       "sub:play-host",
       "sub:play-filmed",
       "sub:meta",
+      "sub:sheet-import",
     ],
     permissions: ["trades:full_history", "collection:advanced"],
     tone: "amethyst",

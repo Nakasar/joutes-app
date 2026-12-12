@@ -1,0 +1,50 @@
+import type { IndexDefinition } from "./ensure";
+
+/** Fiches de personnages, modèles de fiche et campagnes de jeu de rôle. */
+export const CHARACTER_INDEXES: IndexDefinition[] = [
+  {
+    collection: "characters",
+    keys: { ownerId: 1, archived: 1, updatedAt: -1 },
+    why: "Mes personnages, en jeu ou archivés, les plus récents d'abord",
+  },
+  {
+    collection: "characters",
+    keys: { campaignId: 1, name: 1 },
+    why: "La tablée d'une campagne (vue du MJ)",
+  },
+  {
+    collection: "characters",
+    keys: { playGroupId: 1, updatedAt: -1 },
+    why: "Les personnages d'un groupe de jeu",
+  },
+  {
+    collection: "characters",
+    keys: { pregen: 1, visibility: 1, gameId: 1, updatedAt: -1 },
+    why: "Les pré-tirés publics d'un jeu",
+  },
+  {
+    collection: "character-versions",
+    keys: { characterId: 1, createdAt: -1 },
+    why: "L'historique d'une fiche",
+  },
+  {
+    collection: "sheet-templates",
+    keys: { ownerId: 1, updatedAt: -1 },
+    why: "Mes modèles de fiche",
+  },
+  {
+    collection: "sheet-templates",
+    keys: { visibility: 1, gameId: 1, usageCount: -1 },
+    why: "Les modèles publics d'un jeu, les plus utilisés d'abord",
+  },
+  {
+    collection: "sheet-template-versions",
+    keys: { templateId: 1, version: 1 },
+    why: "Une version précise d'un modèle (chaque fiche en lit une)",
+  },
+  {
+    collection: "campaigns",
+    keys: { playGroupId: 1, status: 1, updatedAt: -1 },
+    why: "Les campagnes d'un groupe de jeu",
+  },
+];

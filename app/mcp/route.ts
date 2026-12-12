@@ -26,6 +26,7 @@ import { registerContributionTools } from "./tools-contributions";
 import { registerDeckTools } from "./tools-decks";
 import { registerPlayGroupGameTools } from "./tools-play-group-game";
 import { registerProductTrackingTools } from "./tools-product-tracking";
+import { registerCharacterTools } from "./tools-characters";
 import { registerJoutesTool, requiresAccount, userIdFrom } from "./tool-policy";
 import { registerAdminTools } from "./tools-admin";
 import { isAdminUserId } from "@/lib/admin/access";
@@ -714,6 +715,7 @@ function registerTools(server: McpServer) {
     registerDeckTools(server);
     registerPlayGroupGameTools(server);
     registerProductTrackingTools(server);
+    registerCharacterTools(server);
 }
 
 const HANDLER_OPTIONS = {

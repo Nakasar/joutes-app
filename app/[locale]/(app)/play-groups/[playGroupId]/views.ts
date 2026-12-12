@@ -21,6 +21,7 @@ export const PLAY_GROUP_VIEWS = [
   "decks",
   "tournaments",
   "meta",
+  "characters",
   "lists",
   "members",
   "showcase",
