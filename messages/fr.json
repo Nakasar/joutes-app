@@ -1443,7 +1443,7 @@
       },
       "hint": {
         "fighter": "Choisissez dans votre main le Combattant de la manche : il est posé face cachée.",
-        "support": "Posez un Soutien en Renfort, jouez votre Esbroufe, ou passez.",
+        "support": "Posez un Soutien en Renfort, ou jouez votre Esbroufe.",
         "die": "Choisissez un dé sur la table.",
         "recover": "Choisissez une carte de la défausse.",
         "discard": "Choisissez la carte à défausser.",

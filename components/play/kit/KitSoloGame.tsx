@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { useKitSoloGame, type KitEngineTable, type KitFeed } from "@/components/play/kit/useKitSoloGame";
@@ -78,5 +78,6 @@ export function KitSoloGame<V, A>({ lobby, storageKey, open, children }: KitSolo
     );
   }
 
-  return <>{children(feed, after)}</>;
+  // Une clé par partie : « Rejouer » remonte la table, dont le récit repart de zéro.
+  return <Fragment key={save.record.seed}>{children(feed, after)}</Fragment>;
 }

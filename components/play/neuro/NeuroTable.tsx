@@ -16,7 +16,7 @@ import {
   KitRich,
   useKitTelling,
 } from "@/components/play/kit/kit";
-import type { KitFeed } from "@/components/play/kit/useKitSoloGame";
+import { KIT_BOT_STUCK, type KitFeed } from "@/components/play/kit/useKitSoloGame";
 import { NEURO_SPEED_STORAGE_KEY } from "@/components/play/neuro/neuro-save";
 import { groupKitChoices } from "@/lib/engine/kit/choices";
 import { nameSplitter, type KitChoice } from "@/lib/engine/kit/solo";
@@ -409,7 +409,7 @@ export function NeuroTable({ feed, cards, afterResult }: NeuroTableProps) {
               onPick={() => undefined}
             />
           )}
-          {feed.error && <p className="neuro-error">{feed.error}</p>}
+          {feed.error && <p className="neuro-error">{feed.error === KIT_BOT_STUCK ? t("status.error") : feed.error}</p>}
 
           <div className="neuro-hand" aria-label={t("watch.handOf", { name: names[me] })}>
             {hand.length === 0 && <span className="neuro-quiet">{tn("hand.empty")}</span>}

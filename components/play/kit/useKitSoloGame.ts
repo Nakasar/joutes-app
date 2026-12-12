@@ -41,6 +41,9 @@ export type KitFeed<V, A> = {
 
 const BOT_DELAY_MS = 350;
 
+/** L'erreur d'un robot dont le moteur refuse le coup : la table l'affiche dans la langue du joueur. */
+export const KIT_BOT_STUCK = "BOT_STUCK";
+
 /**
  * Une partie contre l'IA jouée entièrement dans le navigateur. Le journal de
  * la partie est réécrit après chaque coup : recharger la page la reprend.
@@ -92,6 +95,12 @@ export function useKitSoloGame<V, A>(
   useEffect(() => {
     if (!save) return;
     let cancelled = false;
+    // Une autre partie (« Rejouer ») : rien de la précédente ne doit rester à l'écran.
+    /* eslint-disable react-hooks/set-state-in-effect -- remise à zéro à l'ouverture d'une partie */
+    setStatus("loading");
+    setUpdate(null);
+    setToldFrom(0);
+    /* eslint-enable react-hooks/set-state-in-effect */
     open(JSON.stringify(save.record), JSON.stringify(save.bots))
       .then((opened) => {
         if (cancelled) {
@@ -126,7 +135,11 @@ export function useKitSoloGame<V, A>(
     const timer = window.setTimeout(() => {
       if (table.current !== current) return;
       try {
-        current.bot_step();
+        // Un coup refusé par le moteur rend -1 sans lever d'erreur : on s'arrête là, sans boucler.
+        if (current.bot_step() < 0) {
+          setError(KIT_BOT_STUCK);
+          return;
+        }
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
         return;

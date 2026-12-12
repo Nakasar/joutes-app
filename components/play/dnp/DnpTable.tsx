@@ -17,7 +17,7 @@ import {
   KitRich,
   useKitTelling,
 } from "@/components/play/kit/kit";
-import type { KitFeed } from "@/components/play/kit/useKitSoloGame";
+import { KIT_BOT_STUCK, type KitFeed } from "@/components/play/kit/useKitSoloGame";
 import { DNP_CLASS_NAME, DNP_WHEEL, type DnpTableCard, type DnpTableCards } from "@/lib/engine/dnp/cards";
 import { cardKey, dieKey, dnpClickable, dnpStage, dnpSubjectOf, dominant, ESBROUFE_KEY } from "@/lib/engine/dnp/table";
 import type { DnpAction, DnpCardRef, DnpFieldCard, DnpPlayer, DnpView } from "@/lib/engine/dnp/types";
@@ -375,7 +375,7 @@ export function DnpTable({ feed, cards, afterResult }: DnpTableProps) {
               onPick={() => undefined}
             />
           )}
-          {feed.error && <p className="dnp-error">{feed.error}</p>}
+          {feed.error && <p className="dnp-error">{feed.error === KIT_BOT_STUCK ? t("status.error") : feed.error}</p>}
 
           <div className="dnp-hand" aria-label={t("watch.handOf", { name: handOwner.name })}>
             {hand.length === 0 && <span className="dnp-quiet">{td("hand.empty")}</span>}

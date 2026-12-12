@@ -1443,7 +1443,7 @@
       },
       "hint": {
         "fighter": "Pick this round's Fighter from your hand: it is placed face down.",
-        "support": "Place a Support as Reinforcement, play your Esbroufe, or pass.",
+        "support": "Place a Support as Reinforcement, or play your Esbroufe.",
         "die": "Pick a die on the table.",
         "recover": "Pick a card from the discard pile.",
         "discard": "Pick the card to discard.",
