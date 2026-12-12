@@ -357,6 +357,7 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
               <FieldInspector
                 key={selectedField.key}
                 field={selectedField}
+                skillLists={templateFields(body).filter((field) => field.type === "skills").map((field) => ({ key: field.key, label: field.label }))}
                 onChange={(next) => change(updateField(body, selectedField.key, () => next))}
                 onRename={(key) => {
                   if (!key || key === selectedField.key) return;

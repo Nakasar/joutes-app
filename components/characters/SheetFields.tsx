@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, Minus, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,7 @@ function CommitInput({
   placeholder,
   multiline,
   ariaLabel,
+  list,
 }: {
   value: string;
   onCommit: (value: string) => void;
@@ -57,6 +58,8 @@ function CommitInput({
   placeholder?: string;
   multiline?: boolean;
   ariaLabel?: string;
+  /** L'identifiant d'une `<datalist>` de suggestions. */
+  list?: string;
 }) {
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
@@ -84,6 +87,7 @@ function CommitInput({
     <Input
       aria-label={ariaLabel}
       type={type}
+      list={list}
       inputMode={type === "number" ? "decimal" : undefined}
       value={draft}
       placeholder={placeholder}
@@ -516,9 +520,22 @@ function TrackField({ field, computed, editable, onOps, big }: FieldProps<FieldO
   );
 }
 
-function TableField({ field, values, editable, onOps }: FieldProps<FieldOf<"table">>) {
+/** Les noms des compétences d'une fiche (modèle et ajouts du joueur), par ordre alphabétique. */
+function skillNames(computed: ComputedSheet, values: SheetValues, key: string, locale: string): string[] {
+  const skills = computed.fields.get(key);
+  if (skills?.type !== "skills") return [];
+  return sortSkills(skillRows(skills, values[key] as SkillsValue | undefined), locale).map((row) => row.label);
+}
+
+function sortSkills<T extends { label: string }>(rows: T[], locale: string): T[] {
+  return [...rows].sort((a, b) => a.label.localeCompare(b.label, locale, { sensitivity: "base", numeric: true }));
+}
+
+function TableField({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"table">>) {
   const t = useTranslations("Characters.sheet");
+  const locale = useLocale();
   const rows = Array.isArray(values[field.key]) ? (values[field.key] as TableRow[]) : [];
+  const suggestions = new Map(field.columns.filter((column) => column.suggest).map((column) => [column.key, skillNames(computed, values, column.suggest!, locale)]));
   const write = (next: TableRow[]) => onOps([{ op: "set", key: field.key, value: next }]);
   return (
     <div>
@@ -545,7 +562,7 @@ function TableField({ field, values, editable, onOps }: FieldProps<FieldOf<"tabl
                   return (
                     <td key={column.key} className="px-1 py-1 align-top">
                       {!editable ? (
-                        <span className={cn("px-1", column.type === "dice" && "font-mono")}>{cell === true ? "✓" : cell === false || cell === undefined ? "" : String(cell)}</span>
+                        <span className={cn("px-1", column.type === "dice" && "font-mono", column.multiline && "whitespace-pre-wrap")}>{cell === true ? "✓" : cell === false || cell === undefined ? "" : String(cell)}</span>
                       ) : column.type === "checkbox" ? (
                         <input type="checkbox" className="size-4" checked={cell === true} onChange={() => update(cell === true ? null : true)} aria-label={column.label} />
                       ) : column.type === "select" ? (
@@ -558,9 +575,15 @@ function TableField({ field, values, editable, onOps }: FieldProps<FieldOf<"tabl
                       ) : (
                         <CommitInput
                           type={column.type === "number" ? "number" : "text"}
+                          multiline={column.multiline}
+                          list={suggestions.has(column.key) ? `${field.key}-${column.key}-list` : undefined}
                           ariaLabel={column.label}
                           value={cell === undefined ? "" : String(cell)}
-                          className={cn("h-8 border-transparent bg-transparent px-1 shadow-none focus-visible:border-input", column.type === "dice" && "font-mono")}
+                          className={cn(
+                            "border-transparent bg-transparent px-1 shadow-none focus-visible:border-input",
+                            column.multiline ? "field-sizing-content min-h-8 resize-none py-1.5" : "h-8",
+                            column.type === "dice" && "font-mono",
+                          )}
                           onCommit={(next) => update(column.type === "number" ? (next.trim() === "" ? null : Number(next.replace(",", "."))) : next)}
                         />
                       )}
@@ -586,6 +609,14 @@ function TableField({ field, values, editable, onOps }: FieldProps<FieldOf<"tabl
           </tbody>
         </table>
       </div>
+      {editable &&
+        [...suggestions].map(([columnKey, names]) => (
+          <datalist key={columnKey} id={`${field.key}-${columnKey}-list`}>
+            {names.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        ))}
       {editable && (
         <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => write([...rows, { id: newRowId() }])}>
           <Plus /> {t("addRow")}
@@ -598,9 +629,30 @@ function TableField({ field, values, editable, onOps }: FieldProps<FieldOf<"tabl
 function SkillsField({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"skills">>) {
   const t = useTranslations("Characters.sheet");
   const value = (values[field.key] as SkillsValue | undefined) ?? { ranks: {} };
-  const rows = skillRows(field, value);
+  const locale = useLocale();
+  // Par ordre alphabétique, colonne par colonne : on lit de haut en bas.
+  const rows = sortSkills(skillRows(field, value), locale);
   const rankMax = field.rankMax ?? (field.mode === "bonus" ? 2 : 5);
   const [adding, setAdding] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newStat, setNewStat] = useState("");
+  // Les caractéristiques proposées pour une compétence ajoutée : celles du modèle, sinon tous les champs « caractéristique ».
+  const statKeys = [...new Set(field.rows.map((row) => row.stat).filter((key): key is string => Boolean(key && computed.fields.has(key))))];
+  const statOptions = statKeys.length ? statKeys : [...computed.fields.values()].filter((item) => item.type === "stat").map((item) => item.key);
+  const addSkill = () => {
+    const clean = newLabel.trim();
+    if (clean) {
+      const base = clean.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+      const taken = new Set(skillRows(field, value).map((row) => row.key));
+      let key = `x_${base || newRowId()}`;
+      for (let n = 2; taken.has(key); n++) key = `x_${base.slice(0, 27)}_${n}`;
+      const row = { key, label: clean, ...(newStat ? { stat: newStat } : {}) };
+      onOps([{ op: "set", key: field.key, value: { ...value, extra: [...(value.extra ?? []), row] } }]);
+    }
+    setAdding(false);
+    setNewLabel("");
+    setNewStat("");
+  };
   const statLabel = (key?: string) => {
     if (!key) return "";
     const stat = computed.fields.get(key);
@@ -609,12 +661,12 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
   return (
     <div>
       <Label field={field} />
-      <ul className={cn("grid gap-x-4", big ? "gap-y-1.5" : "gap-y-0.5", rows.length > 8 && "sm:grid-cols-2")}>
+      <ul className={cn(rows.length > 8 && "gap-x-6 sm:columns-2")}>
         {rows.map((row) => {
           const result = computed.skill(field.key, row.key);
           const custom = value.extra?.some((item) => item.key === row.key);
           return (
-            <li key={row.key} className="flex items-center gap-2 text-sm">
+            <li key={row.key} className={cn("flex break-inside-avoid items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
               {field.mode !== "percent" && (
                 <span className="flex gap-0.5">
                   {Array.from({ length: rankMax }, (_, index) => (
@@ -686,19 +738,42 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
       </ul>
       {editable && field.custom && (
         adding ? (
-          <CommitInput
-            value=""
-            ariaLabel={t("newSkill")}
-            placeholder={t("newSkill")}
-            className="mt-2 h-8"
-            onCommit={(label) => {
-              setAdding(false);
-              const clean = label.trim();
-              if (!clean) return;
-              const key = `x_${clean.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30) || newRowId()}`;
-              onOps([{ op: "set", key: field.key, value: { ...value, extra: [...(value.extra ?? []), { key, label: clean }] } }]);
+          <form
+            className="mt-2 flex flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              addSkill();
             }}
-          />
+          >
+            <Input
+              autoFocus
+              value={newLabel}
+              onChange={(event) => setNewLabel(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setAdding(false);
+              }}
+              aria-label={t("newSkill")}
+              placeholder={t("newSkill")}
+              maxLength={80}
+              className="h-8 min-w-40 flex-1 text-sm"
+            />
+            {field.mode !== "percent" && statOptions.length > 0 && (
+              <select value={newStat} onChange={(event) => setNewStat(event.target.value)} aria-label={t("skillStat")} className="h-8 rounded-md border bg-background px-2 text-sm">
+                <option value="">{t("skillNoStat")}</option>
+                {statOptions.map((key) => (
+                  <option key={key} value={key}>
+                    {computed.fields.get(key)?.label ?? key}
+                  </option>
+                ))}
+              </select>
+            )}
+            <Button type="submit" size="sm" disabled={!newLabel.trim()}>
+              {t("addSkillConfirm")}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>
+              {t("cancel")}
+            </Button>
+          </form>
         ) : (
           <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => setAdding(true)}>
             <Plus /> {t("addSkill")}

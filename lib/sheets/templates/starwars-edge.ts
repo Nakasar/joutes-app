@@ -130,11 +130,11 @@ export const STARWARS_EDGE: OfficialBody = {
               type: "table",
               columns: [
                 { key: "nom", label: l("Nom", "Name"), type: "text" },
-                { key: "competence", label: l("Compétence", "Skill"), type: "text", width: 130 },
+                { key: "competence", label: l("Compétence", "Skill"), type: "text", width: 210, suggest: "competences" },
                 { key: "degats", label: l("Dég.", "Dam."), type: "number", width: 60 },
                 { key: "critique", label: l("Crit.", "Crit"), type: "number", width: 60 },
                 { key: "portee", label: l("Portée", "Range"), type: "select", options: [l("Engagé", "Engaged"), l("Courte", "Short"), l("Moyenne", "Medium"), l("Longue", "Long"), l("Extrême", "Extreme")], width: 110 },
-                { key: "special", label: l("Spécial", "Special"), type: "text" },
+                { key: "special", label: l("Spécial", "Special"), type: "text", multiline: true },
               ],
             },
           ],

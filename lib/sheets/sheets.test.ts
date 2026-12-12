@@ -178,6 +178,48 @@ describe("fiche Star Wars", () => {
     state = applySheetOps(body, state, [{ op: "inc", key: "blessures", by: -10 }]);
     assert.equal((state.values.blessures as { current: number }).current, 0);
   });
+  it("une compétence ajoutée garde sa caractéristique et suit le même calcul", () => {
+    const state = applySheetOps(body, { values: { intelligence: 3 }, overrides: {} }, [
+      {
+        op: "set",
+        key: "competences",
+        value: { ranks: { x_sabacc: 1 }, extra: [{ key: "x_sabacc", label: "Sabacc", stat: "intelligence" }, { key: "x_faux", label: "Faux", stat: "armes" }] },
+      },
+    ]);
+    const skills = state.values.competences as { extra: { key: string; stat?: string }[] };
+    assert.deepEqual(skills.extra.map((row) => row.stat), ["intelligence", undefined]);
+    assert.deepEqual(computeSheet(body, state.values).skill("competences", "x_sabacc").pool, { proficiency: 1, ability: 2 });
+  });
+  it("le spécial d'une arme s'écrit sur plusieurs lignes, la compétence propose celles de la fiche", () => {
+    const armes = body.tabs.flatMap((tab) => tab.sections).flatMap((section) => section.fields).find((field) => field.key === "armes");
+    assert.ok(armes?.type === "table");
+    assert.equal(armes.columns.find((column) => column.key === "special")?.multiline, true);
+    assert.equal(armes.columns.find((column) => column.key === "competence")?.suggest, "competences");
+    const long = "Ligne 1\n".repeat(150);
+    const state = applySheetOps(body, { values: {}, overrides: {} }, [{ op: "set", key: "armes", value: [{ id: "a", special: long, nom: long }] }]);
+    const [row] = state.values.armes as Record<string, string>[];
+    assert.equal(row.special, long);
+    assert.equal(row.nom.length, 500);
+  });
+});
+
+describe("colonnes de tableau", () => {
+  const base = (column: Record<string, unknown>) =>
+    templateBodySchema.parse({
+      nameField: "nom",
+      tabs: [{ key: "t", title: "T", sections: [{ key: "s", title: "S", fields: [
+        { key: "nom", label: "Nom", type: "text" },
+        { key: "comp", label: "Compétences", type: "skills", mode: "bonus", rows: [{ key: "a", label: "A" }] },
+        { key: "tab", label: "Tableau", type: "table", columns: [{ key: "c", label: "C", ...column }] },
+      ] }] }],
+    });
+  it("refuse une suggestion qui ne vise pas une liste de compétences", () => {
+    assert.deepEqual(validateTemplate(base({ type: "text", suggest: "comp" })), []);
+    assert.ok(validateTemplate(base({ type: "text", suggest: "nom" })).some((issue) => issue.path === "tab.c"));
+  });
+  it("refuse plusieurs lignes ou une suggestion hors des colonnes de texte", () => {
+    assert.ok(validateTemplate(base({ type: "number", multiline: true })).some((issue) => issue.path === "tab.c"));
+  });
 });
 
 describe("fiche Cthulhu", () => {

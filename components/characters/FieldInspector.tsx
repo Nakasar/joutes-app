@@ -39,7 +39,18 @@ function Checkbox({ label, checked, onChange }: { label: string; checked: boolea
  * Les réglages du champ choisi. Chaque saisie remplace le champ entier : le
  * brouillon garde tout, la publication vérifie (clés, formules, références).
  */
-export function FieldInspector({ field, onChange, onRename }: { field: SheetField; onChange: (field: SheetField) => void; onRename: (key: string) => void }) {
+export function FieldInspector({
+  field,
+  onChange,
+  onRename,
+  skillLists = [],
+}: {
+  field: SheetField;
+  onChange: (field: SheetField) => void;
+  onRename: (key: string) => void;
+  /** Les listes de compétences du modèle, qu'une colonne de texte peut proposer. */
+  skillLists?: { key: string; label: string }[];
+}) {
   const t = useTranslations("Characters.editor.inspector");
   const tTypes = useTranslations("Characters.types");
   const set = <K extends string>(key: K, value: unknown) => {
@@ -182,7 +193,7 @@ export function FieldInspector({ field, onChange, onRename }: { field: SheetFiel
               />
               <select
                 value={column.type}
-                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number] } : item)))}
+                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number], multiline: undefined, suggest: undefined } : item)))}
                 className="h-8 rounded-md border bg-background px-1 text-xs"
               >
                 {COLUMN_TYPES.map((type) => (
@@ -194,6 +205,33 @@ export function FieldInspector({ field, onChange, onRename }: { field: SheetFiel
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove")} onClick={() => set("columns", field.columns.filter((_, at) => at !== index))} disabled={field.columns.length <= 1}>
                 <X />
               </Button>
+              {column.type === "text" && (
+                <div className="flex w-full flex-wrap items-center gap-3 pl-1 text-xs">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={column.multiline === true}
+                      onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, multiline: event.target.checked || undefined } : item)))}
+                    />
+                    {t("multiline")}
+                  </label>
+                  {skillLists.length > 0 && (
+                    <select
+                      value={column.suggest ?? ""}
+                      aria-label={t("columnSuggest")}
+                      onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, suggest: event.target.value || undefined } : item)))}
+                      className="h-7 rounded-md border bg-background px-1 text-xs"
+                    >
+                      <option value="">{t("columnNoSuggest")}</option>
+                      {skillLists.map((list) => (
+                        <option key={list.key} value={list.key}>
+                          {t("columnSuggestFrom", { list: list.label })}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
             </div>
           ))}
           <Button
