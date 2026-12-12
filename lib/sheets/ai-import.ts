@@ -11,8 +11,8 @@ import { templateBodySchema, validateTemplate, type TemplateBody, type TemplateI
  */
 
 export const MAX_IMPORT_FILES = 4;
-/** En caractères d'URL data:, toutes pièces confondues (≈ 12 Mo de fichier). */
-export const MAX_IMPORT_LENGTH = 16_000_000;
+/** En caractères d'URL data:, toutes pièces confondues (12 Mo de fichier en base64, avec les en-têtes). */
+export const MAX_IMPORT_LENGTH = 17_000_000;
 const MODEL = "gpt-5.4-mini";
 
 export type ImportFile = { dataUrl: string };

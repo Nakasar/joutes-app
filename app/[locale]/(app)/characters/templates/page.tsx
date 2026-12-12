@@ -24,7 +24,7 @@ async function TemplatesContent() {
     officialTemplateInfos(await getLocale()),
     userHasEntitlement(session.user.id, "sub:sheet-import"),
   ]);
-  return <TemplatesClient mine={mine} officials={officials} canImport={canImport} />;
+  return <TemplatesClient userId={session.user.id} mine={mine} officials={officials} canImport={canImport} />;
 }
 
 /** Mes modèles de fiche : créer (vide, depuis un officiel, depuis un PDF), ouvrir l'éditeur. */

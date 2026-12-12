@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { CharacterSummary, SheetTemplateInfo } from "@/lib/types/Character";
-import { readAsDataUrl, sheetFetch } from "./api";
+import { sheetFetch, uploadImportFiles } from "./api";
 
 export type CampaignOption = { id: string; name: string; playGroupName: string; gameId?: string; status: string };
 export type GroupOption = { id: string; name: string };
@@ -94,10 +94,10 @@ export function CreateCharacterDialog({
     if (!templateId || !files.length) return;
     setBusy(true);
     try {
-      const dataUrls = await Promise.all(files.map(readAsDataUrl));
+      const uploaded = await uploadImportFiles(userId, files);
       const result = await sheetFetch<{ values: Record<string, unknown>; found: number; unplaced: string[] }>("/api/characters/import", {
         method: "POST",
-        json: { templateId, files: dataUrls.map((dataUrl) => ({ dataUrl })) },
+        json: { templateId, files: uploaded },
       });
       setImported(result);
     } catch (error) {
