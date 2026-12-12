@@ -1,5 +1,8 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
+import { MAX_IMPORT_BYTES, importFileName, importFolderFor } from "@/lib/sheets/import-upload";
+
 /** Un appel aux routes des fiches : la langue suit (libellés des modèles officiels), l'erreur remonte en message. */
 export async function sheetFetch<T = unknown>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
@@ -30,14 +33,25 @@ export async function uploadSheetImage(file: File): Promise<{ url: string; name:
   return data as { url: string; name: string };
 }
 
-/** Lit un fichier en URL data: (import IA). */
-export function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
+/**
+ * Dépose les fichiers d'un import par IA directement dans le stockage et rend
+ * leurs adresses : une photo de téléphone dépasse vite ce qu'une requête vers le
+ * serveur accepte (413). La route d'import les relit puis les efface.
+ */
+export async function uploadImportFiles(userId: string, files: File[]): Promise<{ url: string }[]> {
+  if (files.reduce((sum, file) => sum + file.size, 0) > MAX_IMPORT_BYTES) {
+    throw new Error("Les fichiers sont trop volumineux (12 Mo au plus).");
+  }
+  return Promise.all(
+    files.map(async (file) => {
+      const blob = await upload(`${importFolderFor(userId)}${importFileName(file.name)}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/sheet-import/upload",
+        contentType: file.type || undefined,
+      });
+      return { url: blob.url };
+    }),
+  );
 }
 
 export const FIELD_COLOR_CLASSES: Record<string, { bar: string; dot: string; text: string }> = {

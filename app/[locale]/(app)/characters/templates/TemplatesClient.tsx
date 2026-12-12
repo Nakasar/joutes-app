@@ -8,9 +8,9 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { SheetTemplateInfo } from "@/lib/types/Character";
-import { readAsDataUrl, sheetFetch } from "@/components/characters/api";
+import { sheetFetch, uploadImportFiles } from "@/components/characters/api";
 
-export default function TemplatesClient({ mine, officials, canImport }: { mine: SheetTemplateInfo[]; officials: SheetTemplateInfo[]; canImport: boolean }) {
+export default function TemplatesClient({ userId, mine, officials, canImport }: { userId: string; mine: SheetTemplateInfo[]; officials: SheetTemplateInfo[]; canImport: boolean }) {
   const t = useTranslations("Characters.templates");
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -34,8 +34,8 @@ export default function TemplatesClient({ mine, officials, canImport }: { mine: 
     if (!files.length) return;
     setBusy("import");
     try {
-      const dataUrls = await Promise.all(files.slice(0, 4).map(readAsDataUrl));
-      const { id } = await sheetFetch<{ id: string }>("/api/sheet-templates/import", { method: "POST", json: { files: dataUrls.map((dataUrl) => ({ dataUrl })) } });
+      const uploaded = await uploadImportFiles(userId, files.slice(0, 4));
+      const { id } = await sheetFetch<{ id: string }>("/api/sheet-templates/import", { method: "POST", json: { files: uploaded } });
       router.push(`/characters/templates/${id}`);
     } catch (error) {
       toast.error((error as Error).message);
