@@ -44,6 +44,10 @@ const eslintConfig = defineConfig([
     'lib/engine/cyberpunk/pkg/**',
     'lib/engine/track/pkg/**',
     'lib/engine/cyberpunk/wasm.generated.ts',
+    'lib/engine/dnp/pkg/**',
+    'lib/engine/dnp/wasm.generated.ts',
+    'lib/engine/neuro/pkg/**',
+    'lib/engine/neuro/wasm.generated.ts',
   ]),
 ])
  

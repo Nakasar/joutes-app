@@ -1,0 +1,156 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import {
+  tellKitEvents,
+  writeKitSave,
+  type KitJournalEntry,
+  type KitRecord,
+  type KitSave,
+  type KitUpdate,
+} from "@/lib/engine/kit/solo";
+
+/** Ce qu'une table du moteur sait faire dans le navigateur (`DnpTable`, `NeuroTable`). */
+export type KitEngineTable = {
+  update(seat: number, since: number): string;
+  act(seat: number, action: string): number;
+  bot_step(): number;
+  to_act(): number;
+  is_bot(seat: number): boolean;
+  record(): string;
+  free(): void;
+};
+
+/** Ce que la table reçoit de la partie. */
+export type KitFeed<V, A> = {
+  status: "loading" | "ready" | "error";
+  error: string | null;
+  update: KitUpdate<V, A> | null;
+  journal: KitJournalEntry[];
+  /** La première ligne à raconter : ce qui précède est une partie reprise, déjà jouée. */
+  toldFrom: number;
+  /** Mon siège, ou `null` pour un spectateur. */
+  seat: number | null;
+  /** Les noms des joueurs, dans l'ordre des sièges. */
+  names: string[];
+  act: (action: A) => void;
+  /** La table raconte encore : les robots attendent. */
+  hold: (busy: boolean) => void;
+};
+
+const BOT_DELAY_MS = 350;
+
+/**
+ * Une partie contre l'IA jouée entièrement dans le navigateur. Le journal de
+ * la partie est réécrit après chaque coup : recharger la page la reprend.
+ * `open` rouvre la partie depuis son journal ; `storageKey` dit où elle est gardée.
+ */
+export function useKitSoloGame<V, A>(
+  save: KitSave | null,
+  storageKey: string,
+  open: (record: string, bots: string) => Promise<KitEngineTable>,
+): KitFeed<V, A> {
+  const table = useRef<KitEngineTable | null>(null);
+  const seen = useRef(0);
+  const [status, setStatus] = useState<KitFeed<V, A>["status"]>("loading");
+  const [error, setError] = useState<string | null>(null);
+  const [update, setUpdate] = useState<KitUpdate<V, A> | null>(null);
+  const [journal, setJournal] = useState<KitJournalEntry[]>([]);
+  const [toldFrom, setToldFrom] = useState(0);
+  const [tick, setTick] = useState(0);
+  const [held, setHeld] = useState(false);
+
+  const seat = save ? save.seat : 0;
+  // Spectateur : la vue d'arbitre (-2) montre les mains des IA.
+  const viewer = seat ?? -2;
+
+  const refresh = useCallback(
+    (opening = false) => {
+      const current = table.current;
+      if (!current || !save) return;
+      try {
+        const raw = JSON.parse(current.update(viewer, seen.current)) as KitUpdate<V, A>;
+        // L'arbitre voit la question d'une IA : un spectateur n'y répond pas.
+        const next = seat === null ? { ...raw, prompt: null } : raw;
+        const first = seen.current;
+        seen.current = next.seq;
+        const told = tellKitEvents(next.events, first);
+        setUpdate(next);
+        setJournal((previous) => (told.length === 0 ? previous : [...previous, ...told]));
+        // Une partie reprise ne se raconte pas depuis le début.
+        if (opening) setToldFrom(next.seq);
+        writeKitSave(storageKey, { ...save, record: JSON.parse(current.record()) as KitRecord });
+        setTick((value) => value + 1);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
+    },
+    [save, seat, viewer, storageKey],
+  );
+
+  useEffect(() => {
+    if (!save) return;
+    let cancelled = false;
+    open(JSON.stringify(save.record), JSON.stringify(save.bots))
+      .then((opened) => {
+        if (cancelled) {
+          opened.free();
+          return;
+        }
+        table.current = opened;
+        seen.current = 0;
+        setJournal([]);
+        setError(null);
+        setStatus("ready");
+        refresh(true);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : String(cause));
+        setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+      table.current?.free();
+      table.current = null;
+    };
+    // La partie n'est ouverte qu'une fois par sauvegarde : `refresh` change d'identité avec elle.
+  }, [save, refresh, open]);
+
+  useEffect(() => {
+    const current = table.current;
+    if (!current || status !== "ready" || held) return;
+    const next = current.to_act();
+    if (next < 0 || !current.is_bot(next)) return;
+    const timer = window.setTimeout(() => {
+      if (table.current !== current) return;
+      try {
+        current.bot_step();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+        return;
+      }
+      refresh();
+    }, BOT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [tick, status, held, refresh]);
+
+  const act = useCallback(
+    (action: A) => {
+      const current = table.current;
+      if (!current || seat === null) return;
+      try {
+        current.act(seat, JSON.stringify(action));
+        setError(null);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
+      refresh();
+    },
+    [seat, refresh],
+  );
+
+  const names = save?.record.config.players.map((player) => player.name) ?? [];
+  return { status, error, update, journal, toldFrom, seat, names, act, hold: setHeld };
+}

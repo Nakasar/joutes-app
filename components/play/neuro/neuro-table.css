@@ -1,0 +1,103 @@
+/*
+ * La table NeuroScape : noir, vert néon et rose des écrans du jeu.
+ * Les couleurs passent par les variables --tk-* du kit des tables.
+ */
+.neuro-table {
+  --tk-bg: #060a09;
+  --tk-panel: #0c1412;
+  --tk-line: #1d3a31;
+  --tk-ink: #e6fff5;
+  --tk-soft: #86a89c;
+  --tk-me: #3df5a7;
+  --tk-other: #ff5c8a;
+  --tk-on-accent: #001a10;
+  --neuro-grid: #0a1210;
+  --fh: 150px;
+  --gh: 78px;
+  --hh: 158px;
+  --mh: 70px;
+}
+@media (min-width: 1700px) {
+  .neuro-table { --fh: 176px; --gh: 90px; --hh: 180px; --mh: 80px; }
+}
+
+.neuro-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 8px 16px 0; font: 11px var(--tk-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.neuro-steps li { padding: 4px 10px; border: 1px solid var(--tk-line); border-radius: 4px; color: var(--tk-soft); }
+.neuro-steps li[data-done] { color: var(--tk-ink); opacity: 0.55; }
+.neuro-steps li[data-on] { background: var(--tk-me); border-color: var(--tk-me); color: var(--tk-on-accent); font-weight: 700; }
+
+.neuro-arena { border: 1px solid var(--tk-line); border-radius: 12px; overflow: hidden; background: linear-gradient(var(--neuro-grid), var(--neuro-grid)), repeating-linear-gradient(0deg, transparent 0 23px, rgb(61 245 167 / 0.06) 23px 24px); }
+.neuro-side { display: flex; align-items: flex-start; gap: 14px 22px; padding: 12px 16px; flex-wrap: wrap; border-left: 3px solid transparent; }
+.neuro-side[data-active] { border-left-color: var(--who); }
+.neuro-mf { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.neuro-mfrow { display: flex; gap: 6px; flex-wrap: wrap; max-width: 250px; }
+.neuro-chars { display: flex; gap: 14px 20px; flex-wrap: wrap; align-items: flex-start; flex: 1; min-width: 0; min-height: var(--fh); }
+.neuro-unit { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.neuro-unitrow { display: flex; gap: 6px; align-items: flex-end; }
+.neuro-gear { display: flex; flex-direction: column; gap: 4px; }
+.neuro-kw { font: 10.5px var(--tk-mono); color: var(--tk-soft); max-width: 190px; }
+.neuro-label { font: 10.5px var(--tk-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tk-soft); white-space: nowrap; }
+.neuro-quiet { font: 12px var(--tk-mono); color: var(--tk-soft); }
+
+.neuro-card { position: relative; display: block; flex: none; height: var(--ch); aspect-ratio: 360 / 505; border-radius: 7px; padding: 0; border: 0; background: #020504; cursor: pointer; box-shadow: 0 4px 10px rgb(0 0 0 / 0.6); transition: transform 0.15s; }
+.neuro-card[data-size="field"] { --ch: var(--fh); }
+.neuro-card[data-size="gear"] { --ch: var(--gh); border-radius: 4px; }
+.neuro-card[data-size="hand"] { --ch: var(--hh); }
+.neuro-card[data-size="mini"] { --ch: var(--mh); border-radius: 4px; }
+.neuro-card > .neuro-art, .neuro-card > .neuro-drawn, .neuro-card > .neuro-back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.neuro-art { object-fit: cover; }
+.neuro-card[data-running] { transform: rotate(9deg); filter: saturate(0.6) brightness(0.8); }
+.neuro-card[data-attacking] { box-shadow: 0 0 0 2px var(--tk-other), 0 0 16px var(--tk-other); }
+.neuro-card[data-blocking] { box-shadow: 0 0 0 2px #4cc9f0, 0 0 16px #4cc9f0; }
+.neuro-card[data-can] { box-shadow: 0 0 0 3px var(--tk-me), 0 0 18px var(--tk-me); filter: none; }
+.neuro-card[data-can]:hover { transform: translateY(-4px); }
+.neuro-card[data-dim] { opacity: 0.4; }
+.neuro-card:focus-visible, .neuro-item:focus-visible, .neuro-target:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.neuro-back { display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; font: 700 10.5px var(--tk-mono); color: var(--tk-me); border: 2px solid var(--tk-me); background: repeating-linear-gradient(45deg, #06120d 0 8px, #0c2019 8px 16px); }
+.neuro-drawn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px; text-align: center; background: #0c1412; color: var(--tk-ink); border: 2px solid var(--tk-line); font-size: 10.5px; line-height: 1.15; overflow: hidden; }
+.neuro-drawn b { font-size: 18px; color: var(--tk-me); }
+.neuro-card[data-size="gear"] .neuro-drawn, .neuro-card[data-size="mini"] .neuro-drawn { font-size: 8px; }
+.neuro-stats { position: absolute; right: -6px; bottom: -6px; padding: 2px 8px; border-radius: 6px; background: #020504; border: 1px solid var(--tk-me); color: var(--tk-me); font: 800 14px var(--tk-mono); z-index: 1; }
+.neuro-stats[data-hurt] { border-color: var(--tk-other); color: var(--tk-other); }
+.neuro-ram { position: absolute; left: -6px; bottom: -6px; min-width: 22px; padding: 2px 5px; border-radius: 999px; background: var(--tk-me); color: var(--tk-on-accent); font: 800 12px var(--tk-mono); text-align: center; z-index: 1; }
+.neuro-psy { position: absolute; left: -6px; top: -8px; padding: 1px 6px; border-radius: 4px; background: #c77dff; color: #1a0030; font: 700 10px var(--tk-mono); z-index: 1; white-space: nowrap; }
+.neuro-flag { position: absolute; right: -6px; top: -8px; padding: 1px 6px; border-radius: 4px; background: var(--tk-other); color: #2a000c; font: 700 10px var(--tk-mono); text-transform: uppercase; z-index: 1; white-space: nowrap; }
+.neuro-card[data-blocking] .neuro-flag { background: #4cc9f0; color: #001a26; }
+
+.neuro-cache { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--tk-line); border-bottom: 1px solid var(--tk-line); background: rgb(0 0 0 / 0.35); min-height: 46px; }
+.neuro-cacherow { display: flex; gap: 10px; flex-wrap: wrap; }
+.neuro-item { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 8px; border: 1px solid var(--who); background: rgb(0 0 0 / 0.4); color: var(--tk-ink); cursor: pointer; text-align: left; }
+.neuro-item[data-can] { box-shadow: 0 0 0 2px var(--tk-me), 0 0 14px var(--tk-me); }
+.neuro-item .neuro-card { --ch: 52px; box-shadow: none; }
+.neuro-itemtext { display: flex; flex-direction: column; font-size: 12px; }
+.neuro-itemtext i { font-style: normal; color: var(--who); font: 10.5px var(--tk-mono); }
+
+.neuro-band .neuro-target { background: none; border: 0; padding: 2px 6px; margin: -2px -6px; border-radius: 6px; font-family: inherit; }
+.neuro-band .neuro-target:disabled { opacity: 1; cursor: default; }
+.neuro-band .neuro-target[data-can] { cursor: pointer; box-shadow: 0 0 0 2px var(--tk-me), 0 0 14px var(--tk-me); }
+.neuro-life { font-weight: 700; }
+.neuro-band em { font-style: normal; color: var(--tk-soft); margin-left: 6px; }
+.neuro-pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.neuro-pips i { width: 9px; height: 9px; margin: 0; border-radius: 2px; border: 1px solid var(--who); }
+.neuro-pips i[data-on] { background: var(--who); }
+.neuro-syn { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--f); color: var(--f); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.neuro-hand { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 6px; min-height: var(--hh); }
+.neuro-minihand { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.neuro-thumb { position: relative; display: inline-block; width: 26px; aspect-ratio: 360 / 505; overflow: hidden; border-radius: 3px; flex: none; }
+.neuro-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.neuro-error { font-size: 12.5px; color: #ff9c9c; }
+
+@media (max-width: 900px) {
+  .neuro-table { --fh: 112px; --gh: 58px; --hh: 118px; --mh: 56px; }
+  .neuro-steps { padding: 8px 10px 0; font-size: 9.5px; }
+  .neuro-steps li { padding: 3px 6px; }
+  .neuro-side { padding: 10px 8px; gap: 10px; }
+  .neuro-mf { flex-direction: row; align-items: center; width: 100%; flex-wrap: wrap; }
+  .neuro-chars { gap: 12px; min-height: 0; }
+  .neuro-hand { gap: 6px; }
+}
+
+/* Un dos trop petit pour son texte : un simple point d'interrogation. */
+.neuro-card[data-size="gear"] .neuro-back, .neuro-card[data-size="mini"] .neuro-back { font-size: 0; }
+.neuro-card[data-size="gear"] .neuro-back::after, .neuro-card[data-size="mini"] .neuro-back::after { content: "?"; font-size: 18px; }

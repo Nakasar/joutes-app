@@ -12,7 +12,8 @@
 
   Pour mettre le moteur à jour : dans joutes-engine, `scripts/build-wasm.sh`,
   puis copier pkg/web/* dans lib/engine/pkg/, pkg/swu/* dans lib/engine/swu/pkg/ et
-  pkg/cyberpunk/* dans lib/engine/cyberpunk/pkg/,
+  pkg/cyberpunk/* dans lib/engine/cyberpunk/pkg/, pkg/dnp/* dans lib/engine/dnp/pkg/
+  et pkg/neuro/* dans lib/engine/neuro/pkg/,
   et noter le commit dans le fichier VERSION de chacun.
 */
 import {readFile, writeFile} from "node:fs/promises";
@@ -21,8 +22,8 @@ import {fileURLToPath} from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Un paquet par jeu : Riftbound (pkg/web du moteur), Star Wars: Unlimited (pkg/swu)
-// et Cyberpunk TCG (pkg/cyberpunk).
+// Un paquet par jeu : Riftbound (pkg/web du moteur), Star Wars: Unlimited (pkg/swu),
+// Cyberpunk TCG (pkg/cyberpunk), Donjon & Procrastination (pkg/dnp) et NeuroScape (pkg/neuro).
 const engines = [
   { wasm: "lib/engine/pkg/joutes_bg.wasm", out: "lib/engine/wasm.generated.ts", name: "ENGINE_WASM_BASE64" },
   { wasm: "lib/engine/swu/pkg/joutes_swu_bg.wasm", out: "lib/engine/swu/wasm.generated.ts", name: "SWU_WASM_BASE64" },
@@ -30,6 +31,12 @@ const engines = [
     wasm: "lib/engine/cyberpunk/pkg/joutes_cyberpunk_bg.wasm",
     out: "lib/engine/cyberpunk/wasm.generated.ts",
     name: "CP_WASM_BASE64",
+  },
+  { wasm: "lib/engine/dnp/pkg/joutes_dnp_bg.wasm", out: "lib/engine/dnp/wasm.generated.ts", name: "DNP_WASM_BASE64" },
+  {
+    wasm: "lib/engine/neuro/pkg/joutes_neuro_bg.wasm",
+    out: "lib/engine/neuro/wasm.generated.ts",
+    name: "NEURO_WASM_BASE64",
   },
 ];
 
