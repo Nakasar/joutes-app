@@ -9973,7 +9973,9 @@
       "skills": "Fertigkeiten",
       "cards": "Karten",
       "image": "Bild",
-      "file": "Datei"
+      "file": "Datei",
+      "zones": "Trefferzonen",
+      "note": "Hinweis"
     },
     "list": {
       "title": "Meine Charaktere",
@@ -10090,7 +10092,12 @@
       "addCard": "Eintrag hinzufügen",
       "changeImage": "Bild ändern",
       "file": "Datei",
-      "attach": "Bild anhängen"
+      "attach": "Bild anhängen",
+      "zoneArmor": "Rüstung",
+      "zoneProtection": "Schutz",
+      "zoneWounds": "Wunden",
+      "zoneHit": "Wert",
+      "approaches": "Ansätze"
     },
     "share": {
       "title": "Bogen teilen",
@@ -10207,7 +10214,8 @@
         "plain": "Schlicht",
         "band": "Band",
         "rule": "Linie",
-        "frame": "Rahmen"
+        "frame": "Rahmen",
+        "side": "Am Rand"
       },
       "title": "Vorlageneditor",
       "back": "Meine Vorlagen",
@@ -10289,7 +10297,13 @@
           "diamond": "Rauten",
           "list": "Liste",
           "table": "Tabelle",
-          "nested": "In den Eigenschaften"
+          "nested": "In den Eigenschaften",
+          "plain": "Einfach",
+          "ring": "Ring",
+          "band": "Band mit Fertigkeiten",
+          "menu": "Auswahlliste",
+          "checks": "Kästchen",
+          "silhouette": "Silhouette"
         },
         "label": "Bezeichnung",
         "key": "Schlüssel",
@@ -10337,7 +10351,8 @@
         "skillModes": {
           "bonus": "Bonus (D&D, Pathfinder)",
           "pool": "Würfelpool (Star Wars Edge)",
-          "percent": "Prozent (Cthulhu)"
+          "percent": "Prozent (Cthulhu)",
+          "rank": "Nur Rang"
         },
         "skillTotal": "Fertigkeitssumme",
         "skillTotalHint": "@rank, @stat und @stat.mod für die Zeile.",
@@ -10351,7 +10366,20 @@
         "showSession": "Im Sitzungsmodus angezeigt",
         "showTable": "In der SL-Übersicht angezeigt",
         "private": "Nur für den Spieler sichtbar",
-        "gmEdit": "Die SL darf es ändern"
+        "gmEdit": "Die SL darf es ändern",
+        "modLabel": "Bezeichnung des Modifikators",
+        "glyph": "Zeichen (Kanji, Buchstabe)",
+        "marks": "Ein Kästchen pro Zeile",
+        "marksLabel": "Bezeichnung des Kästchens",
+        "zones": "Zonen (Würfelbereich, Name, Modifikator)",
+        "zoneRange": "Würfel",
+        "zoneMod": "Mod.",
+        "newZone": "Zone",
+        "addZone": "Zone hinzufügen",
+        "zoneHit": "Berechneter Wert je Zone",
+        "zoneHitHint": "@protection: die in der Zone eingetragene Rüstung; @mod: der Modifikator der Zone.",
+        "hitLabel": "Name des Werts",
+        "noteText": "Angezeigter Text"
       }
     },
     "group": {

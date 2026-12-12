@@ -129,9 +129,84 @@ export function FieldInspector({
         </>
       )}
       {field.type === "stat" && (
-        <Row label={t("mod")} hint={t("modHint")}>
-          <Input value={field.mod ?? ""} onChange={(event) => set("mod", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder={`floor((@${field.key} - 10) / 2)`} />
+        <>
+          <Row label={t("mod")} hint={t("modHint")}>
+            <Input value={field.mod ?? ""} onChange={(event) => set("mod", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder={`floor((@${field.key} - 10) / 2)`} />
+          </Row>
+          {field.mod && (
+            <Row label={t("modLabel")}>
+              <Input value={field.modLabel ?? ""} onChange={(event) => set("modLabel", event.target.value || undefined)} className="h-8" />
+            </Row>
+          )}
+          {field.look === "ring" && (
+            <div className="grid grid-cols-2 gap-2">
+              <Row label={t("color")}>
+                <select value={field.color ?? ""} onChange={(event) => set("color", event.target.value || undefined)} className="h-8 w-full rounded-md border bg-background px-2 text-sm">
+                  <option value="">—</option>
+                  {FIELD_COLORS.map((color) => (
+                    <option key={color} value={color}>
+                      {t(`colors.${color}`)}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+              <Row label={t("glyph")}>
+                <Input value={field.glyph ?? ""} maxLength={3} onChange={(event) => set("glyph", event.target.value || undefined)} className="h-8" />
+              </Row>
+            </div>
+          )}
+        </>
+      )}
+      {field.type === "note" && (
+        <Row label={t("noteText")}>
+          <textarea value={field.text} onChange={(event) => set("text", event.target.value)} className="min-h-24 w-full rounded-md border bg-background p-2 text-sm" />
         </Row>
+      )}
+      {field.type === "zones" && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">{t("zones")}</p>
+          {field.zones.map((zone, index) => (
+            <div key={index} className="flex items-center gap-1">
+              <Input
+                value={zone.range ?? ""}
+                placeholder={t("zoneRange")}
+                onChange={(event) => set("zones", field.zones.map((item, at) => (at === index ? { ...item, range: event.target.value || undefined } : item)))}
+                className="h-8 w-16 text-xs"
+              />
+              <Input
+                value={zone.label}
+                onChange={(event) => set("zones", field.zones.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.zones.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
+                className="h-8 min-w-0 flex-1"
+              />
+              <Input
+                type="number"
+                value={zone.mod ?? ""}
+                placeholder={t("zoneMod")}
+                onChange={(event) => set("zones", field.zones.map((item, at) => (at === index ? { ...item, mod: numberOrUndefined(event.target.value) } : item)))}
+                className="h-8 w-14 text-xs"
+              />
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove")} onClick={() => set("zones", field.zones.filter((_, at) => at !== index))} disabled={field.zones.length <= 1}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => set("zones", [...field.zones, { key: keyFromLabel(t("newZone"), field.zones.map((zone) => zone.key)), label: t("newZone") }])}
+          >
+            <Plus /> {t("addZone")}
+          </Button>
+          <Row label={t("zoneHit")} hint={t("zoneHitHint")}>
+            <Input value={field.hit ?? ""} onChange={(event) => set("hit", event.target.value || undefined)} className="h-8 font-mono text-xs" placeholder="@protection + @mod" />
+          </Row>
+          {field.hit && (
+            <Row label={t("hitLabel")}>
+              <Input value={field.hitLabel ?? ""} onChange={(event) => set("hitLabel", event.target.value || undefined)} className="h-8" />
+            </Row>
+          )}
+        </div>
       )}
       {field.type === "text" && <Checkbox label={t("multiline")} checked={Boolean(field.multiline)} onChange={(checked) => set("multiline", checked)} />}
       {field.type === "select" && (
@@ -285,6 +360,12 @@ export function FieldInspector({
             </Row>
           )}
           <Checkbox label={t("custom")} checked={Boolean(field.custom)} onChange={(checked) => set("custom", checked)} />
+          <Checkbox label={t("marks")} checked={Boolean(field.marks)} onChange={(checked) => set("marks", checked)} />
+          {field.marks && (
+            <Row label={t("marksLabel")}>
+              <Input value={field.marksLabel ?? ""} onChange={(event) => set("marksLabel", event.target.value || undefined)} className="h-8" />
+            </Row>
+          )}
           <p className="text-xs text-muted-foreground">{t("skillRows")}</p>
           {field.rows.map((row, index) => (
             <div key={index} className="flex flex-wrap items-center gap-1">

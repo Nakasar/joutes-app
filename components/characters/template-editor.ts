@@ -54,6 +54,17 @@ export function newField(type: FieldType, label: string, taken: Iterable<string>
       return { ...base, type, span: 1 };
     case "file":
       return { ...base, type };
+    case "zones":
+      return {
+        ...base,
+        type,
+        zones: [
+          { key: "tete", label: "Tête" },
+          { key: "corps", label: "Corps" },
+        ],
+      };
+    case "note":
+      return { ...base, type, text: label };
   }
 }
 

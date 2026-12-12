@@ -9973,7 +9973,9 @@
       "skills": "Abilità",
       "cards": "Schede",
       "image": "Immagine",
-      "file": "File"
+      "file": "File",
+      "zones": "Locazioni",
+      "note": "Promemoria"
     },
     "list": {
       "title": "I miei personaggi",
@@ -10090,7 +10092,12 @@
       "addCard": "Aggiungi una voce",
       "changeImage": "Cambia immagine",
       "file": "File",
-      "attach": "Allega un'immagine"
+      "attach": "Allega un'immagine",
+      "zoneArmor": "Armatura",
+      "zoneProtection": "Protezione",
+      "zoneWounds": "Ferite",
+      "zoneHit": "Valore",
+      "approaches": "Approcci"
     },
     "share": {
       "title": "Condividi la scheda",
@@ -10207,7 +10214,8 @@
         "plain": "Semplice",
         "band": "Fascia",
         "rule": "Filetto",
-        "frame": "Cornice"
+        "frame": "Cornice",
+        "side": "Nel margine"
       },
       "title": "Editor di modelli",
       "back": "I miei modelli",
@@ -10289,7 +10297,13 @@
           "diamond": "Rombi",
           "list": "Elenco",
           "table": "Tabella",
-          "nested": "Nelle caratteristiche"
+          "nested": "Nelle caratteristiche",
+          "plain": "Semplice",
+          "ring": "Anello",
+          "band": "Fascia con abilità",
+          "menu": "Menu a tendina",
+          "checks": "Caselle",
+          "silhouette": "Sagoma"
         },
         "label": "Etichetta",
         "key": "Chiave",
@@ -10337,7 +10351,8 @@
         "skillModes": {
           "bonus": "Bonus (D&D, Pathfinder)",
           "pool": "Riserva di dadi (Star Wars Edge)",
-          "percent": "Percentuale (Cthulhu)"
+          "percent": "Percentuale (Cthulhu)",
+          "rank": "Solo grado"
         },
         "skillTotal": "Totale di un'abilità",
         "skillTotalHint": "@rank, @stat e @stat.mod per la riga.",
@@ -10351,7 +10366,20 @@
         "showSession": "Mostrato in modalità sessione",
         "showTable": "Mostrato nel tavolo del master",
         "private": "Visibile solo al giocatore",
-        "gmEdit": "Il master può modificarlo"
+        "gmEdit": "Il master può modificarlo",
+        "modLabel": "Etichetta del modificatore",
+        "glyph": "Segno (kanji, lettera)",
+        "marks": "Una casella per riga",
+        "marksLabel": "Etichetta della casella",
+        "zones": "Zone (intervallo del dado, nome, modificatore)",
+        "zoneRange": "Dado",
+        "zoneMod": "Mod.",
+        "newZone": "Zona",
+        "addZone": "Aggiungi una zona",
+        "zoneHit": "Valore calcolato per zona",
+        "zoneHitHint": "@protection: l'armatura inserita nella zona; @mod: il modificatore della zona.",
+        "hitLabel": "Nome del valore",
+        "noteText": "Testo mostrato"
       }
     },
     "group": {

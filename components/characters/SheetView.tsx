@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { computeSheet, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues } from "@/lib/sheets/compute";
 import type { SheetOp } from "@/lib/sheets/ops";
-import type { SheetField, SheetSection, SheetTab, TemplateBody } from "@/lib/sheets/template";
-import { SectionTitleContext, SheetFieldView } from "./SheetFields";
+import { embeddedKeys, templateFields, type SheetField, type SheetSection, type SheetTab, type TemplateBody } from "@/lib/sheets/template";
+import { PentagonStats, SectionTitleContext, SheetFieldView } from "./SheetFields";
 import { sheetThemeProps } from "./sheet-theme";
 
 const COLUMNS: Record<number, string> = {
@@ -13,6 +13,12 @@ const COLUMNS: Record<number, string> = {
   2: "grid-cols-1 sm:grid-cols-2",
   3: "grid-cols-2 lg:grid-cols-3",
   4: "grid-cols-2 lg:grid-cols-4",
+};
+const STACKED: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
 };
 const SPANS: Record<number, string> = {
   1: "",
@@ -22,7 +28,7 @@ const SPANS: Record<number, string> = {
 };
 
 /** Les champs larges occupent toute la section, quel que soit leur `span`. */
-const WIDE: SheetField["type"][] = ["table", "skills", "cards"];
+const WIDE: SheetField["type"][] = ["table", "skills", "cards", "zones"];
 
 /** Un champ qui ne s'affiche pas seul : une liste de compétences rangée dans les blocs des caractéristiques. */
 const isNested = (field: SheetField) => field.type === "skills" && field.look === "nested";
@@ -30,7 +36,7 @@ const isNested = (field: SheetField) => field.type === "skills" && field.look ==
 /**
  * Les sections d'un onglet à plusieurs colonnes de page : une section de
  * toute la largeur (`column: 0`) coupe la page ; entre deux coupures, chaque
- * section va dans sa colonne.
+ * section va dans sa colonne. `band: true` commence une nouvelle bande.
  */
 type PageBlock = { kind: "full"; section: SheetSection } | { kind: "band"; columns: SheetSection[][] };
 function pageBlocks(tab: SheetTab): PageBlock[] {
@@ -44,7 +50,7 @@ function pageBlocks(tab: SheetTab): PageBlock[] {
       blocks.push({ kind: "full", section });
       continue;
     }
-    if (!band) {
+    if (!band || section.band) {
       band = Array.from({ length: count }, () => []);
       blocks.push({ kind: "band", columns: band });
     }
@@ -76,6 +82,7 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   const [active, setActive] = useState(tabs[0]?.key);
   const extraTab = extraTabs.find((tab) => tab.key === active);
   const current = body.tabs.find((tab) => tab.key === active) ?? (extraTab ? undefined : body.tabs[0]);
+  const embedded = useMemo(() => embeddedKeys(templateFields(body)), [body]);
   const loose = extraFields.filter((extra) => !extra.section || !body.tabs.some((tab) => tab.sections.some((section) => section.key === extra.section)));
 
   const renderField = (field: SheetField, columns = 4) => {
@@ -104,14 +111,30 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
 
   const renderSection = (section: SheetSection, inColumn: boolean) => {
     const added = extraFields.filter((extra) => extra.section === section.key).map((extra) => extra.field);
-    const fields = [...section.fields, ...added].filter((field) => !isNested(field));
+    let fields = [...section.fields, ...added].filter((field) => !isNested(field) && !embedded.has(field.key));
     if (fields.length === 0) return null;
+    // Les anneaux de L5A : les cinq premières caractéristiques en pentagone, le reste en grille dessous.
+    const ring = section.arrange === "pentagon" ? fields.filter((field): field is Extract<SheetField, { type: "stat" }> => field.type === "stat").slice(0, 5) : [];
+    if (ring.length) fields = fields.filter((field) => !ring.some((item) => item.key === field.key));
     const wide = fields.some((field) => WIDE.includes(field.type)) || (section.columns ?? 2) >= 3;
+    // Une caractéristique qui porte ses compétences prend toute la largeur du téléphone.
+    const stacked = fields.some((field) => field.type === "stat" && (field.with?.length ?? 0) > 0);
     return (
       <section key={section.key} data-section={section.key} className={cn("sheet-section rounded-xl border bg-card p-3 sm:p-4", !inColumn && wide && "lg:col-span-2")}>
         {section.title && <h3 className="sheet-title mb-3 text-sm font-semibold">{section.title}</h3>}
         <SectionTitleContext.Provider value={section.title || null}>
-          <div className={cn("grid gap-3", COLUMNS[section.columns ?? 2])}>{fields.map((field) => renderField(field, section.columns ?? 2))}</div>
+          {ring.length > 0 && (
+            <PentagonStats
+              fields={ring}
+              computed={computed}
+              values={values}
+              editable={(key) => editable && (!editableKeys || editableKeys.has(key))}
+              onOps={onOps}
+              onSelect={onSelect}
+              selectedKey={selectedKey}
+            />
+          )}
+          {fields.length > 0 && <div className={cn("grid gap-3", stacked ? STACKED[section.columns ?? 2] : COLUMNS[section.columns ?? 2])}>{fields.map((field) => renderField(field, section.columns ?? 2))}</div>}
         </SectionTitleContext.Provider>
       </section>
     );

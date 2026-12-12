@@ -20,6 +20,7 @@ import {
   type SkillRowValue,
   type SkillsValue,
   type TableRow,
+  type ZonesValue,
 } from "@/lib/sheets/compute";
 import { formulaNumber } from "@/lib/sheets/formula";
 import type { SheetOp } from "@/lib/sheets/ops";
@@ -188,6 +189,30 @@ function TextField({ field, values, editable, onOps }: FieldProps<FieldOf<"text"
 function NumberField({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"number">>) {
   const value = formulaNumber(computed.value(field.key));
   const display = `${field.signed ? signed(value) : value}${field.unit ? ` ${field.unit}` : ""}`;
+  if (field.look === "diamond" || field.look === "ring") {
+    const Shape = field.look === "diamond" ? Diamond : Enso;
+    return (
+      <div className="group/field flex flex-col items-center gap-1 text-center" title={field.help}>
+        <Shape size={big ? "lg" : "md"}>
+          {field.formula ? (
+            <ComputedNumber node={field.key} value={value} display={display} editable={editable} overridden={computed.overridden(field.key)} onOps={onOps} className="font-bold tabular-nums" />
+          ) : editable ? (
+            <CommitInput
+              type="number"
+              ariaLabel={field.label}
+              value={values[field.key] === undefined ? "" : String(value)}
+              placeholder={field.default !== undefined ? String(field.default) : "0"}
+              className="h-8 w-12 border-transparent bg-transparent p-0 text-center font-bold shadow-none md:text-base dark:bg-transparent"
+              onCommit={(next) => onOps([{ op: "set", key: field.key, value: next.trim() === "" ? null : Number(next.replace(",", ".")) }])}
+            />
+          ) : (
+            <span className="font-bold tabular-nums">{display}</span>
+          )}
+        </Shape>
+        <span className="sheet-shape-label max-w-full text-[11px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">{field.label}</span>
+      </div>
+    );
+  }
   if (field.formula) {
     return (
       <div className="group/field rounded-lg border bg-background/60 px-3 py-2 text-center">
@@ -225,6 +250,38 @@ function NumberField({ field, computed, values, editable, onOps, big }: FieldPro
 function SelectField({ field, values, editable, onOps }: FieldProps<FieldOf<"select">>) {
   const raw = values[field.key];
   const selected = new Set(Array.isArray(raw) ? (raw as string[]) : typeof raw === "string" ? [raw] : []);
+  if (field.look === "checks") {
+    // Toutes les options en cases, comme sur la feuille (la Providence de Te Deum).
+    const toggle = (option: string) => {
+      if (field.multiple) {
+        const next = new Set(selected);
+        if (next.has(option)) next.delete(option);
+        else next.add(option);
+        onOps([{ op: "set", key: field.key, value: field.options.filter((item) => next.has(item)) }]);
+      } else onOps([{ op: "set", key: field.key, value: selected.has(option) ? null : option }]);
+    };
+    return (
+      <div title={field.help}>
+        <Label field={field} />
+        <div className={cn("flex gap-x-3 gap-y-1", field.multiple ? "flex-wrap" : "flex-col")}>
+          {field.options.map((option) => (
+            <label key={option} className={cn("sheet-check flex items-center gap-2 text-sm", editable && "cursor-pointer")}>
+              <input
+                type={field.multiple ? "checkbox" : "radio"}
+                name={field.key}
+                className="size-4 accent-[var(--primary)]"
+                checked={selected.has(option)}
+                disabled={!editable}
+                onChange={() => toggle(option)}
+                onClick={() => !field.multiple && selected.has(option) && toggle(option)}
+              />
+              {option}
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (field.multiple) {
     return (
       <div>
@@ -324,17 +381,19 @@ function StatMedallion({ field, computed, editable, onOps, big }: FieldProps<Fie
 }
 
 /** Une ligne de compétence (rangs et total) : dans une liste, un tableau ou le bloc d'une caractéristique. */
-function SkillLine({ skills, row, label, computed, editable, onOps, big }: {
+function SkillLine({ skills, row, label, computed, values, editable, onOps, big }: {
   skills: FieldOf<"skills">;
   row: SkillRowValue;
   label: string;
   computed: ComputedSheet;
+  values: SheetValues;
   editable: boolean;
   onOps: (ops: SheetOp[]) => void;
   big?: boolean;
 }) {
   const result = computed.skill(skills.key, row.key);
   const rankMax = skills.rankMax ?? (skills.mode === "bonus" ? 2 : 5);
+  if (skills.mode === "rank") return <SkillRankLine skills={skills} row={row} label={label} computed={computed} values={values} editable={editable} onOps={onOps} big={big} />;
   return (
     <div className={cn("flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
       <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={editable} onOps={onOps} big={big} />
@@ -354,6 +413,7 @@ function RankDots({ skills, row, label, result, rankMax, editable, onOps, big }:
   onOps: (ops: SheetOp[]) => void;
   big?: boolean;
 }) {
+  if (rankMax > 6) return <RankNumber skills={skills} row={row} label={label} rank={result.rank} editable={editable} onOps={onOps} />;
   return (
     <span className="flex shrink-0 gap-0.5">
       {Array.from({ length: rankMax }, (_, index) => (
@@ -396,7 +456,7 @@ function StatBlock({ field, computed, values, editable, onOps, big }: FieldProps
         skillRows(skills, values[skills.key])
           .filter((row) => row.stat === field.key)
           .map((row) => (
-            <SkillLine key={`${skills.key}.${row.key}`} skills={skills} row={row} label={skills.nestedLabel ?? row.label} computed={computed} editable={editable} onOps={onOps} big={big} />
+            <SkillLine key={`${skills.key}.${row.key}`} skills={skills} row={row} label={skills.nestedLabel ?? row.label} computed={computed} values={values} editable={editable} onOps={onOps} big={big} />
           )),
       )}
     </div>
@@ -406,6 +466,9 @@ function StatBlock({ field, computed, values, editable, onOps, big }: FieldProps
 function StatField(props: FieldProps<FieldOf<"stat">>) {
   if (props.field.look === "medallion") return <StatMedallion {...props} />;
   if (props.field.look === "block") return <StatBlock {...props} />;
+  if (props.field.look === "diamond") return <StatDiamond {...props} />;
+  if (props.field.look === "ring") return <StatRing {...props} />;
+  if (props.field.look === "band") return <StatBand {...props} />;
   return <StatCard {...props} />;
 }
 
@@ -550,6 +613,7 @@ function GaugeTrack({ field, computed, editable, onOps, big }: FieldProps<FieldO
 
 function GaugeField(props: FieldProps<FieldOf<"gauge">>) {
   if (props.field.look === "threshold") return <GaugeThreshold {...props} />;
+  if (props.field.look === "diamond") return <GaugeDiamond {...props} />;
   if (props.field.look === "track") return <GaugeTrack {...props} />;
   return <GaugeBar {...props} />;
 }
@@ -954,25 +1018,7 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
     const stat = computed.fields.get(key);
     return stat ? stat.label.slice(0, 3) : "";
   };
-  const marked = new Set(value.marked ?? []);
-  const mark = (row: SkillRowValue) =>
-    field.marks ? (
-      <button
-        type="button"
-        disabled={!editable}
-        aria-label={t("skillMark", { skill: row.label })}
-        aria-pressed={marked.has(row.key)}
-        onClick={() => {
-          const next = new Set(marked);
-          if (next.has(row.key)) next.delete(row.key);
-          else next.add(row.key);
-          onOps([{ op: "set", key: field.key, value: { ...value, marked: [...next] } }]);
-        }}
-        className={cn("sheet-mark relative flex size-3.5 shrink-0 items-center justify-center rounded-[2px] border-[1.5px] border-foreground/70 bg-background text-[11px] leading-none", marked.has(row.key) && "is-on")}
-      >
-        {marked.has(row.key) && <span className="in-[[data-sheet-theme=cthulhu]]:hidden">✓</span>}
-      </button>
-    ) : null;
+  const mark = (row: SkillRowValue) => <SkillMark skills={field} row={row} value={value} editable={editable} onOps={onOps} />;
   const removeButton = (row: SkillRowValue) =>
     editable && value.extra?.some((item) => item.key === row.key) ? (
       <button
@@ -986,6 +1032,13 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
     ) : null;
   const line = (row: SkillRowValue) => {
     const result = computed.skill(field.key, row.key);
+    if (field.mode === "rank") {
+      return (
+        <li key={row.key} className="break-inside-avoid">
+          <SkillRankLine skills={field} row={row} label={row.label} computed={computed} values={values} editable={editable} onOps={onOps} big={big} extra={removeButton(row)} />
+        </li>
+      );
+    }
     return (
       <li key={row.key} className={cn("flex break-inside-avoid items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
               {mark(row)}
@@ -1099,7 +1152,7 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
               <tr>
                 <th className="px-2 py-1.5 text-left font-medium">{field.label}</th>
                 {field.mode !== "percent" && <th className="w-[4.75rem] px-1 py-1.5 text-center font-medium sm:w-24">{t("ranks")}</th>}
-                <th className="w-20 px-1 py-1.5 text-center font-medium sm:w-28">{field.mode === "pool" ? t("dicePool") : field.mode === "percent" ? t("value") : t("total")}</th>
+                {field.mode !== "rank" && <th className="w-20 px-1 py-1.5 text-center font-medium sm:w-28">{field.mode === "pool" ? t("dicePool") : field.mode === "percent" ? t("value") : t("total")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -1131,13 +1184,13 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
                             </span>
                           </td>
                         )}
-                        <td className="px-2 py-1 text-center">
+                        {field.mode !== "rank" && <td className="px-2 py-1 text-center">
                           {result.pool ? (
                             <PoolDice pool={result.pool} title={t("pool", { proficiency: result.pool.proficiency, ability: result.pool.ability })} />
                           ) : (
                             <span className="font-semibold tabular-nums">{field.mode === "percent" ? result.rank : signed(result.total ?? 0)}</span>
                           )}
-                        </td>
+                        </td>}
                       </tr>
                     );
                   })}
@@ -1154,12 +1207,49 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
   return (
     <div>
       <Label field={field} />
-      {groups.map(({ group, rows: groupRows }) => (
-        <div key={group ?? "_"} className={cn(group && "mt-3")}>
-          {group && <div className="sheet-skill-group-title mb-1 border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">{group}</div>}
-          <ul className={cn(groupRows.length > 8 && "gap-x-6 sm:columns-2", groupRows.length > 24 && "xl:columns-3")}>{groupRows.map(line)}</ul>
-        </div>
-      ))}
+      {groups.map(({ group, rows: groupRows }) => {
+        const info = group ? field.groups?.find((item) => item.group === group) : undefined;
+        if (info?.approaches?.length || info?.hint) {
+          // L5A : la famille de compétences, sa phrase, puis ses approches et la valeur de leur anneau.
+          return (
+            <div key={group} className="sheet-skill-family mt-3 grid gap-x-4 gap-y-1 first:mt-0 sm:grid-cols-[minmax(0,1fr)_8.5rem]" data-group={group}>
+              <div className="min-w-0">
+                <div className="sheet-skill-group-title mb-1 flex flex-wrap items-baseline justify-between gap-x-2 border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <span>{group}</span>
+                  {field.mode !== "percent" && <span className="font-medium normal-case">{t("ranks")}</span>}
+                </div>
+                {info.hint && <p className="sheet-skill-hint mb-1 text-xs italic text-muted-foreground">{info.hint}</p>}
+                <ul>{groupRows.map(line)}</ul>
+              </div>
+              {info.approaches?.length ? (
+                <div className="min-w-0">
+                  <div className="sheet-skill-group-title mb-1 border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">{t("approaches")}</div>
+                  <ul className="space-y-0.5">
+                    {info.approaches.map((approach) => {
+                      const stat = computed.fields.get(approach.stat);
+                      const color = stat?.type === "stat" ? stat.color : undefined;
+                      return (
+                        <li key={approach.label} className="flex items-center gap-2 text-sm" title={stat?.label}>
+                          <span className="min-w-0 flex-1 truncate">{approach.label}</span>
+                          <span className="sheet-approach-value flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: ringColor(color) }}>
+                            {formulaNumber(computed.value(approach.stat))}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          );
+        }
+        return (
+          <div key={group ?? "_"} className={cn(group && "mt-3")}>
+            {group && <div className="sheet-skill-group-title mb-1 border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">{group}</div>}
+            <ul className={cn(groupRows.length > 8 && "gap-x-6 sm:columns-2", groupRows.length > 24 && "xl:columns-3")}>{groupRows.map(line)}</ul>
+          </div>
+        );
+      })}
       {adder}
 
     </div>
@@ -1307,6 +1397,388 @@ function ImageField({ field, values, editable, onOps }: FieldProps<FieldOf<"imag
   );
 }
 
+/** La case d'une ligne de compétence : réussite à noter (Cthulhu), compétence favorite (L'Anneau Unique)… */
+function SkillMark({ skills, row, value, editable, onOps }: { skills: FieldOf<"skills">; row: SkillRowValue; value: SkillsValue; editable: boolean; onOps: (ops: SheetOp[]) => void }) {
+  const t = useTranslations("Characters.sheet");
+  if (!skills.marks) return null;
+  const marked = new Set(value.marked ?? []);
+  const on = marked.has(row.key);
+  return (
+    <button
+      type="button"
+      disabled={!editable}
+      aria-label={skills.marksLabel ? `${row.label} : ${skills.marksLabel}` : t("skillMark", { skill: row.label })}
+      title={skills.marksLabel}
+      aria-pressed={on}
+      onClick={() => {
+        const next = new Set(marked);
+        if (next.has(row.key)) next.delete(row.key);
+        else next.add(row.key);
+        onOps([{ op: "set", key: skills.key, value: { ...value, marked: [...next] } }]);
+      }}
+      className={cn("sheet-mark relative flex size-3.5 shrink-0 items-center justify-center rounded-[2px] border-[1.5px] border-foreground/70 bg-background text-[11px] leading-none", on && "is-on")}
+    >
+      {on && <span className="sheet-mark-check">✓</span>}
+    </button>
+  );
+}
+
+/** Le rang d'une compétence saisi en nombre, quand il dépasse ce que des points montrent bien. */
+function RankNumber({ skills, row, label, rank, editable, onOps }: { skills: FieldOf<"skills">; row: SkillRowValue; label: string; rank: number; editable: boolean; onOps: (ops: SheetOp[]) => void }) {
+  if (!editable) return <span className="sheet-rank-number w-7 shrink-0 text-center font-semibold tabular-nums">{rank}</span>;
+  return (
+    <CommitInput
+      type="number"
+      ariaLabel={label}
+      value={String(rank)}
+      className="sheet-rank-number h-6 w-10 shrink-0 border-transparent bg-transparent p-0 text-center text-sm font-semibold shadow-none md:text-sm dark:bg-transparent"
+      onCommit={(next) => onOps([{ op: "rank", key: skills.key, row: row.key, value: next.trim() === "" ? null : Number(next) }])}
+    />
+  );
+}
+
+/** Une compétence au rang seul : case, nom, puis rangs en points (jusqu'à 6) ou en nombre. */
+function SkillRankLine({ skills, row, label, computed, values, editable, onOps, big, extra }: {
+  skills: FieldOf<"skills">;
+  row: SkillRowValue;
+  label: string;
+  computed: ComputedSheet;
+  values: SheetValues;
+  editable: boolean;
+  onOps: (ops: SheetOp[]) => void;
+  big?: boolean;
+  extra?: React.ReactNode;
+}) {
+  const result = computed.skill(skills.key, row.key);
+  const rankMax = skills.rankMax ?? 5;
+  const value = (values[skills.key] as SkillsValue | undefined) ?? { ranks: {} };
+  const strong = skills.rows.find((item) => item.key === row.key)?.strong;
+  return (
+    <div className={cn("sheet-skill-line flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
+      <SkillMark skills={skills} row={row} value={value} editable={editable} onOps={onOps} />
+      <span className={cn("min-w-0 truncate", rankMax > 6 ? "sheet-skill-dotted flex-1" : "flex-1", strong && "font-semibold underline underline-offset-2")}>{label}</span>
+      {rankMax > 6 ? (
+        <RankNumber skills={skills} row={row} label={label} rank={result.rank} editable={editable} onOps={onOps} />
+      ) : (
+        <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={editable} onOps={onOps} big={big} />
+      )}
+      {extra}
+    </div>
+  );
+}
+
+/** Un nombre dans un losange (L'Anneau Unique). */
+function Diamond({ children, size = "md", strong }: { children: React.ReactNode; size?: "sm" | "md" | "lg" | "xl"; strong?: boolean }) {
+  return (
+    <span className={cn("sheet-diamond", `is-${size}`, strong && "is-strong")}>
+      <span className="relative flex items-center justify-center">{children}</span>
+    </span>
+  );
+}
+
+/** Un nombre dans un cercle tracé au pinceau (un ensō, L5A). */
+function Enso({ children, size = "md" }: { children: React.ReactNode; size?: "sm" | "md" | "lg" | "xl"; strong?: boolean }) {
+  return (
+    <span className={cn("sheet-enso", `is-${size}`)}>
+      <svg viewBox="0 0 64 64" aria-hidden className="absolute inset-0 size-full">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeDasharray="147 164" transform="rotate(-70 32 32)" opacity=".85" />
+        <circle cx="32" cy="32" r="24.5" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="80 164" transform="rotate(40 32 32)" opacity=".45" />
+      </svg>
+      <span className="relative flex items-center justify-center">{children}</span>
+    </span>
+  );
+}
+
+const RING_COLORS: Record<string, string> = {
+  green: "#5f7f58",
+  red: "#b4443a",
+  amber: "#c46f35",
+  violet: "#8b78a8",
+  cyan: "#4a7d9b",
+  slate: "#2e2e2b",
+};
+function ringColor(color: string | undefined): string {
+  return RING_COLORS[color ?? "slate"] ?? RING_COLORS.slate;
+}
+
+/** Losange (L'Anneau Unique) : la valeur en petit, le modificateur (seuil de réussite) en grand, puis les compétences liées. */
+function StatDiamond({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
+  const t = useTranslations("Characters.sheet");
+  const { value, mod } = computed.stat(field.key);
+  const nested = (field.with ?? [])
+    .map((key) => computed.fields.get(key))
+    .filter((item): item is FieldOf<"skills"> => item?.type === "skills");
+  return (
+    <div className="group/field" title={field.help}>
+      <div className="sheet-block-title mb-2 text-center text-base font-bold">{field.label}</div>
+      <div className="mb-2 flex items-center justify-center gap-2">
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="sheet-shape-label text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("value")}</span>
+          <Diamond size="md">
+            <span className="font-bold tabular-nums">{value}</span>
+          </Diamond>
+          {editable && (
+            <span className="flex">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`${field.label} −`} onClick={() => onOps([{ op: "inc", key: field.key, by: -1 }])}>
+                <Minus />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`${field.label} +`} onClick={() => onOps([{ op: "inc", key: field.key, by: 1 }])}>
+                <Plus />
+              </Button>
+            </span>
+          )}
+        </div>
+        {mod !== null && (
+          <div className="flex flex-col items-center gap-0.5">
+            <Diamond size={big ? "xl" : "lg"} strong>
+              <ComputedNumber node={`${field.key}.mod`} value={mod} display={String(mod)} editable={editable} overridden={computed.overridden(`${field.key}.mod`)} onOps={onOps} className="text-2xl font-bold tabular-nums" />
+            </Diamond>
+            {field.modLabel && <span className="sheet-shape-label max-w-28 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">{field.modLabel}</span>}
+          </div>
+        )}
+      </div>
+      {nested.map((skills) =>
+        // L'ordre du modèle, pas l'ordre alphabétique : c'est celui de la feuille.
+        skillRows(skills, values[skills.key])
+          .filter((row) => row.stat === field.key)
+          .map((row) => (
+            <SkillLine key={`${skills.key}.${row.key}`} skills={skills} row={row} label={skills.nestedLabel ?? row.label} computed={computed} values={values} editable={editable} onOps={onOps} big={big} />
+          )),
+      )}
+    </div>
+  );
+}
+
+/** Anneau (L5A) : un disque de couleur, la valeur au centre, le signe en médaille. */
+function StatRing({ field, computed, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
+  const { value } = computed.stat(field.key);
+  const color = ringColor(field.color);
+  return (
+    <div className="group/field flex flex-col items-center gap-1 text-center" title={field.help} style={{ "--ring": color } as React.CSSProperties}>
+      <span className={cn("sheet-ring relative flex items-center justify-center rounded-full", big ? "size-20" : "size-[4.5rem]")} style={{ background: color }}>
+        <span className="flex size-11 items-center justify-center rounded-full bg-background text-2xl font-bold tabular-nums text-foreground">{value}</span>
+        {field.glyph && (
+          <span className="sheet-ring-glyph absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full border-[1.5px] bg-background text-xs font-semibold" style={{ borderColor: color, color }}>
+            {field.glyph}
+          </span>
+        )}
+      </span>
+      <span className="text-sm font-bold" style={{ color }}>{field.label}</span>
+      {editable && (
+        <span className="-mt-1 flex">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={`${field.label} −`} onClick={() => onOps([{ op: "inc", key: field.key, by: -1 }])}>
+            <Minus />
+          </Button>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={`${field.label} +`} onClick={() => onOps([{ op: "inc", key: field.key, by: 1 }])}>
+            <Plus />
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Les cinq anneaux en pentagone (L5A) ; sur téléphone, sur une ligne. */
+export function PentagonStats({ fields, computed, values, editable, onOps, onSelect, selectedKey }: {
+  fields: FieldOf<"stat">[];
+  computed: ComputedSheet;
+  values: SheetValues;
+  editable: (key: string) => boolean;
+  onOps: (ops: SheetOp[]) => void;
+  onSelect?: (key: string) => void;
+  selectedKey?: string | null;
+}) {
+  // Sommet, puis gauche, droite, bas gauche, bas droite (l'ordre de la feuille : Air, Terre, Feu, Eau, Vide).
+  const places = ["sm:left-1/2 sm:top-0", "sm:left-[15%] sm:top-[29%]", "sm:left-[85%] sm:top-[29%]", "sm:left-[29%] sm:top-[72%]", "sm:left-[71%] sm:top-[72%]"];
+  return (
+    <div className="sheet-pentagon relative mx-auto mb-3 flex flex-wrap justify-center gap-3 sm:block sm:h-72 sm:w-full sm:max-w-80">
+      <span aria-hidden className="sheet-pentagon-circle absolute left-1/2 top-[54%] hidden aspect-square w-[65%] max-w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-dashed border-border sm:block" />
+      {fields.map((field, index) => (
+        <div
+          key={field.key}
+          className={cn("sm:absolute sm:-translate-x-1/2", places[index], selectedKey === field.key && "rounded-full outline outline-2 outline-primary", onSelect && "cursor-pointer")}
+          onClickCapture={onSelect ? (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onSelect(field.key);
+          } : undefined}
+        >
+          <StatRing field={field} computed={computed} values={values} editable={editable(field.key)} onOps={onOps} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Bandeau (Te Deum) : la caractéristique, ses champs (dé, dé négatif, expérience), puis ses compétences en colonnes. */
+function StatBand({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
+  const { value } = computed.stat(field.key);
+  const extras = (field.extras ?? []).map((key) => computed.fields.get(key)).filter((item): item is SheetField => Boolean(item));
+  const nested = (field.with ?? [])
+    .map((key) => computed.fields.get(key))
+    .filter((item): item is FieldOf<"skills"> => item?.type === "skills");
+  return (
+    <div className="sheet-band grid overflow-hidden rounded-xl border bg-background/60 sm:grid-cols-[14rem_minmax(0,1fr)]" title={field.help}>
+      <div className="flex flex-col gap-2 border-b p-3 sm:border-b-0 sm:border-r">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="sheet-band-title min-w-0 text-lg font-bold">{field.label}</span>
+          <span className="text-lg font-bold">(</span>
+          <StatStepper field={field} value={value} editable={editable} onOps={onOps} className="min-w-5 text-center text-lg font-bold tabular-nums" />
+          <span className="text-lg font-bold">)</span>
+        </div>
+        <SectionTitleContext.Provider value={null}>
+          <div className="sheet-band-extras grid grid-cols-2 gap-2">
+            {extras.map((extra) => (
+              <div key={extra.key} className={cn(extra.type === "number" && "col-span-2")}>
+                <SheetFieldView field={extra} computed={computed} values={values} editable={editable} onOps={onOps} big={big} />
+              </div>
+            ))}
+          </div>
+        </SectionTitleContext.Provider>
+      </div>
+      <div className="p-3">
+        {nested.map((skills) => (
+          <ul key={skills.key} className="gap-x-5 sm:columns-2 2xl:columns-3">
+            {skillRows(skills, values[skills.key])
+              .filter((row) => row.stat === field.key)
+              .map((row) => (
+                <li key={row.key} className="break-inside-avoid">
+                  <SkillLine skills={skills} row={row} label={row.label} computed={computed} values={values} editable={editable} onOps={onOps} big={big} />
+                </li>
+              ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Jauge en losanges (L'Anneau Unique) : le maximum, puis la valeur actuelle en grand avec − et +. */
+function GaugeDiamond({ field, computed, editable, onOps, big }: FieldProps<FieldOf<"gauge">>) {
+  const t = useTranslations("Characters.sheet");
+  const { current, max } = computed.gauge(field.key);
+  return (
+    <div className="flex items-end justify-center gap-3" title={field.help}>
+      <div className="flex flex-col items-center gap-1">
+        <Diamond size="md">
+          {editable && field.max === undefined ? (
+            <CommitInput
+              type="number"
+              ariaLabel={`${field.label} : ${t("max")}`}
+              value={max === null ? "" : String(max)}
+              className="h-8 w-12 border-transparent bg-transparent p-0 text-center font-bold shadow-none md:text-base dark:bg-transparent"
+              onCommit={(next) => onOps([{ op: "part", key: field.key, part: "max", value: Number(next) || 0 }])}
+            />
+          ) : (
+            <span className="font-bold tabular-nums">{max ?? "—"}</span>
+          )}
+        </Diamond>
+        <span className="sheet-shape-label text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("max")}</span>
+      </div>
+      <div className="flex flex-col items-center gap-1">
+        <Diamond size={big ? "xl" : "lg"} strong>
+          <span className="text-2xl font-bold tabular-nums">{current}</span>
+        </Diamond>
+        <span className="flex items-center">
+          {editable && (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("lower")} onClick={() => onOps([{ op: "inc", key: field.key, by: -1 }])}>
+              <Minus />
+            </Button>
+          )}
+          <span className="sheet-shape-label text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("current")}</span>
+          {editable && (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("raise")} onClick={() => onOps([{ op: "inc", key: field.key, by: 1 }])}>
+              <Plus />
+            </Button>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Un texte fixe du modèle : une règle à garder sous les yeux. */
+function NoteField({ field }: FieldProps<FieldOf<"note">>) {
+  return (
+    <div className="sheet-note rounded-lg border border-dashed px-3 py-2 text-sm" title={field.help}>
+      {field.label && <div className="sheet-note-title mb-0.5 text-xs font-bold uppercase tracking-wide">{field.label}</div>}
+      <p className="whitespace-pre-wrap text-muted-foreground">{field.text}</p>
+    </div>
+  );
+}
+
+/** Les localisations (Te Deum) : une carte par zone, autour d'une silhouette tracée en traits. */
+function ZonesField({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"zones">>) {
+  const t = useTranslations("Characters.sheet");
+  const value = (values[field.key] as ZonesValue | undefined) ?? {};
+  const update = (zoneKey: string, patch: Record<string, string | number | undefined>) => {
+    const zone = { ...(value[zoneKey] ?? {}), ...patch };
+    for (const [name, item] of Object.entries(zone)) if (item === undefined || item === "") delete (zone as Record<string, unknown>)[name];
+    onOps([{ op: "set", key: field.key, value: { ...value, [zoneKey]: zone } }]);
+  };
+  const silhouette = field.look !== "list";
+  return (
+    <div title={field.help}>
+      <Label field={field} />
+      <div className={cn("sheet-zones relative grid gap-2", silhouette ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2")}>
+        {silhouette && (
+          <svg aria-hidden viewBox="0 0 200 260" className="sheet-silhouette pointer-events-none absolute left-1/2 top-0 hidden h-full -translate-x-1/2 opacity-20 lg:block" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <circle cx="100" cy="30" r="18" />
+            <path d="M100 48v10M70 64q30-10 60 0l-4 72q-26 8-52 0z" />
+            <path d="M70 66 38 112 26 150M130 66l32 46 12 38" />
+            <path d="M78 138l-8 60-4 52M122 138l8 60 4 52M100 140v30" />
+          </svg>
+        )}
+        {field.zones.map((zone) => {
+          const stored = value[zone.key] ?? {};
+          const { hit } = computed.zone(field.key, zone.key);
+          return (
+            <div key={zone.key} className={cn("sheet-zone relative flex flex-col gap-1 rounded-lg border bg-background/80 p-2 text-sm", silhouette && zone.wide && "lg:col-span-2")}>
+              <div className="sheet-zone-title border-b pb-1 text-center font-semibold">
+                {zone.range ? `${zone.range}. ` : ""}
+                {zone.label}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-16 shrink-0 text-xs italic text-muted-foreground">{t("zoneArmor")}</span>
+                {editable ? (
+                  <>
+                    <CommitInput value={stored.armor ?? ""} ariaLabel={`${zone.label} : ${t("zoneArmor")}`} className="h-7 min-w-0 flex-1 text-xs" onCommit={(next) => update(zone.key, { armor: next.trim() || undefined })} />
+                    <CommitInput
+                      type="number"
+                      value={stored.protection === undefined ? "" : String(stored.protection)}
+                      ariaLabel={`${zone.label} : ${t("zoneProtection")}`}
+                      placeholder="0"
+                      className="h-7 w-12 text-center text-xs"
+                      onCommit={(next) => update(zone.key, { protection: next.trim() === "" ? undefined : Number(next) })}
+                    />
+                  </>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{stored.armor || "—"} {stored.protection !== undefined && <b className="tabular-nums">{stored.protection}</b>}</span>
+                )}
+              </div>
+              {hit !== null && (
+                <div className="flex items-center gap-1.5">
+                  <span className="min-w-0 flex-1 text-xs italic text-muted-foreground">{zone.mod ? signed(zone.mod) : ""}</span>
+                  <span className="text-xs italic text-muted-foreground">{field.hitLabel ?? t("zoneHit")}</span>
+                  <span className="sheet-zone-hit min-w-9 rounded border px-1.5 text-center font-bold tabular-nums">{hit}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5">
+                <span className="w-16 shrink-0 text-xs italic text-muted-foreground">{t("zoneWounds")}</span>
+                {editable ? (
+                  <CommitInput value={stored.wounds ?? ""} ariaLabel={`${zone.label} : ${t("zoneWounds")}`} className="h-7 min-w-0 flex-1 text-xs" onCommit={(next) => update(zone.key, { wounds: next.trim() || undefined })} />
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{stored.wounds || "—"}</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Le bon composant pour un champ. */
 export function SheetFieldView(props: FieldProps) {
   const { field } = props;
@@ -1340,5 +1812,9 @@ export function SheetFieldView(props: FieldProps) {
     case "image":
     case "file":
       return <ImageField {...props} field={field} />;
+    case "zones":
+      return <ZonesField {...props} field={field} />;
+    case "note":
+      return <NoteField {...props} field={field} />;
   }
 }
