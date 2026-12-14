@@ -16,7 +16,8 @@ import {
   CommandList,
 } from "@/components/ui/command.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   COMMENT_MAX_CARDS,
   COMMENT_MAX_LENGTH,
@@ -191,10 +192,12 @@ export function DeckCommentsPanel({
         <label htmlFor={composerId} className="text-xs font-medium text-muted-foreground">
           {t("composerLabel")}
         </label>
-        <Textarea
+        <RichTextEditor
           id={composerId}
+          variant="compact"
+          toolbarOnFocus
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={setBody}
           maxLength={COMMENT_MAX_LENGTH}
           rows={3}
           placeholder={t("composerPlaceholder")}
@@ -481,12 +484,7 @@ function CommentItem({
 
           {editing ? (
             <div className="flex flex-col gap-2">
-              <Textarea
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                maxLength={COMMENT_MAX_LENGTH}
-                rows={3}
-              />
+              <RichTextEditor variant="compact" value={draft} onChange={setDraft} maxLength={COMMENT_MAX_LENGTH} rows={3} autoFocus />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)} disabled={pending}>
                   {t("cancel")}
@@ -515,7 +513,7 @@ function CommentItem({
               </div>
             </div>
           ) : (
-            <p className="text-sm leading-[21px] whitespace-pre-wrap">{comment.body}</p>
+            <RichText markdown={comment.body} inheritColor className="leading-[21px] prose-p:my-1" />
           )}
 
           {!editing && (
@@ -589,9 +587,10 @@ function CommentItem({
           ))}
           {replying && (
             <li className="flex flex-col gap-2">
-              <Textarea
+              <RichTextEditor
+                variant="compact"
                 value={reply}
-                onChange={(event) => setReply(event.target.value)}
+                onChange={setReply}
                 maxLength={COMMENT_MAX_LENGTH}
                 rows={2}
                 placeholder={t("replyPlaceholder")}

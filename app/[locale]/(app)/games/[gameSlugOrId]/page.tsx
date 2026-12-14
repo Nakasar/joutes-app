@@ -31,6 +31,8 @@ import {
 } from "./GamePortalSkeletons.tsx";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
 import { isCompanionGame } from "@/lib/companion/state";
+import RichText from "@/components/rich-text/RichText";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 interface GameDetailPageProps {
   params: Promise<{
@@ -52,7 +54,7 @@ export async function generateMetadata({ params }: GameDetailPageProps): Promise
   return {
     alternates: localizedAlternates(`/games/${game.slug ?? gameSlugOrId}`, await getLocale()),
     title: t("detail.metadata.title", { gameName: game.name }),
-    description: game.description,
+    description: markdownToText(game.description ?? ""),
     openGraph: {
       url: `https://www.joutes.app/games/${gameSlugOrId}`,
       siteName: 'Joutes - Star Wars Unlimited',
@@ -213,7 +215,7 @@ async function GameHero({ params }: GameDetailPageProps) {
         </div>
 
         <p className="text-xl text-gray-200 max-w-3xl leading-relaxed drop-shadow-lg animate-fade-in animate-delay-200">
-          {game.description}
+          {markdownToText(game.description)}
         </p>
 
         <div className="flex flex-wrap gap-4 pt-4 animate-fade-in animate-delay-300">
@@ -278,9 +280,7 @@ async function GameAbout({ params }: GameDetailPageProps) {
     <section className="space-y-6">
       <h2 className="text-3xl font-bold text-white">{t("detail.about")}</h2>
       <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-8">
-        <p className="text-gray-300 text-lg leading-relaxed">
-          {game.description}
-        </p>
+        <RichText markdown={game.description} size="base" inheritColor className="text-gray-300 text-lg leading-relaxed" />
 
         <div className="grid md:grid-cols-3 gap-6 mt-8 pt-8 border-t border-white/10">
           <div>

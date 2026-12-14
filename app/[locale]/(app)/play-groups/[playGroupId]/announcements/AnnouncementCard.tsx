@@ -7,11 +7,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { PlayGroupAnnouncement, PlayGroupAnnouncementScope } from "@/lib/types/PlayGroup";
 
 import { deletePlayGroupAnnouncement, updatePlayGroupAnnouncement } from "../actions.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 const SCOPES: PlayGroupAnnouncementScope[] = ["group", "public"];
 
@@ -54,7 +55,7 @@ export default function AnnouncementCard({
     return (
       <section className={className}>
         <Input value={title} onChange={(event) => setTitle(event.target.value)} aria-label={t("titleLabel")} />
-        <Textarea value={body} onChange={(event) => setBody(event.target.value)} aria-label={t("bodyLabel")} rows={3} />
+        <RichTextEditor variant="compact" value={body} onChange={setBody} aria-label={t("bodyLabel")} rows={3} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1 rounded-[9px] border p-1">
@@ -144,7 +145,7 @@ export default function AnnouncementCard({
 
       <h2 className="text-base font-semibold">{announcement.title}</h2>
       {announcement.body && (
-        <p className="text-[13px] leading-[1.55] text-pretty text-muted-foreground">{announcement.body}</p>
+        <RichText markdown={announcement.body} inheritColor className="text-[13px] leading-[1.55] text-pretty text-muted-foreground prose-p:my-1" />
       )}
     </article>
   );

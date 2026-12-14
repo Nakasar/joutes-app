@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { isAdmin } from "@/lib/config/admins";
 import { getCollectionForViewer, isFollowingCollection } from "@/lib/db/library-collections";
 import { viewerFor } from "@/lib/db/library-resources";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type Params = Promise<{ collectionId: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -31,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!collection) return { title: "Collection" };
   return {
     title: collection.title,
-    description: collection.description ?? undefined,
+    description: collection.description ? markdownToText(collection.description) : undefined,
     robots: collection.visibility === "public" ? undefined : { index: false },
   };
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
 import { useLocale, useTranslations } from "next-intl";
-import { Crown, ExternalLink, FileUp, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ExternalLink, FileUp, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { SegmentedControl } from "@/components/decks/SegmentedControl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -109,7 +110,6 @@ export function ResourceEditor({
   const [quota, setQuota] = useState(initialQuota);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const game = games.find((entry) => entry.id === gameId);
   const playable = isPlayableKind(kind);
@@ -232,15 +232,6 @@ export function ResourceEditor({
     if (removed) setQuota((current) => ({ ...current, used: Math.max(0, current.used - removed.size), allowed: current.allowed + removed.size }));
   };
 
-  const insertGmBlock = () => {
-    const area = bodyRef.current;
-    const start = area?.selectionStart ?? body.length;
-    const end = area?.selectionEnd ?? body.length;
-    const selected = body.slice(start, end) || "…";
-    const block = `\n:::meneur\n${selected}\n:::\n`;
-    setBody(`${body.slice(0, start)}${block}${body.slice(end)}`);
-  };
-
   const quotaPercent = Math.min(100, Math.round((quota.used / Math.max(1, quota.quota)) * 100));
 
   return (
@@ -335,20 +326,14 @@ export function ResourceEditor({
       </Section>
 
       <Section title={t("editor.body")} hint={t("editor.bodyHint")}>
-        <div className="flex flex-wrap justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={insertGmBlock}>
-            <Crown />
-            {t("editor.insertGm")}
-          </Button>
-        </div>
-        <Textarea
-          ref={bodyRef}
+        <RichTextEditor
           value={body}
           maxLength={60_000}
           rows={16}
-          className="font-mono text-sm"
+          gmBlock
+          gameSlug={game?.slug ?? game?.id}
           placeholder={t("editor.bodyPlaceholder")}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={setBody}
         />
       </Section>
 

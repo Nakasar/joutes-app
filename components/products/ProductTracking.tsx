@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { Crown, Loader2, Lock, Pencil, Plus, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
 import {
   TRACKING_STATUSES,
   type CommunityStats,
@@ -17,6 +16,8 @@ import {
 import { formatPlayDuration } from "@/lib/products/play-format";
 import PlayDialog from "./PlayDialog";
 import { Stars } from "./ProductAbout";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 type TrackingResponse = { tracking: Tracking | null; community: CommunityStats | null };
 
@@ -226,15 +227,16 @@ export default function ProductTracking({
         <label htmlFor="tracking-notes" className="mb-1 block text-xs font-medium">
           {t("tracking.notes")}
         </label>
-        <Textarea
+        <RichTextEditor
           id="tracking-notes"
+          variant="compact"
           value={notes}
           maxLength={5000}
           rows={3}
           placeholder={t("tracking.notesPlaceholder")}
-          onChange={(event) => {
-            pendingNotes.current = event.target.value;
-            setNotes(event.target.value);
+          onChange={(text) => {
+            pendingNotes.current = text;
+            setNotes(text);
           }}
           onBlur={saveNotes}
         />
@@ -319,7 +321,7 @@ function PlayRow({
             ))}
           </div>
         ) : null}
-        {play.note ? <p className="whitespace-pre-line text-xs">{play.note}</p> : null}
+        {play.note ? <RichText markdown={play.note} inheritColor className="text-xs prose-p:my-0.5" /> : null}
       </div>
       <div className="flex shrink-0 flex-wrap gap-0.5">
         <Button variant="ghost" size="icon" className="size-7" disabled={disabled} onClick={onEdit} aria-label={t("tracking.editPlay")}>

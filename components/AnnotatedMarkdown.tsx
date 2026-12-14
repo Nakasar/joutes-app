@@ -5,6 +5,7 @@ import GameMarkdown from "@/components/GameMarkdown";
 import LanguagePicker from "@/components/LanguagePicker";
 import StaleTranslationWarning from "@/components/StaleTranslationWarning";
 import { annotateErrataMarkdown } from "@/lib/errata-markdown";
+import { cardMentionsToBrackets } from "@/lib/rich-text/remark";
 import { CardNameMatch } from "@/lib/db/cards";
 import { Locale } from "@/i18n/config";
 
@@ -80,7 +81,8 @@ export default function AnnotatedMarkdown({
     selectedTranslation.updatedAt < contentUpdatedAt;
 
   const markdown = useMemo(
-    () => annotateErrataMarkdown(resolvedContent, new Map(Object.entries(cardIdByName))),
+    () => // `[[Carte]]` (éditeur) se résout comme `[Carte]` (convention des errata).
+      annotateErrataMarkdown(cardMentionsToBrackets(resolvedContent), new Map(Object.entries(cardIdByName))),
     [resolvedContent, cardIdByName]
   );
 

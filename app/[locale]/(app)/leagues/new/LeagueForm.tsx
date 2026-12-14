@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Card,
   CardContent,
@@ -36,6 +35,7 @@ import { createLeagueAction } from "../actions.ts";
 import { Game } from "@/lib/types/Game.ts";
 import { Lair } from "@/lib/types/Lair.ts";
 import { LeagueFormat, Feat } from "@/lib/types/League.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type LeagueFormProps = {
   games: Game[];
@@ -285,12 +285,11 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
               <label htmlFor="description" className="text-sm font-medium">
                 Description
               </label>
-              <Textarea
+              <RichTextEditor
                 id="description"
+                variant="compact"
                 value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
+                onChange={(description) => setFormData({ ...formData, description })}
                 placeholder="Décrivez votre ligue..."
                 rows={3}
               />

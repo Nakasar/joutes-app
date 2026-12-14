@@ -15,6 +15,7 @@ import {
 } from "@/lib/tournament-timer.ts";
 import type { ApiTournament } from "./usePlayerTournament.ts";
 import { useTournamentLive } from "../useTournamentLive.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 export type PlayerSection = "match" | "standings" | "players" | "form";
 
@@ -164,7 +165,7 @@ export function PlayerShell({
                 lastAnnouncement.level === "urgent" ? "text-red-200" : "text-neutral-200"
               )}
             >
-              {lastAnnouncement.message}
+              {markdownToText(lastAnnouncement.message)}
             </p>
           </div>
         )}

@@ -4,11 +4,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { AlertCircle, ImageIcon, Info, Loader2, Upload } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { DateTime } from "luxon";
 import { createEventAction, updateEventDetailsAction } from "./actions.ts";
 import { Lair } from "@/lib/types/Lair.ts";
@@ -72,7 +71,6 @@ export default function EventForm({ ownedLairs, games, linkTournament = null, ev
   const isEdit = Boolean(event);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [descriptionTab, setDescriptionTab] = useState<"write" | "preview">("write");
   const [formData, setFormData] = useState({
     name: event?.name ?? linkTournament?.name ?? "",
     description: event?.description ?? "",
@@ -303,53 +301,16 @@ export default function EventForm({ ownedLairs, games, linkTournament = null, ev
             </div>
           </FormSection>
 
-          <FormSection
-            title={t("form.fields.description.label")}
-            aside={
-              <div role="tablist" aria-label={t("form.fields.description.label")} className="flex gap-0.5 rounded-lg border p-0.5">
-                {(["write", "preview"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={descriptionTab === tab}
-                    onClick={() => setDescriptionTab(tab)}
-                    className={cn(
-                      "rounded-md px-3 py-1 text-sm font-medium transition-colors",
-                      descriptionTab === tab ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {t(`form.fields.description.${tab}`)}
-                  </button>
-                ))}
-              </div>
-            }
-          >
-            {descriptionTab === "write" ? (
-              <div className="space-y-1.5">
-                <Textarea
-                  id="description"
-                  aria-label={t("form.fields.description.label")}
-                  rows={8}
-                  maxLength={10000}
-                  value={formData.description}
-                  onChange={(e) => update({ description: e.target.value })}
-                  placeholder={t("form.fields.description.placeholder")}
-                  className="min-h-40 font-mono text-sm"
-                />
-                <p className="text-xs text-muted-foreground">{t("form.fields.description.help")}</p>
-              </div>
-            ) : (
-              <div className="min-h-40 rounded-md border px-4 py-3">
-                {formData.description.trim() ? (
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
-                    <ReactMarkdown>{formData.description}</ReactMarkdown>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{t("form.fields.description.empty")}</p>
-                )}
-              </div>
-            )}
+          <FormSection title={t("form.fields.description.label")}>
+            <RichTextEditor
+              id="description"
+              aria-label={t("form.fields.description.label")}
+              rows={8}
+              maxLength={10000}
+              value={formData.description}
+              onChange={(description) => update({ description })}
+              placeholder={t("form.fields.description.placeholder")}
+            />
           </FormSection>
 
           <FormSection title={t("form.sections.registration")}>

@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 const FIELD_CLASS =
   "w-full px-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent";
@@ -141,13 +142,12 @@ export function GameForm({ trigger }: { trigger?: React.ReactNode }) {
             >
               Description
             </label>
-            <textarea
+            <RichTextEditor
               id="new-game-description"
-              required
+              variant="compact"
               rows={3}
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className={FIELD_CLASS}
+              onChange={(description) => setFormData({ ...formData, description })}
             />
           </div>
 

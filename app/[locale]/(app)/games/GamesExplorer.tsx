@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { GAME_TYPES } from "@/lib/constants/game-types.ts";
 import { useTranslations } from "next-intl";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 interface GamesExplorerProps {
   games: Game[];
@@ -127,7 +128,7 @@ export default function GamesExplorer({ games }: GamesExplorerProps) {
                         </Badge>
 
                         <p className="text-gray-300 text-sm mt-2 line-clamp-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 drop-shadow-lg">
-                          {game.description}
+                          {markdownToText(game.description)}
                         </p>
                       </div>
                     </Link>

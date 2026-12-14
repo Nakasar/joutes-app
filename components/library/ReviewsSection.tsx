@@ -8,12 +8,13 @@ import { Loader2, Pencil, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Stars } from "@/components/products/ProductAbout";
 import { Link } from "@/i18n/navigation";
 import type { LibraryReview } from "@/lib/db/library-resources";
 import { LIBRARY_REVIEW_TAGS, averageRating, type LibraryReviewTag, type ResourceStats } from "@/lib/library/model";
 import { cn } from "@/lib/utils";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type Role = "gm" | "player" | "reader";
 
@@ -244,7 +245,7 @@ function ReviewItem({ review, locale }: { review: LibraryReview; locale: string 
           ))}
         </div>
       ) : null}
-      {review.text ? <p className="whitespace-pre-line text-sm">{review.text}</p> : null}
+      {review.text ? <RichText markdown={review.text} inheritColor className="prose-p:my-1" /> : null}
     </div>
   );
 }
@@ -351,13 +352,14 @@ function ReviewForm({
         <label htmlFor="review-text" className="text-xs font-medium">
           {t("reviews.text")}
         </label>
-        <Textarea
+        <RichTextEditor
           id="review-text"
+          variant="compact"
           value={text}
           maxLength={2000}
           rows={3}
           placeholder={t("reviews.textPlaceholder")}
-          onChange={(event) => setText(event.target.value)}
+          onChange={setText}
         />
       </div>
 

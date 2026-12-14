@@ -5,7 +5,8 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -118,13 +119,15 @@ export function DescriptionSection({
     >
       {editing ? (
         <div className="flex flex-col gap-2">
-          <Textarea
+          <RichTextEditor
+            variant="compact"
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={setDraft}
             rows={6}
             maxLength={2000}
             placeholder="Ce que fait le deck, ce qu'il cherche, ce qu'il craint…"
             disabled={saving}
+            autoFocus
           />
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" size="sm" onClick={save} disabled={saving}>
@@ -134,9 +137,7 @@ export function DescriptionSection({
           </div>
         </div>
       ) : description ? (
-        <p className="max-w-[68ch] whitespace-pre-wrap text-[15px] leading-6 text-pretty">
-          {description}
-        </p>
+        <RichText markdown={description} size="base" inheritColor className="max-w-[68ch] text-[15px] leading-6 text-pretty prose-p:my-2" />
       ) : (
         <p className="text-sm text-muted-foreground">
           Aucune description pour l&apos;instant.
@@ -224,9 +225,7 @@ export function GuideSection({
                   onToggleAction={() => startEditing(index)}
                 />
               </div>
-              <p className="max-w-[68ch] whitespace-pre-wrap text-sm leading-[22px] text-muted-foreground">
-                {section.body}
-              </p>
+              <RichText markdown={section.body} inheritColor className="max-w-[68ch] leading-[22px] text-muted-foreground prose-p:my-1.5" />
             </article>
           )
         )}
@@ -288,9 +287,10 @@ function GuideSectionEditor({
         maxLength={120}
         disabled={saving}
       />
-      <Textarea
+      <RichTextEditor
+        variant="compact"
         value={draft.body}
-        onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+        onChange={(body) => setDraft({ ...draft, body })}
         rows={5}
         maxLength={4000}
         placeholder="Ce qu'il faut savoir pour jouer ce passage."

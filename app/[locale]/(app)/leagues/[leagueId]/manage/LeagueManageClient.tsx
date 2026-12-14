@@ -86,6 +86,7 @@ import { League, LeagueStatus, LeagueParticipant, Feat, LeagueMatch, MatchFeatAw
 import { Game } from "@/lib/types/Game.ts";
 import { Lair } from "@/lib/types/Lair.ts";
 import { User } from "@/lib/types/User.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type ParticipantWithUser = LeagueParticipant & { user?: Pick<User, 'id' | 'displayName' | 'discriminator' | 'username' | 'avatar'> | null };
 
@@ -1026,12 +1027,11 @@ export default function LeagueManageClient({
                 <label htmlFor="description" className="text-sm font-medium">
                   Description
                 </label>
-                <Textarea
+                <RichTextEditor
                   id="description"
+                  variant="compact"
                   value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
+                  onChange={(description) => setFormData({ ...formData, description })}
                   rows={3}
                 />
               </div>

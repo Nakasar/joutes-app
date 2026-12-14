@@ -6,6 +6,7 @@ import { Award, Gamepad2 } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
 import type { Event } from "@/lib/types/Event";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 /**
  * L'événement mis en avant par le lieu.
@@ -66,7 +67,7 @@ export default async function LairFeaturedEvent({ event }: { event: Event }) {
 
           {event.description && (
             <p className="max-w-xl text-sm leading-[1.55] text-pretty text-muted-foreground">
-              {event.description}
+              {markdownToText(event.description)}
             </p>
           )}
 

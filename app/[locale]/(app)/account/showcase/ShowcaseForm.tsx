@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import ImageDropzone from "@/components/ImageDropzone.tsx";
 import { readLinkKind, stripProtocol, MAX_USER_LINKS } from "@/lib/users/links.ts";
 import type { UserShowcaseSection } from "@/lib/users/showcase.ts";
@@ -226,10 +226,11 @@ export default function ShowcaseForm({
                 {state.description.length} / 500
               </span>
             </div>
-            <Textarea
+            <RichTextEditor
               id="showcase-description"
+              variant="compact"
               value={state.description}
-              onChange={(event) => set("description", event.target.value)}
+              onChange={(description) => set("description", description)}
               rows={5}
               placeholder={t("identity.descriptionPlaceholder")}
             />

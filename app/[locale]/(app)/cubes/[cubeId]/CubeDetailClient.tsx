@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +42,8 @@ import DrawSettingsDialog from "./DrawSettingsDialog.tsx";
 import { UserBadges } from "@/components/UserBadges.tsx";
 import type { UserBadges as UserBadgesData } from "@/lib/db/user-badges.ts";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 type Props = {
   cube: Cube;
@@ -244,10 +245,11 @@ export default function CubeDetailClient({
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor="cube-edit-description">{t("form.description")}</Label>
-                        <Textarea
+                        <RichTextEditor
                           id="cube-edit-description"
+                          variant="compact"
                           value={description}
-                          onChange={(e) => setDescription(e.target.value)}
+                          onChange={setDescription}
                           maxLength={2000}
                           rows={3}
                         />
@@ -291,7 +293,7 @@ export default function CubeDetailClient({
           </div>
         </div>
         {cube.description ? (
-          <p className="whitespace-pre-line text-sm text-muted-foreground">{cube.description}</p>
+          <RichText markdown={cube.description} inheritColor className="text-muted-foreground prose-p:my-1" />
         ) : null}
       </div>
 

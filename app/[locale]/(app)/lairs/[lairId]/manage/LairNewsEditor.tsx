@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { LairNewsItem } from "@/lib/types/Lair";
@@ -162,13 +163,12 @@ export default function LairNewsEditor({
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`content-${item.id}`}>{t("fields.content")}</Label>
-                  <Textarea
+                  <RichTextEditor
                     id={`content-${item.id}`}
                     rows={6}
                     value={item.content ?? ""}
-                    onChange={(event) => update(item.id, { content: event.target.value })}
+                    onChange={(content) => update(item.id, { content })}
                   />
-                  <p className="font-mono text-[11px] text-muted-foreground">{t("fields.markdown")}</p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">

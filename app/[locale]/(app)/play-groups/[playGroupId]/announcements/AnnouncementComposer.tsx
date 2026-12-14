@@ -7,11 +7,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { PlayGroupAnnouncementScope } from "@/lib/types/PlayGroup";
 
 import { publishPlayGroupAnnouncement } from "../actions.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 const SCOPES: PlayGroupAnnouncementScope[] = ["group", "public"];
 
@@ -66,9 +66,10 @@ export default function AnnouncementComposer({
         placeholder={t("titlePlaceholder")}
         aria-label={t("titleLabel")}
       />
-      <Textarea
+      <RichTextEditor
+        variant="compact"
         value={body}
-        onChange={(event) => setBody(event.target.value)}
+        onChange={setBody}
         placeholder={t("bodyPlaceholder")}
         aria-label={t("bodyLabel")}
         rows={3}

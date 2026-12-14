@@ -24,6 +24,7 @@ import {
   Loader2,
   Calendar,
 } from "lucide-react";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type LeaguesClientProps = {
   initialData: PaginatedLeaguesResult;
@@ -232,7 +233,7 @@ function LeagueCard({ league, games }: { league: League; games: Game[] }) {
           </CardTitle>
           {league.description && (
             <p className="text-sm text-muted-foreground line-clamp-2">
-              {league.description}
+              {markdownToText(league.description)}
             </p>
           )}
         </CardHeader>
