@@ -8988,6 +8988,17 @@
         "title": "Prezzi delle carte",
         "description": "Da dove vengono i prezzi mostrati sulle tue carte, sulla collezione e sugli scambi"
       },
+      "privacy": {
+        "title": "Privacy",
+        "description": "Cosa vedono di te i tuoi amici e i membri dei tuoi gruppi",
+        "hideCollection": "Nascondi la mia collezione",
+        "visibleHint": "I tuoi amici e i membri dei tuoi gruppi vedono cosa possiedi in «Dai miei amici e gruppi» sulle schede e possono chiederti di prestarlo.",
+        "hiddenHint": "La tua collezione non è più visibile ai tuoi amici né ai membri dei tuoi gruppi, il tuo profilo non mostra più i successi di collezione e nessuno può più chiederti un prestito.",
+        "stillVisible": "Restano visibili: le collezioni dei tuoi gruppi, i tuoi prestiti in corso, le richieste di prestito già ricevute e le tue liste di vendita, nella loro pagina.",
+        "hiddenToast": "Collezione nascosta ai tuoi amici e gruppi.",
+        "visibleToast": "Collezione di nuovo visibile ai tuoi amici e gruppi.",
+        "error": "Impostazione non salvata."
+      },
       "quiz": {
         "title": "I miei punteggi dei quiz",
         "description": "Il risultato del tuo ultimo tentativo, sezione per sezione"

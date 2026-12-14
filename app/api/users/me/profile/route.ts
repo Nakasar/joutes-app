@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { isAppBlobImageUrl } from "@/lib/media/blob-image-url";
 import {
   readProfile,
+  setCollectionHidden,
   setNotificationPreference,
   setProfileDisplayName,
   setProfileImage,
@@ -14,8 +15,9 @@ import {
 
 /**
  * Le profil du compte connecté, pour l'app mobile : ce que `/account` règle
- * en pseudo, avatar, localité et notifications. Les écritures passent par les
- * mêmes fonctions que les actions du site (`lib/users/profile-service.ts`).
+ * en pseudo, avatar, localité, notifications et collection cachée. Les
+ * écritures passent par les mêmes fonctions que les actions du site
+ * (`lib/users/profile-service.ts`).
  *
  * La vitrine, la préférence de prix, les intégrations et l'abonnement restent
  * sur le site.
@@ -63,6 +65,8 @@ const patchSchema = z
     notification: z
       .object({ channel: z.string(), type: z.string(), enabled: z.boolean() })
       .optional(),
+    /** Cacher la collection aux amis et aux membres des groupes. */
+    hideCollection: z.boolean().optional(),
   })
   .refine((input) => Object.values(input).some((value) => value !== undefined), {
     message: "Rien à enregistrer",
@@ -105,6 +109,11 @@ export async function PATCH(request: NextRequest) {
     if (input.notification) {
       const { channel, type, enabled } = input.notification;
       steps.push(() => setNotificationPreference(userId, channel, type, enabled));
+    }
+
+    if (input.hideCollection !== undefined) {
+      const hidden = input.hideCollection;
+      steps.push(() => setCollectionHidden(userId, hidden));
     }
 
     for (const step of steps) {

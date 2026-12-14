@@ -10,6 +10,8 @@ import {
   getProgress,
   getUserAchievements,
 } from "@/lib/db/achievements";
+import { hidesCollection } from "@/lib/db/social-circle";
+import { readsCollection } from "@/lib/users/collection-privacy";
 import { buildBoard, showcaseOf, type Board, type BoardEntry, type BoardViewer } from "./board";
 
 /**
@@ -24,12 +26,16 @@ const readRarity = cache(async () => {
 });
 
 export const readAchievementBoard = cache(async (userId: string, viewer: BoardViewer): Promise<Board> => {
-  const [achievements, unlocks, progress, rarity] = await Promise.all([
+  const [all, unlocks, progress, rarity, hidden] = await Promise.all([
     getAllAchievements(),
     getUserAchievements(userId),
     viewer === "owner" ? getProgress(userId) : Promise.resolve([]),
     readRarity(),
+    viewer === "visitor" ? hidesCollection(userId) : Promise.resolve(false),
   ]);
+  // Une collection cachée cache aussi les succès qu'on y lit
+  // (`lib/users/collection-privacy.ts`) : la Renommée se compte sans eux.
+  const achievements = hidden ? all.filter((achievement) => !readsCollection(achievement)) : all;
   return buildBoard({ achievements, unlocks, progress, ...rarity, viewer, now: new Date() });
 });
 

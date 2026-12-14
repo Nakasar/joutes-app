@@ -4,6 +4,7 @@ import {
   FileText,
   Gamepad2,
   GraduationCap,
+  Lock,
   Mail,
   MapPin,
   Eye,
@@ -24,9 +25,11 @@ import {
 import { getAllGames } from "@/lib/db/games.ts";
 import { getLairsByIds } from "@/lib/db/lairs.ts";
 import { getUserQuizScores } from "@/lib/db/quiz-scores.ts";
+import { hidesCollection } from "@/lib/db/social-circle.ts";
 import type { User } from "@/lib/types/User";
 
 import GamesManager from "./GamesManager.tsx";
+import CollectionPrivacyManager from "./CollectionPrivacyManager.tsx";
 import LairsManager from "./LairsManager.tsx";
 import LocationDisplay from "./LocationDisplay.tsx";
 import PricePreferenceManager from "./PricePreferenceManager.tsx";
@@ -79,8 +82,9 @@ function SectionCard({
 }
 
 export async function ProfileTabView({ user }: { user: User }) {
-  const [quizScores, t] = await Promise.all([
+  const [quizScores, collectionHidden, t] = await Promise.all([
     getUserQuizScores(user.id),
+    hidesCollection(user.id),
     getTranslations("Account.profile"),
   ]);
 
@@ -141,6 +145,15 @@ export async function ProfileTabView({ user }: { user: User }) {
         description={t("prices.description")}
       >
         <PricePreferenceManager initialPreference={user.pricePreference} />
+      </SectionCard>
+
+      <SectionCard
+        id="privacy"
+        icon={Lock}
+        title={t("privacy.title")}
+        description={t("privacy.description")}
+      >
+        <CollectionPrivacyManager initialHidden={collectionHidden} />
       </SectionCard>
 
       <SectionCard

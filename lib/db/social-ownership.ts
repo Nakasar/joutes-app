@@ -2,7 +2,7 @@ import 'server-only';
 
 import { ObjectId, type Document } from "mongodb";
 import db from "@/lib/mongodb";
-import { getSocialCircle } from "@/lib/db/social-circle";
+import { getHiddenCollectionUserIds, getSocialCircle } from "@/lib/db/social-circle";
 import { getUsersByIds } from "@/lib/db/users";
 import { RPG_ATTRIBUTES } from "@/lib/constants/rpg-products";
 import type { LoanItemType, SocialOwner } from "@/lib/types/Loan";
@@ -74,7 +74,11 @@ export async function getSocialOwnershipBatch(
   if (targets.length === 0) return result;
 
   const circle = await getSocialCircle(viewerId);
-  const userIds = [...circle.friendIds, ...circle.memberIds].filter((id) => ObjectId.isValid(id));
+  const circleIds = [...circle.friendIds, ...circle.memberIds].filter((id) => ObjectId.isValid(id));
+  // Ceux qui cachent leur collection n'y figurent pas, même s'ils possèdent
+  // l'objet : le réglage vaut pour toutes les fiches et toutes les listes.
+  const hidden = await getHiddenCollectionUserIds(circleIds);
+  const userIds = circleIds.filter((id) => !hidden.has(id));
   const groupIds = circle.groups.map((group) => group.id).filter((id) => ObjectId.isValid(id));
   if (userIds.length === 0 && groupIds.length === 0) return result;
 
