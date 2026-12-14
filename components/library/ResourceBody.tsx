@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkRichText } from "@/lib/rich-text/remark";
 import { Crown, Eye, EyeOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export function LibraryMarkdown({ markdown }: { markdown: string }) {
   return (
     <div className="prose prose-sm dark:prose-invert max-w-none">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkRichText]}
         components={{
           // react-markdown neutralise déjà `javascript:` ; on ne garde de toute façon que le web et le courriel.
           a: ({ href, children }) =>

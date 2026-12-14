@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatRange, hasEditorInfo, type EditorInfo } from "@/lib/products/editor-info";
 import type { CommunityStats } from "@/lib/products/tracking";
 import { formatPlayDuration } from "@/lib/products/play-format";
+import RichText from "@/components/rich-text/RichText";
 
 /**
  * « À propos » d'un livre de jeu de rôle (issue #457) : ce que dit l'éditeur,
@@ -50,7 +51,7 @@ export default function ProductAbout({
 
   return (
     <div className="flex flex-col gap-2">
-      {info.summary ? <p className="whitespace-pre-line text-sm leading-relaxed">{info.summary}</p> : null}
+      {info.summary ? <RichText markdown={info.summary} inheritColor className="leading-relaxed" /> : null}
 
       {chips.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
@@ -82,7 +83,7 @@ export default function ProductAbout({
               {revealed ? t("about.hide") : t("about.reveal")}
             </Button>
           </div>
-          {revealed ? <p className="mt-2 whitespace-pre-line leading-relaxed">{info.gmSummary}</p> : null}
+          {revealed ? <RichText markdown={info.gmSummary} inheritColor className="mt-2 leading-relaxed" /> : null}
         </div>
       ) : null}
 

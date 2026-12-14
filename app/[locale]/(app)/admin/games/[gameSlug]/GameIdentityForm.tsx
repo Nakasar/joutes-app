@@ -5,6 +5,7 @@ import { Game, GameType } from "@/lib/types/Game.ts";
 import { GAME_TYPE_OPTIONS } from "@/lib/constants/game-types.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { updateGame } from "../actions.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 const FIELD_CLASS =
   "w-full px-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent";
@@ -158,13 +159,12 @@ export function GameIdentityForm({ game }: { game: Game }) {
           <label htmlFor="game-description" className="block text-sm font-medium text-foreground mb-1">
             Description
           </label>
-          <textarea
+          <RichTextEditor
             id="game-description"
-            required
+            variant="compact"
             rows={4}
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className={FIELD_CLASS}
+            onChange={(description) => setForm({ ...form, description })}
           />
         </div>
       </section>

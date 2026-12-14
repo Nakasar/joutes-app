@@ -72,6 +72,8 @@ import { CardSearchInput } from "@/components/cards/CardSearchInput.tsx";
 import { SearchTokenChips } from "@/components/cards/SearchTokenChips.tsx";
 import { buildSearchFields, parseSearchSyntax } from "@/lib/cards/search-syntax.ts";
 import { OWNED_FIELD } from "@/lib/collection/query.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 /** Le palier mis en avant : le moins cher qui ouvre la gestion avancée. */
 const UNLOCKING_PLAN_LABEL = SUBSCRIPTION_PLANS.expert.label;
@@ -290,7 +292,7 @@ export default function WishlistDetailClient({
               <UserBadges badges={ownerInfo.badges} />
             </span>
           )}
-          {wishlist.description && <p className="text-muted-foreground">{wishlist.description}</p>}
+          {wishlist.description && <RichText markdown={wishlist.description} size="base" inheritColor className="text-muted-foreground" />}
           {readOnly && (
             <p className="flex flex-wrap items-center gap-2 rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
               <Lock className="size-4 shrink-0" />
@@ -738,10 +740,11 @@ function EditWishlistDialog({ wishlist, onSaved }: { wishlist: Wishlist; onSaved
           </div>
           <div className="space-y-1">
             <Label htmlFor="edit-description">{t("form.description")}</Label>
-            <Textarea
+            <RichTextEditor
               id="edit-description"
+              variant="compact"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={setDescription}
               maxLength={2000}
               rows={3}
             />

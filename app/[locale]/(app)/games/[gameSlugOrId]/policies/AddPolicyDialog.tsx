@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -31,28 +32,10 @@ export default function AddPolicyDialog({ gameId }: { gameId: string; gameSlug: 
   const interfaceLocale = useLocale() as Locale;
   const [originalLang, setOriginalLang] = useState<Locale>(interfaceLocale);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const [ReactMarkdown, setReactMarkdown] = useState<React.ComponentType<{ children: string; remarkPlugins?: unknown[]; rehypePlugins?: unknown[] }> | null>(null);
   const t = useTranslations("Games");
 
-  const openDialog = async (isOpen: boolean) => {
+  const openDialog = (isOpen: boolean) => {
     setOpen(isOpen);
-    if (isOpen && !ReactMarkdown) {
-      const [{ default: MD }, { default: remarkGfm }, { default: rehypeRaw }, { default: rehypeSanitize }] = await Promise.all([
-        import("react-markdown"),
-        import("remark-gfm"),
-        import("rehype-raw"),
-        import("rehype-sanitize"),
-      ]);
-      const MarkdownPreview = ({ children }: { children: string }) => (
-        <MD remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize]}>{children}</MD>
-      );
-      MarkdownPreview.displayName = "MarkdownPreview";
-      setReactMarkdown(() => MarkdownPreview);
-    }
-    if (!isOpen) {
-      setPreview(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,7 +55,6 @@ export default function AddPolicyDialog({ gameId }: { gameId: string; gameSlug: 
       setTitle("");
       setContent("");
       setSource("");
-      setPreview(false);
     } catch (error) {
       console.error("Erreur lors de la création de la policy:", error);
       alert(t("policies.addDialog.errors.createError"));
@@ -123,33 +105,14 @@ export default function AddPolicyDialog({ gameId }: { gameId: string; gameSlug: 
               </Select>
             </div>
             <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="content" className="text-sm font-medium">{t("policies.addDialog.fields.content")}</label>
-                <button
-                  type="button"
-                  onClick={() => setPreview((v) => !v)}
-                  className="text-xs text-muted-foreground underline hover:text-foreground"
-                >
-                  {preview ? t("policies.addDialog.fields.edit") : t("policies.addDialog.fields.preview")}
-                </button>
-              </div>
-              {preview && ReactMarkdown ? (
-                <div className="min-h-[200px] rounded-md border border-input bg-muted/40 px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown>{content}</ReactMarkdown>
-                </div>
-              ) : (
-                <textarea
-                  id="content"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  required
-                  className="min-h-[200px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono"
-                  placeholder={t("policies.addDialog.fields.contentPlaceholder")}
-                />
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t("policies.addDialog.fields.markdownHint")}
-              </p>
+              <label htmlFor="content" className="text-sm font-medium">{t("policies.addDialog.fields.content")}</label>
+              <RichTextEditor
+                id="content"
+                value={content}
+                onChange={setContent}
+                placeholder={t("policies.addDialog.fields.contentPlaceholder")}
+                rows={10}
+              />
             </div>
             <div className="grid gap-2">
               <label htmlFor="source" className="text-sm font-medium">{t("policies.addDialog.fields.source")}</label>

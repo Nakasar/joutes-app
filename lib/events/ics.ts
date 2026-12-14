@@ -1,3 +1,4 @@
+import { markdownToText } from "@/lib/rich-text/markdown";
 /**
  * Un événement au format iCalendar (RFC 5545), pour « Ajouter à mon agenda ».
  *
@@ -41,7 +42,7 @@ export function buildEventIcs(event: IcsEvent, now: Date = new Date()): string {
     `DTEND:${toIcsDate(event.endDateTime)}`,
     `SUMMARY:${escapeText(event.name)}`,
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
-    ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
+    ...(event.description ? [`DESCRIPTION:${escapeText(markdownToText(event.description))}`] : []),
     ...(event.url ? [`URL:${event.url}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",

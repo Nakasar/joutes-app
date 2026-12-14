@@ -9,7 +9,6 @@ import type { Announcement } from "@/lib/schemas/event-portal.schema.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Select,
   SelectContent,
@@ -18,6 +17,8 @@ import {
   SelectValue,
 } from "@/components/ui/select.tsx";
 import { createAnnouncement, deleteAnnouncement } from "./portal/actions.ts";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type Priority = Announcement["priority"];
 const PRIORITIES: Priority[] = ["normal", "important", "urgent"];
@@ -93,10 +94,11 @@ export default function EventAnnouncements({
         <div className="space-y-3 rounded-lg border p-4">
           <div className="space-y-1.5">
             <Label htmlFor="event-announcement-message">{t("message")}</Label>
-            <Textarea
+            <RichTextEditor
               id="event-announcement-message"
+              variant="compact"
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={setMessage}
               placeholder={t("placeholder")}
               maxLength={1000}
               rows={3}
@@ -149,7 +151,7 @@ export default function EventAnnouncements({
                       .toLocaleString(DateTime.DATETIME_MED)}
                   </span>
                 </div>
-                <p className="whitespace-pre-line break-words text-sm">{announcement.message}</p>
+                <RichText markdown={announcement.message} inheritColor className="break-words prose-p:my-1" />
               </div>
               {canPost && (
                 <Button

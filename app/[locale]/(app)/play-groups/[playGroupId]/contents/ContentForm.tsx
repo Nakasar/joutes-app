@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { cn } from "@/lib/utils.ts";
 import { viewHref } from "../views.ts";
 import type { PlayGroupContentItem, PlayGroupContentKind } from "@/lib/types/PlayGroup";
@@ -123,15 +123,7 @@ export default function ContentForm({
       {kind === "article" ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="content-body">{t("bodyLabel")}</Label>
-          <Textarea
-            id="content-body"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={t("bodyPlaceholder")}
-            rows={16}
-            className="font-mono text-[13px]"
-          />
-          <p className="text-xs text-muted-foreground">{t("bodyHint")}</p>
+          <RichTextEditor id="content-body" value={body} onChange={setBody} placeholder={t("bodyPlaceholder")} rows={16} />
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">

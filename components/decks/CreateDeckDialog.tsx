@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -261,14 +262,14 @@ export default function CreateDeckDialog({
             {/* Description */}
             <div className="space-y-2">
               <Label htmlFor="description">Description (optionnel)</Label>
-              <Textarea
+              <RichTextEditor
                 id="description"
+                variant="compact"
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(description) => setFormData({ ...formData, description })}
                 placeholder="Décrivez votre deck, sa stratégie..."
                 rows={4}
                 disabled={isLoading}
-                className="max-h-[30dvh]"
               />
             </div>
 

@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Select,
   SelectContent,
@@ -41,6 +40,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog.tsx";
 import type { Wishlist, WishlistVisibility } from "@/lib/types/Wishlist.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type WishlistsClientProps = {
   initialWishlists: Wishlist[];
@@ -90,10 +91,11 @@ function WishlistFormFields({
       </div>
       <div className="space-y-1">
         <Label htmlFor="wishlist-description">{t("form.description")}</Label>
-        <Textarea
+        <RichTextEditor
           id="wishlist-description"
+          variant="compact"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={setDescription}
           maxLength={2000}
           rows={3}
         />
@@ -357,7 +359,7 @@ export default function WishlistsClient({
                 </span>
               </div>
               {wishlist.description && (
-                <p className="line-clamp-2 text-sm text-muted-foreground">{wishlist.description}</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{markdownToText(wishlist.description)}</p>
               )}
               <p className="text-xs text-muted-foreground">
                 {t("card.itemsCount", { count: wishlist.itemsCount })} ·{" "}

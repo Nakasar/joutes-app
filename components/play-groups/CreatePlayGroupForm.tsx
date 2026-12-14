@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 export default function CreatePlayGroupForm() {
   const t = useTranslations("PlayGroups");
@@ -55,12 +56,12 @@ export default function CreatePlayGroupForm() {
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="play-group-description">{t("page.descriptionLabel")}</label>
-          <textarea
+          <RichTextEditor
             id="play-group-description"
-            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2"
+            variant="compact"
             placeholder={t("page.descriptionPlaceholder")}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={setDescription}
           />
         </div>
         {error ? <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}

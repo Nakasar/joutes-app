@@ -6,7 +6,6 @@ import { Loader2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   PLAY_OUTCOMES,
@@ -18,6 +17,7 @@ import {
   type ReviewTag,
 } from "@/lib/products/tracking";
 import { fromMinutes, toMinutes } from "@/lib/products/play-format";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type Group = { id: string; name: string };
 
@@ -290,10 +290,11 @@ export default function PlayDialog({
             <Label htmlFor="play-note" className="mb-1.5 block text-xs">
               {t("play.note")}
             </Label>
-            <Textarea
+            <RichTextEditor
               id="play-note"
+              variant="compact"
               value={note}
-              onChange={(event) => setNote(event.target.value)}
+              onChange={setNote}
               placeholder={t("play.notePlaceholder")}
               maxLength={2000}
               rows={3}

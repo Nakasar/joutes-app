@@ -12,6 +12,8 @@ import {
   createAnnouncement,
   deleteAnnouncement,
 } from "../../actions.ts";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type OrganizerAnnouncementsProps = {
   event: Event;
@@ -75,10 +77,10 @@ export default function OrganizerAnnouncements({
             <div className="border rounded-lg p-4 space-y-4">
               <div>
                 <label className="text-sm font-medium">Message</label>
-                <textarea
-                  className="w-full border rounded-md p-2 min-h-[100px]"
+                <RichTextEditor
+                  variant="compact"
                   value={announcementForm.message}
-                  onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+                  onChange={(message) => setAnnouncementForm({ ...announcementForm, message })}
                   placeholder="Votre annonce..."
                   maxLength={1000}
                 />
@@ -129,7 +131,7 @@ export default function OrganizerAnnouncements({
                           {new Date(announcement.createdAt).toLocaleString("fr-FR")}
                         </span>
                       </div>
-                      <p className="text-sm">{announcement.message}</p>
+                      <RichText markdown={announcement.message} inheritColor className="prose-p:my-1" />
                     </div>
                     <Button
                       size="sm"

@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 /**
  * Ce qu'une notification de tournoi dit, et où elle mène.
@@ -135,7 +136,8 @@ export function announcementMessage(input: {
       input.level === "urgent"
         ? `🚨 ${input.tournamentName} — annonce`
         : `${input.tournamentName} — annonce`,
-    description: input.message,
+    // Le message s'écrit avec l'éditeur de texte enrichi : la notification en garde le texte nu.
+    description: markdownToText(input.message),
   };
 }
 

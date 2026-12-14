@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -548,14 +548,13 @@ export default function LairCustomizationForm({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="lair-description">{t("about.text")}</Label>
-          <Textarea
+          <RichTextEditor
             id="lair-description"
             rows={6}
             value={state.description}
             placeholder={t("about.textPlaceholder")}
-            onChange={(event) => set("description", event.target.value)}
+            onChange={(description) => set("description", description)}
           />
-          <p className="font-mono text-[11px] text-muted-foreground">{t("about.markdown")}</p>
         </div>
 
         <div className="flex flex-col gap-2">

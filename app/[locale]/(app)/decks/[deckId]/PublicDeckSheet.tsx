@@ -18,6 +18,7 @@ import { resolveDeckCover } from "@/lib/decks/cover.ts";
 import type { DeckZone } from "@/lib/decks/zones.ts";
 import type { Deck } from "@/lib/types/Deck.ts";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
+import RichText from "@/components/rich-text/RichText";
 
 /**
  * Fiche d'un deck vue par quelqu'un d'autre que son auteur.
@@ -121,9 +122,7 @@ export function PublicDeckSheet({
 
         {deck.description && (
           <SheetCard title="Description">
-            <p className="max-w-[68ch] whitespace-pre-wrap text-[15px] leading-6 text-pretty">
-              {deck.description}
-            </p>
+            <RichText markdown={deck.description} size="base" inheritColor className="max-w-[68ch] text-[15px] leading-6 text-pretty prose-p:my-2" />
           </SheetCard>
         )}
 
@@ -153,9 +152,7 @@ export function PublicDeckSheet({
                   className="flex flex-col gap-1.5 border-t pt-3.5 first:border-t-0 first:pt-0"
                 >
                   <h3 className="text-sm font-semibold">{section.title}</h3>
-                  <p className="max-w-[68ch] whitespace-pre-wrap text-sm leading-[22px] text-muted-foreground">
-                    {section.body}
-                  </p>
+                  <RichText markdown={section.body} inheritColor className="max-w-[68ch] leading-[22px] text-muted-foreground prose-p:my-1.5" />
                 </article>
               ))}
             </div>

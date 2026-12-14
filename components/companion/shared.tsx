@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Cinzel, Cormorant_Garamond } from "next/font/google";
 import { useLocale, useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { remarkRichText } from "@/lib/rich-text/remark";
 import { Dices, ExternalLink, History, Loader2, LogOut, RotateCcw, Search, Undo2, X } from "lucide-react";
 
 import {
@@ -356,7 +358,7 @@ function CardLookup({ game, onClose }: { game: CompanionGame; onClose: () => voi
                       {errata.deprecatedAt && <span className="cmp-muted">{t("lookup.deprecated")}</span>}
                     </div>
                     <div className="cmp-ruling-text">
-                      <ReactMarkdown>{errata.translations?.find((tr) => tr.lang === locale)?.details ?? errata.details}</ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={[remarkGfm, remarkRichText]}>{errata.translations?.find((tr) => tr.lang === locale)?.details ?? errata.details}</ReactMarkdown>
                     </div>
                     {errata.source && /^https?:\/\//.test(errata.source) && (
                       <a href={errata.source} target="_blank" rel="noopener noreferrer" className="cmp-link text-xs">

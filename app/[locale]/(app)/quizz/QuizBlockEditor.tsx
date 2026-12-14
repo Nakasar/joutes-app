@@ -71,7 +71,7 @@ export default function QuizBlockEditor({
         <MarkdownEditor
           value={block.content}
           onChange={(content) => onChange({ ...block, content })}
-          placeholder="Texte affiché dans le quizz (Markdown supporté)"
+          placeholder="Texte affiché dans le quizz"
           rows={8}
         />
       ) : (

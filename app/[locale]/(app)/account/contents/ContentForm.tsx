@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import ImageDropzone from "@/components/ImageDropzone.tsx";
 import { USER_CONTENT_KINDS, type UserContent, type UserContentKind } from "@/lib/types/UserContent";
 import { cn } from "@/lib/utils.ts";
@@ -140,14 +141,7 @@ export default function ContentForm({
         {isArticle ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="content-body">{t("form.body")}</Label>
-            <Textarea
-              id="content-body"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              rows={12}
-              className="font-mono text-sm"
-            />
-            <p className="text-xs text-muted-foreground">{t("form.bodyHint")}</p>
+            <RichTextEditor id="content-body" value={body} onChange={setBody} rows={12} />
             {issues.body && <p className="text-xs text-destructive">{issues.body}</p>}
           </div>
         ) : (

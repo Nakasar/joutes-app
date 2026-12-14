@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -177,12 +178,12 @@ export default function AddErrataButton({
               <label htmlFor="details" className="text-sm font-medium">
                 {t("cards.detail.addErrata.fields.details")}
               </label>
-              <textarea
+              <RichTextEditor
                 id="details"
+                variant="compact"
                 value={details}
-                onChange={(e) => setDetails(e.target.value)}
-                required
-                className="min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                onChange={setDetails}
+                gameSlug={gameSlugOrId}
                 placeholder={t("cards.detail.addErrata.fields.detailsPlaceholder")}
               />
             </div>

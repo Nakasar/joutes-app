@@ -8,7 +8,6 @@ import { Lair } from "@/lib/types/Lair.ts";
 import { User } from "@/lib/types/User.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import {
   Select,
@@ -25,6 +24,7 @@ import type { BattleReportArmy, GameMatchGuest } from "@/lib/types/Match.ts";
 import { MAX_GUESTS, MAX_GUEST_NAME_LENGTH, guestId } from "@/lib/matches/participants.ts";
 import { nanoid } from "nanoid";
 import { MAX_NOTES_LENGTH, MAX_SCENARIO_LENGTH } from "@/lib/battle-reports/army.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type GameMatchFormProps = {
   games: Game[];
@@ -497,14 +497,14 @@ export default function GameMatchForm({
             <label htmlFor="notes" className="text-sm font-medium">
               Notes <span className="text-muted-foreground">(optionnel)</span>
             </label>
-            <Textarea
+            <RichTextEditor
               id="notes"
               value={notes}
               rows={6}
               maxLength={MAX_NOTES_LENGTH}
               disabled={isPending}
               placeholder="Le déroulé de la partie, les moments marquants, ce qu'il faudra retenir pour la prochaine fois…"
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={setNotes}
             />
           </div>
         </>

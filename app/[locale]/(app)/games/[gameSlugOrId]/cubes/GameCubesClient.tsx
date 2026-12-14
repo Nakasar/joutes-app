@@ -7,7 +7,6 @@ import { Boxes, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +24,7 @@ import {
 } from "@/components/ui/select.tsx";
 import type { Cube, CubeVisibility } from "@/lib/types/Cube.ts";
 import { CubeCard } from "@/app/[locale]/(app)/cubes/CubesClient.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type Props = {
   gameSlug: string;
@@ -99,13 +99,14 @@ export default function GameCubesClient({ gameSlug, cubes, canCreate }: Props) {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="game-cube-description">{tCubes("form.description")}</Label>
-                  <Textarea
-                    id="game-cube-description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    maxLength={2000}
-                    rows={3}
-                  />
+                  <RichTextEditor
+                      id="game-cube-description"
+                      variant="compact"
+                      value={description}
+                      onChange={setDescription}
+                      maxLength={2000}
+                      rows={3}
+                    />
                 </div>
                 <div className="space-y-1">
                   <Label>{tCubes("form.visibility")}</Label>

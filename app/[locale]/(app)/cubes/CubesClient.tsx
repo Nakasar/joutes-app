@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select.tsx";
 import type { Cube, CubeVisibility } from "@/lib/types/Cube.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 export const VISIBILITY_ICONS: Record<CubeVisibility, React.ReactNode> = {
   private: <Lock className="size-3.5" />,
@@ -73,7 +74,7 @@ export function CubeCard({ cube }: { cube: Cube }) {
         </div>
       </div>
       {cube.description ? (
-        <p className="line-clamp-2 text-sm text-muted-foreground">{cube.description}</p>
+        <p className="line-clamp-2 text-sm text-muted-foreground">{markdownToText(cube.description)}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
@@ -168,10 +169,11 @@ export default function CubesClient({ initialCubes, publicCubes, games }: Props)
               </div>
               <div className="space-y-1">
                 <Label htmlFor="cube-description">{t("form.description")}</Label>
-                <Textarea
+                <RichTextEditor
                   id="cube-description"
+                  variant="compact"
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   maxLength={2000}
                   rows={3}
                 />

@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 // `Map` est aliasé : sous son nom, l'icône masquerait le Map du langage.
 import { Map as MapIcon, Pencil, Swords, Trophy } from "lucide-react";
 import ArmyListEditor from "@/components/battle-reports/ArmyListEditor.tsx";
@@ -14,6 +13,8 @@ import BattleMapEditor from "@/components/battle-reports/BattleMapEditor.tsx";
 import { MAX_NOTES_LENGTH, MAX_SCENARIO_LENGTH, countArmyUnits } from "@/lib/battle-reports/army.ts";
 import type { BattleReport, BattleReportArmy, GameMatchPlayer } from "@/lib/types/Match.ts";
 import { updateBattleReportAction, updateBattleReportArmyAction } from "../actions.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 /**
  * Volet « rapport de bataille » d'une partie.
@@ -145,19 +146,18 @@ export default function BattleReportSection({
             Notes
           </label>
           {isCreator ? (
-            <Textarea
+            <RichTextEditor
               id="battle-report-notes"
               value={notes}
               rows={8}
               maxLength={MAX_NOTES_LENGTH}
               disabled={isPending}
               placeholder="Le déroulé de la partie, les moments marquants, ce qu'il faudra retenir pour la prochaine fois…"
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={setNotes}
             />
           ) : report.notes ? (
-            // Les notes sont saisies au fil de la plume : leurs retours à la
-            // ligne font le récit, et les perdre le rendrait illisible.
-            <p className="text-sm whitespace-pre-wrap">{report.notes}</p>
+            // Les retours à la ligne des notes font le récit : le rendu les garde.
+            <RichText markdown={report.notes} inheritColor headings />
           ) : (
             <p className="text-sm text-muted-foreground">Aucune note pour le moment</p>
           )}

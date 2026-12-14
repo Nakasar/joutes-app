@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { viewHref } from "@/app/[locale]/(app)/play-groups/[playGroupId]/views";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type PlayGroupSummary = {
   id: string;
@@ -119,7 +120,7 @@ export default function PlayGroupsPageClient() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="font-semibold">{group.name}</h3>
-                  {group.description ? <p className="mt-2 text-sm text-muted-foreground">{group.description}</p> : null}
+                  {group.description ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{markdownToText(group.description)}</p> : null}
                 </div>
                 <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">
                   {t("page.memberCount", { count: group.members.length })}
