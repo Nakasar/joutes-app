@@ -19,6 +19,7 @@ import { getPlayGroupById, isGameEnabledForPlayGroup } from "@/lib/db/play-group
 import WishlistDetailClient from "./WishlistDetailClient.tsx";
 import { ownerHasAdvancedCollection } from "@/lib/db/collection-access.ts";
 import { isWishlistReadOnly } from "@/lib/wishlists/limits.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 export async function generateMetadata({
   params,
@@ -40,8 +41,8 @@ export async function generateMetadata({
 
   const ownerInfo = await getWishlistOwnerInfo(wishlist);
   const description = ownerInfo
-    ? `Liste de souhaits de ${ownerInfo.label}${wishlist.description ? ` - ${wishlist.description}` : ""}.`
-    : wishlist.description;
+    ? `Liste de souhaits de ${ownerInfo.label}${wishlist.description ? ` - ${markdownToText(wishlist.description)}` : ""}.`
+    : wishlist.description && markdownToText(wishlist.description);
   const title = t("metadataTitleWishlist", { name: wishlist.name });
 
   return {

@@ -2,6 +2,7 @@
 
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkRichText } from "@/lib/rich-text/remark";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { KeywordBadge } from "@/components/games/KeywordBadge";
@@ -39,7 +40,7 @@ export default function GameMarkdown({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkRichText]}
       rehypePlugins={allowRawHtml ? [rehypeRaw, [rehypeSanitize, sanitizeSchema]] : []}
       // react-markdown's default URL sanitizer only allows a fixed list of
       // "safe" protocols (http/https/mailto/...) and silently blanks out

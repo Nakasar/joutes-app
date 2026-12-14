@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -167,13 +168,7 @@ export default function EditErrataDialog({
                   {t("cards.detail.editErrata.fields.originalLangBadge", { lang: localeLabels[errata.originalLang] })}
                 </span>
               </label>
-              <textarea
-                id="details"
-                className="min-h-[150px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                value={details}
-                onChange={(e) => setDetails(e.target.value)}
-                required
-              />
+              <RichTextEditor id="details" variant="compact" value={details} onChange={setDetails} rows={6} />
             </div>
 
             <div className="grid gap-2">
@@ -199,13 +194,12 @@ export default function EditErrataDialog({
               <label htmlFor="translation-details" className="sr-only">
                 {t("cards.detail.editErrata.fields.translations")} ({localeLabels[selectedTranslationLang]})
               </label>
-              <textarea
+              <RichTextEditor
+                key={selectedTranslationLang}
                 id="translation-details"
-                className="min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                variant="compact"
                 value={translationTexts[selectedTranslationLang]}
-                onChange={(e) =>
-                  setTranslationTexts((prev) => ({ ...prev, [selectedTranslationLang]: e.target.value }))
-                }
+                onChange={(text) => setTranslationTexts((prev) => ({ ...prev, [selectedTranslationLang]: text }))}
                 placeholder={t("cards.detail.editErrata.fields.translationPlaceholder")}
               />
             </div>

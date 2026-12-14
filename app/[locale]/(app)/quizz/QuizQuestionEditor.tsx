@@ -3,7 +3,7 @@
 import { nanoid } from "nanoid";
 import { QuizQuestion, QuizQuestionType } from "@/lib/types/Quiz.ts";
 import { Input } from "@/components/ui/input.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { Label } from "@/components/ui/label.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -80,10 +80,11 @@ export default function QuizQuestionEditor({
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 space-y-2">
           <Label>Question</Label>
-          <Textarea
+          <RichTextEditor
+            variant="compact"
             value={question.prompt}
-            onChange={(e) => onChange({ ...question, prompt: e.target.value })}
-            placeholder="Énoncé de la question (Markdown supporté)"
+            onChange={(prompt) => onChange({ ...question, prompt })}
+            placeholder="Énoncé de la question"
             rows={2}
           />
         </div>
@@ -165,19 +166,21 @@ export default function QuizQuestionEditor({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>Message si bonne réponse</Label>
-          <Textarea
+          <RichTextEditor
+            variant="compact"
             value={question.correctFeedback ?? ""}
-            onChange={(e) => onChange({ ...question, correctFeedback: e.target.value })}
-            placeholder="Affiché après validation en cas de bonne réponse (Markdown supporté)"
+            onChange={(correctFeedback) => onChange({ ...question, correctFeedback })}
+            placeholder="Affiché après validation en cas de bonne réponse"
             rows={2}
           />
         </div>
         <div className="space-y-2">
           <Label>Message si mauvaise réponse</Label>
-          <Textarea
+          <RichTextEditor
+            variant="compact"
             value={question.incorrectFeedback ?? ""}
-            onChange={(e) => onChange({ ...question, incorrectFeedback: e.target.value })}
-            placeholder="Affiché après validation en cas de mauvaise réponse (Markdown supporté)"
+            onChange={(incorrectFeedback) => onChange({ ...question, incorrectFeedback })}
+            placeholder="Affiché après validation en cas de mauvaise réponse"
             rows={2}
           />
         </div>

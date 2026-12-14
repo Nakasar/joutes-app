@@ -28,6 +28,7 @@ import { readCommentThread } from "@/lib/decks/comment-service.ts";
 import { groupSpace } from "@/lib/decks/comments.ts";
 import { DeckSheet } from "./DeckSheet.tsx";
 import { PublicDeckSheet } from "./PublicDeckSheet.tsx";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type Params = Promise<{ deckId: string }>;
 
@@ -57,10 +58,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   return {
     title: deck.name,
-    description: deck.description || `Deck ${deck.name}`,
+    description: markdownToText(deck.description ?? "") || `Deck ${deck.name}`,
     openGraph: {
       title: `${deck.name} - Joutes`,
-      description: deck.description || `Deck ${deck.name}`,
+      description: markdownToText(deck.description ?? "") || `Deck ${deck.name}`,
     },
   };
 }

@@ -5,7 +5,6 @@ import { nanoid } from "nanoid";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   BATTLE_MAP_SHAPES,
@@ -37,6 +36,8 @@ import type {
   GameMatchPlayer,
 } from "@/lib/types/Match";
 import { updateBattleMapAction } from "@/app/[locale]/(app)/game-matches/actions";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 /**
  * Table de jeu vue de dessus.
@@ -518,7 +519,7 @@ export default function BattleMapEditor({
       {!editable && snapshot.notes && (
         // Les notes sont saisies au fil de la plume : leurs retours à la ligne
         // font le récit, et les perdre le rendrait illisible.
-        <p className="text-sm whitespace-pre-wrap">{snapshot.notes}</p>
+        <RichText markdown={snapshot.notes} inheritColor />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -809,13 +810,14 @@ export default function BattleMapEditor({
                 ({snapshot.notes?.length ?? 0}/{MAX_SNAPSHOT_NOTES_LENGTH})
               </span>
             </label>
-            <Textarea
+            <RichTextEditor
               id="snapshot-notes"
+              variant="compact"
               rows={3}
               maxLength={MAX_SNAPSHOT_NOTES_LENGTH}
               placeholder="Ce qui s'est passé : la charge décisive, l'objectif pris, le jet raté…"
               value={snapshot.notes ?? ""}
-              onChange={(event) => updateSnapshotFields({ notes: event.target.value })}
+              onChange={(notes) => updateSnapshotFields({ notes })}
             />
           </div>
 

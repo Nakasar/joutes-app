@@ -23,6 +23,7 @@ import { calculateStandings, generateBracketPosition, generateEliminationBracket
 import { getEventParticipants } from "./participant-actions.ts";
 import { notifyEventAll } from "@/lib/services/notifications.ts";
 import type { EnrichedStanding } from "./types.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 const PORTAL_SETTINGS_COLLECTION = "event-portal-settings";
 const ANNOUNCEMENTS_COLLECTION = "event-announcements";
@@ -954,7 +955,7 @@ export async function createAnnouncement(eventId: string, data: unknown) {
       await notifyEventAll(
         eventId,
         `${priorityText}Nouvelle annonce`,
-        announcement.message
+        markdownToText(announcement.message)
       );
     } catch (notifError) {
       console.error("Erreur lors de l'envoi de la notification:", notifError);

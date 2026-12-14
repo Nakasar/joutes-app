@@ -8,6 +8,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Metadata } from "next/types";
 import { getSellListAccess, getSellListById, getSellListItems, getSellListOwnerInfo } from "@/lib/db/sell-lists.ts";
 import SellListDetailClient from "../SellListDetailClient.tsx";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 export async function generateMetadata({
   params,
@@ -29,8 +30,8 @@ export async function generateMetadata({
 
   const ownerInfo = await getSellListOwnerInfo(sellList);
   const description = ownerInfo
-    ? `Liste de vente de ${ownerInfo.label}${sellList.description ? ` - ${sellList.description}` : ""}.`
-    : sellList.description;
+    ? `Liste de vente de ${ownerInfo.label}${sellList.description ? ` - ${markdownToText(sellList.description)}` : ""}.`
+    : sellList.description && markdownToText(sellList.description);
   const title = ownerInfo ? t("metadataTitle", { name: ownerInfo.label }) : t("detail.title");
 
   return {

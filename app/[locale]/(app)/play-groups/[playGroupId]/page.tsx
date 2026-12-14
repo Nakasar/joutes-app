@@ -25,6 +25,7 @@ import ShowcaseView from "./showcase/ShowcaseView.tsx";
 import ArticleView from "./showcase/ArticleView.tsx";
 import { readGroupViewer } from "./group-data.ts";
 import { readPlayGroupView, type PlayGroupView } from "./views.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 type GroupParams = Promise<{ playGroupId: string }>;
 type GroupSearchParams = Promise<
@@ -87,11 +88,11 @@ export async function generateMetadata({
 
     return {
       title: group.name,
-      description: group.options?.theme?.tagline ?? group.description,
+      description: group.options?.theme?.tagline ?? (group.description ? markdownToText(group.description) : group.description),
       robots,
       openGraph: {
         title: group.name,
-        description: group.options?.theme?.tagline ?? group.description ?? undefined,
+        description: group.options?.theme?.tagline ?? (group.description ? markdownToText(group.description) : undefined),
         images: group.options?.theme?.banner ? [group.options.theme.banner] : [],
       },
     };

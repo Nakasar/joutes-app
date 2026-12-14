@@ -2,6 +2,7 @@
 
 import { RPG_ATTRIBUTES, RPG_LEVELS } from "@/lib/constants/rpg-products.ts";
 import type { EditorInfoDraft } from "@/lib/products/editor-info-form.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 export { editorInfoAttributes, editorInfoDraft, type EditorInfoDraft } from "@/lib/products/editor-info-form.ts";
 
@@ -63,13 +64,13 @@ export default function ProductEditorInfoFields({
         <label htmlFor="editor-summary" className="mb-1 block text-sm text-foreground">
           Accroche
         </label>
-        <textarea
+        <RichTextEditor
           id="editor-summary"
+          variant="compact"
           rows={4}
           maxLength={2000}
           value={value(RPG_ATTRIBUTES.summary)}
-          onChange={(e) => set(RPG_ATTRIBUTES.summary, e.target.value)}
-          className={inputClass}
+          onChange={(text) => set(RPG_ATTRIBUTES.summary, text)}
         />
       </div>
 
@@ -77,13 +78,13 @@ export default function ProductEditorInfoFields({
         <label htmlFor="editor-gm-summary" className="mb-1 block text-sm text-foreground">
           Résumé pour le MJ <span className="text-xs text-muted-foreground">(révèle l&apos;intrigue : plié sur la fiche)</span>
         </label>
-        <textarea
+        <RichTextEditor
           id="editor-gm-summary"
+          variant="compact"
           rows={4}
           maxLength={2000}
           value={value(RPG_ATTRIBUTES.gmSummary)}
-          onChange={(e) => set(RPG_ATTRIBUTES.gmSummary, e.target.value)}
-          className={inputClass}
+          onChange={(text) => set(RPG_ATTRIBUTES.gmSummary, text)}
         />
       </div>
 

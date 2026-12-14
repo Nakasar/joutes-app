@@ -37,7 +37,7 @@ import {
 import { useRouter } from "@/i18n/navigation.ts";
 import { DateTime } from "luxon";
 import { updateEventDetailsAction } from "@/app/[locale]/(app)/events/actions.ts";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 type OrganizerSettingsProps = {
   event: Event;
@@ -395,7 +395,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
 
 
             <div className="space-y-2">
-              <Textarea value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}></Textarea>
+              <RichTextEditor value={eventForm.description} onChange={(description) => setEventForm({ ...eventForm, description })} rows={8} />
             </div>
 
             <div className="flex justify-end">

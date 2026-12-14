@@ -58,11 +58,12 @@ import { canJoinDirectly, isWaitlistOpen, responseHoursOf, viewerWaitlistStatus 
 import { canSeeAttendees, initials } from "@/lib/events/attendees.ts";
 import { readEventManageState } from "@/lib/events/manage-state.ts";
 import { toURLSearchParams } from "@/lib/navigation/url-query.ts";
-import ReactMarkdown from "react-markdown";
+import RichText from "@/components/rich-text/RichText";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Event } from "@/lib/types/Event.ts";
 import { localizedAlternates } from "@/lib/seo/alternates.ts";
 import { eventJsonLd, isUnlistedEvent, jsonLdScript } from "@/lib/seo/event-jsonld.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 // Les heures d'un événement se lisent à l'heure du lieu, comme dans l'agenda.
 const EVENT_ZONE = "Europe/Paris";
@@ -111,7 +112,7 @@ export async function generateMetadata({
     .toLocaleString(DateTime.DATE_FULL);
   const locationPart = event.lair?.name ? ` à ${event.lair.name}` : "";
   const description = event.description
-    ? event.description.slice(0, 160)
+    ? markdownToText(event.description).slice(0, 160)
     : `Événement ${event.gameName} le ${startDate}${locationPart}.`;
 
   return {
@@ -489,9 +490,7 @@ async function EventBody({ params, searchParams }: EventPageProps) {
                 </Button>
               )}
             </div>
-            <div className="prose prose-sm dark:prose-invert max-w-none">
-              <ReactMarkdown>{event.description}</ReactMarkdown>
-            </div>
+            <RichText markdown={event.description} headings />
           </section>
         ) : canManage ? (
           <Link

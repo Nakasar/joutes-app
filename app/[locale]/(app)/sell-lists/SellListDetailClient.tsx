@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { BOOK_CONDITIONS, BOOK_FORMATS, type BookConditionKey, type BookFormatKey } from "@/lib/constants/book-copies.ts";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import {
   Select,
   SelectContent,
@@ -41,6 +40,8 @@ import type { SellList, SellListItem } from "@/lib/types/SellList.ts";
 import type { PaginatedSellListItems, SellListOwnerInfo } from "@/lib/db/sell-lists.ts";
 import { UserBadges } from "@/components/UserBadges.tsx";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 const CURRENCIES = ["EUR", "USD", "GBP", "JPY", "CNY"] as const;
 type CurrencyCode = (typeof CURRENCIES)[number];
@@ -188,7 +189,7 @@ export default function SellListDetailClient({
               <UserBadges badges={ownerInfo.badges} />
             </span>
           )}
-          {sellList.description && <p className="text-muted-foreground whitespace-pre-wrap">{sellList.description}</p>}
+          {sellList.description && <RichText markdown={sellList.description} size="base" inheritColor className="text-muted-foreground" />}
         </div>
 
         <div className="flex items-center gap-2">
@@ -415,10 +416,11 @@ function EditSellListDialog({ sellList, onSaved }: { sellList: SellList; onSaved
         <div className="space-y-4 pt-2">
           <div className="space-y-1">
             <Label htmlFor="edit-description">{t("form.description")}</Label>
-            <Textarea
+            <RichTextEditor
               id="edit-description"
+              variant="compact"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={setDescription}
               maxLength={2000}
               rows={3}
               placeholder={t("form.descriptionPlaceholder")}

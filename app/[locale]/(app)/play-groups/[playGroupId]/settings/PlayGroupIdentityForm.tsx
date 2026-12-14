@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { PLAY_GROUP_ACCENT_PALETTE } from "@/lib/play-groups/theme.ts";
 
 import PlayGroupImageField from "./PlayGroupImageField.tsx";
@@ -16,6 +15,7 @@ import { cn } from "@/lib/utils.ts";
 import type { PlayGroup, PlayGroupLink, PlayGroupLinkType, PlayGroupPlaceKind } from "@/lib/types/PlayGroup";
 
 import { updatePlayGroupIdentity } from "../actions.ts";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 const LINK_TYPES: PlayGroupLinkType[] = [
   "website",
@@ -130,12 +130,7 @@ export default function PlayGroupIdentityForm({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="group-description">{t("descriptionLabel")}</Label>
-          <Textarea
-            id="group-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={3}
-          />
+          <RichTextEditor id="group-description" variant="compact" value={description} onChange={setDescription} rows={3} />
         </div>
       </section>
 

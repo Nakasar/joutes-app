@@ -35,6 +35,8 @@ import {
   requirePlayGroup,
   sortContents,
 } from "../group-data.ts";
+import RichText from "@/components/rich-text/RichText";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 /**
  * La vitrine publique d'un groupe.
@@ -167,7 +169,7 @@ async function ShowcaseHero({ playGroupId }: { playGroupId: string }) {
             </div>
 
             {(theme?.tagline || group.description) && (
-              <p className="max-w-2xl text-sm text-pretty text-white/80">{theme?.tagline ?? group.description}</p>
+              <p className="max-w-2xl text-sm text-pretty text-white/80">{theme?.tagline ?? markdownToText(group.description ?? "")}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
@@ -365,7 +367,7 @@ async function PublicNewsSection({ playGroupId }: { playGroupId: string }) {
             <article key={announcement.id} className="flex flex-col gap-2 rounded-xl border bg-card p-5">
               <h3 className="text-base font-semibold">{announcement.title}</h3>
               {announcement.body && (
-                <p className="text-[13px] leading-[1.55] text-pretty text-muted-foreground">{announcement.body}</p>
+                <RichText markdown={announcement.body} inheritColor className="text-[13px] leading-[1.55] text-pretty text-muted-foreground prose-p:my-1" />
               )}
               <p className="font-mono text-[11px] text-muted-foreground">
                 {[memberName(members, announcement.authorId), date.isValid ? date.toFormat("d LLLL") : null]

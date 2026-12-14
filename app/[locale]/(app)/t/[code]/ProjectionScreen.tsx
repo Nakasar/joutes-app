@@ -13,6 +13,7 @@ import {
   timerRemainingSeconds,
 } from "@/lib/tournament-timer.ts";
 import { useTournamentLive } from "../../tournaments/[tournamentId]/useTournamentLive.ts";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 /**
  * Écran de la salle, ouvert sur /t/:code et piloté à distance : l'organisateur
@@ -155,7 +156,7 @@ function AnnouncementsPanel({
             latest.level === "urgent" && "text-red-300"
           )}
         >
-          {latest.message}
+          {markdownToText(latest.message)}
         </p>
         <p className="mt-[1.5vh] font-mono text-[2.2vh] text-white/50">
           {DateTime.fromISO(latest.createdAt).toFormat("HH:mm")}
@@ -168,7 +169,7 @@ function AnnouncementsPanel({
               <span className="shrink-0 font-mono text-[2.2vh] text-white/40">
                 {DateTime.fromISO(a.createdAt).toFormat("HH:mm")}
               </span>
-              <span className="truncate">{a.message}</span>
+              <span className="truncate">{markdownToText(a.message)}</span>
             </li>
           ))}
         </ul>

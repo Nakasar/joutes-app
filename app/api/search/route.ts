@@ -155,7 +155,13 @@ function gameSearchSetups(): Promise<GameSearchSetup[]> {
   return setups;
 }
 
-async function searchCards(query: string, regex: { $regex: string; $options: string }): Promise<SearchResult[]> {
+async function searchCards(
+  query: string,
+  regex: { $regex: string; $options: string },
+  gameId?: ObjectId
+): Promise<SearchResult[]> {
+  // Les cartes d'un seul jeu : l'éditeur de texte cite les cartes du jeu de la page.
+  if (gameId) return findCards({ name: regex, gameId });
   // La syntaxe des recherches de cartes (`set:UNL 12`, `domain:fury`,
   // `energy<=3`) : lue jeu par jeu, puisque chaque jeu a son vocabulaire.
   if (mayUseCardSyntax(query)) {
@@ -308,8 +314,33 @@ export async function GET(request: NextRequest) {
   const limited = await rateLimitResponse(request, RATE_LIMITS.search);
   if (limited) return limited;
 
-  const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
   const regex = { $regex: escapeRegex(query), $options: "i" };
+
+  // `only=cards` (et `game=<slug ou id>`) : la recherche de cartes seule, celle
+  // de l'éditeur de texte quand on tape « [[ ».
+  if (request.nextUrl.searchParams.get("only") === "cards") {
+    try {
+      const gameKey = request.nextUrl.searchParams.get("game")?.trim();
+      let gameId: ObjectId | undefined;
+      if (gameKey) {
+        const game = await db
+          .collection("games")
+          .findOne(ObjectId.isValid(gameKey) ? { $or: [{ slug: gameKey }, { _id: new ObjectId(gameKey) }] } : { slug: gameKey }, {
+            projection: { _id: 1 },
+          });
+        gameId = game?._id as ObjectId | undefined;
+        // Un jeu inconnu ne donne rien, plutôt que les cartes de tous les jeux.
+        if (!gameId) return NextResponse.json({ games: [], cards: [], lairs: [], events: [], rules: [] } satisfies SearchResponse);
+      }
+      const cards = await searchCards(query, regex, gameId);
+      return NextResponse.json({ games: [], cards, lairs: [], events: [], rules: [] } satisfies SearchResponse);
+    } catch (error) {
+      console.error("Erreur lors de la recherche de cartes:", error);
+      return NextResponse.json({ error: "Erreur lors de la recherche" }, { status: 500 });
+    }
+  }
+
+  const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
 
   try {
     const [games, cards, lairs, events, policies] = await Promise.all([

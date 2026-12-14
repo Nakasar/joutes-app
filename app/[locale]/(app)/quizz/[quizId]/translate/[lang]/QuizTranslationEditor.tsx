@@ -7,7 +7,7 @@ import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { localeLabels, type Locale } from "@/i18n/config.ts";
 import type { Quiz, QuizTranslationEntry } from "@/lib/types/Quiz.ts";
 import {
@@ -191,10 +191,11 @@ export default function QuizTranslationEditor({
                     {field.source}
                   </p>
                   {isLong ? (
-                    <Textarea
+                    <RichTextEditor
                       id={`t-${key}`}
+                      variant="compact"
                       value={values[key] ?? ""}
-                      onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
+                      onChange={(text) => setValues((prev) => ({ ...prev, [key]: text }))}
                       rows={Math.min(12, Math.max(3, Math.ceil(field.source.length / 60)))}
                       placeholder="Non traduit — la version originale sera affichée"
                     />

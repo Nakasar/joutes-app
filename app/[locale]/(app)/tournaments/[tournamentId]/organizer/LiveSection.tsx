@@ -7,7 +7,6 @@ import { DateTime } from "luxon";
 import { Maximize2, Megaphone, Pause, Play, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   formatDuration,
@@ -21,6 +20,8 @@ import { TOURNAMENT_LIVE_DISPLAYS, type TournamentLiveDisplay } from "@/lib/type
 import { OrganizerPageHeader } from "./OrganizerPageHeader.tsx";
 import { TimerTimeEditor } from "./TimerTimeEditor.tsx";
 import { useTournamentLive } from "../useTournamentLive.ts";
+import RichText from "@/components/rich-text/RichText";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 
 export type ApiAnnouncement = {
   id: string;
@@ -280,12 +281,13 @@ export function LiveSection({
               ))}
             </div>
 
-            <Textarea
+            <RichTextEditor
+              variant="compact"
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={setMessage}
               placeholder={t("live.customPlaceholder")}
               maxLength={500}
-              className="min-h-20"
+              rows={3}
             />
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-[13px]">
@@ -319,14 +321,11 @@ export function LiveSection({
                     )}
                   >
                     <div className="min-w-0">
-                      <p
-                        className={cn(
-                          "whitespace-pre-wrap text-sm leading-snug",
-                          a.level === "urgent" && "text-destructive"
-                        )}
-                      >
-                        {a.message}
-                      </p>
+                      <RichText
+                        markdown={a.message}
+                        inheritColor
+                        className={cn("leading-snug prose-p:my-0.5", a.level === "urgent" && "text-destructive")}
+                      />
                       <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                         {DateTime.fromISO(a.createdAt).toFormat("HH:mm")}
                       </p>

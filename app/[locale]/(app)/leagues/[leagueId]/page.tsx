@@ -33,6 +33,8 @@ import PointsMatchReportingClient from "./PointsMatchReportingClient.tsx";
 import LeagueRankingClient from "./LeagueRankingClient.tsx";
 import ReportButton from "@/components/ReportButton.tsx";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
+import RichText from "@/components/rich-text/RichText";
+import { markdownToText } from "@/lib/rich-text/markdown";
 
 const STATUS_LABELS: Record<LeagueStatus, string> = {
   DRAFT: "Brouillon",
@@ -75,7 +77,7 @@ export async function generateMetadata({
   }
 
   const title = `${league.name} - Ligue`;
-  const description = league.description || `Ligue ${FORMAT_LABELS[league.format]}`;
+  const description = markdownToText(league.description ?? "") || `Ligue ${FORMAT_LABELS[league.format]}`;
 
   return {
     title,
@@ -184,7 +186,7 @@ async function LeagueDetailContent({
                 </Badge>
               </div>
               {league.description && (
-                <p className="text-xl text-muted-foreground">{league.description}</p>
+                <RichText markdown={league.description} size="base" inheritColor className="text-xl text-muted-foreground" />
               )}
             </div>
           </div>

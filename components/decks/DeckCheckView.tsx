@@ -3,6 +3,8 @@
 import {type ReactNode, useState} from "react";
 import {DateTime} from "luxon";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { remarkRichText } from "@/lib/rich-text/remark";
 import {useLocale, useTranslations} from "next-intl";
 import CardImage from "@/components/cards/CardImage.tsx";
 import type {DeckListCard} from "@/app/[locale]/(app)/games/riftbound/deck-checker/action.ts";
@@ -197,7 +199,7 @@ export function DeckCardDetails({card, imageClassName = "w-40"}: { card: DeckVie
                   )}
                 </div>
                 <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown>{errata.details}</ReactMarkdown>
+                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkRichText]}>{errata.details}</ReactMarkdown>
                 </div>
                 {errata.source && (
                   <div className="mt-2 pt-2 border-t">

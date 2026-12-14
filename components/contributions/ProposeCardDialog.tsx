@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { localeLabels, locales, type Locale } from "@/i18n/config";
@@ -564,7 +565,7 @@ function ErrataResubmitForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="errata-details">{label("details")}</Label>
-        <Textarea id="errata-details" value={details} rows={5} onChange={(event) => setDetails(event.target.value)} />
+        <RichTextEditor id="errata-details" variant="compact" value={details} onChange={setDetails} rows={5} />
       </div>
       <SourceFields source={source} message={message} onSource={setSource} onMessage={setMessage} optionalSource />
       <Footer

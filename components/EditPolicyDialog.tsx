@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { updatePolicy } from "@/app/[locale]/(app)/games/[gameSlugOrId]/policies/actions";
 import { Policy, PolicyTranslationInput } from "@/lib/types/policies";
 import { Pencil, X } from "lucide-react";
@@ -44,22 +45,9 @@ export default function EditPolicyDialog({
     ) as Record<Locale, { title: string; content: string }>
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const [ReactMarkdown, setReactMarkdown] = useState<React.ComponentType<{ children: string; remarkPlugins?: unknown[]; rehypePlugins?: unknown[] }> | null>(null);
 
-  const openDialog = async (isOpen: boolean) => {
+  const openDialog = (isOpen: boolean) => {
     setOpen(isOpen);
-    if (isOpen && !ReactMarkdown) {
-      const [{ default: MD }, { default: remarkGfm }, { default: rehypeRaw }, { default: rehypeSanitize }] = await Promise.all([
-        import("react-markdown"),
-        import("remark-gfm"),
-        import("rehype-raw"),
-        import("rehype-sanitize"),
-      ]);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      setReactMarkdown(() => (props: any) => <MD {...props} remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize]} />);
-    }
-    if (!isOpen) setPreview(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,29 +105,8 @@ export default function EditPolicyDialog({
               />
             </div>
             <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="content" className="text-sm font-medium">{t("policies.editDialog.fields.content")}</label>
-                <button
-                  type="button"
-                  onClick={() => setPreview((v) => !v)}
-                  className="text-xs text-muted-foreground underline hover:text-foreground"
-                >
-                  {preview ? t("policies.editDialog.fields.edit") : t("policies.editDialog.fields.preview")}
-                </button>
-              </div>
-              {preview && ReactMarkdown ? (
-                <div className="min-h-[200px] rounded-md border border-input bg-muted/40 px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown>{content}</ReactMarkdown>
-                </div>
-              ) : (
-                <textarea
-                  id="content"
-                  className="min-h-[200px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  required
-                />
-              )}
+              <label htmlFor="content" className="text-sm font-medium">{t("policies.editDialog.fields.content")}</label>
+              <RichTextEditor id="content" value={content} onChange={setContent} rows={10} />
             </div>
 
             <div className="grid gap-3">
@@ -161,14 +128,12 @@ export default function EditPolicyDialog({
                   <label htmlFor={`translation-content-${lang}`} className="sr-only">
                     {t("policies.editDialog.fields.content")} ({localeLabels[lang]})
                   </label>
-                  <textarea
+                  <RichTextEditor
                     id={`translation-content-${lang}`}
-                    className="min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono"
                     value={translations[lang].content}
-                    onChange={(e) =>
-                      setTranslations((prev) => ({ ...prev, [lang]: { ...prev[lang], content: e.target.value } }))
-                    }
+                    onChange={(content) => setTranslations((prev) => ({ ...prev, [lang]: { ...prev[lang], content } }))}
                     placeholder={t("policies.editDialog.fields.translationContentPlaceholder")}
+                    rows={5}
                   />
                 </div>
               ))}

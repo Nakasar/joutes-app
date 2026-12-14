@@ -11,11 +11,12 @@ import { SegmentedControl } from "@/components/decks/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
 import type { CollectionEntry, HydratedCollection } from "@/lib/db/library-collections";
 import { COLLECTION_VISIBILITIES, type CollectionItem, type CollectionVisibility } from "@/lib/library/model";
 import { ResourceCard } from "./ResourceCard";
+import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import RichText from "@/components/rich-text/RichText";
 
 const sameItem = (item: CollectionItem, entry: CollectionEntry) =>
   entry.type === "resource"
@@ -152,7 +153,7 @@ export function CollectionView({
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t("collections.description")}
-            <Textarea value={description} maxLength={1000} rows={3} onChange={(event) => setDescription(event.target.value)} />
+            <RichTextEditor variant="compact" value={description} maxLength={1000} rows={3} onChange={setDescription} />
           </label>
           <div className="flex flex-col gap-1">
             <span className="text-sm font-medium">{t("collections.visibility")}</span>
@@ -192,7 +193,7 @@ export function CollectionView({
             </Link>
           ) : null}
           {collection.description ? (
-            <p className="max-w-3xl whitespace-pre-line text-muted-foreground">{collection.description}</p>
+            <RichText markdown={collection.description} size="base" inheritColor className="max-w-3xl text-muted-foreground" />
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             {signedIn && !isOwner ? (
