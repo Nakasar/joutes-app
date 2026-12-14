@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
 import { isAppBlobImageUrl } from "@/lib/media/blob-image-url";
-import { remarkRichText } from "@/lib/rich-text/remark";
+import { remarkLiteralHeadings, remarkRichText } from "@/lib/rich-text/remark";
 
 /** Une adresse de lien sûre : web, courriel, chemin du site ou ancre. */
 function safeHref(href: string | undefined): string | undefined {
@@ -18,6 +18,7 @@ function safeHref(href: string | undefined): string | undefined {
 }
 
 const REMARK_PLUGINS = [remarkGfm, remarkRichText];
+const PLAIN_REMARK_PLUGINS = [remarkGfm, remarkLiteralHeadings, remarkRichText];
 
 /**
  * Le rendu d'un texte écrit avec l'éditeur (RichTextEditor) : Markdown GFM,
@@ -30,6 +31,7 @@ export default function RichText({
   className,
   size = "sm",
   inheritColor = false,
+  headings = false,
 }: {
   markdown: string;
   className?: string;
@@ -37,6 +39,12 @@ export default function RichText({
   size?: "sm" | "base";
   /** Le texte garde la couleur de son parent (texte atténué d'une carte, d'un commentaire…). */
   inheritColor?: boolean;
+  /**
+   * Titres lus comme des titres : seulement pour un champ rempli par l'éditeur
+   * complet. Ailleurs (éditeur compact, anciens textes bruts), un `# …` reste
+   * du texte.
+   */
+  headings?: boolean;
 }) {
   if (!markdown.trim()) return null;
   return (
@@ -50,7 +58,7 @@ export default function RichText({
       )}
     >
       <ReactMarkdown
-        remarkPlugins={REMARK_PLUGINS}
+        remarkPlugins={headings ? REMARK_PLUGINS : PLAIN_REMARK_PLUGINS}
         components={{
           a: ({ href, children }) => {
             const url = safeHref(href);

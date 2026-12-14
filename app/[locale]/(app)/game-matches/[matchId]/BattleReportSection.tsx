@@ -157,7 +157,7 @@ export default function BattleReportSection({
             />
           ) : report.notes ? (
             // Les retours à la ligne des notes font le récit : le rendu les garde.
-            <RichText markdown={report.notes} inheritColor />
+            <RichText markdown={report.notes} inheritColor headings />
           ) : (
             <p className="text-sm text-muted-foreground">Aucune note pour le moment</p>
           )}

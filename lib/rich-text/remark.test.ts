@@ -33,3 +33,11 @@ test("sans les cartes, les crochets restent pour les annotations", () => {
   assert.equal(render("[[Jinx]]", false), "<p>[[Jinx]]</p>");
   assert.equal(cardMentionsToBrackets("A [[ Jinx ]] et [Vi]"), "A [Jinx] et [Vi]");
 });
+
+test("un titre d'un ancien texte brut reste du texte", async () => {
+  const { remarkLiteralHeadings } = await import("@/lib/rich-text/remark");
+  const html = renderToStaticMarkup(
+    createElement(ReactMarkdown, { remarkPlugins: [remarkGfm, remarkLiteralHeadings, remarkRichText] }, "# 1 du tournoi\n\nCombo\n---")
+  );
+  assert.equal(html, "<p># 1 du tournoi</p>\n<p>Combo<br/>\n---</p>");
+});

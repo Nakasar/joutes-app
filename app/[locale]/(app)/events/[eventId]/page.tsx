@@ -490,7 +490,7 @@ async function EventBody({ params, searchParams }: EventPageProps) {
                 </Button>
               )}
             </div>
-            <RichText markdown={event.description} />
+            <RichText markdown={event.description} headings />
           </section>
         ) : canManage ? (
           <Link
