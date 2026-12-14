@@ -4,13 +4,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
+import { isAppBlobImageUrl } from "@/lib/media/blob-image-url";
 import { remarkRichText } from "@/lib/rich-text/remark";
 
 /** Une adresse de lien sûre : web, courriel, chemin du site ou ancre. */
 function safeHref(href: string | undefined): string | undefined {
   if (!href) return undefined;
   const value = href.trim();
-  if (/^(https?:|mailto:)/i.test(value) || value.startsWith("#") || (value.startsWith("/") && !value.startsWith("//"))) {
+  if (/^(https?:|mailto:|tel:)/i.test(value) || value.startsWith("#") || (value.startsWith("/") && !value.startsWith("//"))) {
     return value;
   }
   return undefined;
@@ -63,8 +64,18 @@ export default function RichText({
           },
           img: ({ src, alt }) => {
             const url = typeof src === "string" ? safeHref(src) : undefined;
+            if (!url) return null;
+            // Seules nos images s'affichent : une image d'ailleurs ferait charger
+            // à chaque lecteur une adresse tierce (cf. lib/media/blob-image-url.ts).
+            if (!isAppBlobImageUrl(url) && !/^\/(?!\/)/.test(url)) {
+              return (
+                <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc">
+                  {alt || url}
+                </a>
+              );
+            }
             // eslint-disable-next-line @next/next/no-img-element
-            return url ? <img src={url} alt={alt ?? ""} className="max-w-full" loading="lazy" /> : null;
+            return <img src={url} alt={alt ?? ""} className="max-w-full" loading="lazy" />;
           },
         }}
       >

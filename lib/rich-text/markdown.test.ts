@@ -197,3 +197,43 @@ test("donne le texte nu d'un Markdown pour les extraits", () => {
     "Titre\nUn gras et Jinx.\nun\nlien\nsecret"
   );
 });
+
+test("un passage dans l'éditeur ne change plus rien au second", () => {
+  const samples = [
+    "- a\n  ```\n  code\n  ```\n- b",
+    "> ```\n> code\n> ```",
+    "> <div>\n> html\n> </div>",
+    "- [ ] a\n  suite\n- [x] b",
+    "```\n:::meneur\nx\n:::\n```",
+  ];
+  for (const sample of samples) {
+    const once = serializeMarkdown(parseMarkdown(sample));
+    assert.equal(once, sample);
+    assert.equal(serializeMarkdown(parseMarkdown(once)), once);
+  }
+});
+
+test("deux listes voisines gardent chacune leur marqueur, sans commentaire", () => {
+  const doc = parseMarkdown("- a\n\n* b\n\n1. c\n\n2) d");
+  assert.equal(doc.length, 4);
+  assert.equal(serializeMarkdown(doc), "- a\n\n* b\n\n1. c\n\n2) d");
+});
+
+test("le texte saisi ne se relit pas comme de la syntaxe", () => {
+  const text = (value: string) => serializeMarkdown([{ type: "paragraph", content: [{ kind: "text", text: value }] }]);
+  for (const value of ["[Note]: important", "Total\n=", "&copy; &amp;", "| a | b |\n|---|---|", "voir [x](y)"]) {
+    const doc = parseMarkdown(text(value));
+    assert.equal(doc.length, 1, value);
+    assert.equal(doc[0].type, "paragraph", value);
+  }
+  assert.equal(text("Jouer [Riven]."), "Jouer [Riven].");
+});
+
+test("les adresses nues restent nues", () => {
+  const sample = "Voir http://exemple.com/a_b_c, foo@bar.com et www.x.com";
+  assert.equal(serializeMarkdown(parseMarkdown(sample)), sample);
+});
+
+test("markdownToText ne garde ni balises ni commentaires", () => {
+  assert.equal(markdownToText("a <b>x</b>\n\n<!-- c -->\n\n<div>y</div>"), "a x\ny");
+});

@@ -329,6 +329,8 @@ export async function GET(request: NextRequest) {
             projection: { _id: 1 },
           });
         gameId = game?._id as ObjectId | undefined;
+        // Un jeu inconnu ne donne rien, plutôt que les cartes de tous les jeux.
+        if (!gameId) return NextResponse.json({ games: [], cards: [], lairs: [], events: [], rules: [] } satisfies SearchResponse);
       }
       const cards = await searchCards(query, regex, gameId);
       return NextResponse.json({ games: [], cards, lairs: [], events: [], rules: [] } satisfies SearchResponse);

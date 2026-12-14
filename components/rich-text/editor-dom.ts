@@ -110,6 +110,39 @@ export function placeCaretAtEnd(node: Node) {
   restoreRange(range);
 }
 
+/** Position du curseur en nombre de caractères depuis le début de la zone. */
+export function caretOffset(root: HTMLElement): number {
+  const range = selectionRange(root);
+  if (!range) return 0;
+  const before = document.createRange();
+  before.selectNodeContents(root);
+  before.setEnd(range.startContainer, range.startOffset);
+  return before.toString().length;
+}
+
+/** Remet le curseur à `offset` caractères du début de la zone. */
+export function setCaretOffset(root: HTMLElement, offset: number) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let left = offset;
+  let node = walker.nextNode();
+  let last: Node | null = null;
+  while (node) {
+    const length = node.textContent?.length ?? 0;
+    if (left <= length) {
+      const range = document.createRange();
+      range.setStart(node, left);
+      range.collapse(true);
+      restoreRange(range);
+      return;
+    }
+    left -= length;
+    last = node;
+    node = walker.nextNode();
+  }
+  if (last) placeCaretAtEnd(last);
+  else if (root.firstChild) placeCaretAtStart(root.firstChild);
+}
+
 export function exec(command: string, value?: string): boolean {
   try {
     return document.execCommand(command, false, value);

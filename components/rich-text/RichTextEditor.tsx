@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import type { Block, Inline } from "@/lib/rich-text/model";
 import { parseMarkdown, serializeMarkdown } from "@/lib/rich-text/markdown";
-import { cardHtml, docToHtml, domToDoc, escapeHtml, gmHtml, inlineToHtml, safeUrl, type DomNode } from "@/lib/rich-text/html";
+import { cardHtml, docToHtml, domToDoc, escapeHtml, gmHtml, inlineToHtml, linkInput, safeUrl, type DomNode } from "@/lib/rich-text/html";
 import {
   caretRect,
   closestTag,
@@ -35,6 +36,8 @@ import {
   exec,
   placeCaretAtEnd,
   placeCaretAtStart,
+  caretOffset,
+  setCaretOffset,
   queryState,
   restoreRange,
   selectBeforeCaret,
@@ -47,8 +50,10 @@ import {
  * Éditeur de texte enrichi maison : on écrit « comme dans un traitement de
  * texte » (mode Visuel) ou en Markdown, et le texte reste stocké en Markdown.
  *
- * Mode Visuel : une zone contentEditable pilotée par `document.execCommand`,
- * qui garde l'annulation native du navigateur. Le HTML n'est réécrit qu'au
+ * Mode Visuel : une zone contentEditable pilotée par `document.execCommand`.
+ * Listes, citations, blocs meneur et collages sont construits à la main dans le
+ * DOM, hors de la pile d'annulation du navigateur : l'éditeur tient donc la
+ * sienne (instantanés du HTML et du curseur, Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y). Le HTML n'est réécrit qu'au
  * montage, quand la valeur change de l'extérieur et au changement de mode ;
  * à chaque frappe on relit seulement le DOM (`domToDoc`) pour écrire le Markdown.
  */
@@ -226,6 +231,17 @@ export default function RichTextEditor({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  // Limite de longueur : une fois atteinte, on n'ajoute plus rien (effacer reste possible).
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root || !maxLength) return;
+    const onBeforeInput = (event: InputEvent) => {
+      if (valueRef.current.length >= maxLength && event.inputType.startsWith("insert")) event.preventDefault();
+    };
+    root.addEventListener("beforeinput", onBeforeInput);
+    return () => root.removeEventListener("beforeinput", onBeforeInput);
+  }, [maxLength, mode]);
+
   // Le mode préféré est relu après le montage (le serveur ne le connaît pas).
   useEffect(() => {
     setMode(readMode());
@@ -257,9 +273,36 @@ export default function RichTextEditor({
 
   // --- Écriture du HTML de la zone d'édition ------------------------------
 
+  // --- Annuler / rétablir ----------------------------------------------------
+
+  type Snapshot = { html: string; caret: number };
+  const undoStack = useRef<Snapshot[]>([]);
+  const redoStack = useRef<Snapshot[]>([]);
+  const lastSnapshot = useRef<{ at: number; kind: string }>({ at: 0, kind: "" });
+
+  /**
+   * Garde l'état d'avant une modification. Une frappe suivie d'autres frappes
+   * du même genre ne fait qu'un seul pas ; une commande en fait toujours un.
+   */
+  const snapshot = useCallback((kind = "command") => {
+    const root = editorRef.current;
+    if (!root) return;
+    const now = Date.now();
+    const previous = lastSnapshot.current;
+    lastSnapshot.current = { at: now, kind };
+    if (kind !== "command" && kind === previous.kind && now - previous.at < 1000) return;
+    const html = root.innerHTML;
+    if (undoStack.current[undoStack.current.length - 1]?.html === html) return;
+    undoStack.current.push({ html, caret: caretOffset(root) });
+    if (undoStack.current.length > 200) undoStack.current.shift();
+    redoStack.current = [];
+  }, []);
+
   const render = useCallback((markdown: string) => {
     const root = editorRef.current;
     if (!root) return;
+    undoStack.current = [];
+    redoStack.current = [];
     root.innerHTML = docToHtml(parseMarkdown(markdown));
     lastEmitted.current = markdown;
     setEmpty(!markdown.trim());
@@ -290,6 +333,40 @@ export default function RichTextEditor({
     setEmpty(!markdown.trim() && !root.querySelector("img,hr,table,[data-card],[data-raw-block],[data-gm]"));
     if (markdown !== valueRef.current) onChangeRef.current(markdown);
   }, []);
+
+  /** Revient à l'instantané précédent (ou suivant) et publie le Markdown. */
+  const travel = (direction: "undo" | "redo") => {
+    const root = editorRef.current;
+    if (!root) return;
+    const from = direction === "undo" ? undoStack.current : redoStack.current;
+    const to = direction === "undo" ? redoStack.current : undoStack.current;
+    const target = from.pop();
+    if (!target) return;
+    to.push({ html: root.innerHTML, caret: caretOffset(root) });
+    root.innerHTML = target.html;
+    setCaretOffset(root, target.caret);
+    lastSnapshot.current = { at: 0, kind: "" };
+    emit();
+    refreshActive();
+  };
+  const travelRef = useRef(travel);
+  travelRef.current = travel;
+
+  // La frappe passe par beforeinput : instantané avant, et « Annuler » du menu du navigateur.
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root || mode !== "visual") return;
+    const onBeforeInput = (event: InputEvent) => {
+      if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
+        event.preventDefault();
+        travelRef.current(event.inputType === "historyUndo" ? "undo" : "redo");
+        return;
+      }
+      snapshot(event.inputType.startsWith("delete") ? "delete" : event.inputType === "insertText" ? "type" : "command");
+    };
+    root.addEventListener("beforeinput", onBeforeInput);
+    return () => root.removeEventListener("beforeinput", onBeforeInput);
+  }, [mode, snapshot]);
 
   // --- État de la barre ----------------------------------------------------
 
@@ -348,6 +425,7 @@ export default function RichTextEditor({
 
   const run = (command: () => void) => {
     focusEditor();
+    snapshot();
     command();
     emit();
     refreshActive();
@@ -468,7 +546,7 @@ export default function RichTextEditor({
 
   const applyLink = (href: string, text: string) => {
     if (panel?.kind !== "link") return;
-    const url = safeUrl(href);
+    const url = linkInput(href);
     const saved = panel.range;
     setPanel(null);
     focusEditor();
@@ -504,7 +582,7 @@ export default function RichTextEditor({
     setPanel(null);
     if (!url) return;
     if (mode === "markdown") {
-      insertMarkdown(`![${alt.replace(/[[\]]/g, "")}](${url})`, "", "");
+      insertMarkdown(`![${alt.replace(/[[\]]/g, "")}](${/[\s()<>]/.test(url) ? `<${url.replace(/[<>]/g, encodeURIComponent)}>` : url})`, "", "");
       return;
     }
     focusEditor();
@@ -725,7 +803,10 @@ export default function RichTextEditor({
     // Une zone vidée garde un paragraphe, sinon le navigateur écrit du texte nu.
     if (!root.firstChild) root.innerHTML = "<p><br></p>";
     const before = textBeforeCaret(root);
-    if (native.inputType === "insertText" && before && /[*_~`]$/.test(before)) applyInlineShortcut(before);
+    if (native.inputType === "insertText" && before && /[*_~`]$/.test(before)) {
+      snapshot();
+      applyInlineShortcut(before);
+    }
     emit();
     watchTriggers(textBeforeCaret(root));
   };
@@ -769,6 +850,7 @@ export default function RichTextEditor({
     else if (/^\d{1,3}[.)]$/.test(before) && !inList) command = () => makeList(block, true, parseInt(before, 10));
     else if (before === ">" && !inList) command = toggleQuote;
     if (!command) return false;
+    snapshot();
     selectBeforeCaret(before.length);
     exec("delete");
     command();
@@ -786,6 +868,7 @@ export default function RichTextEditor({
     if (!container || container === root) return false;
     if (container.tagName !== "BLOCKQUOTE" && !container.hasAttribute("data-gm")) return false;
     if (block !== container.lastElementChild) return false;
+    snapshot();
     block.remove();
     const paragraph = document.createElement("p");
     paragraph.innerHTML = "<br>";
@@ -822,6 +905,11 @@ export default function RichTextEditor({
     const mod = event.metaKey || event.ctrlKey;
     if (mod && !event.altKey) {
       const key = event.key.toLowerCase();
+      if (key === "z" || key === "y") {
+        event.preventDefault();
+        travel(key === "y" || event.shiftKey ? "redo" : "undo");
+        return;
+      }
       if (key === "b") {
         event.preventDefault();
         run(() => exec("bold"));
@@ -856,6 +944,7 @@ export default function RichTextEditor({
       const before = root ? textBeforeCaret(root) : null;
       if (before !== null && /^(-{3,}|\*{3,}|_{3,})$/.test(before.trim()) && !compact) {
         event.preventDefault();
+        snapshot();
         selectBeforeCaret(before.length);
         exec("delete");
         run(() => exec("insertHorizontalRule"));
@@ -890,6 +979,7 @@ export default function RichTextEditor({
     const html = data.getData("text/html");
     const text = data.getData("text/plain");
     event.preventDefault();
+    if (maxLength && valueRef.current.length >= maxLength) return;
     insertExternal(html, text);
   };
 
@@ -905,7 +995,9 @@ export default function RichTextEditor({
     if (!doc.length) return;
     if (compact) {
       // Pas de titres ni de tableaux dans les petits champs.
-      doc = doc.map((block) => (block.type === "heading" ? { type: "paragraph" as const, content: block.content } : block));
+      // Ni images : un petit champ n'a pas de quoi en déposer.
+      doc = withoutImages(doc.map((block) => (block.type === "heading" ? { type: "paragraph" as const, content: block.content } : block)));
+      if (!doc.length) return;
     }
     const first = doc[0];
     const inline = doc.length === 1 && first.type === "paragraph";
@@ -914,12 +1006,14 @@ export default function RichTextEditor({
   };
 
   /**
-   * Insère du HTML déjà nettoyé sans passer par insertHTML, qui recopie
-   * les styles calculés de la page dans des attributs style.
+   * Insère du HTML déjà nettoyé, à la main : insertHTML recopierait les styles
+   * calculés de la page dans des attributs style. L'annulation passe par la
+   * pile de l'éditeur (`run` prend l'instantané).
    */
   const insertFragment = (html: string, inline: boolean) => {
     const root = editorRef.current;
     if (!root) return;
+
     let range = selectionRange(root);
     if (range && !range.collapsed) {
       exec("delete");
@@ -960,12 +1054,15 @@ export default function RichTextEditor({
     placeCaretAtEnd(lastNode);
   };
 
+  /** Vrai pendant qu'une sélection de la zone est glissée : son dépôt reste au navigateur. */
+  const draggingInside = useRef(false);
+
   const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
     const data = event.dataTransfer;
     const files = Array.from(data.files ?? []);
     // Un glisser-déposer à l'intérieur de la zone reste au navigateur.
     if (!files.length && !data.types.includes("text/html")) return;
-    if (data.effectAllowed === "move" || data.getData("text/x-joutes-internal")) return;
+    if (draggingInside.current) return;
     event.preventDefault();
     const caret = (document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null }).caretRangeFromPoint?.(
       event.clientX,
@@ -1268,6 +1365,7 @@ export default function RichTextEditor({
           className="rt-textarea"
           value={value}
           rows={minRows}
+          maxLength={maxLength}
           placeholder={placeholder ?? t("placeholder")}
           aria-label={ariaLabel}
           disabled={disabled}
@@ -1305,6 +1403,12 @@ export default function RichTextEditor({
           onMouseUp={refreshActive}
           onPaste={onPaste}
           onDrop={onDrop}
+          onDragStart={() => {
+            draggingInside.current = true;
+          }}
+          onDragEnd={() => {
+            draggingInside.current = false;
+          }}
           onBlur={() => {
             // Une saisie que le navigateur aurait faite hors d'un événement input.
             if (editorRef.current) emit();
@@ -1574,4 +1678,27 @@ function LinkPanel({
       </div>
     </div>
   );
+}
+
+/** Le document sans ses images (collage dans un petit champ). */
+function withoutImages(blocks: Block[]): Block[] {
+  const inline = (content: Inline[]) => content.filter((run) => run.kind !== "image");
+  return blocks.flatMap((block): Block[] => {
+    switch (block.type) {
+      case "paragraph":
+      case "heading": {
+        const content = inline(block.content);
+        return content.length ? [{ ...block, content }] : [];
+      }
+      case "quote":
+      case "gm":
+        return [{ ...block, blocks: withoutImages(block.blocks) }];
+      case "list":
+        return [{ ...block, items: block.items.map(withoutImages) }];
+      case "table":
+        return [{ ...block, rows: block.rows.map((row) => row.map(inline)) }];
+      default:
+        return [block];
+    }
+  });
 }

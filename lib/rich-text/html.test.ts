@@ -99,3 +99,12 @@ test("traverse le <b> de Google Docs qui enveloppe des blocs", () => {
     '<meta charset="utf-8"><b style="font-weight:normal" id="docs-internal-guid-x"><p><span style="font-weight:700">Collé</span><span> depuis Docs</span></p><ul><li><span style="font-style:italic">point</span></li></ul></b>';
   assert.equal(htmlToMarkdown(html), "**Collé** depuis Docs\n\n- *point*");
 });
+
+test("un lien tapé sans schéma devient https, une adresse e-mail un mailto", async () => {
+  const { linkInput } = await import("@/lib/rich-text/html");
+  assert.equal(linkInput("exemple.com/page"), "https://exemple.com/page");
+  assert.equal(linkInput("moi@exemple.com"), "mailto:moi@exemple.com");
+  assert.equal(linkInput("/decks/1"), "/decks/1");
+  assert.equal(linkInput("java\tscript:alert(1)"), "");
+  assert.equal(safeUrl("java\tscript:alert(1)"), "");
+});
