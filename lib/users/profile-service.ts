@@ -16,6 +16,7 @@ import { parseWeeklyEmailSections, readWeeklyEmailSettings, type WeeklyEmailSett
 import { readNotificationSettings, type NotificationSetting } from "@/lib/notifications/settings-view";
 import { updateDisplayNameSchema } from "@/lib/schemas/user.schema";
 import { displayAvatar } from "@/lib/users/document";
+import { HIDE_COLLECTION_FIELD, isCollectionHidden } from "@/lib/users/collection-privacy";
 import type { User } from "@/lib/types/User";
 
 /**
@@ -133,6 +134,20 @@ export async function setNotificationPreference(
 }
 
 /**
+ * Cache (ou montre) la collection du joueur à ses amis et aux membres de ses
+ * groupes. Voir `lib/users/collection-privacy.ts`.
+ */
+export async function setCollectionHidden(userId: string, hidden: boolean): Promise<ProfileResult> {
+  const updated = await db
+    .collection<User>("user")
+    .updateOne(
+      { _id: new ObjectId(userId) },
+      hidden ? { $set: { [HIDE_COLLECTION_FIELD]: true } } : { $unset: { [HIDE_COLLECTION_FIELD]: "" } },
+    );
+  return updated.matchedCount ? { ok: true } : { ok: false, error: "Compte introuvable." };
+}
+
+/**
  * Les sections de l'email hebdomadaire, et s'il part une semaine sans rien.
  * Rend les réglages tels qu'ils sont désormais lus.
  */
@@ -172,6 +187,8 @@ export type ProfileView = {
   profileImage?: string;
   location?: { latitude: number; longitude: number; label?: string; city?: string; postalCode?: string };
   notifications: NotificationSetting[];
+  /** Ce que le joueur cache à son cercle. */
+  privacy: { hideCollection: boolean };
 };
 
 /** Le profil modifiable du compte, pour l'app. */
@@ -190,6 +207,7 @@ export async function readProfile(userId: string): Promise<ProfileView | null> {
           avatar: 1,
           location: 1,
           notifications: 1,
+          privacy: 1,
         },
       },
     ),
@@ -218,6 +236,7 @@ export async function readProfile(userId: string): Promise<ProfileView | null> {
         }
       : {}),
     notifications: readNotificationSettings(document.notifications, Boolean(discordAccountId)),
+    privacy: { hideCollection: isCollectionHidden(raw) },
   };
 }
 

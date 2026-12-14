@@ -8988,6 +8988,17 @@
         "title": "Prix des cartes",
         "description": "D'où viennent les prix affichés sur vos cartes, votre collection et vos échanges"
       },
+      "privacy": {
+        "title": "Confidentialité",
+        "description": "Ce que vos amis et les membres de vos groupes voient de vous",
+        "hideCollection": "Cacher ma collection",
+        "visibleHint": "Vos amis et les membres de vos groupes voient ce que vous possédez dans « Chez mes amis et groupes » sur les fiches et peuvent vous demander de le prêter.",
+        "hiddenHint": "Votre collection n'apparaît plus à vos amis ni aux membres de vos groupes, et personne ne peut vous demander un emprunt.",
+        "stillVisible": "Restent visibles : les collections de vos groupes, vos prêts en cours et vos listes de vente.",
+        "hiddenToast": "Collection cachée à vos amis et à vos groupes.",
+        "visibleToast": "Collection de nouveau visible de vos amis et de vos groupes.",
+        "error": "Réglage non enregistré."
+      },
       "quiz": {
         "title": "Mes scores de quizz",
         "description": "Le résultat de votre dernière validation, section par section"

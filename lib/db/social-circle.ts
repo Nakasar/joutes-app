@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import db from "@/lib/mongodb";
 import { getPlayGroupsForUser } from "@/lib/db/play-groups";
 import type { PlayGroup } from "@/lib/types/PlayGroup";
+import { HIDE_COLLECTION_FIELD, hiddenCollectionFilter } from "@/lib/users/collection-privacy";
 
 /**
  * Le cercle d'un joueur : ses amis, ses groupes de jeu et leurs membres.
@@ -67,4 +68,26 @@ export async function isGroupMember(playGroupId: string, userId: string): Promis
     .collection("playGroups")
     .findOne({ id: playGroupId, "members.userId": userId }, { projection: { _id: 1 } });
   return Boolean(group);
+}
+
+/**
+ * Parmi ces joueurs, ceux qui cachent leur collection à leur cercle
+ * (`lib/users/collection-privacy.ts`).
+ */
+export async function getHiddenCollectionUserIds(userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const docs = await db
+    .collection("user")
+    .find(hiddenCollectionFilter(userIds), { projection: { _id: 1 } })
+    .toArray();
+  return new Set(docs.map((doc) => doc._id.toString()));
+}
+
+/** Ce joueur cache-t-il sa collection à son cercle ? */
+export async function hidesCollection(userId: string): Promise<boolean> {
+  if (!ObjectId.isValid(userId)) return false;
+  const doc = await db
+    .collection("user")
+    .findOne({ _id: new ObjectId(userId), [HIDE_COLLECTION_FIELD]: true }, { projection: { _id: 1 } });
+  return Boolean(doc);
 }

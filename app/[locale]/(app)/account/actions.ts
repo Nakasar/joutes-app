@@ -12,6 +12,7 @@ import {
   removeLairFromUser,
 } from "@/lib/db/users.ts";
 import {
+  setCollectionHidden,
   setNotificationPreference,
   setProfileDisplayName,
   setProfileLocation,
@@ -288,6 +289,28 @@ export async function updateNotificationsPreference(
     return { success: false, error: "Erreur serveur" };
   }
 }
+
+/** Cache (ou montre) la collection aux amis et aux membres des groupes. */
+export async function updateCollectionHiddenAction(hidden: boolean): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+    if (!session?.user?.id) {
+      return { success: false, error: "Non authentifié" };
+    }
+    if (typeof hidden !== "boolean") {
+      return { success: false, error: "Réglage invalide" };
+    }
+
+    const result = await setCollectionHidden(session.user.id, hidden);
+    return result.ok ? { success: true } : { success: false, error: result.error };
+  } catch (error) {
+    console.error("Erreur lors de l'enregistrement de la confidentialité de la collection :", error);
+    return { success: false, error: "Erreur serveur" };
+  }
+}
+
 /** Les sections de l'email hebdomadaire et l'envoi des semaines vides. */
 export async function updateWeeklyEmailOptionsAction(input: {
   sections?: WeeklyEmailSection[];

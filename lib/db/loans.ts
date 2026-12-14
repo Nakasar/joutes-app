@@ -4,7 +4,7 @@ import { ObjectId, type Document, type WithId } from "mongodb";
 import db from "@/lib/mongodb";
 import { getUsersByIds } from "@/lib/db/users";
 import { getPlayGroupsForUser, getPlayGroupById } from "@/lib/db/play-groups";
-import { areConnected, isGroupMember } from "@/lib/db/social-circle";
+import { areConnected, hidesCollection, isGroupMember } from "@/lib/db/social-circle";
 import { notifyUser } from "@/lib/services/notifications";
 import { canRemind, dueDateRefusal, entryDetail, lendRefusal, loanToday, reminderDueDate, type LoanableEntry } from "@/lib/loans/rules";
 import type { Loan, LoanItemType, LoanOwnerType, LoanRequest, LoansOverview } from "@/lib/types/Loan";
@@ -660,7 +660,11 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
     },
     { sort: { borrowedBy: 1 } }
   );
-  if (!entry) throw new LoanError("Ce joueur ne possède pas cet objet.", 404);
+  // Une collection cachée répond comme une collection qui n'a pas l'objet : un
+  // autre message trahirait ce que le réglage doit taire.
+  if (!entry || (await hidesCollection(input.ownerId))) {
+    throw new LoanError("Ce joueur ne possède pas cet objet.", 404);
+  }
 
   const requester = new ObjectId(input.requesterId);
   const pending = await db.collection(REQUESTS).findOne({
