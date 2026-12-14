@@ -8993,8 +8993,8 @@
         "description": "Was deine Freunde und die Mitglieder deiner Gruppen von dir sehen",
         "hideCollection": "Meine Sammlung verbergen",
         "visibleHint": "Deine Freunde und die Mitglieder deiner Gruppen sehen unter „Bei meinen Freunden und Gruppen“, was du besitzt, und können dich bitten, es zu verleihen.",
-        "hiddenHint": "Deine Sammlung wird deinen Freunden und den Mitgliedern deiner Gruppen nicht mehr angezeigt, und niemand kann dich um eine Leihe bitten.",
-        "stillVisible": "Weiterhin sichtbar: die Sammlungen deiner Gruppen, deine laufenden Leihen und deine Verkaufslisten.",
+        "hiddenHint": "Deine Sammlung wird deinen Freunden und den Mitgliedern deiner Gruppen nicht mehr angezeigt, dein Profil zeigt keine Sammlungserfolge mehr, und niemand kann dich mehr um eine Leihe bitten.",
+        "stillVisible": "Weiterhin sichtbar: die Sammlungen deiner Gruppen, deine laufenden Leihen, bereits erhaltene Leihanfragen und deine Verkaufslisten auf ihrer eigenen Seite.",
         "hiddenToast": "Sammlung vor deinen Freunden und Gruppen verborgen.",
         "visibleToast": "Sammlung für deine Freunde und Gruppen wieder sichtbar.",
         "error": "Einstellung nicht gespeichert."

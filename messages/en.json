@@ -8993,8 +8993,8 @@
         "description": "What your friends and the members of your groups see about you",
         "hideCollection": "Hide my collection",
         "visibleHint": "Your friends and the members of your groups see what you own in “With my friends and groups” on card and product pages, and can ask you to lend it.",
-        "hiddenHint": "Your collection no longer shows to your friends or to the members of your groups, and nobody can ask to borrow from you.",
-        "stillVisible": "Still visible: your groups' collections, your ongoing loans and your sell lists.",
+        "hiddenHint": "Your collection no longer shows to your friends or to the members of your groups, your profile no longer shows your collection achievements, and nobody can ask to borrow from you anymore.",
+        "stillVisible": "Still visible: your groups' collections, your ongoing loans, borrow requests you already received and your sell lists, on their own page.",
         "hiddenToast": "Collection hidden from your friends and groups.",
         "visibleToast": "Collection visible to your friends and groups again.",
         "error": "Setting not saved."

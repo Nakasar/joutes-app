@@ -652,17 +652,23 @@ export async function createLoanRequest(input: LoanRequestInput): Promise<LoanRe
   const productGame =
     input.itemType === "product" && input.gameId && ObjectId.isValid(input.gameId) ? new ObjectId(input.gameId) : undefined;
   if (input.itemType === "product" && !productGame) throw new LoanError("Jeu du produit manquant.");
-  const entry = await entriesCollection(input.itemType).findOne(
-    {
-      userId: owner,
-      [input.itemType === "card" ? "cardId" : "productId"]: input.itemId,
-      ...(productGame ? { gameId: productGame } : {}),
-    },
-    { sort: { borrowedBy: 1 } }
-  );
+  // La collection cachée se lit en même temps que l'exemplaire : sinon un
+  // compte caché qui possède l'objet répondrait un peu plus lentement qu'un
+  // compte qui ne l'a pas.
+  const [entry, hidden] = await Promise.all([
+    entriesCollection(input.itemType).findOne(
+      {
+        userId: owner,
+        [input.itemType === "card" ? "cardId" : "productId"]: input.itemId,
+        ...(productGame ? { gameId: productGame } : {}),
+      },
+      { sort: { borrowedBy: 1 } }
+    ),
+    hidesCollection(input.ownerId),
+  ]);
   // Une collection cachée répond comme une collection qui n'a pas l'objet : un
   // autre message trahirait ce que le réglage doit taire.
-  if (!entry || (await hidesCollection(input.ownerId))) {
+  if (!entry || hidden) {
     throw new LoanError("Ce joueur ne possède pas cet objet.", 404);
   }
 

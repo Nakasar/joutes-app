@@ -20,14 +20,18 @@ export default function CollectionPrivacyManager({ initialHidden }: { initialHid
   const toggle = async (next: boolean) => {
     setHidden(next);
     setSaving(true);
-    const result = await updateCollectionHiddenAction(next);
-    setSaving(false);
-    if (!result.success) {
+    try {
+      const result = await updateCollectionHiddenAction(next);
+      if (!result.success) throw new Error(result.error);
+      toast.success(next ? t("hiddenToast") : t("visibleToast"));
+    } catch {
+      // L'écran ne garde pas un réglage que la base n'a pas : le joueur
+      // croirait sa collection cachée.
       setHidden(!next);
       toast.error(t("error"));
-      return;
+    } finally {
+      setSaving(false);
     }
-    toast.success(next ? t("hiddenToast") : t("visibleToast"));
   };
 
   return (

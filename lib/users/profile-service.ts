@@ -138,6 +138,7 @@ export async function setNotificationPreference(
  * groupes. Voir `lib/users/collection-privacy.ts`.
  */
 export async function setCollectionHidden(userId: string, hidden: boolean): Promise<ProfileResult> {
+  if (!ObjectId.isValid(userId)) return { ok: false, error: "Compte introuvable." };
   const updated = await db
     .collection<User>("user")
     .updateOne(

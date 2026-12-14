@@ -304,7 +304,11 @@ export async function updateCollectionHiddenAction(hidden: boolean): Promise<{ s
     }
 
     const result = await setCollectionHidden(session.user.id, hidden);
-    return result.ok ? { success: true } : { success: false, error: result.error };
+    if (!result.ok) {
+      return { success: false, error: result.error };
+    }
+    revalidatePath("/account");
+    return { success: true };
   } catch (error) {
     console.error("Erreur lors de l'enregistrement de la confidentialité de la collection :", error);
     return { success: false, error: "Erreur serveur" };

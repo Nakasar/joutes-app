@@ -8993,8 +8993,8 @@
         "description": "Ce que vos amis et les membres de vos groupes voient de vous",
         "hideCollection": "Cacher ma collection",
         "visibleHint": "Vos amis et les membres de vos groupes voient ce que vous possédez dans « Chez mes amis et groupes » sur les fiches et peuvent vous demander de le prêter.",
-        "hiddenHint": "Votre collection n'apparaît plus à vos amis ni aux membres de vos groupes, et personne ne peut vous demander un emprunt.",
-        "stillVisible": "Restent visibles : les collections de vos groupes, vos prêts en cours et vos listes de vente.",
+        "hiddenHint": "Votre collection n'apparaît plus à vos amis ni aux membres de vos groupes, votre profil n'affiche plus vos succès de collection, et on ne peut plus vous demander un emprunt.",
+        "stillVisible": "Restent visibles : les collections de vos groupes, vos prêts en cours, les demandes d'emprunt déjà reçues et vos listes de vente, sur leur propre page.",
         "hiddenToast": "Collection cachée à vos amis et à vos groupes.",
         "visibleToast": "Collection de nouveau visible de vos amis et de vos groupes.",
         "error": "Réglage non enregistré."

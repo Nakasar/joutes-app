@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ObjectId } from "mongodb";
 
-import { HIDE_COLLECTION_FIELD, hiddenCollectionFilter, isCollectionHidden } from "./collection-privacy.ts";
+import { HIDE_COLLECTION_FIELD, hiddenCollectionFilter, isCollectionHidden, readsCollection } from "./collection-privacy.ts";
 
 test("une collection n'est cachée que si le compte l'a demandé", () => {
   assert.equal(isCollectionHidden(null), false);
@@ -20,4 +20,13 @@ test("le filtre ne garde que les identifiants valides et ne vise que les collect
     [id],
   );
   assert.equal(filter[HIDE_COLLECTION_FIELD], true);
+});
+
+test("seuls les succès lus dans la collection personnelle sont cachés", () => {
+  assert.equal(readsCollection({ metric: "collection.playset" }), true);
+  assert.equal(readsCollection({ metric: "rpg.line" }), true);
+  assert.equal(readsCollection({ metric: "products.painted" }), true);
+  assert.equal(readsCollection({ metric: "rpg.scenarios" }), false);
+  assert.equal(readsCollection({ metric: "decks.created" }), false);
+  assert.equal(readsCollection({}), false);
 });
