@@ -38,6 +38,7 @@ import type {
   SwuUpgrade,
 } from "@/lib/engine/swu/types";
 import { cn } from "@/lib/utils";
+import { UndoNotice } from "@/components/play/UndoNotice";
 import { useUndoKey } from "@/components/play/useUndoKey";
 
 // Les titres gravés du plateau, comme sur la table Riftbound.
@@ -105,7 +106,7 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
     setEpoch(feed.epoch ?? 0);
     setCursor(0);
   }
-  useUndoKey(feed.seat !== null && feed.undo ? feed.undo : null);
+  useUndoKey(feed.seat !== null && feed.undo && !feed.undoAsk ? feed.undo : null);
   const dragging = useRef<number | null>(null);
 
   useEffect(() => {
@@ -631,7 +632,7 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
             ))}
           </select>
         </label>
-        {!watching && !result && feed.undo && (
+        {!watching && !result && feed.undo && !feed.undoAsk && (
           <button
             type="button"
             className="swu-btn"
@@ -672,6 +673,15 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
           {t("table.quit")}
         </Link>
       </div>
+
+      <UndoNotice
+        seat={feed.seat}
+        ask={feed.undoAsk}
+        end={feed.undoEnd}
+        answer={feed.answerUndo}
+        names={names}
+        className="mx-3 my-2"
+      />
 
       <div className="swu-layout">
         <div className="swu-scene">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { UndoAsk, UndoEnd } from "@/components/play/useGameSocket";
 import { loadSwuEngine, type SwuBrowserEngine } from "@/lib/engine/swu/browser";
 import type { SwuTableCards } from "@/lib/engine/swu/cards";
 import { tellEvents, viewCodes, type SwuJournalEntry } from "@/lib/engine/swu/table";
@@ -74,8 +75,16 @@ export type SwuFeed = {
   hold?: (busy: boolean) => void;
   /** Fait jouer tout de suite le coup suivant d'une IA (pas à pas d'une partie en pause). Absent en ligne. */
   step?: () => void;
-  /** Annule mon dernier coup (contre l'IA). Absent quand il n'y a rien à annuler. */
+  /**
+   * Annule mon dernier coup : tout de suite contre l'IA, après l'accord des
+   * autres joueurs en ligne. Absent quand il n'y a rien à annuler.
+   */
   undo?: () => void;
+  /** En ligne : la demande d'annulation en cours, et ma réponse à celle-ci. */
+  undoAsk?: UndoAsk | null;
+  answerUndo?: (accept: boolean) => void;
+  /** En ligne : la dernière demande close (coup annulé ou refusé). */
+  undoEnd?: UndoEnd | null;
   /** Change à chaque annulation : le récit repart de l'état rouvert. */
   epoch?: number;
 };
