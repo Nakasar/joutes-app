@@ -16,6 +16,8 @@ import {
   KitRich,
   useKitTelling,
 } from "@/components/play/kit/kit";
+import { CardZoom, zoomProps } from "@/components/play/CardZoom";
+import { useSpaceKey } from "@/components/play/useSpaceKey";
 import { KIT_BOT_STUCK, type KitFeed } from "@/components/play/kit/useKitSoloGame";
 import { NEURO_SPEED_STORAGE_KEY } from "@/components/play/neuro/neuro-save";
 import { groupKitChoices } from "@/lib/engine/kit/choices";
@@ -75,6 +77,20 @@ export function NeuroTable({ feed, cards, afterResult }: NeuroTableProps) {
   const { bySubject, loose } = useMemo(
     () => groupKitChoices(prompt, neuroSubjectOf, view ? neuroClickable(view, me) : new Set<string>()),
     [prompt, view, me],
+  );
+
+  // Espace : passer un swift check sans y répondre.
+  const swiftPass =
+    !watching && prompt?.kind === "Swift" && tell.backlog === 0 && !tell.paused
+      ? prompt.choices.find((choice) => choice.action === "Pass")
+      : undefined;
+  useSpaceKey(
+    swiftPass
+      ? () => {
+          setMenu(null);
+          feed.act(swiftPass.action);
+        }
+      : null,
   );
 
   if (feed.status === "loading" || !view) {
@@ -346,6 +362,7 @@ export function NeuroTable({ feed, cards, afterResult }: NeuroTableProps) {
 
   return (
     <div className="tk-table neuro-table">
+      <CardZoom />
       <KitBar
         chips={[
           { label: tn("turn", { turn: view.turn }) },
@@ -469,7 +486,7 @@ function NeuroFace({
   if (hidden || (!card && !code)) return <span className="neuro-back">{back}</span>;
   if (card?.image) {
     // eslint-disable-next-line @next/next/no-img-element -- image d'un CDN de cartes
-    return <img className="neuro-art" src={card.image} alt="" loading="lazy" />;
+    return <img className="neuro-art" src={card.image} alt="" loading="lazy" {...zoomProps(card.image)} />;
   }
   return (
     <span className="neuro-drawn">

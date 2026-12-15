@@ -5,6 +5,8 @@ import "./cp-table.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { CardZoom, zoomProps } from "@/components/play/CardZoom";
+import { useSpaceKey } from "@/components/play/useSpaceKey";
 import type { CpFeed, CpJournalEntry } from "@/components/play/cyberpunk/useCpSoloGame";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
@@ -138,6 +140,20 @@ export function CpTable({ feed, cards, afterResult }: CpTableProps) {
   useEffect(() => {
     hold?.(busy);
   }, [busy, hold]);
+
+  // Espace : ne pas réagir (« Passer »), quand la table attend une réaction.
+  const reactPass =
+    !busy && feed.seat !== null && prompt?.kind === "react"
+      ? prompt.choices.find((choice) => choice.action.type === "end_react" || choice.action.type === "pass")
+      : undefined;
+  useSpaceKey(
+    reactPass
+      ? () => {
+          setSelected(null);
+          feed.act(reactPass.action);
+        }
+      : null,
+  );
 
   if (feed.status === "loading" || !view) {
     return (
@@ -633,6 +649,7 @@ export function CpTable({ feed, cards, afterResult }: CpTableProps) {
 
   return (
     <div className="cp-table dark">
+      <CardZoom />
       <div className="cp-bar">
         <span className="cp-chip">
           {tc("turn", { turn: view.turn })} · {tc.has(`phase.${view.phase}`) ? tc(`phase.${view.phase}`) : view.phase}
@@ -865,7 +882,14 @@ function CardView({
           </span>
         ) : image && broken !== image ? (
           // eslint-disable-next-line @next/next/no-img-element -- image de carte servie telle quelle
-          <img src={image} alt="" loading="lazy" draggable={false} onError={() => setBroken(image)} />
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            onError={() => setBroken(image)}
+            {...zoomProps(image)}
+          />
         ) : (
           <span>{name}</span>
         )}

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { zoomProps } from "@/components/play/CardZoom";
 import type { TableCard } from "@/lib/engine/cards";
 import type { EngineAction, EngineChoice, EngineObj } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -79,6 +80,7 @@ export function PlayCard({
   const face = (
     <span
       data-obj={obj?.id}
+      {...(!hidden && !dying ? zoomProps(card?.image, landscape) : {})}
       className={cn(
         "play-enter relative block overflow-hidden rounded-md border bg-muted transition duration-500",
         landscape ? "aspect-[7/5]" : "aspect-[5/7]",

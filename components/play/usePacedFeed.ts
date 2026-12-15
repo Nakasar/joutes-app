@@ -11,6 +11,7 @@ import {
   diedIn,
   PACE_SPEEDS,
   placeOf,
+  RUNE_LOOKS,
   TABLE_VIEWS,
   type Ack,
   type PaceSettings,
@@ -36,6 +37,7 @@ function readPace(): PaceSettings {
       watchStops: typeof raw?.watchStops === "boolean" ? raw.watchStops : DEFAULT_PACE.watchStops,
       effects: typeof raw?.effects === "boolean" ? raw.effects : !prefersLessMotion(),
       autoPay: typeof raw?.autoPay === "boolean" ? raw.autoPay : DEFAULT_PACE.autoPay,
+      runes: raw?.runes && RUNE_LOOKS.includes(raw.runes) ? raw.runes : DEFAULT_PACE.runes,
     };
   } catch {
     return DEFAULT_PACE;

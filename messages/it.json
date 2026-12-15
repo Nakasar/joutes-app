@@ -935,7 +935,12 @@
         "yourTurn": "Tocca a te",
         "sinceLastTurn": "Dal tuo ultimo turno:",
         "autoPay": "Paga senza confermare",
-        "autoPayHint": "Il pagamento proposto parte subito, senza mostrarlo."
+        "autoPayHint": "Il pagamento proposto parte subito, senza mostrarlo.",
+        "runes": "Rune sul tavolo",
+        "runeLooks": {
+          "cards": "Carte",
+          "dots": "Pallini"
+        }
       },
       "concede": {
         "action": "Arrenditi",
@@ -1230,6 +1235,8 @@
         "play": "Gioca",
         "playHere": "Gioca qui",
         "hideHere": "Nascondi coperta",
+        "paying": "Pagamento…",
+        "declaring": "In corso",
         "cancel": "Annulla",
         "dropAnywhere": "Rilascia ovunque sul tavolo",
         "where": "Dove giocare {name}? Clicca un punto evidenziato.",
