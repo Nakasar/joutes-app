@@ -19,7 +19,22 @@ export const GAME_FEATURES = {
   },
   products: {
     label: "Produits",
-    description: "Catalogue de boîtes et de figurines, et la collection qui va avec. Pour les jeux sans cartes.",
+    description: "Catalogue des produits du jeu (boîtes, figurines, livres d'une gamme de jeu de rôle), et la collection qui va avec. Pour les jeux sans cartes.",
+  },
+  characters: {
+    label: "Personnages",
+    description:
+      "Fiches de personnage du jeu : section « Ma table » et « Fiches de personnage » sur la fiche du jeu, et la page Personnages (/games/<jeu>/characters). Le modèle officiel vient du code quand il existe. Pour les jeux de rôle.",
+  },
+  campaigns: {
+    label: "Campagnes",
+    description:
+      "Campagnes des groupes de jeu sur ce jeu (journal, séances, tablée) : section « Ma table » et page Campagnes (/games/<jeu>/campaigns). Pour les jeux de rôle.",
+  },
+  library: {
+    label: "Librairie",
+    description:
+      "Ressources de la communauté pour ce jeu (scénarios, aides de jeu, guides, pré-tirés…) : section sur la fiche du jeu et page Librairie du jeu (/games/<jeu>/library).",
   },
   rules: {
     label: "Règles",

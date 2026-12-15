@@ -92,7 +92,8 @@ export default async function LibraryResourcePage({
 
   if (resourceId === "new") {
     if (!userId) redirect(`/${locale}/login`);
-    return <ResourceEditor {...await editorProps(userId)} linkedProducts={[]} />;
+    const initialGameId = typeof query.gameId === "string" ? query.gameId.slice(0, 64) : undefined;
+    return <ResourceEditor {...await editorProps(userId)} linkedProducts={[]} initialGameId={initialGameId} />;
   }
 
   const resource = await getResourceForViewer(resourceId, viewer);

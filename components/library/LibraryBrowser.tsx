@@ -33,11 +33,17 @@ export function LibraryBrowser({
   initialFilters,
   games,
   signedIn,
+  lockedGameId,
 }: {
   initialData: ResourcePage;
   initialFilters: ResourceFilters;
   games: { id: string; name: string }[];
   signedIn: boolean;
+  /**
+   * Sur la librairie d'un jeu (/games/<jeu>/library) : le jeu est fixé, son
+   * filtre disparaît et l'adresse ne le porte pas — la page le nomme déjà.
+   */
+  lockedGameId?: string;
 }) {
   const t = useTranslations("Library");
   const [filters, setFilters] = useState(initialFilters);
@@ -48,6 +54,7 @@ export function LibraryBrowser({
   const controllerRef = useRef<AbortController | null>(null);
 
   const urlParams = buildResourceParams(applied.filters);
+  if (lockedGameId) urlParams.delete("gameId");
   writePage(urlParams, applied.page);
   useUrlQuerySync(urlParams);
 
@@ -96,8 +103,10 @@ export function LibraryBrowser({
 
   const sorts = LIBRARY_SORTS.filter((sort) => sort !== "favorites" || signedIn);
 
+  const newHref = lockedGameId ? `/library/new?gameId=${lockedGameId}` : "/library/new";
+
   const chips = [
-    filters.gameId && {
+    !lockedGameId && filters.gameId && {
       label: games.find((game) => game.id === filters.gameId)?.name ?? t("filters.game"),
       clear: () => update({ gameId: "" }),
     },
@@ -125,13 +134,14 @@ export function LibraryBrowser({
             size="sm"
             onClick={() => {
               setSearch("");
-              setFilters({ ...EMPTY_RESOURCE_FILTERS, sort: filters.sort });
+              setFilters({ ...EMPTY_RESOURCE_FILTERS, sort: filters.sort, gameId: lockedGameId ?? "" });
             }}
           >
             {t("filters.reset")}
           </Button>
         </div>
 
+        {!lockedGameId && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="library-game">{t("filters.game")}</Label>
           <SearchableSelect
@@ -143,6 +153,7 @@ export function LibraryBrowser({
             options={games.map((game) => ({ value: game.id, label: game.name }))}
           />
         </div>
+        )}
 
         <FilterGroup title={t("filters.kind")}>
           {RESOURCE_KINDS.map((kind) => {
@@ -239,7 +250,7 @@ export function LibraryBrowser({
             <Library className="size-16 text-muted-foreground" />
             <p className="text-lg text-muted-foreground">{t("empty")}</p>
             <Button asChild>
-              <Link href="/library/new">
+              <Link href={newHref}>
                 <Plus />
                 {t("emptyCta")}
               </Link>

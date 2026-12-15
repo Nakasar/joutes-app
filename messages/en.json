@@ -2055,6 +2055,70 @@
       }
     },
     "detail": {
+      "campaignsPage": {
+        "title": "{game} campaigns",
+        "subtitle": "Your play groups' active campaigns for this game. The table, journal and sessions stay in the group.",
+        "empty": "No active campaign for this game in your groups.",
+        "startTitle": "Start a campaign",
+        "startHelp": "A campaign is created in a play group, Characters tab. Pick the group:",
+        "newGroup": "Create a play group"
+      },
+      "createCharacter": "Create a character",
+      "myTable": {
+        "title": "My table",
+        "subtitle": "What you have going on in this game",
+        "seeAll": "See all",
+        "characters": "My characters",
+        "noCharacters": "No character for this game yet.",
+        "newCharacter": "New character",
+        "campaigns": "My campaigns",
+        "noCampaigns": "No active campaign in your groups.",
+        "startCampaign": "Start a campaign in one of your groups",
+        "sessions": "{count, plural, =0 {No session yet} one {Session #} other {Session #}}",
+        "gm": "GM: {name}",
+        "tracking": "My product line tracking",
+        "trackingEmpty": "Nothing tracked yet: mark a book as read or a scenario as played from the product line.",
+        "range": "Product line",
+        "trackingCount": "{count, plural, one {# title} other {# titles}}",
+        "status": {
+          "toPlay": "To play",
+          "inProgress": "In progress",
+          "done": "Played or read",
+          "abandoned": "Dropped"
+        }
+      },
+      "visitorTable": {
+        "title": "Your {game} table, all in one place",
+        "text": "Create your characters, keep your campaign journal with your group, and track the books you own and the scenarios you played. Sheets are free.",
+        "cta": "Create my first character",
+        "login": "Sign in"
+      },
+      "sheets": {
+        "title": "Character sheets",
+        "seeAll": "All templates and pregens",
+        "official": "Official Joutes template",
+        "community": "Player template",
+        "pregen": "Pregen",
+        "by": "by {name}",
+        "used": "used {count, plural, one {# time} other {# times}}",
+        "create": "Create with this template",
+        "use": "Use",
+        "open": "Open",
+        "empty": "No template for this game yet: create your own in the template editor.",
+        "editor": "Create a template"
+      },
+      "library": {
+        "everything": "Whole library",
+        "title": "{game} library",
+        "browse": "Browse all",
+        "publish": "Publish a resource",
+        "empty": "No shared resource for this game yet. Be the first!",
+        "all": "All"
+      },
+      "communityGroups": {
+        "title": "Play groups",
+        "description": "Find your groups, or create one to start a campaign"
+      },
       "toolsPlay": {
         "title": "Play",
         "description": "Face the AI or your friends online: the engine applies the rules for you."
@@ -2089,7 +2153,7 @@
       },
       "toolsProducts": {
         "title": "Products",
-        "description": "Browse the game's boxes and miniatures, and track what you own"
+        "description": "Browse the game's products and track what you own"
       },
       "toolsBattleReports": {
         "title": "Battle reports",
@@ -9384,8 +9448,12 @@
       "quizz": "Quizzes",
       "loop": "Magnifier",
       "scanner": "Scanner",
+      "characters": "Characters",
+      "campaigns": "Campaigns",
+      "library": "Library",
       "collection": "My collection",
       "groups": {
+        "myTable": "My table",
         "discover": "Discover",
         "build": "Build",
         "play": "Play",
@@ -9989,6 +10057,9 @@
       "note": "Reminder"
     },
     "list": {
+      "gameTitle": "My {game} characters",
+      "gameSubtitle": "Your sheets for this game.",
+      "allCharacters": "All my characters",
       "title": "My characters",
       "subtitle": "Your roleplaying character sheets, always up to date, at the table and between sessions.",
       "templates": "My sheet templates",

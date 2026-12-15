@@ -157,6 +157,30 @@ describe("gameToolLinks", () => {
     );
   });
 
+  it("range personnages et campagnes dans « Ma table », la librairie dans « Découvrir »", () => {
+    const teDeum: NavGame = {
+      id: "td",
+      name: "Te Deum",
+      slug: "te-deum",
+      features: { products: true, characters: true, campaigns: true, library: true },
+    };
+
+    assert.deepEqual(
+      gameToolLinks(teDeum).map((tool) => [tool.key, tool.href, tool.group]),
+      [
+        ["hub", "/games/te-deum", "home"],
+        ["characters", "/games/te-deum/characters", "myTable"],
+        ["campaigns", "/games/te-deum/campaigns", "myTable"],
+        ["products", "/games/te-deum/products", "discover"],
+        ["library", "/games/te-deum/library", "discover"],
+      ],
+    );
+    assert.deepEqual(
+      shortcutToolLinks(teDeum, undefined).map((tool) => tool.key),
+      ["characters", "library", "products"],
+    );
+  });
+
   it("rend au moins la fiche du jeu, même sans aucun fanion", () => {
     assert.deepEqual(
       gameToolLinks({ id: "abc", name: "Nu", slug: "nu" }),

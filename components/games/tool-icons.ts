@@ -9,6 +9,9 @@ import {
   HelpCircle,
   Layers,
   Library,
+  LibraryBig,
+  ScrollText,
+  UserRound,
   ListChecks,
   Newspaper,
   Package,
@@ -42,5 +45,8 @@ export const TOOL_ICONS: Record<GameToolKey, LucideIcon> = {
   quizz: HelpCircle,
   loop: Eye,
   scanner: ScanLine,
+  characters: UserRound,
+  campaigns: ScrollText,
+  library: LibraryBig,
   collection: Library,
 };
