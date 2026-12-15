@@ -10,7 +10,12 @@ import type { NeuroAction, NeuroView } from "@/lib/engine/neuro/types";
 export function NeuroSoloGame() {
   const cards = useNeuroTableCards();
   return (
-    <KitSoloGame<NeuroView, NeuroAction> lobby="/games/neuro/play" storageKey={NEURO_SOLO_STORAGE_KEY} open={openNeuroTable}>
+    <KitSoloGame<NeuroView, NeuroAction>
+      lobby="/games/neuro/play"
+      storageKey={NEURO_SOLO_STORAGE_KEY}
+      game="neuro"
+      open={openNeuroTable}
+    >
       {(feed, after) => <NeuroTable feed={feed} cards={cards} afterResult={after} />}
     </KitSoloGame>
   );

@@ -948,6 +948,10 @@
         "yes": "Ja, aufgeben",
         "no": "Weiterspielen"
       },
+      "undo": {
+        "action": "Zug zurücknehmen",
+        "hint": "Zum Stand vor Ihrem letzten Zug zurückkehren (Strg+Z)"
+      },
       "result": {
         "won": "Sieg!",
         "winner": "Sieg für {names}",

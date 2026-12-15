@@ -38,6 +38,7 @@ import type {
   SwuUpgrade,
 } from "@/lib/engine/swu/types";
 import { cn } from "@/lib/utils";
+import { useUndoKey } from "@/components/play/useUndoKey";
 
 // Les titres gravés du plateau, comme sur la table Riftbound.
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-engrave", display: "swap" });
@@ -98,6 +99,13 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
   const [filter, setFilter] = useState("");
   // Le récit : tout ce qui précède `cursor` a été raconté.
   const [cursor, setCursor] = useState(0);
+  // Un coup annulé : la partie rouverte repart de zéro, le récit aussi.
+  const [epoch, setEpoch] = useState(feed.epoch ?? 0);
+  if ((feed.epoch ?? 0) !== epoch) {
+    setEpoch(feed.epoch ?? 0);
+    setCursor(0);
+  }
+  useUndoKey(feed.seat !== null && feed.undo ? feed.undo : null);
   const dragging = useRef<number | null>(null);
 
   useEffect(() => {
@@ -623,6 +631,18 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
             ))}
           </select>
         </label>
+        {!watching && !result && feed.undo && (
+          <button
+            type="button"
+            className="swu-btn"
+            data-size="sm"
+            title={t("undo.hint")}
+            onClick={feed.undo}
+            data-play-undo
+          >
+            {t("undo.action")}
+          </button>
+        )}
         {!watching &&
           !result &&
           (conceding ? (

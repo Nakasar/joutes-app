@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import type { KitFeed } from "@/components/play/kit/useKitSoloGame";
+import { useUndoKey } from "@/components/play/useUndoKey";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { KitChoice, KitJournalEntry, KitTextPart } from "@/lib/engine/kit/solo";
 
@@ -44,6 +45,12 @@ export function useKitTelling<V, A>(feed: KitFeed<V, A>, speedKey: string, minor
   const [paused, setPaused] = useState(false);
   // Tout ce qui précède `cursor` a été raconté.
   const [cursor, setCursor] = useState(0);
+  // Un coup annulé : la partie rouverte repart de zéro, le récit aussi.
+  const [epoch, setEpoch] = useState(feed.epoch ?? 0);
+  if ((feed.epoch ?? 0) !== epoch) {
+    setEpoch(feed.epoch ?? 0);
+    setCursor(0);
+  }
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- le stockage n'existe que dans le navigateur
@@ -151,6 +158,7 @@ export function KitBar({
   watching,
   over,
   onConcede,
+  onUndo,
   children,
 }: {
   chips: { label: string; hot?: boolean }[];
@@ -158,10 +166,14 @@ export function KitBar({
   watching: boolean;
   over: boolean;
   onConcede: () => void;
+  /** Annuler mon dernier coup (contre l'IA), quand il y en a un. */
+  onUndo?: () => void;
   children?: ReactNode;
 }) {
   const t = useTranslations("Games.Play");
   const [conceding, setConceding] = useState(false);
+  const undo = !watching && !over && onUndo ? onUndo : null;
+  useUndoKey(undo);
   return (
     <div className="tk-bar">
       {chips.map((chip) => (
@@ -189,6 +201,11 @@ export function KitBar({
       {tell.backlog > 1 && (
         <button type="button" className="tk-chip tk-chipbtn" onClick={tell.skip}>
           {t("pace.skip")}
+        </button>
+      )}
+      {undo && (
+        <button type="button" className="tk-chip tk-chipbtn" title={t("undo.hint")} onClick={undo} data-play-undo>
+          {t("undo.action")}
         </button>
       )}
       {!watching &&

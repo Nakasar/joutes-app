@@ -35,6 +35,7 @@ import type {
   CpPlayer,
   CpUnit,
 } from "@/lib/engine/cyberpunk/types";
+import { useUndoKey } from "@/components/play/useUndoKey";
 
 // Les titres gravés du plateau, comme sur les tables Riftbound et SWU.
 
@@ -84,6 +85,13 @@ export function CpTable({ feed, cards, afterResult }: CpTableProps) {
   const [conceding, setConceding] = useState(false);
   // Le récit : tout ce qui précède `cursor` a été raconté.
   const [cursor, setCursor] = useState(0);
+  // Un coup annulé : la partie rouverte repart de zéro, le récit aussi.
+  const [epoch, setEpoch] = useState(feed.epoch ?? 0);
+  if ((feed.epoch ?? 0) !== epoch) {
+    setEpoch(feed.epoch ?? 0);
+    setCursor(0);
+  }
+  useUndoKey(feed.seat !== null && feed.undo ? feed.undo : null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- le stockage n'existe que dans le navigateur
@@ -697,6 +705,18 @@ export function CpTable({ feed, cards, afterResult }: CpTableProps) {
             ))}
           </select>
         </label>
+        {!watching && !result && feed.undo && (
+          <button
+            type="button"
+            className="cp-btn"
+            data-size="sm"
+            title={t("undo.hint")}
+            onClick={feed.undo}
+            data-play-undo
+          >
+            {t("undo.action")}
+          </button>
+        )}
         {!watching &&
           !result &&
           (conceding ? (

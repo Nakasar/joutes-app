@@ -948,6 +948,10 @@
         "yes": "Oui, abandonner",
         "no": "Continuer"
       },
+      "undo": {
+        "action": "Annuler le coup",
+        "hint": "Revenir avant votre dernier coup (Ctrl+Z)"
+      },
       "result": {
         "won": "Victoire !",
         "winner": "Victoire de {names}",

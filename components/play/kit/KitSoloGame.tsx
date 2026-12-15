@@ -7,12 +7,15 @@ import { useKitSoloGame, type KitEngineTable, type KitFeed } from "@/components/
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { readKitSave, writeKitSave, type KitSave } from "@/lib/engine/kit/solo";
+import type { UndoGame } from "@/lib/engine/undo";
 
 type KitSoloGameProps<V, A> = {
   /** L'adresse de la page Jouer du jeu (« /games/dnp/play »). */
   lobby: string;
   storageKey: string;
   open: (record: string, bots: string) => Promise<KitEngineTable>;
+  /** Le jeu, pour savoir quelles réponses ouvrent un coup (annulation). */
+  game: UndoGame;
   children: (feed: KitFeed<V, A>, afterResult: ReactNode) => ReactNode;
 };
 
@@ -20,7 +23,7 @@ type KitSoloGameProps<V, A> = {
  * Une partie contre l'IA, ou entre IA regardée en spectateur : gardée dans le
  * navigateur, reprise là où elle en était.
  */
-export function KitSoloGame<V, A>({ lobby, storageKey, open, children }: KitSoloGameProps<V, A>) {
+export function KitSoloGame<V, A>({ lobby, storageKey, open, game, children }: KitSoloGameProps<V, A>) {
   const t = useTranslations("Games.Play");
   // `undefined` : pas encore lu (le stockage n'existe que dans le navigateur).
   const [save, setSave] = useState<KitSave | null | undefined>(undefined);
@@ -30,7 +33,7 @@ export function KitSoloGame<V, A>({ lobby, storageKey, open, children }: KitSolo
     setSave(readKitSave(storageKey));
   }, [storageKey]);
 
-  const feed = useKitSoloGame<V, A>(save ?? null, storageKey, open);
+  const feed = useKitSoloGame<V, A>(save ?? null, storageKey, open, game);
 
   if (save === undefined) {
     return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("status.loading")}</p>;

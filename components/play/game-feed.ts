@@ -27,6 +27,10 @@ export type GameFeed = {
    * pas d'une partie entre IA mise en pause. Absent en ligne.
    */
   step?: () => void;
+  /** Annule mon dernier coup (contre l'IA). Absent quand il n'y a rien à annuler. */
+  undo?: () => void;
+  /** Change à chaque annulation : le récit repart de l'état rouvert. */
+  epoch?: number;
 };
 
 /** Le journal ne garde que ce qui se raconte. */

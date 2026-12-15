@@ -948,6 +948,10 @@
         "yes": "Yes, concede",
         "no": "Keep playing"
       },
+      "undo": {
+        "action": "Undo move",
+        "hint": "Go back to before your last move (Ctrl+Z)"
+      },
       "result": {
         "won": "Victory!",
         "winner": "{names} won",

@@ -948,6 +948,10 @@
         "yes": "Sì, mi arrendo",
         "no": "Continua"
       },
+      "undo": {
+        "action": "Annulla mossa",
+        "hint": "Torna a prima della tua ultima mossa (Ctrl+Z)"
+      },
       "result": {
         "won": "Vittoria!",
         "winner": "Vittoria di {names}",
