@@ -14,6 +14,7 @@ import {
 import { Cinzel } from "next/font/google";
 import { useTranslations } from "next-intl";
 
+import { CardZoom, zoomProps } from "@/components/play/CardZoom";
 import type { SwuFeed, SwuJournalEntry } from "@/components/play/swu/useSwuSoloGame";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
@@ -574,6 +575,7 @@ export function SwuTable({ feed, cards, afterResult }: SwuTableProps) {
 
   return (
     <div className={cn("swu-table dark", cinzel.variable)}>
+      <CardZoom />
       <div className="swu-bar">
         <span className="swu-chip">
           {ts("round", { round: view.round })} · {ts.has(`phase.${view.phase}`) ? ts(`phase.${view.phase}`) : view.phase}
@@ -825,7 +827,14 @@ function CardView({
       >
         {image && broken !== image ? (
           // eslint-disable-next-line @next/next/no-img-element -- image de carte servie telle quelle
-          <img src={image} alt="" loading="lazy" draggable={false} onError={() => setBroken(image)} />
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            onError={() => setBroken(image)}
+            {...zoomProps(image, land)}
+          />
         ) : (
           <span>{name}</span>
         )}

@@ -5,6 +5,7 @@ import "./dnp-table.css";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { CardZoom, zoomProps } from "@/components/play/CardZoom";
 import { DNP_SPEED_STORAGE_KEY } from "@/components/play/dnp/dnp-save";
 import {
   KitBar,
@@ -324,6 +325,7 @@ export function DnpTable({ feed, cards, afterResult }: DnpTableProps) {
 
   return (
     <div className="tk-table dnp-table">
+      <CardZoom />
       <KitBar
         chips={[
           { label: td("round", { round: stage?.round ?? view.round }) },
@@ -451,7 +453,7 @@ function DnpFace({ card, code }: { card: DnpTableCard | undefined; code: string 
     return (
       <span className="dnp-clip">
         {/* eslint-disable-next-line @next/next/no-img-element -- image d'un CDN de cartes */}
-        <img className="dnp-art" src={card.image} alt="" loading="lazy" />
+        <img className="dnp-art" src={card.image} alt="" loading="lazy" {...zoomProps(card.image, false, 1)} />
       </span>
     );
   }
