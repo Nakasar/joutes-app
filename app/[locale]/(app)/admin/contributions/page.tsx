@@ -465,6 +465,8 @@ function logLine(entry: ContributorLogDoc, people: Map<string, PersonView>): str
       return `Publication annulée${by ? ` par ${by}` : ""}${note}${points}`;
     case "review-reward":
       return `Relecture confirmée${points}`;
+    case "quiz-contest":
+      return `Contestation du quiz du jour retenue${note}${points}`;
     case "rank":
       return `Nouveau rang${note}`;
     case "admin-adjust":

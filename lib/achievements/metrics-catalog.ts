@@ -26,6 +26,7 @@ export const ACHIEVEMENT_TOPICS = [
   "social",
   "account",
   "contributions",
+  "quiz",
 ] as const;
 export type AchievementTopic = (typeof ACHIEVEMENT_TOPICS)[number];
 
@@ -66,6 +67,9 @@ export const ACHIEVEMENT_METRICS = {
   "contributions.errata": { label: "Errata proposés et publiés", unit: "errata", topic: "contributions", kind: "count" },
   "contributions.translations": { label: "Traductions de cartes publiées", unit: "traductions", topic: "contributions", kind: "count" },
   "contributions.reviews": { label: "Relectures confirmées par la décision", unit: "relectures", topic: "contributions", kind: "count" },
+  "quiz.streak": { label: "Meilleure série de jours d'affilée au quiz du jour (un jeu)", unit: "jours", topic: "quiz", kind: "count" },
+  "quiz.answered": { label: "Questions du jour répondues", unit: "questions", topic: "quiz", kind: "count" },
+  "quiz.found": { label: "Questions du jour trouvées", unit: "questions", topic: "quiz", kind: "count" },
 } as const satisfies Record<string, MetricDefinition>;
 
 export type AchievementMetric = keyof typeof ACHIEVEMENT_METRICS;
@@ -147,6 +151,9 @@ export const BUILTIN_ACHIEVEMENTS: BuiltinAchievement[] = [
   { key: "contributions.products", name: "Produit accepté", description: "Proposer des produits qui rejoignent le catalogue.", family: "contribution", emblem: "package", metric: "contributions.products", tiers: defaultTiers([1, 10, 50, 200]) },
   { key: "contributions.errata", name: "Errata publié", description: "Proposer des errata, clarifications ou rulings publiés.", family: "contribution", emblem: "gavel", metric: "contributions.errata", tiers: defaultTiers([1, 10, 50, 200]) },
   { key: "contributions.translations", name: "Traducteur", description: "Traduire des cartes, traductions publiées.", family: "contribution", emblem: "languages", metric: "contributions.translations", tiers: defaultTiers([1, 10, 50, 200]) },
+  { key: "quiz.streak", name: "Assidu", description: "Répondre au quiz du jour d'un jeu plusieurs jours d'affilée, juste ou faux.", family: "play", emblem: "flame", metric: "quiz.streak", tiers: defaultTiers([7, 30, 100, 365]) },
+  { key: "quiz.answered", name: "Révisions", description: "Répondre aux questions du jour.", family: "play", emblem: "lightbulb", metric: "quiz.answered", tiers: defaultTiers([1, 25, 100, 500]) },
+  { key: "quiz.found", name: "Arbitre en herbe", description: "Trouver la bonne réponse aux questions du jour.", family: "play", emblem: "scale", metric: "quiz.found", tiers: defaultTiers([1, 25, 100, 500]) },
   { key: "contributions.reviews", name: "Relecteur", description: "Relire les propositions des autres : chaque avis confirmé par la décision compte.", family: "contribution", emblem: "eye", metric: "contributions.reviews", tiers: defaultTiers([1, 10, 50, 200]) },
 
   { key: "season.halloween", name: "Nuit des lanternes", description: "Participer à trois évènements pendant la saison d'Halloween.", family: "season", emblem: "ghost", metric: "events.season", tiers: defaultTiers([3], "gold"), season: HALLOWEEN_SEASON },

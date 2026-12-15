@@ -24,9 +24,10 @@ export type AdminNavIcon =
   | "download"
   | "chat"
   | "sliders"
-  | "chart";
+  | "chart"
+  | "quiz";
 
-export type AdminNavBadgeKey = "reports" | "lairs" | "contributions";
+export type AdminNavBadgeKey = "reports" | "lairs" | "contributions" | "dailyQuiz";
 
 export type AdminNavItem = {
   href: string;
@@ -59,6 +60,13 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
         icon: "inbox",
         badge: "contributions",
         keywords: ["publications", "propositions", "relecture", "réputation"],
+      },
+      {
+        href: "/admin/quiz-du-jour",
+        label: "Quiz du jour",
+        icon: "quiz",
+        badge: "dailyQuiz",
+        keywords: ["questions", "rulings", "contestations", "banque", "arbitres"],
       },
     ],
   },

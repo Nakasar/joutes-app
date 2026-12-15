@@ -13,6 +13,7 @@ import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
 import { GameToolHeaderSkeleton } from "@/components/games/GameToolSkeletons.tsx";
 import QuizCard from "./QuizCard.tsx";
 import { QuizzListSkeleton } from "./QuizzSkeletons.tsx";
+import DailyQuizBanner from "@/components/daily-quiz/DailyQuizBanner";
 
 const PAGE_SIZE = 9;
 
@@ -116,6 +117,10 @@ async function QuizzHeader({ params }: { params: GameParams }) {
         </Suspense>
       </div>
     </div>
+      {/* Le quiz du jour lit la session et tire la question du jour : à part, pour ne pas retenir le titre. */}
+      <Suspense fallback={null}>
+        <DailyQuizBanner gameId={game.id} gameSlug={game.slug ?? game.id} />
+      </Suspense>
     </>
   );
 }
