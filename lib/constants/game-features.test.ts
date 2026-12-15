@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GAME_FEATURE_KEYS, isGameFeatureKey, mergeGameFeatures } from "./game-features";
+import {
+  GAME_FEATURE_GROUPS,
+  GAME_FEATURE_KEYS,
+  gameFeatureGroups,
+  groupState,
+  isGameFeatureKey,
+  mergeGameFeatures,
+  toggleGroup,
+} from "./game-features";
 
 /**
  * Tests des fanions de fonctionnalités saisis dans l'administration. Ce qui
@@ -82,5 +90,74 @@ describe("isGameFeatureKey", () => {
   it("rejette tout le reste", () => {
     assert.equal(isGameFeatureKey("experimental"), false);
     assert.equal(isGameFeatureKey("toString"), false);
+  });
+});
+
+// Groupes de fonctionnalités : cochés d'un coup, réglables un à un ensuite.
+
+const group = (id: string) => {
+  const found = gameFeatureGroups().find((g) => g.id === id);
+  assert.ok(found, `groupe ${id} introuvable`);
+  return found;
+};
+
+describe("gameFeatureGroups", () => {
+  it("range chaque fonctionnalité dans au moins un groupe", () => {
+    const listed = new Set(gameFeatureGroups().flatMap((g) => g.features));
+    assert.deepEqual(GAME_FEATURE_KEYS.filter((key) => !listed.has(key)), []);
+  });
+
+  it("met Jouer hors groupe", () => {
+    assert.deepEqual(group("other").features, ["play"]);
+  });
+
+  it("ne nomme que des fonctionnalités connues", () => {
+    for (const g of GAME_FEATURE_GROUPS) {
+      for (const key of g.features) assert.ok(GAME_FEATURE_KEYS.includes(key), key);
+    }
+  });
+});
+
+describe("groupState", () => {
+  it("dit partiel quand une fonctionnalité est coupée", () => {
+    const state = groupState(group("rolePlaying"), { characters: true, library: true, products: true });
+    assert.deepEqual(state, { enabled: 3, total: 4, state: "partial" });
+  });
+});
+
+describe("toggleGroup", () => {
+  it("allume tout un groupe éteint sans toucher au reste", () => {
+    const next = toggleGroup(group("rolePlaying"), { rules: true });
+    assert.deepEqual(next, { rules: true, characters: true, campaigns: true, library: true, products: true });
+  });
+
+  it("complète un groupe partiel", () => {
+    const next = toggleGroup(group("rolePlaying"), { characters: true });
+    assert.equal(groupState(group("rolePlaying"), next).state, "on");
+  });
+
+  it("éteint un groupe actif", () => {
+    const next = toggleGroup(group("rolePlaying"), {
+      characters: true,
+      campaigns: true,
+      library: true,
+      products: true,
+    });
+    assert.equal(groupState(group("rolePlaying"), next).state, "off");
+  });
+
+  it("garde ce qu'un autre groupe entièrement actif utilise", () => {
+    const features = {
+      characters: true,
+      campaigns: true,
+      library: true,
+      products: true,
+      battleReports: true,
+      tournaments: true,
+    };
+    const next = toggleGroup(group("miniatures"), features);
+    assert.equal(next.products, true);
+    assert.equal(next.battleReports, false);
+    assert.equal(next.tournaments, false);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ChevronDown, Dices, Search } from "lucide-react";
@@ -25,6 +25,8 @@ type Props = {
   games: BreadcrumbGame[];
   /** L'outil de la page ; absent sur la fiche du jeu. */
   current?: GameToolKey;
+  /** Le raccourci « Configurer le jeu », rendu par le serveur pour les seuls admins. */
+  admin?: ReactNode;
 };
 
 function GameIcon({ game, className }: { game: BreadcrumbGame; className?: string }) {
@@ -45,7 +47,7 @@ function GameIcon({ game, className }: { game: BreadcrumbGame; className?: strin
  * sans repasser par la fiche. Tous les outils viennent de `gameToolLinks`, la
  * même liste que la fiche du jeu et le menu de la barre.
  */
-export function GameBreadcrumb({ game, games, current }: Props) {
+export function GameBreadcrumb({ game, games, current, admin }: Props) {
   const t = useTranslations("Navigation.gameTools");
   const router = useRouter();
   const tools = gameToolLinks(game);
@@ -234,6 +236,8 @@ export function GameBreadcrumb({ game, games, current }: Props) {
           </div>
         </PopoverContent>
       </Popover>
+
+      {admin}
 
       {shortcuts.length > 0 && (
         <ul className="ml-auto hidden items-center gap-1.5 md:flex" aria-label={t("shortcuts")}>

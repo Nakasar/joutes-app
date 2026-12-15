@@ -1,7 +1,9 @@
 import { readAllGames, readGameBySlugOrId } from "@/lib/db/games-cached";
 import type { GameToolKey } from "@/lib/games/nav-menu";
 import type { Game } from "@/lib/types/Game";
+import { Suspense } from "react";
 import { GameBreadcrumb, type BreadcrumbGame } from "@/components/games/GameBreadcrumb";
+import { GameAdminShortcut } from "@/components/games/admin/GameAdminShortcut";
 
 /** Ce que le fil d'Ariane lit d'un jeu : de quoi le nommer, l'illustrer et lister ses outils. */
 function slim(game: Game): BreadcrumbGame {
@@ -27,5 +29,16 @@ export async function GameToolsNavBar({ gameSlug, currentTab }: { gameSlug: stri
   const [game, all] = await Promise.all([readGameBySlugOrId(gameSlug), readAllGames()]);
   if (!game) return null;
 
-  return <GameBreadcrumb game={slim(game)} games={all.map(slim)} current={currentTab} />;
+  return (
+    <GameBreadcrumb
+      game={slim(game)}
+      games={all.map(slim)}
+      current={currentTab}
+      admin={
+        <Suspense fallback={null}>
+          <GameAdminShortcut gameSlug={game.slug ?? game.id} />
+        </Suspense>
+      }
+    />
+  );
 }
