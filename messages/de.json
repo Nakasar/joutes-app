@@ -2055,6 +2055,70 @@
       }
     },
     "detail": {
+      "campaignsPage": {
+        "title": "Kampagnen für {game}",
+        "subtitle": "Die laufenden Kampagnen deiner Spielgruppen für dieses Spiel. Tisch, Tagebuch und Sitzungen bleiben in der Gruppe.",
+        "empty": "Keine laufende Kampagne für dieses Spiel in deinen Gruppen.",
+        "startTitle": "Eine Kampagne starten",
+        "startHelp": "Eine Kampagne wird in einer Spielgruppe im Reiter Charaktere erstellt. Wähle die Gruppe:",
+        "newGroup": "Spielgruppe erstellen"
+      },
+      "createCharacter": "Charakter erstellen",
+      "myTable": {
+        "title": "Mein Tisch",
+        "subtitle": "Was bei diesem Spiel gerade läuft",
+        "seeAll": "Alle ansehen",
+        "characters": "Meine Charaktere",
+        "noCharacters": "Noch kein Charakter für dieses Spiel.",
+        "newCharacter": "Neuer Charakter",
+        "campaigns": "Meine Kampagnen",
+        "noCampaigns": "Keine laufende Kampagne in deinen Gruppen.",
+        "startCampaign": "Eine Kampagne in einer deiner Gruppen starten",
+        "sessions": "{count, plural, =0 {Noch keine Sitzung} one {Sitzung #} other {Sitzung #}}",
+        "gm": "SL: {name}",
+        "tracking": "Mein Fortschritt in der Reihe",
+        "trackingEmpty": "Noch nichts verfolgt: markiere ein Buch als gelesen oder ein Szenario als gespielt.",
+        "range": "Die Reihe",
+        "trackingCount": "{count, plural, one {# Titel} other {# Titel}}",
+        "status": {
+          "toPlay": "Zu spielen",
+          "inProgress": "Laufend",
+          "done": "Gespielt oder gelesen",
+          "abandoned": "Abgebrochen"
+        }
+      },
+      "visitorTable": {
+        "title": "Dein {game}-Tisch an einem Ort",
+        "text": "Erstelle deine Charaktere, führe das Kampagnentagebuch mit deiner Gruppe und verfolge deine Bücher und gespielten Szenarien. Charakterbögen sind kostenlos.",
+        "cta": "Meinen ersten Charakter erstellen",
+        "login": "Anmelden"
+      },
+      "sheets": {
+        "title": "Charakterbögen",
+        "seeAll": "Alle Vorlagen und vorgefertigten Charaktere",
+        "official": "Offizielle Joutes-Vorlage",
+        "community": "Spielervorlage",
+        "pregen": "Vorgefertigt",
+        "by": "von {name}",
+        "used": "{count, plural, one {# Mal} other {# Mal}} verwendet",
+        "create": "Mit dieser Vorlage erstellen",
+        "use": "Verwenden",
+        "open": "Öffnen",
+        "empty": "Noch keine Vorlage für dieses Spiel: erstelle deine eigene im Vorlageneditor.",
+        "editor": "Vorlage erstellen"
+      },
+      "library": {
+        "everything": "Gesamte Bibliothek",
+        "title": "{game}-Bibliothek",
+        "browse": "Alles durchsuchen",
+        "publish": "Ressource veröffentlichen",
+        "empty": "Noch keine geteilte Ressource für dieses Spiel. Sei der Erste!",
+        "all": "Alle"
+      },
+      "communityGroups": {
+        "title": "Spielgruppen",
+        "description": "Finde deine Gruppen oder gründe eine, um eine Kampagne zu starten"
+      },
       "toolsPlay": {
         "title": "Spielen",
         "description": "Tritt gegen die KI oder online gegen Freunde an: Die Engine wendet die Regeln für dich an."
@@ -2089,7 +2153,7 @@
       },
       "toolsProducts": {
         "title": "Produkte",
-        "description": "Entdecke Schachteln und Miniaturen des Spiels und verfolge, was du besitzt"
+        "description": "Entdecke die Produkte des Spiels und verfolge, was du besitzt"
       },
       "toolsBattleReports": {
         "title": "Schlachtberichte",
@@ -9384,8 +9448,12 @@
       "quizz": "Quiz",
       "loop": "Lupe",
       "scanner": "Scanner",
+      "characters": "Charaktere",
+      "campaigns": "Kampagnen",
+      "library": "Bibliothek",
       "collection": "Meine Sammlung",
       "groups": {
+        "myTable": "Mein Tisch",
         "discover": "Entdecken",
         "build": "Bauen",
         "play": "Spielen",
@@ -9989,6 +10057,9 @@
       "note": "Hinweis"
     },
     "list": {
+      "gameTitle": "Meine Charaktere für {game}",
+      "gameSubtitle": "Deine Bögen für dieses Spiel.",
+      "allCharacters": "Alle meine Charaktere",
       "title": "Meine Charaktere",
       "subtitle": "Deine Rollenspiel-Charakterbögen, immer aktuell, am Tisch und zwischen den Sitzungen.",
       "templates": "Meine Bogenvorlagen",

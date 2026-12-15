@@ -167,6 +167,22 @@ export async function listTemplatesForCreation(viewerId: string, locale: string 
   return [...infos.filter((info) => info.gameId === gameId), ...infos.filter((info) => info.gameId !== gameId)];
 }
 
+/**
+ * Les modèles d'un jeu, tels que sa fiche les montre : les officiels du jeu,
+ * puis les modèles publics des joueurs, les plus utilisés d'abord.
+ */
+export async function listGameTemplates(gameId: string, locale: string | undefined, limit = 6): Promise<SheetTemplateInfo[]> {
+  const officials = (await officialTemplateInfos(locale)).filter((info) => info.gameId === gameId);
+  if (!ObjectId.isValid(gameId)) return officials;
+  const community = await db
+    .collection(TEMPLATES)
+    .find({ gameId: new ObjectId(gameId), visibility: "public", deleted: { $ne: true }, version: { $gt: 0 } })
+    .sort({ usageCount: -1, updatedAt: -1 })
+    .limit(limit)
+    .toArray();
+  return [...officials, ...(await toInfos(community))];
+}
+
 export async function listMyTemplates(ownerId: string): Promise<SheetTemplateInfo[]> {
   const docs = await db
     .collection(TEMPLATES)

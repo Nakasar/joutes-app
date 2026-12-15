@@ -2055,6 +2055,70 @@
       }
     },
     "detail": {
+      "campaignsPage": {
+        "title": "Campagnes de {game}",
+        "subtitle": "Les campagnes en cours de vos groupes de jeu sur ce jeu. La tablée, le journal et les séances restent dans le groupe.",
+        "empty": "Aucune campagne en cours sur ce jeu dans vos groupes.",
+        "startTitle": "Lancer une campagne",
+        "startHelp": "Une campagne se crée dans un groupe de jeu, onglet Personnages. Choisissez le groupe :",
+        "newGroup": "Créer un groupe de jeu"
+      },
+      "createCharacter": "Créer un personnage",
+      "myTable": {
+        "title": "Ma table",
+        "subtitle": "Ce que vous avez en cours sur ce jeu",
+        "seeAll": "Tout voir",
+        "characters": "Mes personnages",
+        "noCharacters": "Aucun personnage sur ce jeu pour l'instant.",
+        "newCharacter": "Nouveau personnage",
+        "campaigns": "Mes campagnes",
+        "noCampaigns": "Aucune campagne en cours dans vos groupes.",
+        "startCampaign": "Lancer une campagne dans un de vos groupes",
+        "sessions": "{count, plural, =0 {Pas encore de séance} one {Séance #} other {Séance #}}",
+        "gm": "MJ : {name}",
+        "tracking": "Mon suivi de la gamme",
+        "trackingEmpty": "Rien de suivi pour l'instant : marquez un livre lu ou un scénario joué depuis la gamme.",
+        "range": "La gamme",
+        "trackingCount": "{count, plural, one {# titre} other {# titres}}",
+        "status": {
+          "toPlay": "À jouer",
+          "inProgress": "En cours",
+          "done": "Joués ou lus",
+          "abandoned": "Abandonnés"
+        }
+      },
+      "visitorTable": {
+        "title": "Votre table de {game}, au même endroit",
+        "text": "Créez vos personnages, tenez le journal de votre campagne avec votre groupe, et suivez les livres que vous possédez et les scénarios joués. Les fiches sont gratuites.",
+        "cta": "Créer mon premier personnage",
+        "login": "Se connecter"
+      },
+      "sheets": {
+        "title": "Fiches de personnage",
+        "seeAll": "Tous les modèles et pré-tirés",
+        "official": "Modèle officiel Joutes",
+        "community": "Modèle de joueur",
+        "pregen": "Pré-tiré",
+        "by": "par {name}",
+        "used": "utilisé {count, plural, one {# fois} other {# fois}}",
+        "create": "Créer avec ce modèle",
+        "use": "Utiliser",
+        "open": "Ouvrir",
+        "empty": "Pas encore de modèle pour ce jeu : créez le vôtre dans l'éditeur de modèles.",
+        "editor": "Créer un modèle"
+      },
+      "library": {
+        "everything": "Toute la librairie",
+        "title": "Librairie {game}",
+        "browse": "Tout parcourir",
+        "publish": "Publier une ressource",
+        "empty": "Aucune ressource partagée pour ce jeu pour l'instant. Soyez le premier !",
+        "all": "Tout"
+      },
+      "communityGroups": {
+        "title": "Groupes de jeu",
+        "description": "Retrouvez vos groupes, ou créez-en un pour lancer une campagne"
+      },
       "toolsPlay": {
         "title": "Jouer",
         "description": "Affrontez l'IA ou vos amis en ligne : le moteur applique les règles pour vous."
@@ -2089,7 +2153,7 @@
       },
       "toolsProducts": {
         "title": "Produits",
-        "description": "Explorez les boîtes et les figurines du jeu, et suivez ce que vous possédez"
+        "description": "Parcourez les produits du jeu et suivez ce que vous possédez"
       },
       "toolsBattleReports": {
         "title": "Rapports de bataille",
@@ -9384,8 +9448,12 @@
       "quizz": "Quiz",
       "loop": "Loupe",
       "scanner": "Scanner",
+      "characters": "Personnages",
+      "campaigns": "Campagnes",
+      "library": "Librairie",
       "collection": "Ma collection",
       "groups": {
+        "myTable": "Ma table",
         "discover": "Découvrir",
         "build": "Construire",
         "play": "Jouer",
@@ -9989,6 +10057,9 @@
       "note": "Rappel"
     },
     "list": {
+      "gameTitle": "Mes personnages de {game}",
+      "gameSubtitle": "Vos fiches pour ce jeu.",
+      "allCharacters": "Tous mes personnages",
       "title": "Mes personnages",
       "subtitle": "Vos fiches de jeu de rôle, toujours à jour, à la table comme entre deux séances.",
       "templates": "Mes modèles de fiche",

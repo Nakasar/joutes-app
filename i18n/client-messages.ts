@@ -34,7 +34,7 @@ export const SECTION_NAMESPACES = {
   cubes: ["Cubes", "Games"],
   decks: ["DeckComments", "Games", "PlayGroups"],
   events: ["EventCreate", "EventDetail", "EventsCalendar", "Tournaments"],
-  games: ["Collection", "Contributions", "Cubes", "Games", "Library", "Loans", "Wishlists"],
+  games: ["Characters", "Collection", "Contributions", "Cubes", "Games", "Library", "Loans", "Wishlists"],
   lairs: ["EventsCalendar", "Lairs"],
   library: ["Collection", "Games", "Library"],
   "play-groups": ["Characters", "Collection", "DeckComments", "Games", "Loans", "PlayGroups", "Wishlists"],

@@ -91,6 +91,9 @@ export type GameToolKey =
   | "quizz"
   | "loop"
   | "scanner"
+  | "characters"
+  | "campaigns"
+  | "library"
   | "collection";
 
 /**
@@ -98,9 +101,14 @@ export type GameToolKey =
  * présente en colonnes dans cet ordre ; `hub` et `collection` sont à part (la
  * fiche du jeu en tête, ce que je possède en pied).
  */
-export type GameToolGroup = "home" | "discover" | "build" | "play" | "reference" | "table" | "mine";
+export type GameToolGroup = "home" | "myTable" | "discover" | "build" | "play" | "reference" | "table" | "mine";
 
-export const GAME_TOOL_GROUPS: readonly GameToolGroup[] = ["discover", "build", "play", "reference", "table"];
+/**
+ * « Ma table » (personnages, campagnes) passe en tête : un jeu qui l'active
+ * est un jeu de rôle, et c'est ce qu'on y ouvre d'abord. Un rayon sans outil
+ * activé n'est pas montré, un jeu de cartes ne le voit donc pas.
+ */
+export const GAME_TOOL_GROUPS: readonly GameToolGroup[] = ["myTable", "discover", "build", "play", "reference", "table"];
 
 export type GameToolLink = {
   key: GameToolKey;
@@ -113,13 +121,13 @@ export type GameToolLink = {
  * utilisés. Le reste est à un clic, sur la fiche du jeu et dans le sélecteur
  * d'outil de ses pages.
  */
-export const MENU_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "meta", "play", "tournaments", "rules"];
+export const MENU_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "meta", "play", "tournaments", "characters", "campaigns", "library", "rules"];
 
 /**
  * Les raccourcis à droite du fil d'Ariane, dans cet ordre : les trois premiers
  * que le jeu ouvre, hors l'outil où l'on est.
  */
-export const SHORTCUT_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "play", "collection", "products", "rules"];
+export const SHORTCUT_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "play", "characters", "library", "collection", "products", "rules"];
 
 /**
  * Tous les outils d'un jeu, dans l'ordre et sous les conditions de sa fiche :
@@ -142,10 +150,14 @@ export function gameToolLinks(game: NavGame): GameToolLink[] {
     if (on) tools.push({ key, href, group });
   };
 
+  add(f.characters, "characters", `/games/${path}/characters`, "myTable");
+  add(f.campaigns, "campaigns", `/games/${path}/campaigns`, "myTable");
+
   add(f.cards, "cards", `/games/${path}/cards`, "discover");
   add(f.products, "products", `/games/${path}/products`, "discover");
   add(f.news, "news", `/games/${path}/news`, "discover");
   add(f.socialFeed, "social", `/games/${path}/social`, "discover");
+  add(f.library, "library", `/games/${path}/library`, "discover");
 
   add(f.decks, "decks", `/games/${path}/decks`, "build");
   add(f.meta, "meta", `/games/${path}/meta`, "build");

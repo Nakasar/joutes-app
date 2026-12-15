@@ -19,6 +19,8 @@ export default function CharactersClient({
   groups,
   pregens,
   canImport,
+  game,
+  initialCreating = false,
 }: {
   userId: string;
   characters: CharacterSummary[];
@@ -28,17 +30,32 @@ export default function CharactersClient({
   groups: GroupOption[];
   pregens: CharacterSummary[];
   canImport: boolean;
+  /** Sur la page d'un jeu : la liste ne porte que ses personnages, le titre le nomme. */
+  game?: { name: string };
+  /** Ouvre la création d'emblée (« Créer un personnage » depuis la fiche du jeu). */
+  initialCreating?: boolean;
 }) {
   const t = useTranslations("Characters.list");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(initialCreating);
   const [showArchived, setShowArchived] = useState(false);
   const list = showArchived ? archived : characters;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          <h1 className="text-2xl font-bold">{game ? t("gameTitle", { game: game.name }) : t("title")}</h1>
+          <p className="text-sm text-muted-foreground">
+            {game ? (
+              <>
+                {t("gameSubtitle")}{" "}
+                <Link href="/characters" className="text-primary hover:underline">
+                  {t("allCharacters")}
+                </Link>
+              </>
+            ) : (
+              t("subtitle")
+            )}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>

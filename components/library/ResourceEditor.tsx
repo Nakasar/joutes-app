@@ -71,6 +71,7 @@ export function ResourceEditor({
   quota: initialQuota,
   linkedProducts,
   subscriber,
+  initialGameId,
 }: {
   resource?: LibraryResource;
   userId: string;
@@ -79,6 +80,8 @@ export function ResourceEditor({
   quota: Quota;
   linkedProducts: EditorProduct[];
   subscriber: boolean;
+  /** Une nouvelle ressource publiée depuis la librairie d'un jeu part avec ce jeu. */
+  initialGameId?: string;
 }) {
   const t = useTranslations("Library");
   const locale = useLocale();
@@ -88,7 +91,7 @@ export function ResourceEditor({
   const [title, setTitle] = useState(resource?.title ?? "");
   const [summary, setSummary] = useState(resource?.summary ?? "");
   const [body, setBody] = useState(resource?.body ?? "");
-  const [gameId, setGameId] = useState(resource?.gameId ?? "");
+  const [gameId, setGameId] = useState(resource?.gameId ?? (initialGameId && games.some((entry) => entry.id === initialGameId) ? initialGameId : ""));
   const [products, setProducts] = useState<EditorProduct[]>(linkedProducts);
   const [language, setLanguage] = useState<ResourceLanguage>(resource?.language ?? (locale as ResourceLanguage) ?? "fr");
   const [visibility, setVisibility] = useState<ResourceVisibility>(resource?.visibility ?? "private");

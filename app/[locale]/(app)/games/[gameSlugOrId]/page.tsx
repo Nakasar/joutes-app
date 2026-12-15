@@ -9,7 +9,7 @@ import { GAME_TYPES } from "@/lib/constants/game-types.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
-import { Calendar, Users, MapPin } from "lucide-react";
+import { Calendar, Users, MapPin, UserRound, UsersRound } from "lucide-react";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
 import { getUserById } from "@/lib/db/users.ts";
@@ -33,6 +33,7 @@ import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { isCompanionGame } from "@/lib/companion/state";
 import RichText from "@/components/rich-text/RichText";
 import { markdownToText } from "@/lib/rich-text/markdown";
+import { GameLibrary, GameMyTable, GameSheets } from "./GameTableSections.tsx";
 
 interface GameDetailPageProps {
   params: Promise<{
@@ -80,6 +81,19 @@ const requireGame = cache(async (gameSlugOrId: string) => {
   return game;
 });
 
+/** Le compte du visiteur, lu une fois par rendu pour les sections « ma table ». */
+const viewerId = cache(async () => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  return session?.user?.id ?? null;
+});
+
+/**
+ * Au-delà, la description ne tient plus dans le héros : la section « À
+ * propos » la donne en entier, mise en forme. En deçà, elle répéterait mot
+ * pour mot ce que le héros vient d'afficher.
+ */
+const LONG_DESCRIPTION = 280;
+
 /**
  * Le portail d'un jeu, découpé par ce dont chaque section dépend.
  *
@@ -112,7 +126,14 @@ export default function GameDetailPage({ params }: GameDetailPageProps) {
           <GameLive params={params} />
         </Suspense>
 
-        <Suspense fallback={<GameSectionSkeleton cards={1} />}>
+        {/* Ce qui est à moi sur ce jeu d'abord, puis ce que le jeu propose :
+            chaque section suit son fanion (personnages, campagnes,
+            librairie) et disparaît sans lui. */}
+        <Suspense fallback={null}>
+          <GameTable params={params} />
+        </Suspense>
+
+        <Suspense fallback={null}>
           <GameAbout params={params} />
         </Suspense>
 
@@ -169,8 +190,10 @@ async function GameHero({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
 
+  // Sans bannière, 70 % d'écran de dégradé vide repoussaient tout le reste
+  // sous la ligne de flottaison : le héros se resserre sur son texte.
   return (
-    <div className="relative flex min-h-[max(70vh,500px)] items-end overflow-hidden">
+    <div className={`relative flex items-end overflow-hidden ${game.banner ? "min-h-[max(70vh,500px)]" : ""}`}>
       {game.banner ? (
         <div className="absolute inset-0">
           <img
@@ -192,7 +215,7 @@ async function GameHero({ params }: GameDetailPageProps) {
         <GameToolsNavBar gameSlug={game.slug ?? game.id} />
       </div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-8 pt-24 pb-16 space-y-6">
+      <div className={`relative z-10 w-full max-w-7xl mx-auto px-8 space-y-6 ${game.banner ? "pt-24 pb-16" : "pt-28 pb-4"}`}>
         {game.icon && (
           <div className="w-32 h-32 rounded-lg overflow-hidden shadow-2xl border-4 border-white/20">
             <img
@@ -213,7 +236,7 @@ async function GameHero({ params }: GameDetailPageProps) {
           </Badge>
         </div>
 
-        <p className="text-xl text-gray-200 max-w-3xl leading-relaxed drop-shadow-lg animate-fade-in animate-delay-200">
+        <p className="text-xl text-gray-200 max-w-3xl leading-relaxed drop-shadow-lg animate-fade-in animate-delay-200 line-clamp-4">
           {markdownToText(game.description)}
         </p>
 
@@ -221,6 +244,14 @@ async function GameHero({ params }: GameDetailPageProps) {
           {/* Les boutons de suivi demandent la session, et le compte derrière
               elle. Leur frontière est ici plutôt qu'autour du héros : le nom
               du jeu n'a aucune raison d'attendre l'identité du visiteur. */}
+          {game.features?.characters && (
+            <Link href={`/games/${game.slug ?? game.id}/characters?new=1`}>
+              <Button size="lg" className="px-8">
+                <UserRound className="h-5 w-5 mr-2" />
+                {t("detail.createCharacter")}
+              </Button>
+            </Link>
+          )}
           <Suspense fallback={<GameActionsSkeleton />}>
             <GameActions gameId={game.id} />
           </Suspense>
@@ -275,6 +306,10 @@ async function GameAbout({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
 
+  if (markdownToText(game.description ?? "").length <= LONG_DESCRIPTION) {
+    return null;
+  }
+
   return (
     <section className="space-y-6">
       <h2 className="text-3xl font-bold text-white">{t("detail.about")}</h2>
@@ -289,6 +324,31 @@ async function GameAbout({ params }: GameDetailPageProps) {
         </div>
       </div>
     </section>
+  );
+}
+
+async function GameTable({ params }: GameDetailPageProps) {
+  const { gameSlugOrId } = await params;
+  const game = await requireGame(gameSlugOrId);
+  const f = game.features ?? {};
+
+  // Les fanions avant la session : un jeu sans aucune de ces sections ne lit
+  // ni le compte ni la base, et sa fiche reste ce qu'elle était.
+  if (!f.characters && !f.campaigns && !f.library) {
+    return null;
+  }
+
+  // Le pilote Mongo touche à l'horloge en lisant, ce qu'un prérendu ne sait pas
+  // figer, et aucune frontière n'y change rien.
+  await connection();
+  const userId = await viewerId();
+
+  return (
+    <div className="space-y-16">
+      <GameMyTable game={game} userId={userId} />
+      <GameSheets game={game} userId={userId} />
+      <GameLibrary game={game} userId={userId} />
+    </div>
   );
 }
 
@@ -569,6 +629,9 @@ async function GameCommunity({ params }: GameDetailPageProps) {
     <section className="space-y-6">
       <h2 className="text-3xl font-bold text-white">{t("detail.communityTitle")}</h2>
       <div className="grid md:grid-cols-3 gap-6">
+        {/* Les parties en cours sont des rapports de bataille : sans eux, la
+            tuile mènerait à une liste toujours vide. */}
+        {game.features?.battleReports && (
         <Link href={`/game-matches?gameId=${game.id}`} className="group">
           <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/20 backdrop-blur-sm rounded-xl border border-blue-500/20 p-8 hover:border-blue-500/50 transition-all hover:scale-105">
             <Users className="h-12 w-12 text-blue-400 mb-4" />
@@ -576,6 +639,7 @@ async function GameCommunity({ params }: GameDetailPageProps) {
             <p className="text-gray-300">{t("detail.communityMatches.description")}</p>
           </div>
         </Link>
+        )}
 
         <Link href={`/events?gameId=${game.id}`} className="group">
           <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/20 backdrop-blur-sm rounded-xl border border-purple-500/20 p-8 hover:border-purple-500/50 transition-all hover:scale-105">
@@ -592,6 +656,16 @@ async function GameCommunity({ params }: GameDetailPageProps) {
             <p className="text-gray-300">{t("detail.communityLairs.description")}</p>
           </div>
         </Link>
+
+        {game.features?.campaigns && (
+          <Link href="/play-groups" className="group">
+            <div className="bg-gradient-to-br from-cyan-900/30 to-cyan-800/20 backdrop-blur-sm rounded-xl border border-cyan-500/20 p-8 hover:border-cyan-500/50 transition-all hover:scale-105">
+              <UsersRound className="h-12 w-12 text-cyan-400 mb-4" />
+              <h3 className="text-xl font-bold text-white mb-2">{t("detail.communityGroups.title")}</h3>
+              <p className="text-gray-300">{t("detail.communityGroups.description")}</p>
+            </div>
+          </Link>
+        )}
       </div>
     </section>
   );
