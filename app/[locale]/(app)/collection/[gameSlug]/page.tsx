@@ -10,6 +10,7 @@ import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
 import { getGameCollection } from "@/lib/db/collection.ts";
 import {
   collectionApiParams,
+  collectionBrowseKey,
   gameCollectionQuery,
   readCollectionBrowseState,
   writeCollectionBrowseState,
@@ -89,7 +90,11 @@ async function GameCollectionPageContent({
   return (
     <div className="container mx-auto space-y-4 p-4 sm:p-6">
       <GameToolsNavBar gameSlug={gameSlugOrId} currentTab="collection" />
+      {/* Next garde l'écran d'une visite à l'autre : sans cette clé, un lien vers
+          une autre recherche (une extension depuis la page Extensions) rouvrait
+          l'ancienne, qui effaçait le filtre de l'adresse. */}
       <GameCollectionBrowser
+        key={collectionBrowseKey(initialState)}
         gameSlug={gameSlugOrId}
         gameName={game.name}
         languages={game.languages}
