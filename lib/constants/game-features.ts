@@ -143,3 +143,113 @@ export function mergeGameFeatures(
 
   return Object.fromEntries([...preserved, ...enabled]);
 }
+
+/**
+ * Groupes de fonctionnalités : ce dont un genre de jeu a besoin, à cocher d'un
+ * coup depuis l'administration ou le panneau « Configurer le jeu ».
+ *
+ * Un groupe n'est pas enregistré : il se lit à partir des fanions. Il est donc
+ * « actif » quand toutes ses fonctionnalités le sont, « partiel » quand
+ * certaines seulement le sont — ce qui arrive dès qu'on en coupe une à la main.
+ * Le type du jeu ne coche rien tout seul : c'est l'admin qui décide.
+ *
+ * Une fonctionnalité peut appartenir à plusieurs groupes (Produits, Tournois).
+ * Celles qu'aucun groupe ne nomme vont dans « Hors groupe ».
+ */
+export const GAME_FEATURE_GROUPS = [
+  {
+    id: "rolePlaying",
+    label: "Jeu de rôle",
+    features: ["characters", "campaigns", "library", "products"],
+  },
+  {
+    id: "cardGame",
+    label: "Jeu de cartes",
+    features: ["cards", "collection", "decks", "deckChecker", "meta", "tournaments", "cubes"],
+  },
+  {
+    id: "miniatures",
+    label: "Figurines",
+    features: ["products", "battleReports", "tournaments"],
+  },
+  {
+    id: "rules",
+    label: "Règles",
+    features: ["rules", "policies", "quizz"],
+  },
+  {
+    id: "news",
+    label: "Actualités",
+    features: ["news", "socialFeed"],
+  },
+] as const satisfies readonly { id: string; label: string; features: readonly GameFeatureKey[] }[];
+
+export type GameFeatureGroupId = (typeof GAME_FEATURE_GROUPS)[number]["id"];
+
+export type GameFeatureGroup = {
+  id: GameFeatureGroupId | "other";
+  label: string;
+  features: readonly GameFeatureKey[];
+};
+
+/** Les groupes, suivis de « Hors groupe » pour ce qu'aucun ne nomme (Jouer). */
+export function gameFeatureGroups(): GameFeatureGroup[] {
+  const grouped = new Set<GameFeatureKey>(GAME_FEATURE_GROUPS.flatMap((group) => group.features));
+  const others = GAME_FEATURE_KEYS.filter((key) => !grouped.has(key));
+  return [
+    ...GAME_FEATURE_GROUPS,
+    ...(others.length > 0 ? [{ id: "other" as const, label: "Hors groupe", features: others }] : []),
+  ];
+}
+
+/** Le groupe qu'on propose d'activer quand un jeu prend ce type. */
+export const GROUP_FOR_GAME_TYPE: Partial<Record<string, GameFeatureGroupId>> = {
+  RolePlaying: "rolePlaying",
+  TCG: "cardGame",
+  Miniatures: "miniatures",
+};
+
+export type GameFeatureFlags = Partial<Record<GameFeatureKey, boolean>>;
+
+export type GroupState = "on" | "partial" | "off";
+
+/** Combien de fonctionnalités du groupe sont actives, et ce que cela donne. */
+export function groupState(
+  group: Pick<GameFeatureGroup, "features">,
+  features: GameFeatureFlags
+): { enabled: number; total: number; state: GroupState } {
+  const enabled = group.features.filter((key) => features[key] === true).length;
+  const total = group.features.length;
+  return { enabled, total, state: enabled === total ? "on" : enabled === 0 ? "off" : "partial" };
+}
+
+/**
+ * Les fanions après un clic sur l'interrupteur d'un groupe.
+ *
+ * Un groupe partiel ou éteint s'allume en entier : c'est le « tout d'un coup »
+ * demandé. Un groupe entièrement actif s'éteint, sauf les fonctionnalités
+ * qu'un autre groupe entièrement actif utilise aussi : couper « Figurines » ne
+ * doit pas retirer les Produits d'un jeu de rôle.
+ */
+export function toggleGroup(
+  group: GameFeatureGroup,
+  features: GameFeatureFlags,
+  groups: GameFeatureGroup[] = gameFeatureGroups()
+): GameFeatureFlags {
+  const next: GameFeatureFlags = { ...features };
+
+  if (groupState(group, features).state !== "on") {
+    for (const key of group.features) next[key] = true;
+    return next;
+  }
+
+  const kept = new Set<GameFeatureKey>(
+    groups
+      .filter((other) => other.id !== group.id && groupState(other, features).state === "on")
+      .flatMap((other) => other.features)
+  );
+  for (const key of group.features) {
+    if (!kept.has(key)) next[key] = false;
+  }
+  return next;
+}
