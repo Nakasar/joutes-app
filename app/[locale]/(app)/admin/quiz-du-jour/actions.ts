@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/middleware/admin.ts";
-import { dailyQuestionInputSchema, type DailyQuestionInput } from "@/lib/daily-quiz/schema";
-import { createQuestion, deleteQuestion, getQuestion, nextFreeDay, setQuestionStatus, updateQuestion } from "@/lib/db/daily-quiz";
-import { getRuling } from "@/lib/db/daily-quiz-rulings";
-import { convertRuling, otherLocales, translateQuestion } from "@/lib/daily-quiz/ai";
-import { decideContests, expandCardAnswers, type ContestDecision } from "@/lib/daily-quiz/service";
+import type { DailyQuestionInput } from "@/lib/daily-quiz/schema";
+import { deleteQuestion, getQuestion, nextFreeDay, setQuestionStatus } from "@/lib/db/daily-quiz";
+import { translateQuestion } from "@/lib/daily-quiz/ai";
+import { decideContests, type ContestDecision } from "@/lib/daily-quiz/service";
+import { convertRulingAs, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
 import { addDays, dayOf } from "@/lib/daily-quiz/days";
 import { getGameById } from "@/lib/db/games";
 import type { DailyQuestion, DailyTranslation } from "@/lib/daily-quiz/types";
@@ -36,55 +36,22 @@ function failure(error: unknown, fallback: string): { success: false; error: str
 
 export async function saveQuestionAction(id: string | null, raw: DailyQuestionInput): Promise<ActionResult<{ id: string }>> {
   try {
-    const authorId = await adminId();
-    const parsed = dailyQuestionInputSchema.safeParse(raw);
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      return { success: false, error: `${issue.path.join(" › ")} : ${issue.message}` };
-    }
-    const parts = await expandCardAnswers({ gameId: parsed.data.gameId, parts: parsed.data.parts as DailyQuestion["parts"] });
-    const input = { ...parsed.data, parts } as DailyQuestionInput;
-    const saved = id ? await updateQuestion(id, input) : await createQuestion(input, authorId);
-    if (!saved) return { success: false, error: "Question introuvable" };
-    refresh(saved.id);
-    return { success: true, value: { id: saved.id } };
+    const result = await saveDailyQuestionAs(id, raw, await adminId());
+    if (!result.success) return result;
+    refresh(result.value.id);
+    return { success: true, value: { id: result.value.id } };
   } catch (error) {
     return failure(error, "Enregistrement impossible");
   }
 }
 
-/**
- * Convertit un ruling en question par l'IA, la traduit dans les autres langues
- * du site, et la range « à relire ». Rien n'est posé aux joueurs avant qu'un
- * admin la passe « prête ».
- */
+/** Convertit un ruling en question à relire (voir `convertRulingAs`). */
 export async function convertRulingAction(gameId: string, errataId: string): Promise<ActionResult<{ id: string }>> {
   try {
-    const authorId = await adminId();
-    const ruling = await getRuling(errataId);
-    if (!ruling) return { success: false, error: "Ruling introuvable" };
-    const converted = await convertRuling(ruling, gameId);
-    const base = { ...converted, originalLang: ruling.originalLang };
-    const translations = await Promise.all(otherLocales(ruling.originalLang).map((lang) => translateQuestion(base, lang)));
-    const question = await createQuestion(
-      {
-        gameId,
-        status: "review",
-        source: { kind: "ruling", errataId },
-        title: converted.title,
-        situation: converted.situation,
-        parts: converted.parts,
-        explanation: converted.explanation,
-        ruleRefs: converted.ruleRefs,
-        difficulty: converted.difficulty,
-        expertOnly: false,
-        originalLang: ruling.originalLang,
-        translations,
-      } as DailyQuestionInput,
-      authorId
-    );
-    refresh(question.id);
-    return { success: true, value: { id: question.id } };
+    const result = await convertRulingAs(gameId, errataId, await adminId());
+    if (!result.success) return result;
+    refresh(result.value.id);
+    return { success: true, value: { id: result.value.id } };
   } catch (error) {
     return failure(error, "La conversion par l'IA a échoué");
   }
