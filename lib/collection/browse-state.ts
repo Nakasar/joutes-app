@@ -65,6 +65,20 @@ export function writeCollectionBrowseState(state: CollectionBrowseState): URLSea
 }
 
 /**
+ * La clé React de l'écran de collection pour l'état demandé par l'adresse.
+ *
+ * Avec cacheComponents, Next garde la page en vie (`<Activity>`) d'une visite à
+ * l'autre : un lien vers `/collection/<jeu>?setCode=OGN` réutilisait l'écran de
+ * la visite précédente, dont l'état — saisie vide — était aussitôt recopié dans
+ * l'adresse, effaçant le filtre. Changer de clé quand l'adresse demande autre
+ * chose repart de cet état ; un retour arrière, qui redonne la même adresse,
+ * garde l'écran tel qu'on l'avait laissé.
+ */
+export function collectionBrowseKey(state: CollectionBrowseState): string {
+  return writeCollectionBrowseState(state).toString();
+}
+
+/**
  * Les paramètres de l'API de collection pour cet état : la saisie et les
  * filtres partent tels quels, le serveur les lit avec la syntaxe commune.
  */

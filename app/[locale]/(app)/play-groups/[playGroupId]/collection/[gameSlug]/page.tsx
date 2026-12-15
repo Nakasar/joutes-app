@@ -9,7 +9,7 @@ import { Metadata } from "next/types";
 import { getPlayGroupByIdAndUser, isGameEnabledForPlayGroup } from "@/lib/db/play-groups.ts";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
 import { getGameCollection } from "@/lib/db/collection.ts";
-import { collectionApiParams, gameCollectionQuery, readCollectionBrowseState } from "@/lib/collection/browse-state.ts";
+import { collectionApiParams, collectionBrowseKey, gameCollectionQuery, readCollectionBrowseState } from "@/lib/collection/browse-state.ts";
 import { collectionQueryFromParams, getCollectionSearchSetup } from "@/lib/db/collection-search.ts";
 import { toURLSearchParams, type RawSearchParams } from "@/lib/navigation/url-query.ts";
 import GameCollectionBrowser from "@/app/[locale]/(app)/collection/[gameSlug]/GameCollectionBrowser.tsx";
@@ -70,7 +70,11 @@ async function PlayGroupGameCollectionPageContent({
 
   return (
     <div className="container mx-auto p-4 sm:p-6">
+      {/* Next garde l'écran d'une visite à l'autre : sans cette clé, un lien vers
+          une autre recherche (une extension depuis la page Extensions) rouvrait
+          l'ancienne, qui effaçait le filtre de l'adresse. */}
       <GameCollectionBrowser
+        key={collectionBrowseKey(initialState)}
         gameSlug={game.slug ?? game.id}
         gameName={game.name}
         languages={game.languages}
