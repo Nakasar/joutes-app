@@ -10,7 +10,12 @@ import type { DnpAction, DnpView } from "@/lib/engine/dnp/types";
 export function DnpSoloGame() {
   const cards = useDnpTableCards();
   return (
-    <KitSoloGame<DnpView, DnpAction> lobby="/games/dnp/play" storageKey={DNP_SOLO_STORAGE_KEY} open={openDnpTable}>
+    <KitSoloGame<DnpView, DnpAction>
+      lobby="/games/dnp/play"
+      storageKey={DNP_SOLO_STORAGE_KEY}
+      game="dnp"
+      open={openDnpTable}
+    >
       {(feed, after) => <DnpTable feed={feed} cards={cards} afterResult={after} />}
     </KitSoloGame>
   );

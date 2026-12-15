@@ -20,7 +20,13 @@ export type KitResult = { winners?: number[]; reason?: string } | null;
 export type KitRecord = { version?: number; config: { players: { name: string }[] }; seed: number; actions: unknown[] };
 
 /** Une partie gardée dans le navigateur. `seat` est `null` pour une partie entre IA. */
-export type KitSave = { seat: number | null; bots: (BotLevel | null)[]; record: KitRecord };
+export type KitSave = {
+  seat: number | null;
+  bots: (BotLevel | null)[];
+  record: KitRecord;
+  /** Où commencent les coups du joueur dans le journal (`lib/engine/undo.ts`). */
+  marks?: number[];
+};
 
 /** Une ligne du récit. `kind` : le type de l'évènement, pour le rythme. */
 export type KitJournalEntry = { key: number; text: string; kind: string; seat: number | null; event: unknown };

@@ -372,6 +372,7 @@ export function NeuroTable({ feed, cards, afterResult }: NeuroTableProps) {
         watching={watching}
         over={over}
         onConcede={() => act("Concede")}
+        onUndo={feed.undo}
       />
       <ol className="neuro-steps" aria-label={tn("steps")}>
         {NEURO_STEPS.map((entry, index) => (

@@ -335,6 +335,7 @@ export function DnpTable({ feed, cards, afterResult }: DnpTableProps) {
         watching={watching}
         over={over}
         onConcede={() => act({ type: "concede" })}
+        onUndo={feed.undo}
       />
       <div className="tk-layout">
         <div className="tk-scene">

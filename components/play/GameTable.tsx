@@ -25,6 +25,7 @@ import {
   Star,
   Swords,
   Trash2,
+  Undo2,
   WifiOff,
   Zap,
   type LucideIcon,
@@ -41,6 +42,8 @@ import { TableFx } from "@/components/play/TableFx";
 import { HandFan, PointRails, TableScene } from "@/components/play/TableScene";
 import { ToldText } from "@/components/play/ToldText";
 import type { GameFeed } from "@/components/play/game-feed";
+import { UndoNotice } from "@/components/play/UndoNotice";
+import { useUndoKey } from "@/components/play/useUndoKey";
 import { usePacedFeed, type Ghost, type PacedFeed } from "@/components/play/usePacedFeed";
 import { useSpaceKey } from "@/components/play/useSpaceKey";
 import { Badge } from "@/components/ui/badge";
@@ -401,6 +404,7 @@ export function GameTable({ feed, cards, afterResult, note, watch }: GameTablePr
   useSpaceKey(
     passChoice && !hasAck && !paying && !pending && !watch && !paced.busy ? () => act(passChoice.action) : null,
   );
+  useUndoKey(!watch && feed.undo && !feed.undoAsk ? feed.undo : null);
 
   if (!view) {
     return (
@@ -920,6 +924,13 @@ export function GameTable({ feed, cards, afterResult, note, watch }: GameTablePr
             data-play-sheet
             className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card bg-gradient-to-b from-primary/15 to-card p-4 shadow-lg max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:pb-6 max-lg:shadow-2xl"
           >
+            <UndoNotice
+              seat={feed.seat}
+              ask={feed.undoAsk}
+              end={feed.undoEnd}
+              answer={feed.answerUndo}
+              names={view.players.map((player) => player.name)}
+            />
             {feed.status === "reconnecting" && (
               <p className="flex items-center gap-2 text-sm text-amber-500">
                 <WifiOff className="size-4" aria-hidden />
@@ -1082,7 +1093,24 @@ export function GameTable({ feed, cards, afterResult, note, watch }: GameTablePr
 
           <Journal entries={journal} told={told} colorOf={colorOf} />
 
-          {!spectator && !view.result && <Concede onConcede={() => act({ type: "concede" })} />}
+          {!spectator && !view.result && (
+            <div className="flex flex-row flex-wrap items-center gap-2">
+              {feed.undo && !watch && !feed.undoAsk && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground"
+                  title={t("undo.hint")}
+                  onClick={feed.undo}
+                  data-play-undo
+                >
+                  <Undo2 aria-hidden />
+                  {t("undo.action")}
+                </Button>
+              )}
+              <Concede onConcede={() => act({ type: "concede" })} />
+            </div>
+          )}
         </aside>
 
         <Dialog open={inspected !== null} onOpenChange={(open) => !open && setInspected(null)}>
