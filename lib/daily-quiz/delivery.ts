@@ -6,9 +6,9 @@ import { isDiscordDmConfigured, sendDiscordDm } from "@/lib/discord/dm";
 import { findUserIdByDiscordId } from "@/lib/db/discord-notifications";
 import { joutesBaseUrl } from "@/lib/notifications/discord-message";
 import { discordIdsOf, listDueSubscriptions, markSent } from "@/lib/db/content-subscriptions";
-import { getAnswersFor, getDay, getQuestion, listStreaks } from "@/lib/db/daily-quiz";
+import { currentStreak, getAnswersFor, getDay, getQuestion, getStreak } from "@/lib/db/daily-quiz";
 import { getGameById } from "@/lib/db/games";
-import { dayOf, hourOf, liveStreak } from "./days";
+import { dayOf, hourOf } from "./days";
 import { correctAnswerText } from "./grade";
 import { localizeQuestion } from "./view";
 import { dailyAnswerReply, dailyQuestionDm, parseAnswerCustomId } from "./discord";
@@ -113,10 +113,10 @@ async function deliverGame(
     if (subscription.channels.discord && discordReady) {
       const discordId = (await discordIdsOf([userId])).get(userId);
       if (discordId) {
-        const streak = (await listStreaks(userId)).find((entry) => entry.gameId === gameId) ?? null;
+        const streak = await currentStreak(await getStreak(userId, gameId), day);
         const result = await sendDiscordDm(
           discordId,
-          dailyQuestionDm(localized, { gameName: game.name, url, streak: liveStreak(streak, day) })
+          dailyQuestionDm(localized, { gameName: game.name, url, streak })
         );
         if (result.ok) summary.discord += 1;
       }

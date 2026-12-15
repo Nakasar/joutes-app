@@ -37,23 +37,38 @@ export function addDays(day: string, days: number): string {
  */
 export function nextStreak(
   previous: Pick<DailyStreak, "current" | "best" | "lastDay"> | null,
-  day: string
+  day: string,
+  /** Une question a-t-elle été posée entre la dernière réponse et `day` (exclus) ? Sinon la série continue. */
+  postedBetween = true
 ): { current: number; best: number; lastDay: string } {
   if (!previous) return { current: 1, best: 1, lastDay: day };
   if (previous.lastDay === day) return { current: previous.current, best: previous.best, lastDay: day };
   // Une réponse plus ancienne que la dernière ne refait pas la série.
   if (previous.lastDay > day) return { current: previous.current, best: previous.best, lastDay: previous.lastDay };
-  const current = previous.lastDay === addDays(day, -1) ? previous.current + 1 : 1;
+  const continues = previous.lastDay === addDays(day, -1) || (!!previous.lastDay && !postedBetween);
+  const current = continues ? previous.current + 1 : 1;
   return { current, best: Math.max(previous.best, current), lastDay: day };
 }
 
 /**
  * La série telle qu'on l'affiche aujourd'hui : elle tient tant que la dernière
  * réponse date d'aujourd'hui ou d'hier (il reste la journée pour la prolonger),
- * et retombe à 0 au-delà.
+ * ou si aucune question n'a été posée depuis (choix de Kevin, 2026-12-15 : un
+ * jour sans question, faute de réserve, ne casse pas la série). Elle retombe à 0
+ * sinon.
  */
-export function liveStreak(streak: Pick<DailyStreak, "current" | "lastDay"> | null, today: string): number {
+export function liveStreak(
+  streak: Pick<DailyStreak, "current" | "lastDay"> | null,
+  today: string,
+  /** Une question a-t-elle été posée entre la dernière réponse et aujourd'hui (exclus) ? */
+  postedBetween = true
+): number {
   if (!streak) return 0;
-  if (streak.lastDay === today || streak.lastDay === addDays(today, -1)) return streak.current;
-  return 0;
+  if (streak.lastDay >= addDays(today, -1)) return streak.current;
+  return postedBetween ? 0 : streak.current;
+}
+
+/** Faut-il demander à la base si une question a été posée depuis la dernière réponse ? */
+export function streakGapToCheck(streak: Pick<DailyStreak, "lastDay"> | null, day: string): boolean {
+  return !!streak?.lastDay && streak.lastDay < addDays(day, -1);
 }

@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Link } from "@/i18n/navigation";
 import { getAllGames } from "@/lib/db/games";
 import { listUserSubscriptions } from "@/lib/db/content-subscriptions";
-import { listStreaks } from "@/lib/db/daily-quiz";
-import { dayOf, liveStreak } from "@/lib/daily-quiz/days";
+import { currentStreak, listStreaks } from "@/lib/db/daily-quiz";
+import { dayOf } from "@/lib/daily-quiz/days";
 import SubscribeControl from "./SubscribeControl";
 
 /**
@@ -24,6 +24,9 @@ export default async function AccountDailyQuizSection({ userId, hasDiscord }: { 
   if (!quizGames.length) return null;
   const today = dayOf();
   // Les jeux suivis d'abord, puis les autres.
+  const currents = new Map(
+    await Promise.all(streaks.map(async (streak) => [streak.gameId, await currentStreak(streak, today)] as const))
+  );
   const ordered = [...quizGames].sort((a, b) => Number(subscriptions.some((s) => s.gameId === b.id)) - Number(subscriptions.some((s) => s.gameId === a.id)));
 
   return (
@@ -39,8 +42,7 @@ export default async function AccountDailyQuizSection({ userId, hasDiscord }: { 
         {!hasDiscord && <p className="pb-3 text-sm text-muted-foreground">{t("discordHint")}</p>}
         {ordered.map((game) => {
           const subscription = subscriptions.find((entry) => entry.gameId === game.id);
-          const streak = streaks.find((entry) => entry.gameId === game.id);
-          const current = liveStreak(streak ?? null, today);
+          const current = currents.get(game.id) ?? 0;
           return (
             <div key={game.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

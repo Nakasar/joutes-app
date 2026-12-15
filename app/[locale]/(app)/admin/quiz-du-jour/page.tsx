@@ -104,9 +104,22 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
         ))}
       </div>
 
+      {readyFree < 7 && (
+        <div role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+          <p className="font-medium">
+            {readyFree === 0
+              ? `Plus aucune question prête pour ${game.name} : le quiz du jour sera vide dès demain.`
+              : `Plus que ${readyFree} question${readyFree > 1 ? "s" : ""} prête${readyFree > 1 ? "s" : ""} pour ${game.name} : le quiz du jour sera vide dans ${readyFree} jour${readyFree > 1 ? "s" : ""}.`}
+          </p>
+          <p className="text-muted-foreground">
+            Un jour sans question ne casse pas la série des joueurs, mais ils n&apos;ont rien à jouer. Convertissez des rulings ou écrivez des questions.
+          </p>
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-4">
         <Stat label="Questions prêtes" value={readyFree} hint={readyFree < 7 ? "Moins d'une semaine d'avance" : `${readyFree} jours d'avance`} warn={readyFree < 7} />
-        <Stat label="Bonus Joutes Expert prêtes" value={readyExpert} />
+        <Stat label="Bonus Joutes Expert prêtes" value={readyExpert} warn={readyExpert < 7} />
         <Stat label="Abonnés" value={subscribers} />
         <Stat label="Contestations ouvertes" value={counts.contestsOpen} warn={counts.contestsOpen > 0} />
       </div>

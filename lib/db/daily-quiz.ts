@@ -2,7 +2,7 @@ import "server-only";
 
 import db from "@/lib/mongodb";
 import { ObjectId, type AnyBulkWriteOperation, type Collection, type Document, type Filter } from "mongodb";
-import { nextStreak } from "@/lib/daily-quiz/days";
+import { liveStreak, nextStreak, streakGapToCheck } from "@/lib/daily-quiz/days";
 import { gradeDailyQuestion } from "@/lib/daily-quiz/grade";
 import { encodeCursor, type Page, type PageCursor } from "@/lib/daily-quiz/cursor";
 import type {
@@ -424,6 +424,26 @@ export async function getStreak(userId: string, gameId: string): Promise<DailySt
   return streak;
 }
 
+/**
+ * Une question du jour (la gratuite) a-t-elle été posée pour ce jeu strictement
+ * entre deux jours ? Un jour vide (réserve épuisée) ou jamais tiré ne compte pas.
+ */
+export async function questionPostedBetween(gameId: string, after: string, before: string): Promise<boolean> {
+  if (!after || after >= before) return false;
+  const found = await days().findOne(
+    { gameId, day: { $gt: after, $lt: before }, questionId: { $ne: null } },
+    { projection: { _id: 1 } }
+  );
+  return !!found;
+}
+
+/** La série affichée aujourd'hui, jours sans question compris. */
+export async function currentStreak(streak: DailyStreak | null, today: string): Promise<number> {
+  if (!streak) return 0;
+  const posted = streakGapToCheck(streak, today) ? await questionPostedBetween(streak.gameId, streak.lastDay, today) : true;
+  return liveStreak(streak, today, posted);
+}
+
 export async function listStreaks(userId: string): Promise<DailyStreak[]> {
   const docs = await streaks().find({ userId }).toArray();
   return docs.map(({ _id: _ignored, updatedAt: _updated, ...streak }) => streak);
@@ -469,7 +489,8 @@ export async function recordAnswer(
   );
 
   const previous = await getStreak(userId, question.gameId);
-  const next = counted ? nextStreak(previous, day) : null;
+  const posted = counted && streakGapToCheck(previous, day) ? await questionPostedBetween(question.gameId, previous!.lastDay, day) : true;
+  const next = counted ? nextStreak(previous, day, posted) : null;
   await streaks().updateOne(
     { userId, gameId: question.gameId },
     {

@@ -41,6 +41,14 @@ describe("série", () => {
     assert.equal(liveStreak(streak, "2026-12-16"), 0);
     assert.equal(liveStreak(null, "2026-12-16"), 0);
   });
+
+  it("tient et continue après des jours sans question (réserve épuisée)", () => {
+    const streak = { current: 4, best: 4, lastDay: "2026-12-14" };
+    assert.equal(liveStreak(streak, "2026-12-17", false), 4);
+    assert.equal(nextStreak(streak, "2026-12-17", false).current, 5);
+    assert.equal(nextStreak(streak, "2026-12-17", true).current, 1);
+    assert.equal(nextStreak(null, "2026-12-17", false).current, 1);
+  });
 });
 
 const part = (fields: Partial<DailyPart> & Pick<DailyPart, "type">): DailyPart => ({ id: "p", prompt: "?", ...fields });

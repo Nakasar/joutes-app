@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { errorResponse, quizGame, sessionUserId, unauthorized } from "@/lib/daily-quiz/http";
 import { subscriptionInputSchema } from "@/lib/daily-quiz/schema";
 import { deleteSubscription, listUserSubscriptions, upsertSubscription } from "@/lib/db/content-subscriptions";
-import { listStreaks } from "@/lib/db/daily-quiz";
+import { currentStreak, listStreaks } from "@/lib/db/daily-quiz";
 import { getGameSummariesByIds } from "@/lib/db/games";
-import { dayOf, liveStreak } from "@/lib/daily-quiz/days";
+import { dayOf } from "@/lib/daily-quiz/days";
 import { isSubscriptionKind } from "@/lib/daily-quiz/subscriptions";
 
 /**
@@ -19,7 +19,7 @@ export async function GET() {
     const games = await getGameSummariesByIds([...new Set(subscriptions.map((subscription) => subscription.gameId))]);
     const today = dayOf();
     return NextResponse.json({
-      items: subscriptions.map((subscription) => {
+      items: await Promise.all(subscriptions.map(async (subscription) => {
         const game = games.find((entry) => entry.id === subscription.gameId);
         const streak = streaks.find((entry) => entry.gameId === subscription.gameId);
         return {
@@ -28,9 +28,9 @@ export async function GET() {
           game: game ? { id: game.id, slug: game.slug, name: game.name, icon: game.icon } : null,
           channels: subscription.channels,
           hour: subscription.hour,
-          streak: streak ? { current: liveStreak(streak, today), best: streak.best } : null,
+          streak: streak ? { current: await currentStreak(streak, today), best: streak.best } : null,
         };
-      }),
+      })),
     });
   } catch (error) {
     return errorResponse(error, "abonnements");

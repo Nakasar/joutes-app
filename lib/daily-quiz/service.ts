@@ -7,6 +7,7 @@ import { getCardsByIds, getCardsByNames } from "@/lib/db/cards";
 import {
   closeContests,
   confirmQuestion,
+  currentStreak,
   contestQuestion,
   getAnswer,
   getAnswersFor,
@@ -23,7 +24,7 @@ import { getUserSubscription } from "@/lib/db/content-subscriptions";
 import { userHasEntitlement } from "@/lib/subscriptions/access";
 import { notifyUser } from "@/lib/services/notifications";
 import { grantReputation } from "@/lib/contributions/service";
-import { dayOf, liveStreak } from "./days";
+import { dayOf } from "./days";
 import { cleanAnswers } from "./grade";
 import { toQuestionView, type DailyQuestionView } from "./view";
 import type { DailyAnswers, DailyQuestion } from "./types";
@@ -123,7 +124,7 @@ export async function getToday(gameId: string, userId: string | null, lang: Loca
     day: today,
     question,
     expert: bonus ? (bonusView ? { locked: false, question: bonusView } : { locked: true }) : null,
-    streak: streak ? { current: liveStreak(streak, today), best: streak.best, answered: streak.answered, found: streak.found } : null,
+    streak: streak ? { current: await currentStreak(streak, today), best: streak.best, answered: streak.answered, found: streak.found } : null,
     subscription,
     cards,
     isExpert: expert,
@@ -168,7 +169,7 @@ export async function answerQuestion(questionId: string, userId: string, rawAnsw
     already: recorded.already,
     question: view,
     streak: recorded.streak
-      ? { current: liveStreak(recorded.streak, today), best: recorded.streak.best, answered: recorded.streak.answered, found: recorded.streak.found }
+      ? { current: await currentStreak(recorded.streak, today), best: recorded.streak.best, answered: recorded.streak.answered, found: recorded.streak.found }
       : null,
     cards: await cardsFor([view], question.gameId),
   };
