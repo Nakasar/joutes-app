@@ -33,6 +33,8 @@ import {
   TextInputBuilder
 } from "@discordjs/builders";
 import {getErratasByCardId} from "@/lib/db/erratas";
+import {answerFromDiscord} from "@/lib/daily-quiz/delivery";
+import {DISCORD_ANSWER_PREFIX} from "@/lib/daily-quiz/discord";
 import {Game} from "@/lib/types/Game";
 import {
   addParticipantToEvent,
@@ -345,6 +347,22 @@ async function handleComponentInteraction(
 }
 
 async function handleComponentButtonInteraction(interaction: APIMessageComponentButtonInteraction) {
+  if (interaction.data.custom_id.startsWith(DISCORD_ANSWER_PREFIX)) {
+    // Réponse au quiz du jour, depuis le message privé envoyé aux abonnés.
+    // Discord veut une réponse en 3 s : on accuse réception d'abord (réponse
+    // différée, visible du seul joueur), puis on remplace ce message d'attente.
+    await rest.post(Routes.interactionCallback(interaction.id, interaction.token), { body: { type: 5, data: { flags: 64 } } });
+    let data: Awaited<ReturnType<typeof answerFromDiscord>>;
+    try {
+      data = await answerFromDiscord(interaction.data.custom_id, interaction.user?.id || interaction.member?.user?.id);
+    } catch (error) {
+      console.error("Quiz du jour : réponse Discord en échec", error);
+      data = { content: "Une erreur est survenue. Réessayez sur joutes.app.", flags: 64 };
+    }
+    const { flags: _flags, ...message } = data;
+    await rest.patch(Routes.webhookMessage(interaction.application_id, interaction.token, "@original"), { body: message });
+    return NextResponse.json({success: true}, {status: 200});
+  }
   if (interaction.data.custom_id.startsWith("event-registration-")) {
     const discordUserId = interaction.user?.id || interaction.member?.user?.id;
     const user = await findLinkedJoutesUser(discordUserId);

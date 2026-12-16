@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/middleware/admin.ts";
+import { countDailyQuizAttention } from "@/lib/db/daily-quiz";
 import { countPendingReportedContents } from "@/lib/db/reports.ts";
 import { countLairsNeedingAttention } from "@/lib/db/lairs.ts";
 import { countProposals } from "@/lib/db/contribution-proposals.ts";
@@ -65,16 +66,18 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
 
   // Les compteurs du menu : ce qui attend une décision, visible depuis
   // n'importe quelle page de l'administration.
-  const [reports, lairs, contributions] = await Promise.all([
+  const [reports, lairs, contributions, dailyQuiz] = await Promise.all([
     countPendingReportedContents(),
     countLairsNeedingAttention(),
     // Les propositions qui attendent un admin : avis partagés, Chevalier manquant, ou sans avis depuis 7 jours.
     countProposals({ needsAdmin: true }),
+    // Quiz du jour : questions à relire et questions contestées pas encore tranchées.
+    countDailyQuizAttention(),
   ]);
 
   return (
     <>
-      <AdminSidebar badges={{ reports, lairs, contributions }} />
+      <AdminSidebar badges={{ reports, lairs, contributions, dailyQuiz }} />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2.5 sm:px-8">
           <AdminCommandPalette />

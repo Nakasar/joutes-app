@@ -195,5 +195,19 @@ export async function readMetric(
       return one(await count("contributionProposals", { authorId: userId, status: "published", kind: "card.translation" }));
     case "contributions.reviews":
       return one(await count("contributionReviews", { reviewerId: userId, rewarded: true }));
+    case "quiz.streak": {
+      // La meilleure série, tous jeux confondus : une série se compte par jeu.
+      const [best] = await db
+        .collection("dailyQuizStreaks")
+        .find({ userId }, { projection: { best: 1 } })
+        .sort({ best: -1 })
+        .limit(1)
+        .toArray();
+      return one(Number(best?.best ?? 0));
+    }
+    case "quiz.answered":
+      return one(await count("dailyQuestionAnswers", { userId }));
+    case "quiz.found":
+      return one(await count("dailyQuestionAnswers", { userId, found: true }));
   }
 }

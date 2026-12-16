@@ -94,6 +94,9 @@ export const mcpLinks = {
         ),
     adminGlossary: (gameId: string, lang: string, env?: Env) =>
         joutesUrl(`/admin/translations/glossary?gameId=${segment(gameId)}&lang=${segment(lang)}`, env),
+    adminDailyQuiz: (gameSlugOrId: string, view?: string, env?: Env) =>
+        joutesUrl(`/admin/quiz-du-jour?jeu=${segment(gameSlugOrId)}${view ? `&vue=${segment(view)}` : ""}`, env),
+    adminDailyQuestion: (questionId: string, env?: Env) => joutesUrl(`/admin/quiz-du-jour/${segment(questionId)}`, env),
     adminLair: (lairId: string, env?: Env) => joutesUrl(`/admin/lairs/${segment(lairId)}`, env),
     adminTournamentDefaults: (gameId: string, env?: Env) => joutesUrl(`/admin/tournaments/${segment(gameId)}`, env),
     adminAchievement: (achievementId: string, env?: Env) =>

@@ -96,6 +96,9 @@ export const SUBSCRIPTION_PLANS = {
     // outils MCP (`lib/meta/access.ts`). Réservée à Expert seul : c'est un outil
     // de joueur, comme la simulation. Les gestionnaires de la méta
     // (`metaDecks:manage`) la voient aussi, pour vérifier ce qu'ils importent.
+    // `sub:daily-quiz` : les questions du jour réservées à Joutes Expert (une
+    // question en plus ce jour-là, et ces questions dans les archives). Le quiz
+    // du jour lui-même reste gratuit pour tous (`lib/daily-quiz/`).
     entitlements: [
       "sub:poster-styles",
       "sub:poster-library",
@@ -105,6 +108,7 @@ export const SUBSCRIPTION_PLANS = {
       "sub:play-filmed",
       "sub:meta",
       "sub:sheet-import",
+      "sub:daily-quiz",
     ],
     permissions: ["trades:full_history", "collection:advanced"],
     tone: "amethyst",

@@ -171,10 +171,10 @@ async function refreshTrust(userId: string, now: Date) {
  * Ajoute de la Réputation, note la ligne au journal, et annonce un nouveau rang.
  * Une perte de rang (annulation, sanction) ne s'annonce pas : le journal la garde.
  */
-async function grantReputation(
+export async function grantReputation(
   userId: string,
   delta: number,
-  entry: { type: "published" | "reverted" | "review-reward" | "admin-adjust"; proposalId?: ObjectId; byId?: string; note?: string },
+  entry: { type: "published" | "reverted" | "review-reward" | "admin-adjust" | "quiz-contest"; proposalId?: ObjectId; byId?: string; note?: string },
   now: Date
 ) {
   if (delta === 0) {
