@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { TE_DEUM_DATA as data } from "./data.ts";
-import { autoBonus, emptyDraft, evaluateDraft, formatPurse, questionnaireFor, randomStage, statDice, type TeDeumDraft } from "./engine.ts";
+import { autoBonus, emptyDraft, evaluateDraft, formatPurse, questionnaireFor, randomStage, statDice, statLevel, type TeDeumDraft } from "./engine.ts";
 import { customSkillProblem, teDeumSheetValues, TE_DEUM_SHEET_ROWS, TE_DEUM_TEMPLATE_ID } from "./sheet.ts";
 import type { Sex, SkillEntry } from "./types.ts";
+import { computeSheet } from "../../compute.ts";
 import { cleanFieldValue } from "../../ops.ts";
 import { templateFields } from "../../template.ts";
 import { getOfficialTemplate, officialBody } from "../../templates/index.ts";
@@ -148,9 +149,13 @@ describe("parcours complets", () => {
 });
 
 describe("fiche officielle", () => {
-  it("aucune caractéristique n'est bornée : au-delà de 6, les dés restent vides", () => {
-    assert.deepEqual(statDice(6), ["1D20", "1D4"]);
-    assert.deepEqual(statDice(7), ["", ""]);
+  it("les dés suivent les paliers du livre : 1, 2, 3, 4 à 6, 7 à 11, 12 et plus", () => {
+    assert.deepEqual(statDice(0), ["", ""]);
+    assert.deepEqual(statDice(3), ["1D8", "1D10"]);
+    assert.deepEqual(statDice(6), ["1D10", "1D8"]);
+    assert.deepEqual(statDice(7), ["1D12", "1D6"]);
+    assert.deepEqual(statDice(12), ["1D20", "1D4"]);
+    assert.equal(statLevel("Savoir", 5), "Lettré");
   });
 
   it("les compétences imprimées suivent le modèle", () => {
@@ -178,8 +183,25 @@ describe("fiche officielle", () => {
         }
       }
       assert.equal(values.savoir, result.stats.Savoir);
-      assert.match(String(values.de_savoir), /^1d\d+$/);
+      assert.equal(values.de_savoir, undefined, "le dé se calcule sur la fiche");
     }
+  });
+
+  it("la fiche calcule dé, dé négatif et attribut comme la table du livre", () => {
+    const body = officialBody(getOfficialTemplate(TE_DEUM_TEMPLATE_ID)!, "fr");
+    for (let score = 0; score <= 13; score += 1) {
+      const computed = computeSheet(body, { savoir: score, adresse: score }, {});
+      const [plus, minus] = statDice(score);
+      assert.equal(computed.value("de_savoir"), plus.replace("1D", "D"), `dé pour ${score}`);
+      assert.equal(computed.value("de_negatif_savoir"), minus.replace("1D", "D"), `dé négatif pour ${score}`);
+      assert.equal(computed.value("attribut_savoir"), statLevel("Savoir", score), `attribut pour ${score}`);
+      assert.equal(computed.value("attribut_adresse"), statLevel("Adresse", score));
+    }
+    const computed = computeSheet(body, { savoir: 5 }, {});
+    assert.deepEqual(
+      ["qualite_savoir", "de_savoir", "de_negatif_savoir", "attribut_savoir"].map((key) => computed.value(key)),
+      ["Bon", "D10", "D8", "Lettré"],
+    );
   });
 
   it("une compétence personnelle prend les points bonus de sa caractéristique et va sur la fiche", () => {

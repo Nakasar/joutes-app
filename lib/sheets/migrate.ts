@@ -34,6 +34,7 @@ function formulasOf(field: SheetField): unknown {
   switch (field.type) {
     case "number":
     case "dice":
+    case "text":
       return field.formula;
     case "stat":
       return field.mod;

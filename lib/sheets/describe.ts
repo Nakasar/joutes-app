@@ -9,7 +9,7 @@ import { templateFields } from "./template.ts";
 export function valueShape(field: SheetField): string | null {
   switch (field.type) {
     case "text":
-      return "texte";
+      return field.formula ? null : "texte";
     case "number":
       if (field.formula) return null;
       return "nombre";

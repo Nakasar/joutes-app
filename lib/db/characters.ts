@@ -72,6 +72,7 @@ function hasFormula(field: SheetField): boolean {
   switch (field.type) {
     case "number":
     case "dice":
+    case "text":
       return Boolean(field.formula);
     case "stat":
       return Boolean(field.mod);
