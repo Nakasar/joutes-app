@@ -10192,6 +10192,15 @@
         "noCampaign": "None",
         "create": "Create {name}'s sheet",
         "created": "Sheet created",
+        "customTitle": "Eigene Fertigkeiten",
+        "customHint": "Eine Fertigkeit, die nicht im Buch steht (eine seltene Sprache, Wissen aus eurer Kampagne…): Sie wird auf dem Bogen unter ihrem Attribut eingetragen.",
+        "customName": "Name der Fertigkeit",
+        "customStat": "Attribut",
+        "customRank": "Rang",
+        "customAdd": "Hinzufügen",
+        "customRemove": "{name} entfernen",
+        "customKnown": "Diese Fertigkeit gibt es schon im Buch.",
+        "customDuplicate": "Diese Fertigkeit wurde schon hinzugefügt.",
         "back": "Go back"
       },
       "summary": {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle, Sparkles, X } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,7 @@ import {
   type TeDeumStageDraft,
   type TeDeumStep,
 } from "@/lib/sheets/wizards/te-deum/engine";
-import { teDeumSheetValues, TE_DEUM_TEMPLATE_ID } from "@/lib/sheets/wizards/te-deum/sheet";
+import { CUSTOM_RANK_MAX, customSkillProblem, teDeumSheetValues, TE_DEUM_TEMPLATE_ID } from "@/lib/sheets/wizards/te-deum/sheet";
 import type { SkillEntry } from "@/lib/sheets/wizards/te-deum/types";
 import { FONTS } from "@/components/characters/sheet-theme";
 import { sheetFetch } from "@/components/characters/api";
@@ -139,7 +139,7 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
           onRestart={restart}
           resumed={resumed}
           bonus={<BonusStep draft={draft} setDraft={setDraft} result={result} />}
-          sheet={<SheetStep draft={draft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
+          sheet={<SheetStep draft={draft} setDraft={setDraft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
         />
       </div>
     );
@@ -174,7 +174,7 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
           {stageIndex >= 0 && <StageStep index={stageIndex} draft={draft} setDraft={setDraft} result={result} />}
           {step === "job" && <JobStep draft={draft} setDraft={setDraft} result={result} />}
           {step === "bonus" && <BonusStep draft={draft} setDraft={setDraft} result={result} />}
-          {step === "sheet" && <SheetStep draft={draft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
+          {step === "sheet" && <SheetStep draft={draft} setDraft={setDraft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
 
           {step !== "identity" && step !== "sheet" && (
             <div className="flex flex-wrap justify-between gap-2">
@@ -806,7 +806,19 @@ function Summary({ draft, result }: { draft: TeDeumDraft; result: TeDeumResult }
   );
 }
 
-function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { draft: TeDeumDraft; result: TeDeumResult; campaigns: { id: string; name: string }[]; gameId: string; userId: string; onCreated: (id: string) => void }) {
+function SheetStep({
+  draft,
+  setDraft,
+  result,
+  campaigns,
+  gameId,
+  userId,
+  onCreated,
+}: {
+  draft: TeDeumDraft;
+  setDraft: SetDraft;
+  result: TeDeumResult;
+  campaigns: { id: string; name: string }[]; gameId: string; userId: string; onCreated: (id: string) => void }) {
   const t = useTranslations("Characters.wizard.sheet");
   const sexLabel = useTranslations("Characters.wizard.identity")(draft.sex === "H" ? "male" : "female");
   const [campaignId, setCampaignId] = useState("");
@@ -855,7 +867,9 @@ function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { dr
                 <br />
                 <span className="italic opacity-80">{statLevel(stat, value)}</span> <span className="font-mono text-[11px] opacity-80">{plus} / {minus}</span>
               </div>
-              <p className="min-w-0 flex-[1_1_280px] text-[15px] leading-snug">{skills.map(([name, rank]) => `${name} ${rank}`).join(" · ")}</p>
+              <p className="min-w-0 flex-[1_1_280px] text-[15px] leading-snug">
+                {[...skills.map(([name, rank]) => `${name} ${rank}`), ...(draft.custom ?? []).filter((item) => item.stat === stat && item.name.trim()).map((item) => `${item.name.trim()} ${item.rank}`)].join(" · ")}
+              </p>
             </div>
           );
         })}
@@ -904,6 +918,7 @@ function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { dr
           </ul>
           <p className="text-xs text-muted-foreground">{t("untouched")}</p>
         </Panel>
+        <CustomSkills draft={draft} setDraft={setDraft} />
         <Panel className="space-y-3">
           {campaigns.length > 0 && (
             <label className="block space-y-1.5 text-sm font-medium">
@@ -925,5 +940,90 @@ function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { dr
         </Panel>
       </aside>
     </div>
+  );
+}
+
+/** Les compétences personnelles : hors du livre, ajoutées à la main avant de créer la fiche. */
+function CustomSkills({ draft, setDraft }: { draft: TeDeumDraft; setDraft: SetDraft }) {
+  const t = useTranslations("Characters.wizard.sheet");
+  const custom = draft.custom ?? [];
+  const [name, setName] = useState("");
+  const [stat, setStat] = useState<string>(DATA.stats[0]);
+  const [rank, setRank] = useState(1);
+  const problem = name.trim() ? customSkillProblem(name, custom) : null;
+  const clamp = (value: number) => Math.min(CUSTOM_RANK_MAX, Math.max(1, Math.round(value) || 1));
+  const change = (position: number, patch: Partial<{ stat: string; rank: number }>) =>
+    setDraft((value) => ({ ...value, custom: (value.custom ?? []).map((item, k) => (k === position ? { ...item, ...patch } : item)) }));
+  function add() {
+    if (customSkillProblem(name, custom)) return;
+    setDraft((value) => ({ ...value, custom: [...(value.custom ?? []), { name: name.trim(), stat, rank: clamp(rank) }] }));
+    setName("");
+    setRank(1);
+  }
+  return (
+    <Panel className="space-y-3 text-sm">
+      <div>
+        <h3 className="font-semibold">{t("customTitle")}</h3>
+        <p className="text-xs text-muted-foreground">{t("customHint")}</p>
+      </div>
+      {custom.length > 0 && (
+        <ul className="space-y-2">
+          {custom.map((item, position) => (
+            <li key={`${item.name}-${position}`} className="flex flex-wrap items-center gap-2 border-t pt-2 first:border-t-0 first:pt-0">
+              <span className="w-full font-medium break-words">{item.name}</span>
+              <select
+                aria-label={t("customStat")}
+                className="flex-1 rounded-md border bg-background px-1.5 py-1"
+                value={item.stat}
+                onChange={(event) => change(position, { stat: event.target.value })}
+              >
+                {DATA.stats.map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
+              </select>
+              <Input
+                aria-label={t("customRank")}
+                type="number"
+                min={1}
+                max={CUSTOM_RANK_MAX}
+                className="h-8 w-16"
+                value={item.rank}
+                onChange={(event) => change(position, { rank: clamp(Number(event.target.value)) })}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={t("customRemove", { name: item.name })}
+                onClick={() => setDraft((value) => ({ ...value, custom: (value.custom ?? []).filter((_, k) => k !== position) }))}
+              >
+                <X />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          add();
+        }}
+      >
+        <Input placeholder={t("customName")} aria-label={t("customName")} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} aria-invalid={!!problem} />
+        {problem && <p className="text-xs text-destructive">{t(problem === "known" ? "customKnown" : "customDuplicate")}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label={t("customStat")} className="flex-1 rounded-md border bg-background px-2 py-1.5" value={stat} onChange={(event) => setStat(event.target.value)}>
+            {DATA.stats.map((option) => (
+              <option key={option}>{option}</option>
+            ))}
+          </select>
+          <Input aria-label={t("customRank")} type="number" min={1} max={CUSTOM_RANK_MAX} className="h-9 w-16" value={rank} onChange={(event) => setRank(clamp(Number(event.target.value)))} />
+          <Button type="submit" variant="outline" size="sm" disabled={!name.trim() || !!problem}>
+            <Plus /> {t("customAdd")}
+          </Button>
+        </div>
+      </form>
+    </Panel>
   );
 }

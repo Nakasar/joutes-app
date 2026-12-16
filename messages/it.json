@@ -10192,6 +10192,15 @@
         "noCampaign": "None",
         "create": "Create {name}'s sheet",
         "created": "Sheet created",
+        "customTitle": "Abilità personali",
+        "customHint": "Un'abilità che non è nel libro (una lingua rara, un sapere della vostra campagna…): viene aggiunta alla scheda sotto la sua caratteristica.",
+        "customName": "Nome dell'abilità",
+        "customStat": "Caratteristica",
+        "customRank": "Grado",
+        "customAdd": "Aggiungi",
+        "customRemove": "Rimuovi {name}",
+        "customKnown": "Questa abilità esiste già nel libro.",
+        "customDuplicate": "Questa abilità è già stata aggiunta.",
         "back": "Go back"
       },
       "summary": {

@@ -10192,6 +10192,15 @@
         "noCampaign": "Aucune",
         "create": "Créer la fiche de {name}",
         "created": "Fiche créée",
+        "customTitle": "Compétences personnelles",
+        "customHint": "Une compétence hors du livre (une langue rare, un savoir de votre campagne…) : elle s'ajoute sur la fiche sous sa caractéristique.",
+        "customName": "Nom de la compétence",
+        "customStat": "Caractéristique",
+        "customRank": "Rang",
+        "customAdd": "Ajouter",
+        "customRemove": "Retirer {name}",
+        "customKnown": "Cette compétence existe déjà dans le livre.",
+        "customDuplicate": "Cette compétence est déjà ajoutée.",
         "back": "Revenir en arrière"
       },
       "summary": {

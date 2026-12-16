@@ -10192,6 +10192,15 @@
         "noCampaign": "None",
         "create": "Create {name}'s sheet",
         "created": "Sheet created",
+        "customTitle": "Custom skills",
+        "customHint": "A skill that isn't in the book (a rare language, lore from your campaign…): it is added to the sheet under its characteristic.",
+        "customName": "Skill name",
+        "customStat": "Characteristic",
+        "customRank": "Rank",
+        "customAdd": "Add",
+        "customRemove": "Remove {name}",
+        "customKnown": "This skill already exists in the book.",
+        "customDuplicate": "This skill has already been added.",
         "back": "Go back"
       },
       "summary": {
