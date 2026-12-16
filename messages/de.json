@@ -10349,7 +10349,8 @@
         "recap": "Zusammenfassung der SL"
       },
       "groupTab": "Tagebuch",
-      "groupHint": "Das Kampagnentagebuch, Sitzung für Sitzung. Private Notizen der Spieler erscheinen nicht, auch nicht für die SL."
+      "groupHint": "Das Kampagnentagebuch, Sitzung für Sitzung. Private Notizen der Spieler erscheinen nicht, auch nicht für die SL.",
+      "truncated": "Nur die 500 neuesten Notizen werden angezeigt: die ältesten Sitzungen können leer wirken."
     },
     "sheet": {
       "back": "Meine Charaktere",

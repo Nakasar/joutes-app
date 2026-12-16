@@ -78,9 +78,14 @@ export async function getCharacterNotebook(characterId: string, userId: string):
     .collection(NOTES)
     .find({ characterId: character.id, campaignId: { $exists: false } })
     .sort({ createdAt: -1 })
-    .limit(PAGE_LIMIT)
+    .limit(PAGE_LIMIT + 1)
     .toArray();
-  return { viewerId: userId, notes: await toNotes(docs), character: { id: character.id.toString(), name: character.name } };
+  return {
+    viewerId: userId,
+    notes: await toNotes(docs.slice(0, PAGE_LIMIT)),
+    character: { id: character.id.toString(), name: character.name },
+    ...(docs.length > PAGE_LIMIT ? { truncated: true } : {}),
+  };
 }
 
 /**
@@ -95,9 +100,16 @@ export async function getCampaignJournal(campaignId: string, userId: string): Pr
     .collection(NOTES)
     .find({ campaignId: new ObjectId(found.campaign.id), $or: [{ visibility: "table" }, { authorId: userId }] })
     .sort({ session: -1, createdAt: -1 })
-    .limit(PAGE_LIMIT)
+    .limit(PAGE_LIMIT + 1)
     .toArray();
-  return { viewerId: userId, notes: await toNotes(docs), campaign: campaignInfo(found.campaign, found.playGroupName, userId) };
+  // Au-delà de PAGE_LIMIT, les plus anciennes séances ne sont pas chargées : on le dit.
+  const truncated = docs.length > PAGE_LIMIT;
+  return {
+    viewerId: userId,
+    notes: await toNotes(docs.slice(0, PAGE_LIMIT)),
+    campaign: campaignInfo(found.campaign, found.playGroupName, userId),
+    ...(truncated ? { truncated: true } : {}),
+  };
 }
 
 export type JournalNoteInput = {
@@ -183,30 +195,37 @@ export async function updateJournalNote(noteId: string, userId: string, input: J
   if (input.kind) set.kind = input.kind;
   let campaignId: string | undefined = doc.campaignId?.toString();
   let campaign: Campaign | null = null;
-  if (input.campaignId) {
+  if (campaignId) {
+    // Une note déjà dans un journal ne se reprend que si l'on est encore à cette table.
+    const found = await memberCampaign(campaignId, userId);
+    if (!found) throw new JournalError("Campagne introuvable.", 404);
+    campaign = found.campaign;
+  }
+  let visibility: JournalVisibility | undefined = input.visibility;
+  if (input.campaignId && input.campaignId !== campaignId) {
     const found = await memberCampaign(input.campaignId, userId);
     if (!found) throw new JournalError("Campagne introuvable.", 404);
     campaign = found.campaign;
     campaignId = campaign.id;
     set.campaignId = new ObjectId(campaign.id);
     set.session = sessionFor(campaign, input.session);
-  } else if (input.session !== undefined && campaignId) {
-    campaign = await getCampaign(campaignId);
-    if (campaign) set.session = sessionFor(campaign, input.session);
+    // Une note qui change de table redevient privée, sauf choix explicite de l'auteur.
+    visibility ??= "private";
+  } else if (input.session !== undefined && campaign) {
+    set.session = sessionFor(campaign, input.session);
   }
   const kind = (set.kind ?? doc.kind) as JournalKind;
   if (kind === "recap") {
-    if (!campaignId) throw new JournalError("Le résumé de séance va dans le journal d'une campagne.");
-    campaign ??= await getCampaign(campaignId);
-    if (!campaign || campaign.gmUserId !== userId) throw new JournalError("Seul le MJ écrit le résumé de séance.", 403);
+    if (!campaign) throw new JournalError("Le résumé de séance va dans le journal d'une campagne.");
+    if (campaign.gmUserId !== userId) throw new JournalError("Seul le MJ écrit le résumé de séance.", 403);
     set.visibility = "table";
-  } else if (input.visibility) {
+  } else if (visibility) {
     // Un carnet reste privé : on ne partage qu'une note rangée dans un journal.
-    set.visibility = campaignId ? input.visibility : "private";
+    set.visibility = campaignId ? visibility : "private";
   }
-  await db.collection(NOTES).updateOne({ _id }, { $set: set });
-  const updated = await db.collection(NOTES).findOne({ _id });
-  return (await toNotes([updated!]))[0];
+  const updated = await db.collection(NOTES).findOneAndUpdate({ _id, authorId: userId }, { $set: set }, { returnDocument: "after" });
+  if (!updated) throw new JournalError("Note introuvable.", 404);
+  return (await toNotes([updated]))[0];
 }
 
 export async function deleteJournalNote(noteId: string, userId: string): Promise<void> {

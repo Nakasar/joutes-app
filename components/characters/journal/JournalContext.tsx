@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { sheetFetch } from "@/components/characters/api";
 import type { JournalChoices, JournalKind, JournalNote, JournalPage, JournalSource, JournalVisibility } from "@/lib/types/Journal";
 
@@ -21,7 +21,8 @@ type JournalState = {
   /** Garde le brouillon dans le carnet ou le journal ouvert ; rend la note écrite. */
   save: (session?: number) => Promise<JournalNote | null>;
   saving: boolean;
-  update: (noteId: string, patch: Partial<Pick<JournalNote, "text" | "kind" | "visibility">> & { campaignId?: string; session?: number }) => Promise<void>;
+  /** Rend vrai si la note a été enregistrée. */
+  update: (noteId: string, patch: Partial<Pick<JournalNote, "text" | "kind" | "visibility">> & { campaignId?: string; session?: number }) => Promise<boolean>;
   remove: (noteId: string) => Promise<void>;
   /** Monte à chaque « Nouvelle note » (bouton, touche N) : le champ de saisie visible se met au point. */
   noteRequest: number;
@@ -29,6 +30,14 @@ type JournalState = {
 };
 
 const JournalContext = createContext<JournalState | null>(null);
+
+/** Les journaux qui ont un envoi en cours (verrou synchrone, une entrée par fournisseur). */
+const sending = new Set<string>();
+function tryLock(key: string): boolean {
+  if (sending.has(key)) return false;
+  sending.add(key);
+  return true;
+}
 
 export function useJournal(): JournalState {
   const value = useContext(JournalContext);
@@ -69,13 +78,26 @@ export function JournalProvider({ characterId, campaignId, children }: { charact
   const fallback: JournalSource = campaignId || !characterId ? { type: "campaign", id: campaignId ?? "" } : { type: "character", id: characterId };
   const [source, setSourceState] = useState<JournalSource>(fallback);
   const [choices, setChoices] = useState<JournalChoices | null>(null);
-  const [page, setPage] = useState<JournalPage | null>(null);
+  // La page est rangée avec le journal qui l'a produite : pendant un changement de
+  // journal, on n'affiche pas les notes de l'ancien comme si elles étaient du nouveau.
+  const [loaded, setLoaded] = useState<{ source: JournalSource; page: JournalPage } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
+  const [rawDraft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const [noteRequest, setNoteRequest] = useState(0);
   const current = useRef(source);
+  const lockKey = useId();
+  const page = useMemo(() => (loaded && loaded.source === source ? loaded.page : null), [loaded, source]);
+  // Le résumé n'est permis qu'au MJ du journal ouvert : ailleurs, le brouillon redevient une note privée.
+  const canRecap = page?.campaign?.isGm ?? false;
+  const draft = useMemo<JournalDraft>(
+    () => (rawDraft.kind === "recap" && page && !canRecap ? { ...rawDraft, kind: "note", visibility: "private" } : rawDraft),
+    [rawDraft, page, canRecap],
+  );
+  const setPage = useCallback((change: (value: JournalPage) => JournalPage) => {
+    setLoaded((value) => (value ? { ...value, page: change(value.page) } : value));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +124,7 @@ export function JournalProvider({ characterId, campaignId, children }: { charact
     sheetFetch<JournalPage>(sourceUrl(source))
       .then((next) => {
         if (cancelled) return;
-        setPage(next);
+        setLoaded({ source, page: next });
         setError(null);
       })
       .catch((reason: Error) => {
@@ -120,8 +142,8 @@ export function JournalProvider({ characterId, campaignId, children }: { charact
     (next: JournalSource) => {
       setLoading(true);
       setSourceState(next);
-      // Le partage n'a de sens que dans un journal : le carnet reste privé.
-      if (next.type === "character") setDraft((value) => ({ ...value, visibility: "private", kind: value.kind === "recap" ? "note" : value.kind }));
+      // Chaque journal repart d'une note privée : rien n'est partagé sans le choisir là.
+      setDraft((value) => ({ ...value, visibility: "private", kind: value.kind === "recap" ? "note" : value.kind }));
       if (!characterId) return;
       try {
         window.localStorage.setItem(storageKey(characterId), JSON.stringify(next));
@@ -135,7 +157,8 @@ export function JournalProvider({ characterId, campaignId, children }: { charact
   const save = useCallback(
     async (session?: number) => {
       const text = draft.text.trim();
-      if (!text || saving) return null;
+      // Verrou synchrone : deux appuis sur Entrée avant le rendu suivant ne font qu'une note.
+      if (!text || !tryLock(lockKey)) return null;
       setSaving(true);
       const target = current.current;
       try {
@@ -149,44 +172,47 @@ export function JournalProvider({ characterId, campaignId, children }: { charact
             visibility: draft.visibility,
           },
         });
-        setPage((value) => (value && current.current === target ? { ...value, notes: [note, ...value.notes] } : value));
-        setDraft((value) => ({ ...EMPTY_DRAFT, visibility: value.visibility, kind: "note" }));
+        if (current.current === target) setPage((value) => ({ ...value, notes: [note, ...value.notes] }));
+        // La note suivante repart privée ; ce qu'on a tapé pendant l'envoi est gardé.
+        setDraft((value) => (value.text.trim() === text ? EMPTY_DRAFT : { ...value, kind: "note", visibility: "private" }));
         setError(null);
         return note;
       } catch (reason) {
         setError((reason as Error).message);
         return null;
       } finally {
+        sending.delete(lockKey);
         setSaving(false);
       }
     },
-    [characterId, draft, saving],
+    [characterId, draft, setPage, lockKey],
   );
 
   const update = useCallback<JournalState["update"]>(async (noteId, patch) => {
     try {
       const { note } = await sheetFetch<{ note: JournalNote }>(`/api/journal/${noteId}`, { method: "PATCH", json: patch });
       setPage((value) => {
-        if (!value) return value;
         // Une note rangée dans un autre journal quitte celui qu'on regarde.
         const here = current.current;
         const stays = here.type === "campaign" ? note.campaignId === here.id : !note.campaignId;
         return { ...value, notes: stays ? value.notes.map((item) => (item.id === note.id ? note : item)) : value.notes.filter((item) => item.id !== note.id) };
       });
       setError(null);
+      return true;
     } catch (reason) {
       setError((reason as Error).message);
+      return false;
     }
-  }, []);
+  }, [setPage]);
 
   const remove = useCallback(async (noteId: string) => {
     try {
       await sheetFetch(`/api/journal/${noteId}`, { method: "DELETE" });
-      setPage((value) => (value ? { ...value, notes: value.notes.filter((item) => item.id !== noteId) } : value));
+      setPage((value) => ({ ...value, notes: value.notes.filter((item) => item.id !== noteId) }));
     } catch (reason) {
       setError((reason as Error).message);
     }
-  }, []);
+  }, [setPage]);
 
   const requestNote = useCallback(() => setNoteRequest((value) => value + 1), []);
 

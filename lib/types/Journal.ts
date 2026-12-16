@@ -50,6 +50,8 @@ export type JournalPage = {
   notes: JournalNote[];
   campaign?: JournalCampaignInfo;
   character?: { id: string; name: string };
+  /** Vrai quand les plus anciennes notes n'ont pas été chargées. */
+  truncated?: boolean;
 };
 
 /** Ce qu'un personnage peut ouvrir à côté de sa fiche : son carnet, et les journaux des campagnes de mes groupes. */

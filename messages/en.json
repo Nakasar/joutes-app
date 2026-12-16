@@ -10349,7 +10349,8 @@
         "recap": "GM recap"
       },
       "groupTab": "Journal",
-      "groupHint": "The campaign journal, session by session. Players' private notes are not shown, not even to the GM."
+      "groupHint": "The campaign journal, session by session. Players' private notes are not shown, not even to the GM.",
+      "truncated": "Only the 500 most recent notes are shown: the oldest sessions may look empty."
     },
     "sheet": {
       "back": "My characters",

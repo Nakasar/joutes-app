@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Minimize2, PanelLeft, PenLine, Sun, X } from "lucide-react";
@@ -145,6 +145,23 @@ export type SessionSummaryItem = { key: string; label: string; value: string };
  * La fiche en plein écran : une barre fine en haut, le panneau Séance en
  * colonne à gauche sur un écran large ou en paysage, en tiroir en bas sinon.
  */
+/** Garde Tab et Maj+Tab dans le dialogue ouvert. */
+function trapFocus(event: ReactKeyboardEvent, container: HTMLElement) {
+  const items = [...container.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter(
+    (item) => !item.hasAttribute("disabled") && item.offsetParent !== null,
+  );
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 export function FullscreenSheet({
   name,
   subtitle,
@@ -175,6 +192,13 @@ export function FullscreenSheet({
   const [mode, setMode] = useState<"sheet" | "journal">("sheet");
   const [tab, setTab] = useState<"session" | "notes">(session ? "session" : "notes");
   const [noteSheet, setNoteSheet] = useState(false);
+  const noteSheetRef = useRef<HTMLElement>(null);
+  // À la fermeture de la feuille de note, le focus revient où il était.
+  useEffect(() => {
+    if (!noteSheet) return;
+    const before = document.activeElement as HTMLElement | null;
+    return () => before?.focus?.();
+  }, [noteSheet]);
   const drawerId = useId();
   const requestNote = journal?.requestNote;
 
@@ -270,7 +294,7 @@ export function FullscreenSheet({
           <Button
             type="button"
             variant={panel ? "secondary" : "outline"}
-            className="hidden h-10 sheet-wide:inline-flex"
+            className="hidden h-10 shrink sheet-wide:inline-flex"
             aria-pressed={panel}
             aria-label={t("panel")}
             onClick={() => setPanel((value) => !value)}
@@ -279,7 +303,7 @@ export function FullscreenSheet({
           </Button>
         )}
         {journal && (
-          <Button type="button" className="hidden h-10 sm:inline-flex" onClick={newNote} title={tj("newNoteHint")}>
+          <Button type="button" className="hidden h-10 shrink sm:inline-flex" onClick={newNote} title={tj("newNoteHint")}>
             <PenLine /> {tj("newNote")}
           </Button>
         )}
@@ -312,11 +336,20 @@ export function FullscreenSheet({
         <div className="sheet-wide:hidden">
           <button type="button" aria-label={tj("closeNote")} className="fixed inset-0 z-50 bg-black/55" onClick={() => setNoteSheet(false)} />
           <section
+            ref={noteSheetRef}
             role="dialog"
             aria-modal="true"
+            // Les raccourcis de la page (F, J, N, Échap) se taisent tant qu'un dialogue est ouvert.
+            data-state="open"
             aria-label={tj("newNote")}
             onKeyDown={(event) => {
-              if (event.key === "Escape") setNoteSheet(false);
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setNoteSheet(false);
+              } else if (event.key === "Tab") {
+                trapFocus(event, event.currentTarget);
+              }
             }}
             className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-2xl border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,.45)]"
           >

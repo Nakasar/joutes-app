@@ -10349,7 +10349,8 @@
         "recap": "Riassunto del master"
       },
       "groupTab": "Diario",
-      "groupHint": "Il diario della campagna, sessione per sessione. Le note private dei giocatori non compaiono, nemmeno al master."
+      "groupHint": "Il diario della campagna, sessione per sessione. Le note private dei giocatori non compaiono, nemmeno al master.",
+      "truncated": "Sono mostrate solo le 500 note più recenti: le sessioni più vecchie possono sembrare vuote."
     },
     "sheet": {
       "back": "I miei personaggi",

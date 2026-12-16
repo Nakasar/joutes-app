@@ -153,6 +153,8 @@ export function NoteComposer({
     useJournal();
   const area = useRef<HTMLTextAreaElement>(null);
   const seen = useRef(noteRequest);
+  // Plusieurs compositeurs peuvent être montés à la fois (panneau caché, feuille de note).
+  const fieldId = useId();
   const inCampaign = source.type === "campaign";
   const isGm = Boolean(page?.campaign?.isGm);
   const kinds: JournalKind[] =
@@ -185,12 +187,12 @@ export function NoteComposer({
         void submit();
       }}
     >
-      <label className="sr-only" htmlFor={`${noteRequest}-note`}>
+      <label className="sr-only" htmlFor={fieldId}>
         {t("composer")}
       </label>
       <textarea
         ref={area}
-        id={`${noteRequest}-note`}
+        id={fieldId}
         value={draft.text}
         rows={2}
         maxLength={4000}
@@ -214,7 +216,7 @@ export function NoteComposer({
         className="min-h-11 w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
       <div
-        role="radiogroup"
+        role="group"
         aria-label={t("kind")}
         className="flex flex-wrap gap-1.5"
       >
@@ -222,8 +224,7 @@ export function NoteComposer({
           <button
             key={kind}
             type="button"
-            role="radio"
-            aria-checked={draft.kind === kind}
+            aria-pressed={draft.kind === kind}
             onClick={() =>
               setDraft({
                 ...draft,
@@ -291,7 +292,7 @@ export function NoteComposer({
 }
 
 /** Une note : qui, quand, partagée ou non ; son auteur la reprend, la partage, la range dans un journal ou l'efface. */
-export function NoteCard({ note }: { note: JournalNote }) {
+export function NoteCard({ note, label }: { note: JournalNote; label?: string }) {
   const t = useTranslations("Characters.journal");
   const { choices, update, remove, page } = useJournal();
   const when = useWhen();
@@ -304,10 +305,17 @@ export function NoteCard({ note }: { note: JournalNote }) {
   const shared = note.visibility === "table";
 
   return (
-    <article className="flex flex-col gap-1.5 rounded-xl bg-card px-3 py-2.5 text-sm ring-1 ring-border">
+    <article
+      className={cn(
+        "flex flex-col gap-1.5 rounded-xl px-3 py-2.5 text-sm",
+        label
+          ? "border border-dashed bg-card/60"
+          : "bg-card ring-1 ring-border",
+      )}
+    >
       <div className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
         <KindTag kind={note.kind} />
-        <span>{when(note.createdAt)}</span>
+        <span>{label ?? when(note.createdAt)}</span>
         {who && (
           <>
             <span aria-hidden>·</span>
@@ -336,7 +344,8 @@ export function NoteCard({ note }: { note: JournalNote }) {
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            void update(note.id, { text }).then(() => setEditing(false));
+            // L'éditeur ne se ferme que si la note est bien enregistrée.
+            void update(note.id, { text }).then((ok) => ok && setEditing(false));
           }}
         >
           <label className="sr-only" htmlFor={`edit-${note.id}`}>
@@ -465,8 +474,8 @@ export function NoteCard({ note }: { note: JournalNote }) {
               size="sm"
               className="h-9 justify-start text-left"
               onClick={() =>
-                void update(note.id, { campaignId: campaign.id }).then(() =>
-                  setMoving(false),
+                void update(note.id, { campaignId: campaign.id }).then(
+                  (ok) => ok && setMoving(false),
                 )
               }
             >
@@ -622,6 +631,25 @@ export function JournalView() {
     return out;
   }, [inSession]);
   const characterName = choices?.character?.name || page?.character?.name || "";
+  // Une campagne terminée n'est plus proposée dans les choix : on garde quand même
+  // celle qui est ouverte, pour pouvoir parcourir ses séances.
+  const navCampaigns = useMemo(() => {
+    const list = characterId
+      ? (choices?.campaigns ?? [])
+      : (choices?.campaigns ?? []).filter((item) => item.id === source.id);
+    if (campaign && !list.some((item) => item.id === campaign.id)) {
+      return [
+        ...list,
+        {
+          id: campaign.id,
+          name: campaign.name,
+          playGroupName: campaign.playGroupName ?? "",
+          linked: false,
+        },
+      ];
+    }
+    return list;
+  }, [characterId, choices, source.id, campaign]);
 
   return (
     <div className="flex min-h-full flex-col gap-4 md:flex-row">
@@ -664,10 +692,7 @@ export function JournalView() {
             </>
           )}
           {/* Depuis le groupe, le journal est celui de la campagne ouverte : seules ses séances. */}
-          {(characterId
-            ? choices?.campaigns
-            : choices?.campaigns.filter((item) => item.id === source.id)
-          )?.map((item) => {
+          {navCampaigns.map((item) => {
             const open = source.type === "campaign" && source.id === item.id;
             return (
               <div key={item.id} className="flex flex-col">
@@ -779,21 +804,23 @@ export function JournalView() {
           </header>
         )}
 
+        {page?.truncated && (
+          <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+            {t("truncated")}
+          </p>
+        )}
+
+        {/* Le MJ reprend ou efface ses résumés d'ici, séances passées comprises. */}
         {[...recaps, ...(previousRecap ? [previousRecap] : [])].map((recap) => (
-          <div
+          <NoteCard
             key={recap.id}
-            className="rounded-xl border border-dashed bg-card/60 px-3 py-2.5 text-sm"
-          >
-            <KindTag kind="recap" className="mr-2" />
-            <span className="text-xs text-muted-foreground">
-              {recap.session !== session
+            note={recap}
+            label={
+              recap.session !== session
                 ? t("previously", { session: recap.session ?? 1 })
-                : t("recapOf", { session: recap.session ?? 1 })}
-            </span>
-            <p className="mt-1.5 whitespace-pre-wrap leading-relaxed">
-              {recap.text}
-            </p>
-          </div>
+                : t("recapOf", { session: recap.session ?? 1 })
+            }
+          />
         ))}
 
         <div className="flex flex-wrap items-center gap-1.5">
