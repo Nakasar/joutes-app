@@ -3,15 +3,16 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { CharacterError } from "@/lib/db/characters";
 import { CampaignError } from "@/lib/db/campaigns";
+import { JournalError } from "@/lib/db/journal";
 import { SheetTemplateError } from "@/lib/db/sheet-templates";
 import { SheetOpError } from "@/lib/sheets/ops";
 
-/** Un refus (fiche, modèle, campagne) rendu avec son statut ; toute autre erreur est une 500 journalisée. */
+/** Un refus (fiche, modèle, campagne, journal) rendu avec son statut ; toute autre erreur est une 500 journalisée. */
 export function sheetErrorResponse(error: unknown, context: string): NextResponse {
   if (error instanceof SheetTemplateError) {
     return NextResponse.json({ error: error.message, issues: error.issues }, { status: error.status });
   }
-  if (error instanceof CharacterError || error instanceof CampaignError) {
+  if (error instanceof CharacterError || error instanceof CampaignError || error instanceof JournalError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof SheetOpError) {

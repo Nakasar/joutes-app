@@ -47,4 +47,14 @@ export const CHARACTER_INDEXES: IndexDefinition[] = [
     keys: { playGroupId: 1, status: 1, updatedAt: -1 },
     why: "Les campagnes d'un groupe de jeu",
   },
+  {
+    collection: "journal-notes",
+    keys: { characterId: 1, campaignId: 1, createdAt: -1 },
+    why: "Le carnet d'un personnage (ses notes hors de tout journal)",
+  },
+  {
+    collection: "journal-notes",
+    keys: { campaignId: 1, session: -1, createdAt: -1 },
+    why: "Le journal d'une campagne, séance par séance",
+  },
 ];

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHARACTER_VISIBILITIES } from "@/lib/types/Character";
+import { JOURNAL_KINDS, JOURNAL_VISIBILITIES } from "@/lib/types/Journal";
 import { sheetOpsSchema } from "@/lib/sheets/ops";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Identifiant invalide");
@@ -63,4 +64,21 @@ export const campaignSchema = z.object({
 export const closeSessionSchema = z.object({
   xp: z.number().int().min(0).max(1_000_000).optional(),
   label: z.string().trim().max(80).optional(),
+});
+
+export const journalNoteSchema = z.object({
+  characterId: objectId.optional(),
+  campaignId: objectId.optional(),
+  session: z.number().int().min(1).max(10_000).optional(),
+  kind: z.enum(JOURNAL_KINDS).optional(),
+  text: z.string().max(4000),
+  visibility: z.enum(JOURNAL_VISIBILITIES).optional(),
+});
+
+export const journalNoteUpdateSchema = z.object({
+  text: z.string().max(4000).optional(),
+  kind: z.enum(JOURNAL_KINDS).optional(),
+  visibility: z.enum(JOURNAL_VISIBILITIES).optional(),
+  campaignId: objectId.optional(),
+  session: z.number().int().min(1).max(10_000).optional(),
 });

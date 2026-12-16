@@ -14,6 +14,8 @@ import type { Campaign, CharacterSummary } from "@/lib/types/Character";
 import { CharacterCard } from "@/components/characters/CharacterCard";
 import { Portrait } from "@/components/characters/CreateCharacterDialog";
 import { colorClasses, sheetFetch } from "@/components/characters/api";
+import { JournalProvider } from "@/components/characters/journal/JournalContext";
+import { JournalView } from "@/components/characters/journal/Journal";
 
 export type TableField =
   | { key: string; label: string; kind: "gauge"; current: number; max: number | null; temp: number; inverted: boolean; color?: string }
@@ -108,6 +110,8 @@ export default function CampaignsClient({
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: "", gameId: games[0]?.id ?? "", gmUserId: userId });
   const [session, setSession] = useState({ xp: "", label: "" });
+  const [pane, setPane] = useState<"table" | "journal">("table");
+  const tj = useTranslations("Characters.journal");
   const open = campaigns.find((campaign) => campaign.id === openId);
   const isGm = open?.gmUserId === userId;
   const outside = characters.filter((character) => !character.campaignId);
@@ -216,16 +220,41 @@ export default function CampaignsClient({
                   )}
                 </div>
               </div>
-              {table.length === 0 ? (
-                <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("emptyTable")}</p>
+              <div role="tablist" aria-label={open.name} className="flex gap-1 border-b">
+                {(["table", "journal"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={pane === value}
+                    onClick={() => setPane(value)}
+                    className={cn("-mb-px min-h-10 border-b-2 px-3 text-sm", pane === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  >
+                    {value === "table" ? t("tableTab") : tj("groupTab")}
+                  </button>
+                ))}
+              </div>
+              {pane === "journal" ? (
+                <>
+                  <p className="text-xs text-muted-foreground">{tj("groupHint")}</p>
+                  <JournalProvider key={open.id} campaignId={open.id}>
+                    <JournalView />
+                  </JournalProvider>
+                </>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {table.map((entry) => (
-                    <TableCard key={entry.summary.id} entry={entry} />
-                  ))}
-                </div>
+                <>
+                  {table.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("emptyTable")}</p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {table.map((entry) => (
+                        <TableCard key={entry.summary.id} entry={entry} />
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">{isGm ? t("gmHelp") : t("playerHelp")}</p>
+                </>
               )}
-              <p className="text-xs text-muted-foreground">{isGm ? t("gmHelp") : t("playerHelp")}</p>
             </section>
           )}
         </>
