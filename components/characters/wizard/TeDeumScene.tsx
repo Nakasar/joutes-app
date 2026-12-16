@@ -486,6 +486,9 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
   const [showText, setShowText] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [gained, setGained] = useState<{ text: string; key: number } | null>(null);
+  // Les caractéristiques et compétences de l'âge se choisissent avant les questions.
+  const [startedByHand, setStarted] = useState(false);
+  const started = startedByHand || view.answered.some(Boolean);
   const firstOpen = view.answered.findIndex((answered) => !answered);
   const active = editing ?? (firstOpen >= 0 ? firstOpen : null);
 
@@ -502,7 +505,7 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
       focusHeading(target?.querySelector<HTMLElement>("h3"));
     }
     shownOnce.current = true;
-  }, [active]);
+  }, [active, started]);
   useEffect(() => {
     if (!gained) return;
     const timer = window.setTimeout(() => setGained(null), 1800);
@@ -629,7 +632,10 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
               title={item.text}
               aria-label={`${position + 1}. ${item.text}`}
               aria-current={active === position ? "step" : undefined}
-              onClick={() => setEditing(position)}
+              onClick={() => {
+                setStarted(true);
+                setEditing(position);
+              }}
               className={cn("h-2 rounded-full transition-all", active === position ? "w-8" : "w-4")}
               style={{
                 background: view.answered[position] ? GOLD : active === position ? "#fff3d6" : "#ffffff40",
@@ -654,7 +660,9 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
           </Button>
         </div>
 
-        {question && active !== null ? (
+        {!started ? (
+          <StageChoices index={index} draft={draft} result={result} update={update} title={s("stageStart")} onStart={() => setStarted(true)} />
+        ) : question && active !== null ? (
           <div key={active} ref={questionRef} className="mt-4 scroll-mt-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-300">
             <p className="text-xs tracking-wide text-white/60 uppercase">
               {s("questionOf", {
@@ -742,7 +750,7 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
           </div>
         ) : (
           <div ref={endRef} className="scroll-mt-4">
-            <StageEnd index={index} draft={draft} result={result} update={update} />
+            <StageChoices index={index} draft={draft} result={result} update={update} title={s("stageEnd")} />
           </div>
         )}
 
@@ -764,17 +772,35 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
   );
 }
 
-/** Après la dernière question : deux caractéristiques sur trois et les compétences acquises. */
-function StageEnd({ index, draft, result, update }: { index: number; draft: TeDeumDraft; result: TeDeumResult; update: (change: (stage: TeDeumStageDraft) => TeDeumStageDraft) => void }) {
+/**
+ * Les choix de l'âge : deux caractéristiques sur trois et les compétences acquises.
+ * Avant les questions (avec `onStart`), puis de nouveau après la dernière, pour y revenir.
+ */
+function StageChoices({
+  index,
+  draft,
+  result,
+  update,
+  title,
+  onStart,
+}: {
+  index: number;
+  draft: TeDeumDraft;
+  result: TeDeumResult;
+  update: (change: (stage: TeDeumStageDraft) => TeDeumStageDraft) => void;
+  title: string;
+  onStart?: () => void;
+}) {
   const t = useTranslations("Characters.wizard.stage");
   const s = useTranslations("Characters.wizard.scene");
-  const questionnaire = result.stages[index].questionnaire!;
+  const view = result.stages[index];
+  const questionnaire = view.questionnaire!;
   const stageDraft = draft.stages[index];
   const stage = DATA.stages[index];
   return (
     <Glass className="mt-5 space-y-4">
       <h3 className="text-2xl" style={SERIF}>
-        {s("stageEnd")}
+        {title}
       </h3>
       <div>
         <p className="mb-2 text-sm text-white/80">
@@ -853,6 +879,14 @@ function StageEnd({ index, draft, result, update }: { index: number; draft: TeDe
           );
         })}
       </div>
+      {onStart && (
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 pt-4">
+          {!(view.statsOk && view.picksOk) && <p className="mr-auto text-sm text-white/60">{s("startHint")}</p>}
+          <Button className="bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90" disabled={!(view.statsOk && view.picksOk)} onClick={onStart}>
+            {s("startQuestions")}
+          </Button>
+        </div>
+      )}
     </Glass>
   );
 }
