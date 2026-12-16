@@ -182,24 +182,27 @@ describe("fiche officielle", () => {
     }
   });
 
-  it("les compétences personnelles vont sur la fiche sous leur caractéristique", () => {
+  it("une compétence personnelle prend les points bonus de sa caractéristique et va sur la fiche", () => {
     const body = officialBody(getOfficialTemplate(TE_DEUM_TEMPLATE_ID)!, "fr");
     const field = templateFields(body).find((item) => item.key === "competences")!;
-    const draft = { ...playAll(data.origins[0].id, "H", 5), custom: [{ name: "Fauconnerie royale", stat: "Sensibilité", rank: 3 }, { name: "  ", stat: "Savoir", rank: 2 }, { name: "Démonologie", stat: "Savoir", rank: 99 }] };
-    const { values } = teDeumSheetValues(draft, evaluateDraft(draft));
+    const base = playAll(data.origins[0].id, "H", 5);
+    const draft = { ...base, bonus: { Démonologie: 2 }, custom: [{ name: "Démonologie", stat: "Savoir" }] };
+    const result = evaluateDraft(draft);
+    assert.equal(result.skills["Démonologie"], 2);
+    assert.equal(result.bonusPools.Savoir.used, 2);
+    const { values } = teDeumSheetValues(draft, result);
     const cleaned = cleanFieldValue(field, values.competences) as { ranks: Record<string, number>; extra: { key: string; label: string; stat: string }[] };
-    const falcon = cleaned.extra.find((row) => row.label === "Fauconnerie royale")!;
-    assert.equal(falcon.stat, "sensibilite");
-    assert.equal(cleaned.ranks[falcon.key], 3);
     const demon = cleaned.extra.find((row) => row.label === "Démonologie")!;
-    assert.equal(cleaned.ranks[demon.key], 20);
-    assert.equal(cleaned.extra.filter((row) => !row.label.trim()).length, 0);
+    assert.equal(demon.stat, "savoir");
+    assert.equal(cleaned.ranks[demon.key], 2);
+    // Sans la compétence déclarée, les points ne comptent pas.
+    assert.equal(evaluateDraft({ ...base, bonus: { Démonologie: 2 } }).skills["Démonologie"], undefined);
   });
 
   it("une compétence personnelle ne double ni le livre ni la feuille", () => {
     assert.equal(customSkillProblem(""), "empty");
     assert.equal(customSkillProblem("alchimie"), "known");
-    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir", rank: 1 }]), "duplicate");
-    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir", rank: 1 }], 0), null);
+    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir" }]), "duplicate");
+    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir" }], 0), null);
   });
 });

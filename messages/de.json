@@ -10173,7 +10173,15 @@
         "reset": "Start over",
         "max": "max",
         "remove": "Remove a point from {skill}",
-        "addPoint": "Add a point to {skill}"
+        "addPoint": "Add a point to {skill}",
+        "customTag": "eigene",
+        "customAdd": "Eigene Fertigkeit ({stat})",
+        "customName": "Name der Fertigkeit",
+        "customConfirm": "Hinzufügen",
+        "customCancel": "Abbrechen",
+        "customRemove": "Fertigkeit {skill} entfernen",
+        "customKnown": "Diese Fertigkeit gibt es schon im Buch: Wähle sie aus der Liste.",
+        "customDuplicate": "Diese Fertigkeit wurde schon hinzugefügt."
       },
       "sheet": {
         "heading": "Summary",
@@ -10192,15 +10200,6 @@
         "noCampaign": "None",
         "create": "Create {name}'s sheet",
         "created": "Sheet created",
-        "customTitle": "Eigene Fertigkeiten",
-        "customHint": "Eine Fertigkeit, die nicht im Buch steht (eine seltene Sprache, Wissen aus eurer Kampagne…): Sie wird auf dem Bogen unter ihrem Attribut eingetragen.",
-        "customName": "Name der Fertigkeit",
-        "customStat": "Attribut",
-        "customRank": "Rang",
-        "customAdd": "Hinzufügen",
-        "customRemove": "{name} entfernen",
-        "customKnown": "Diese Fertigkeit gibt es schon im Buch.",
-        "customDuplicate": "Diese Fertigkeit wurde schon hinzugefügt.",
         "back": "Go back"
       },
       "summary": {
