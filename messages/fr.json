@@ -10173,7 +10173,15 @@
         "reset": "Tout reprendre",
         "max": "max",
         "remove": "Retirer un point à {skill}",
-        "addPoint": "Ajouter un point à {skill}"
+        "addPoint": "Ajouter un point à {skill}",
+        "customTag": "personnelle",
+        "customAdd": "Compétence personnelle de {stat}",
+        "customName": "Nom de la compétence",
+        "customConfirm": "Ajouter",
+        "customCancel": "Annuler",
+        "customRemove": "Retirer la compétence {skill}",
+        "customKnown": "Cette compétence existe déjà dans le livre : choisissez-la dans la liste.",
+        "customDuplicate": "Cette compétence est déjà ajoutée."
       },
       "sheet": {
         "heading": "Récapitulatif",

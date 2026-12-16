@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { TE_DEUM_DATA as data } from "./data.ts";
 import { autoBonus, emptyDraft, evaluateDraft, formatPurse, questionnaireFor, randomStage, statDice, type TeDeumDraft } from "./engine.ts";
-import { teDeumSheetValues, TE_DEUM_SHEET_ROWS, TE_DEUM_TEMPLATE_ID } from "./sheet.ts";
+import { customSkillProblem, teDeumSheetValues, TE_DEUM_SHEET_ROWS, TE_DEUM_TEMPLATE_ID } from "./sheet.ts";
 import type { Sex, SkillEntry } from "./types.ts";
 import { cleanFieldValue } from "../../ops.ts";
 import { templateFields } from "../../template.ts";
@@ -180,5 +180,29 @@ describe("fiche officielle", () => {
       assert.equal(values.savoir, result.stats.Savoir);
       assert.match(String(values.de_savoir), /^1d\d+$/);
     }
+  });
+
+  it("une compétence personnelle prend les points bonus de sa caractéristique et va sur la fiche", () => {
+    const body = officialBody(getOfficialTemplate(TE_DEUM_TEMPLATE_ID)!, "fr");
+    const field = templateFields(body).find((item) => item.key === "competences")!;
+    const base = playAll(data.origins[0].id, "H", 5);
+    const draft = { ...base, bonus: { Démonologie: 2 }, custom: [{ name: "Démonologie", stat: "Savoir" }] };
+    const result = evaluateDraft(draft);
+    assert.equal(result.skills["Démonologie"], 2);
+    assert.equal(result.bonusPools.Savoir.used, 2);
+    const { values } = teDeumSheetValues(draft, result);
+    const cleaned = cleanFieldValue(field, values.competences) as { ranks: Record<string, number>; extra: { key: string; label: string; stat: string }[] };
+    const demon = cleaned.extra.find((row) => row.label === "Démonologie")!;
+    assert.equal(demon.stat, "savoir");
+    assert.equal(cleaned.ranks[demon.key], 2);
+    // Sans la compétence déclarée, les points ne comptent pas.
+    assert.equal(evaluateDraft({ ...base, bonus: { Démonologie: 2 } }).skills["Démonologie"], undefined);
+  });
+
+  it("une compétence personnelle ne double ni le livre ni la feuille", () => {
+    assert.equal(customSkillProblem(""), "empty");
+    assert.equal(customSkillProblem("alchimie"), "known");
+    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir" }]), "duplicate");
+    assert.equal(customSkillProblem("Démonologie", [{ name: "demonologie", stat: "Savoir" }], 0), null);
   });
 });

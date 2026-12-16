@@ -10173,7 +10173,15 @@
         "reset": "Start over",
         "max": "max",
         "remove": "Remove a point from {skill}",
-        "addPoint": "Add a point to {skill}"
+        "addPoint": "Add a point to {skill}",
+        "customTag": "personale",
+        "customAdd": "Abilità personale di {stat}",
+        "customName": "Nome dell'abilità",
+        "customConfirm": "Aggiungi",
+        "customCancel": "Annulla",
+        "customRemove": "Rimuovi l'abilità {skill}",
+        "customKnown": "Questa abilità esiste già nel libro: sceglila dall'elenco.",
+        "customDuplicate": "Questa abilità è già stata aggiunta."
       },
       "sheet": {
         "heading": "Summary",

@@ -10173,7 +10173,15 @@
         "reset": "Start over",
         "max": "max",
         "remove": "Remove a point from {skill}",
-        "addPoint": "Add a point to {skill}"
+        "addPoint": "Add a point to {skill}",
+        "customTag": "eigene",
+        "customAdd": "Eigene Fertigkeit ({stat})",
+        "customName": "Name der Fertigkeit",
+        "customConfirm": "Hinzufügen",
+        "customCancel": "Abbrechen",
+        "customRemove": "Fertigkeit {skill} entfernen",
+        "customKnown": "Diese Fertigkeit gibt es schon im Buch: Wähle sie aus der Liste.",
+        "customDuplicate": "Diese Fertigkeit wurde schon hinzugefügt."
       },
       "sheet": {
         "heading": "Summary",

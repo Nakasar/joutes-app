@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle, Sparkles, X } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
   randomStage,
   resolveEntry,
   skillsOfStat,
+  skillStat,
   statDice,
   statLevel,
   TE_DEUM_STEPS,
@@ -26,7 +27,7 @@ import {
   type TeDeumStageDraft,
   type TeDeumStep,
 } from "@/lib/sheets/wizards/te-deum/engine";
-import { teDeumSheetValues, TE_DEUM_TEMPLATE_ID } from "@/lib/sheets/wizards/te-deum/sheet";
+import { customSkillProblem, teDeumSheetValues, TE_DEUM_TEMPLATE_ID } from "@/lib/sheets/wizards/te-deum/sheet";
 import type { SkillEntry } from "@/lib/sheets/wizards/te-deum/types";
 import { FONTS } from "@/components/characters/sheet-theme";
 import { sheetFetch } from "@/components/characters/api";
@@ -688,7 +689,8 @@ function BonusStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: 
         {DATA.stats.map((stat) => {
           const pool = result.bonusPools[stat];
           const all = skillsOfStat(stat);
-          const shown = all.filter((name) => (result.beforeBonus[name] ?? 0) > 0 || draft.bonus[name]);
+          const custom = (draft.custom ?? []).filter((item) => item.stat === stat).map((item) => item.name);
+          const shown = [...all.filter((name) => (result.beforeBonus[name] ?? 0) > 0 || draft.bonus[name]), ...custom];
           shown.sort((a, b) => (result.skills[b] ?? 0) - (result.skills[a] ?? 0) || a.localeCompare(b, "fr"));
           const others = all.filter((name) => !shown.includes(name));
           const full = pool.used >= pool.points;
@@ -708,7 +710,10 @@ function BonusStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: 
                   const rank = result.skills[name] ?? 0;
                   return (
                     <li key={name} className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1">{name}</span>
+                      <span className="min-w-0 flex-1">
+                        {name}
+                        {custom.includes(name) && <span className="text-xs text-muted-foreground"> · {t("customTag")}</span>}
+                      </span>
                       <Button variant="outline" size="icon-sm" aria-label={t("remove", { skill: name })} disabled={!draft.bonus[name]} onClick={() => setPoints(name, -1)}>
                         <Minus />
                       </Button>
@@ -720,6 +725,22 @@ function BonusStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: 
                       <Button variant="outline" size="icon-sm" aria-label={t("addPoint", { skill: name })} disabled={full || rank >= BONUS_CAP} onClick={() => setPoints(name, 1)}>
                         <Plus />
                       </Button>
+                      {custom.includes(name) && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("customRemove", { skill: name })}
+                          onClick={() =>
+                            setDraft((value) => {
+                              const bonus = { ...value.bonus };
+                              delete bonus[name];
+                              return { ...value, bonus, custom: (value.custom ?? []).filter((item) => item.name !== name) };
+                            })
+                          }
+                        >
+                          <X />
+                        </Button>
+                      )}
                     </li>
                   );
                 })}
@@ -739,6 +760,7 @@ function BonusStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: 
                   ))}
                 </select>
               )}
+              {!full && <CustomSkillForm stat={stat} draft={draft} setDraft={setDraft} />}
             </Panel>
           );
         })}
@@ -747,12 +769,50 @@ function BonusStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: 
   );
 }
 
+/** Ajoute une compétence personnelle (hors du livre) à une caractéristique, avec un premier point bonus. */
+function CustomSkillForm({ stat, draft, setDraft }: { stat: string; draft: TeDeumDraft; setDraft: SetDraft }) {
+  const t = useTranslations("Characters.wizard.bonus");
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const problem = name.trim() ? customSkillProblem(name, draft.custom) : null;
+  if (!open)
+    return (
+      <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" onClick={() => setOpen(true)}>
+        <Plus /> {t("customAdd", { stat })}
+      </Button>
+    );
+  return (
+    <form
+      className="space-y-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const label = name.trim();
+        if (customSkillProblem(label, draft.custom)) return;
+        setDraft((value) => ({ ...value, custom: [...(value.custom ?? []), { name: label, stat }], bonus: { ...value.bonus, [label]: 1 } }));
+        setName("");
+        setOpen(false);
+      }}
+    >
+      <div className="flex flex-wrap gap-2">
+        <Input autoFocus className="h-8 min-w-0 flex-1" placeholder={t("customName")} aria-label={t("customName")} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} aria-invalid={!!problem} />
+        <Button type="submit" size="sm" disabled={!name.trim() || !!problem}>
+          {t("customConfirm")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          {t("customCancel")}
+        </Button>
+      </div>
+      {problem && <p className="text-xs text-destructive">{t(problem === "known" ? "customKnown" : "customDuplicate")}</p>}
+    </form>
+  );
+}
+
 /** Les compétences d'un personnage, par caractéristique, des meilleures aux moins bonnes. */
-function skillsByStat(result: TeDeumResult) {
+function skillsByStat(draft: TeDeumDraft, result: TeDeumResult) {
   return DATA.stats.map((stat) => ({
     stat,
     skills: Object.entries(result.skills)
-      .filter(([name, rank]) => rank > 0 && DATA.skills[name]?.stat === stat)
+      .filter(([name, rank]) => rank > 0 && skillStat(name, draft) === stat)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr")),
   }));
 }
@@ -843,7 +903,7 @@ function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { dr
         </p>
         <h2 className="text-3xl font-semibold">{draft.name}</h2>
         <p className="mb-3 text-lg italic">{[sexLabel, result.origin?.name, draft.job].filter(Boolean).join(", ")}</p>
-        {skillsByStat(result).map(({ stat, skills }) => {
+        {skillsByStat(draft, result).map(({ stat, skills }) => {
           const value = result.stats[stat];
           const [plus, minus] = statDice(value);
           return (
@@ -927,3 +987,4 @@ function SheetStep({ draft, result, campaigns, gameId, userId, onCreated }: { dr
     </div>
   );
 }
+
