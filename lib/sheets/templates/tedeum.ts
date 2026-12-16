@@ -18,12 +18,24 @@ const STATS: [Stat, ReturnType<typeof l>][] = [
 ];
 
 /**
- * Les compétences de base : « elles ont toujours un score équivalent à la
- * caractéristique dont elles dépendent » (livre de base). Les autres
- * compétences en gras (Bonus aux dégâts, Port d'armure lourde, Effort,
- * Initiative, Actions par tour) attendent leur règle et restent saisies.
+ * Les compétences de base, en gras sous leur caractéristique : leur score suit
+ * le niveau de la caractéristique (livre de base p. 35 et 45). Pour l'Adresse,
+ * les deux tables du livre divergent : on suit celle de la p. 35 (Course et
+ * Initiative de 1 à 6), que confirme l'exemple de Pasquier (Leste, Initiative 4).
  */
-const BASE_SKILLS = new Set(["memoriser", "perception", "charme", "endurance", "course"]);
+const LEVEL = [1, 2, 3, 4, 5, 6];
+const BASE_SKILLS: Record<string, number[]> = {
+  memoriser: LEVEL,
+  perception: LEVEL,
+  charme: LEVEL,
+  endurance: LEVEL,
+  effort: LEVEL,
+  course: LEVEL,
+  initiative: LEVEL,
+  bonus_degats: [-2, -1, 0, 1, 2, 3],
+  armure_lourde: [1, 3, 5, 7, 9, 11],
+  actions_tour: [1, 2, 2, 3, 3, 4],
+};
 
 /** Les compétences imprimées sur la feuille ; en gras, celles qui découlent de la caractéristique. */
 const SKILLS: [string, ReturnType<typeof l>, Stat, boolean?][] = [
@@ -86,7 +98,7 @@ const ZONES = [
   { key: "main_gauche", label: l("Main gauche", "Left hand"), range: "8" },
   { key: "bras_droit", label: l("Bras droit", "Right arm"), range: "9-10", mod: -1 },
   { key: "corps", label: l("Corps", "Body"), range: "13-17", mod: -2, wide: true },
-  { key: "bras_gauche", label: l("Bras gauche", "Left arm"), range: "11-12", mod: -2 },
+  { key: "bras_gauche", label: l("Bras gauche", "Left arm"), range: "11-12", mod: -1 },
   { key: "pied_droit", label: l("Pied droit", "Right foot"), range: "1" },
   { key: "jambe_droite", label: l("Jambe droite", "Right leg"), range: "3-4", mod: -1 },
   { key: "jambe_gauche", label: l("Jambe gauche", "Left leg"), range: "5-6", mod: -1 },
@@ -110,10 +122,14 @@ const ATTRIBUTES: Record<Stat, string[]> = {
   adresse: ["Empesé", "Gauche", "Ingambe", "Leste", "Preste", "Alerte"],
 };
 
-/** La formule qui lit le palier du score : rien sous 1, puis un mot par palier. */
-export function scoreFormula(stat: string, words: string[]): string {
-  const tail = SCORE_STEPS.reduceRight((rest, step, index) => `if(@${stat} < ${step}, "${words[index]}", ${rest})`, `"${words[words.length - 1]}"`);
-  return `if(@${stat} < 1, "", ${tail})`;
+/**
+ * La formule qui lit le palier du score : `empty` sous 1, puis une valeur par
+ * palier (un mot, un dé ou un nombre).
+ */
+export function scoreFormula(stat: string, outcomes: (string | number)[], empty: string | number = ""): string {
+  const show = (value: string | number) => (typeof value === "number" ? String(value) : `"${value}"`);
+  const tail = SCORE_STEPS.reduceRight((rest, step, index) => `if(@${stat} < ${step}, ${show(outcomes[index])}, ${rest})`, show(outcomes[outcomes.length - 1]));
+  return `if(@${stat} < 1, ${show(empty)}, ${tail})`;
 }
 
 const statFields = STATS.flatMap(([key, label]): OfficialField[] => [
@@ -122,7 +138,7 @@ const statFields = STATS.flatMap(([key, label]): OfficialField[] => [
     label,
     type: "stat",
     min: 0,
-    max: 10,
+    max: 12,
     default: 2,
     look: "band",
     with: ["competences"],
@@ -140,6 +156,16 @@ export const TE_DEUM: OfficialBody = {
   subtitleFields: ["statut_social", "charges"],
   portraitField: "portrait_image",
   theme: "tedeum",
+  // Chapitre VII du livre de base : l'expérience se range sous la caractéristique de la
+  // compétence utilisée, et se dépense en fin de scénario (p. 291-292).
+  experience: {
+    pools: Object.fromEntries(STATS.map(([key]) => [key, `xp_${key}`])),
+    steps: SCORE_STEPS.map((min, index) => ({ min, cost: [10, 10, 10, 30, 50][index] })),
+    statMode: "level",
+    skills: "competences",
+    graces: { count: "graces_nombre", cost: 10 },
+    log: "journal_experience",
+  },
   tabs: [
     {
       key: "fiche",
@@ -215,7 +241,7 @@ export const TE_DEUM: OfficialBody = {
                 label,
                 stat,
                 ...(strong ? { strong: true } : {}),
-                ...(BASE_SKILLS.has(key) ? { formula: "@stat" } : {}),
+                ...(BASE_SKILLS[key] ? { formula: scoreFormula("stat", BASE_SKILLS[key], 0) } : {}),
               })),
             },
           ],
@@ -268,7 +294,34 @@ export const TE_DEUM: OfficialBody = {
           key: "graces_section",
           title: l("Description des grâces", "Graces"),
           columns: 1,
-          fields: [{ key: "graces", label: l("Description des grâces", "Graces"), type: "text", multiline: true }],
+          fields: [
+            { key: "graces_nombre", label: l("Grâces acquises", "Graces acquired"), type: "number", min: 1, default: 1, help: l("La deuxième Grâce coûte 10 points d'expérience, la troisième 20, etc.", "The second Grace costs 10 experience points, the third 20, and so on.") },
+            { key: "graces", label: l("Description des grâces", "Graces"), type: "text", multiline: true },
+          ],
+        },
+        {
+          key: "experience_section",
+          title: l("Dépenses d'expérience", "Experience spent"),
+          columns: 1,
+          fields: [
+            {
+              key: "journal_experience",
+              label: l("Dépenses d'expérience", "Experience spent"),
+              type: "table",
+              help: l("Rempli par le mode expérience de la fiche", "Filled in by the sheet's experience mode"),
+              columns: [
+                { key: "quand", label: l("Date", "Date"), type: "text", width: 100 },
+                { key: "quoi", label: l("Progression", "Progress"), type: "text" },
+                { key: "cout", label: l("Coût", "Cost"), type: "number", width: 70 },
+                { key: "reserve", label: l("Expérience de", "Taken from"), type: "text", width: 120 },
+                { key: "cible", label: "cible", type: "text", hidden: true },
+                { key: "de", label: "de", type: "number", hidden: true },
+                { key: "a", label: "a", type: "number", hidden: true },
+                { key: "lot", label: "lot", type: "text", hidden: true },
+                { key: "pool", label: "pool", type: "text", hidden: true },
+              ],
+            },
+          ],
         },
         {
           key: "personne",

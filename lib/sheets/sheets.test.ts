@@ -367,12 +367,15 @@ describe("losanges, bandeaux, localisations (L'Anneau Unique, Te Deum, L5A)", ()
     const sheet = computeSheet(td, { competences: { ranks: { baratin: 3 } } });
     assert.deepEqual(sheet.skill("competences", "baratin"), { rank: 3, total: 3 });
   });
-  it("une compétence de base vaut sa caractéristique, quel que soit le rang saisi", () => {
-    const sheet = computeSheet(td, { complexion: 4, savoir: 7, adresse: 2, competences: { ranks: { endurance: 1 } } });
+  it("une compétence de base suit le niveau de sa caractéristique, quel que soit le rang saisi (livre p. 35)", () => {
+    const sheet = computeSheet(td, { complexion: 4, savoir: 7, adresse: 2, puissance: 5, competences: { ranks: { endurance: 1 } } });
     assert.deepEqual(sheet.skill("competences", "endurance"), { rank: 4, total: 4 });
-    assert.equal(sheet.skill("competences", "memoriser").total, 7);
+    assert.equal(sheet.skill("competences", "memoriser").total, 5, "Docte : 5");
     assert.equal(sheet.skill("competences", "course").total, 2);
-    assert.equal(sheet.skill("competences", "effort").total, 0, "les autres compétences en gras restent saisies");
+    assert.equal(sheet.skill("competences", "actions_tour").total, 2, "Gauche : 2 actions");
+    assert.equal(sheet.skill("competences", "effort").total, 4, "Vigoureux : 4");
+    assert.equal(sheet.skill("competences", "bonus_degats").total, 1);
+    assert.equal(sheet.skill("competences", "armure_lourde").total, 7);
     assert.deepEqual(validateTemplate(td), []);
   });
   it("refuse une formule de ligne illisible ou qui vise un champ absent", () => {

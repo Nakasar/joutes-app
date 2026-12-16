@@ -1,12 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { computeSheet, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues } from "@/lib/sheets/compute";
 import type { SheetOp } from "@/lib/sheets/ops";
 import { embeddedKeys, templateFields, type SheetField, type SheetSection, type SheetTab, type TemplateBody } from "@/lib/sheets/template";
 import { PentagonStats, SectionTitleContext, SheetFieldView } from "./SheetFields";
 import { sheetThemeProps } from "./sheet-theme";
+import { ExperienceContext, ExperiencePanel } from "./ExperienceMode";
 
 const COLUMNS: Record<number, string> = {
   1: "grid-cols-1",
@@ -84,6 +88,13 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   const current = body.tabs.find((tab) => tab.key === active) ?? (extraTab ? undefined : body.tabs[0]);
   const embedded = useMemo(() => embeddedKeys(templateFields(body)), [body]);
   const loose = extraFields.filter((extra) => !extra.section || !body.tabs.some((tab) => tab.sections.some((section) => section.key === extra.section)));
+  const t = useTranslations("Characters.sheet.xp");
+  // Le mode expérience (modèles qui le décrivent) : les + dépensent l'expérience.
+  const [xpMode, setXpMode] = useState(false);
+  const experience = useMemo(
+    () => (xpMode && editable && body.experience ? { rules: body.experience, computed, values, onOps } : null),
+    [xpMode, editable, body.experience, computed, values, onOps],
+  );
 
   const renderField = (field: SheetField, columns = 4) => {
     const canEdit = editable && (!editableKeys || editableKeys.has(field.key));
@@ -149,7 +160,16 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   );
 
   return (
+    <ExperienceContext.Provider value={experience}>
     <div {...sheetThemeProps(body)}>
+      {body.experience && editable && !onSelect && (
+        <div className="mb-3 flex flex-wrap justify-end gap-2">
+          <Button type="button" variant={xpMode ? "default" : "outline"} size="sm" aria-pressed={xpMode} onClick={() => setXpMode((on) => !on)}>
+            <TrendingUp /> {xpMode ? t("modeOn") : t("mode")}
+          </Button>
+        </div>
+      )}
+      {experience && <ExperiencePanel />}
       {tabs.length > 1 && (
         <div className="mb-4 flex gap-5 overflow-x-auto border-b" role="tablist">
           {tabs.map((tab) => (
@@ -200,6 +220,7 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
         </div>
       )}
     </div>
+    </ExperienceContext.Provider>
   );
 }
 
