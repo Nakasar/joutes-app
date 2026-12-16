@@ -8,6 +8,7 @@ import { isBlockedMetaBot, isMetaPath } from '@/lib/net/meta-bots'
 import { META_PAUSED, metaPausedPage } from '@/lib/meta/paused'
 import { isBlockedBot } from '@/lib/net/blocked-bots'
 import { isProbePath } from '@/lib/net/probe-paths'
+import { cloudScraperResponseBody, isCloudScraper, requestAddress } from '@/lib/net/cloud-clients'
 
 const intlProxy = createIntlProxy(routing);
 
@@ -39,6 +40,25 @@ export function proxy(request: NextRequest) {
     return new NextResponse("Robot non admis.", {
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
+
+  // Faux navigateurs hébergés chez Google Cloud ou AWS (`lib/net/cloud-clients.ts`) :
+  // refus avant tout rendu, avec l'adresse de l'API et de l'export d'un jeu.
+  if (
+    isCloudScraper(
+      request.nextUrl.pathname,
+      request.headers.get("user-agent"),
+      requestAddress(request.headers),
+    )
+  ) {
+    return new NextResponse(cloudScraperResponseBody(), {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        Link: '</api/docs>; rel="service-desc", </en/integrations/api>; rel="service-doc"',
+      },
     });
   }
 
