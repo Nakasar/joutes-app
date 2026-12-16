@@ -24,7 +24,7 @@ const fellSc = IM_Fell_English_SC({ subsets: ["latin"], weight: "400", variable:
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-sheet-l5r", display: "swap" });
 const firaCondensed = Fira_Sans_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-sheet-l5r-band", display: "swap" });
 
-const FONTS: Record<string, string> = {
+export const FONTS: Record<string, string> = {
   onering: `${uncial.variable} ${alegreya.variable} ${alegreyaSc.variable}`,
   tedeum: `${fell.variable} ${fellSc.variable}`,
   l5r: `${cormorant.variable} ${firaCondensed.variable}`,
