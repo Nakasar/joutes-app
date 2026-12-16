@@ -14,6 +14,7 @@ import { getUserTrackings } from "@/lib/db/product-tracking";
 import { RESOURCE_KINDS } from "@/lib/library/model";
 import { TRACKING_STATUSES, type TrackingStatus } from "@/lib/products/tracking";
 import type { Game } from "@/lib/types/Game";
+import { wizardForGame } from "@/lib/sheets/wizards";
 
 /**
  * Les sections « jeu de rôle » de la fiche d'un jeu : ma table, les fiches de
@@ -207,6 +208,7 @@ export async function GameSheets({ game, userId }: { game: Game; userId: string 
   const community = templates.filter((template) => !template.official).slice(0, 4 - Math.min(official.length, 2) * 2);
   const shownPregens = pregens.slice(0, Math.max(0, 4 - Math.min(official.length, 2) * 2 - community.length));
   const newHref = `/games/${path}/characters?new=1`;
+  const wizardHref = wizardForGame(game.slug) ? `/games/${path}/characters/wizard` : null;
 
   return (
     <section className="space-y-4">
@@ -232,12 +234,16 @@ export async function GameSheets({ game, userId }: { game: Game; userId: string 
               <span className="font-mono text-[11px] uppercase tracking-widest text-[#7a2f22]">{t("sheets.official")}</span>
               <h3 className="font-serif text-2xl font-bold">{template.name}</h3>
               {template.description && <p className="text-sm leading-relaxed text-[#4a4640]">{template.description}</p>}
-              <Link
-                href={newHref}
-                className="mt-auto self-start rounded-lg bg-[#1b1a18] px-4 py-2.5 text-sm font-semibold text-[#fbfaf6] hover:bg-black"
-              >
-                {t("sheets.create")}
-              </Link>
+              <div className="mt-auto flex flex-wrap items-center gap-3">
+                <Link href={newHref} className="rounded-lg bg-[#1b1a18] px-4 py-2.5 text-sm font-semibold text-[#fbfaf6] hover:bg-black">
+                  {t("sheets.create")}
+                </Link>
+                {wizardHref && (
+                  <Link href={wizardHref} className="rounded-lg border border-[#1b1a18] px-4 py-2.5 text-sm font-semibold hover:bg-[#1b1a18]/5">
+                    {t("sheets.wizard")}
+                  </Link>
+                )}
+              </div>
             </div>
           ))}
           {community.map((template) => (

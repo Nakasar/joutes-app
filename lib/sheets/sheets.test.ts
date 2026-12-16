@@ -364,11 +364,32 @@ describe("losanges, bandeaux, localisations (L'Anneau Unique, Te Deum, L5A)", ()
   const td = officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:te-deum")!, "fr");
   const tor = officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:one-ring-2")!, "fr");
   it("une compétence en mode rang vaut son rang", () => {
-    const sheet = computeSheet(td, { competences: { ranks: { endurance: 3 } } });
-    assert.deepEqual(sheet.skill("competences", "endurance"), { rank: 3, total: 3 });
+    const sheet = computeSheet(td, { competences: { ranks: { baratin: 3 } } });
+    assert.deepEqual(sheet.skill("competences", "baratin"), { rank: 3, total: 3 });
+  });
+  it("une compétence de base vaut sa caractéristique, quel que soit le rang saisi", () => {
+    const sheet = computeSheet(td, { complexion: 4, savoir: 7, adresse: 2, competences: { ranks: { endurance: 1 } } });
+    assert.deepEqual(sheet.skill("competences", "endurance"), { rank: 4, total: 4 });
+    assert.equal(sheet.skill("competences", "memoriser").total, 7);
+    assert.equal(sheet.skill("competences", "course").total, 2);
+    assert.equal(sheet.skill("competences", "effort").total, 0, "les autres compétences en gras restent saisies");
+    assert.deepEqual(validateTemplate(td), []);
+  });
+  it("refuse une formule de ligne illisible ou qui vise un champ absent", () => {
+    const rowBody = (formula: string) =>
+      templateBodySchema.parse({
+        nameField: "nom",
+        tabs: [{ key: "t", title: "T", sections: [{ key: "s", title: "S", fields: [
+          { key: "nom", label: "Nom", type: "text" },
+          { key: "air", label: "Air", type: "stat" },
+          { key: "comp", label: "C", type: "skills", mode: "rank", rows: [{ key: "a", label: "A", stat: "air", formula }] },
+        ] }] }],
+      });
+    assert.deepEqual(validateTemplate(rowBody("@stat")), []);
+    assert.ok(validateTemplate(rowBody("@feu")).some((issue) => issue.path === "comp.a"));
   });
   it("calcule le Touché de chaque localisation", () => {
-    const sheet = computeSheet(td, { competences: { ranks: { endurance: 3 } }, localisations: { tete: { protection: 1, armor: "Morion" } } });
+    const sheet = computeSheet(td, { complexion: 3, localisations: { tete: { protection: 1, armor: "Morion" } } });
     assert.deepEqual(sheet.zone("localisations", "tete"), { protection: 1, hit: 2 });
     assert.deepEqual(sheet.zone("localisations", "pied_droit"), { protection: 0, hit: 3 });
   });

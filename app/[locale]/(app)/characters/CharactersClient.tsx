@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Archive, LayoutTemplate, Plus, Users } from "lucide-react";
+import { Archive, LayoutTemplate, Plus, Users, Wand2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ export default function CharactersClient({
   canImport,
   game,
   initialCreating = false,
+  wizardHref,
 }: {
   userId: string;
   characters: CharacterSummary[];
@@ -34,6 +35,8 @@ export default function CharactersClient({
   game?: { name: string };
   /** Ouvre la création d'emblée (« Créer un personnage » depuis la fiche du jeu). */
   initialCreating?: boolean;
+  /** Assistant de création propre au jeu (questionnaires de Te Deum), s'il en a un. */
+  wizardHref?: string;
 }) {
   const t = useTranslations("Characters.list");
   const [creating, setCreating] = useState(initialCreating);
@@ -63,6 +66,13 @@ export default function CharactersClient({
               <LayoutTemplate /> {t("templates")}
             </Link>
           </Button>
+          {wizardHref && (
+            <Button variant="secondary" asChild>
+              <Link href={wizardHref}>
+                <Wand2 /> {t("wizard")}
+              </Link>
+            </Button>
+          )}
           <Button onClick={() => setCreating(true)}>
             <Plus /> {t("new")}
           </Button>

@@ -14,6 +14,7 @@ import { userHasEntitlement } from "@/lib/subscriptions/access";
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { GameToolsNavBarSkeleton } from "@/components/games/GameToolSkeletons";
 import { CollectionSkeleton } from "@/components/CollectionSkeleton";
+import { wizardForGame } from "@/lib/sheets/wizards";
 import CharactersClient from "@/app/[locale]/(app)/characters/CharactersClient";
 
 type Params = Promise<{ gameSlugOrId: string }>;
@@ -84,6 +85,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       canImport={canImport}
       game={{ name: game.name }}
       initialCreating={creating}
+      wizardHref={wizardForGame(game.slug) ? `/games/${game.slug ?? game.id}/characters/wizard` : undefined}
     />
   );
 }
