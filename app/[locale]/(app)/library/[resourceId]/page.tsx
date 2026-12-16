@@ -52,7 +52,6 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     title: resource.title,
     description: resource.summary ?? undefined,
     robots: listed ? undefined : { index: false },
-    openGraph: { title: `${resource.title} - Joutes`, description: resource.summary ?? undefined },
   };
 }
 

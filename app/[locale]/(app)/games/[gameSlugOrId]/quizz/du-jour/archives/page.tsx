@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DateTime } from "luxon";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -22,6 +23,14 @@ type Props = {
   params: Promise<{ gameSlugOrId: string }>;
   searchParams: Promise<{ after?: string; before?: string; n?: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { gameSlugOrId } = await params;
+  const game = await readGameBySlugOrId(gameSlugOrId);
+  const t = await getTranslations("DailyQuiz");
+  if (!game?.features?.quizz) return { title: t("title", { gameName: "" }) };
+  return { title: t("archivesTitle", { gameName: game.name }), description: t("shareDescription", { gameName: game.name }) };
+}
 
 /** Les questions déjà posées, plus récentes d'abord, par pages de 20. */
 export default async function DailyQuizArchivesPage({ params, searchParams }: Props) {

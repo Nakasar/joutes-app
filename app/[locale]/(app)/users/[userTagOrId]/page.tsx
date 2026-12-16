@@ -43,6 +43,7 @@ import {
   readProfileSections,
   requireProfile,
 } from "./profile-data.ts";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 type ProfileParams = Promise<{ userTagOrId: string }>;
 type ProfileSearchParams = Promise<{ tab?: string; article?: string }>;
@@ -59,11 +60,7 @@ export async function generateMetadata({ params }: { params: ProfileParams }): P
   return {
     title: subject.tag,
     description,
-    openGraph: {
-      title: t("openGraphTitle", { tag: subject.tag }),
-      description,
-      images: subject.user.showcase?.banner ? [subject.user.showcase.banner] : [],
-    },
+    ...ogImage(subject.user.showcase?.banner),
     // Un profil privé reste joignable — la modération en a besoin — mais il n'a
     // pas demandé à être trouvé.
     robots: subject.isPublic ? undefined : { index: false, follow: false },

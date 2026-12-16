@@ -102,7 +102,6 @@ export async function generateMetadata({ params, searchParams }: TournamentPageP
     title,
     description,
     robots: metaViewRobots(raw),
-    openGraph: { title, description, images: game.banner ? [game.banner] : [] },
   };
 }
 

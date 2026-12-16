@@ -28,12 +28,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     keywords: t("keywords").split(",").map((keyword) => keyword.trim()),
-    openGraph: {
-      url: "https://www.joutes.app/quizz",
-      siteName: "Joutes",
-      title,
-      description,
-    },
   };
 }
 

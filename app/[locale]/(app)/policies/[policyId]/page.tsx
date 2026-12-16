@@ -33,10 +33,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: policy.title,
     description: policy.content.slice(0, 160),
-    openGraph: {
-      title: policy.title,
-      description: policy.content.slice(0, 160),
-    },
   };
 }
 

@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   description: "Découvrez comment utiliser le serveur MCP de Joutes pour Riftbound avec les assistants IA : recherche d’événements, cartes, règles, erratas et plus encore.",
   keywords: ["mcp", "model context protocol", "riftbound", "ia", "agents ia"],
   alternates: { canonical: "/games/riftbound/developers/mcp" },
-  openGraph: {
-    url: "https://www.joutes.app/games/riftbound/developers/mcp",
-    title: "Joutes MCP pour Riftbound",
-    description: "Intégrez les données de Riftbound dans vos agents IA grâce au protocole MCP de Joutes.",
-    type: "website",
-  },
 };
 
 export default async function RiftboundDevelopersMcpPage({

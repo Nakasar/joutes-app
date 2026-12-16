@@ -37,7 +37,6 @@ export async function generateMetadata({
   return {
     title,
     description,
-    openGraph: { title: `${title} - Joutes`, description },
   };
 }
 

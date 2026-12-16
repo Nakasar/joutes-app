@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import PageClient from "./PageClient.tsx";
@@ -11,6 +13,12 @@ import PageClient from "./PageClient.tsx";
  * temps d'ajouter l'ami — même colonne centrée, même roue. Le remplacement ne
  * se voit pas : c'est le texte qui change, pas la mise en page.
  */
+/** Le lien d'ajout circule en message privé : son aperçu dit ce qu'il fait. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("OpenGraph");
+  return { title: t("addFriendTitle"), description: t("friendsSubtitle"), robots: { index: false, follow: false } };
+}
+
 export default function Page() {
   return (
     <Suspense fallback={<AddFriendFallback />}>

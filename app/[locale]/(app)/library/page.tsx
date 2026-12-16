@@ -22,10 +22,6 @@ export const metadata: Metadata = {
   title: "Librairie",
   description:
     "Scénarios maison, aides de jeu, guides, plans et prétirés partagés par la communauté Joutes, pour le jeu de rôle et les jeux de figurines.",
-  openGraph: {
-    title: "Librairie - Joutes",
-    description: "Les ressources partagées par la communauté.",
-  },
 };
 
 type SearchParams = Promise<RawSearchParams>;

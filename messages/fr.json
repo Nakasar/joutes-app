@@ -2241,8 +2241,8 @@
         "viewAll": "Voir toutes les actualités"
       },
       "metadata": {
-        "notFoundTitle": "Jeu non trouvé - Joutes",
-        "title": "{gameName} - Joutes",
+        "notFoundTitle": "Jeu non trouvé",
+        "title": "{gameName}",
         "ogDescription": "Suivez les événements {gameName} autour de vous !"
       },
       "toolsDecks": {
@@ -2974,7 +2974,7 @@
     },
     "Loop": {
       "metadata": {
-        "title": "Joutes - Loupe {gameName}",
+        "title": "Loupe {gameName}",
         "description": "Analysez un texte libre et identifiez automatiquement les cartes et mots-clés {gameName} qui y sont mentionnés.",
         "notFoundTitle": "Jeu introuvable"
       },
@@ -3008,7 +3008,7 @@
     },
     "Scanner": {
       "metadata": {
-        "title": "Joutes - Scanner {gameName}",
+        "title": "Scanner {gameName}",
         "description": "Scannez une carte {gameName} avec l'appareil photo de votre téléphone pour l'identifier automatiquement.",
         "notFoundTitle": "Jeu introuvable"
       },
@@ -11110,6 +11110,9 @@
     "rawBlock": "Modifiable en mode Markdown"
   },
   "DailyQuiz": {
+    "shareDescription": "Une nouvelle situation de règles {gameName} chaque jour : répondez au quiz du jour et entretenez votre série de bonnes réponses !",
+    "pastQuestionTitle": "Une question du quiz {gameName}",
+    "pastQuestionDescription": "Saurez-vous trouver la bonne réponse ? Rejouez cette situation de règles {gameName}, puis tentez le quiz du jour pour lancer votre série.",
     "title": "Quiz du jour {gameName}",
     "intro": "Une situation de règles par jour, la même pour tous, avec la réponse expliquée. Nouvelle question chaque jour à minuit (heure de Paris).",
     "streak": "{count, plural, =0 {Pas de série en cours} one {# jour d'affilée} other {# jours d'affilée}}",
@@ -11195,5 +11198,27 @@
       "gameLine": "Quiz du jour {gameName}",
       "streak": "Série : {count, plural, one {# jour} other {# jours}}"
     }
+  },
+  "OpenGraph": {
+    "dailyQuizBadge": "Question du jour",
+    "dailyQuizStreak": "jours d'affilée",
+    "gameSubtitle": "Cartes, règles, decks et évènements {gameName} sur Joutes.",
+    "libraryTitle": "Librairie de la communauté",
+    "librarySubtitle": "Scénarios maison, aides de jeu, guides et prétirés à partager et télécharger.",
+    "charactersTitle": "Fiches de personnages",
+    "charactersSubtitle": "Créez vos personnages de jeu de rôle, gardez leurs fiches à jour et partagez-les avec votre table.",
+    "tournamentsTitle": "Tournois",
+    "tournamentsSubtitle": "Inscriptions, rondes, appariements et classements en direct, de la boutique au grand évènement.",
+    "quizzTitle": "Quiz de règles",
+    "quizzSubtitle": "Testez vos connaissances des règles avec les quiz de la communauté.",
+    "tradeTitle": "Échanges de cartes",
+    "tradeSubtitle": "Proposez et suivez vos échanges de cartes avec d'autres joueurs.",
+    "friendsTitle": "Amis",
+    "friendsSubtitle": "Ajoutez vos amis sur Joutes pour suivre leurs decks, leurs collections et leurs évènements.",
+    "playSubtitle": "Affrontez l'IA ou vos amis en ligne, directement dans le navigateur.",
+    "inviteTitle": "Invitation",
+    "joinTournamentTitle": "Rejoindre le tournoi {name}",
+    "joinTournamentDescription": "Inscrivez-vous au tournoi {name} sur Joutes et suivez rondes, appariements et classement en direct.",
+    "addFriendTitle": "Ajouter un ami"
   }
 }

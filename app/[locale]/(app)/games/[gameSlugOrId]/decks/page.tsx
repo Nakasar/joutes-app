@@ -57,12 +57,6 @@ export async function generateMetadata({ params }: GameDecksPageProps): Promise<
   return {
     title,
     description,
-    openGraph: {
-      url: `https://www.joutes.app/games/${gameSlugOrId}/decks`,
-      title,
-      description,
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

@@ -2241,8 +2241,8 @@
         "viewAll": "View all news"
       },
       "metadata": {
-        "notFoundTitle": "Game not found - Joutes",
-        "title": "{gameName} - Joutes",
+        "notFoundTitle": "Game not found",
+        "title": "{gameName}",
         "ogDescription": "Follow the {gameName} events around you!"
       },
       "toolsDecks": {
@@ -2974,7 +2974,7 @@
     },
     "Loop": {
       "metadata": {
-        "title": "Joutes - {gameName} Magnifier",
+        "title": "{gameName} Magnifier",
         "description": "Analyze free-form text and automatically identify every {gameName} card and keyword it mentions.",
         "notFoundTitle": "Game not found"
       },
@@ -3008,7 +3008,7 @@
     },
     "Scanner": {
       "metadata": {
-        "title": "Joutes - {gameName} Scanner",
+        "title": "{gameName} Scanner",
         "description": "Scan a {gameName} card with your phone's camera to identify it automatically.",
         "notFoundTitle": "Game not found"
       },
@@ -11110,6 +11110,9 @@
     "rawBlock": "Editable in Markdown mode"
   },
   "DailyQuiz": {
+    "shareDescription": "A new {gameName} rules situation every day: answer the daily quiz and keep your streak of right answers going!",
+    "pastQuestionTitle": "A question from the {gameName} quiz",
+    "pastQuestionDescription": "Can you find the right answer? Replay this {gameName} rules situation, then try the daily quiz to start your streak.",
     "title": "{gameName} daily quiz",
     "intro": "One rules situation a day, the same for everyone, with an explained answer. A new question every day at midnight (Paris time).",
     "streak": "{count, plural, =0 {No streak yet} one {# day in a row} other {# days in a row}}",
@@ -11195,5 +11198,27 @@
       "gameLine": "{gameName} daily quiz",
       "streak": "Streak: {count, plural, one {# day} other {# days}}"
     }
+  },
+  "OpenGraph": {
+    "dailyQuizBadge": "Today's question",
+    "dailyQuizStreak": "days in a row",
+    "gameSubtitle": "{gameName} cards, rules, decks and events on Joutes.",
+    "libraryTitle": "Community library",
+    "librarySubtitle": "Homebrew scenarios, play aids, guides and pregens to share and download.",
+    "charactersTitle": "Character sheets",
+    "charactersSubtitle": "Create your roleplaying characters, keep their sheets up to date and share them with your table.",
+    "tournamentsTitle": "Tournaments",
+    "tournamentsSubtitle": "Registration, rounds, pairings and live standings, from the local store to the big event.",
+    "quizzTitle": "Rules quizzes",
+    "quizzSubtitle": "Test your rules knowledge with quizzes made by the community.",
+    "tradeTitle": "Card trades",
+    "tradeSubtitle": "Offer and track your card trades with other players.",
+    "friendsTitle": "Friends",
+    "friendsSubtitle": "Add your friends on Joutes to follow their decks, collections and events.",
+    "playSubtitle": "Take on the AI or your friends online, right in your browser.",
+    "inviteTitle": "Invitation",
+    "joinTournamentTitle": "Join the {name} tournament",
+    "joinTournamentDescription": "Sign up for the {name} tournament on Joutes and follow rounds, pairings and standings live.",
+    "addFriendTitle": "Add a friend"
   }
 }

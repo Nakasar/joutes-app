@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   description: "Consultez les endpoints API de Joutes pour Riftbound afin d’accéder aux jeux, règles, sets et documentation OpenAPI pour vos intégrations.",
   keywords: ["api", "riftbound", "openapi", "intégration", "développeurs"],
   alternates: { canonical: "/games/riftbound/developers/api" },
-  openGraph: {
-    url: "https://www.joutes.app/games/riftbound/developers/api",
-    title: "Joutes API pour Riftbound",
-    description: "Accédez aux données de Riftbound via les endpoints API et la documentation OpenAPI de Joutes.",
-    type: "website",
-  },
 };
 
 export default async function RiftboundDevelopersApiPage({

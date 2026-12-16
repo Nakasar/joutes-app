@@ -62,6 +62,7 @@ import {
 import {getOtherPrintings} from "@/lib/db/cards.ts";
 import {hasSameNamePrintings} from "@/lib/cards/other-printings.ts";
 import {glossaryLookup, publishedTranslation, readCardTranslations, translateAttributeValue} from "@/lib/cards/translations.ts";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 function hasNegativeVoteRatio(errata: Errata): boolean {
   return errata.votes.negative > errata.votes.positive;
@@ -106,15 +107,7 @@ export async function generateMetadata({
       count: erratas.length,
       banned: card.banned ? t("cards.detail.metadata.banned") : ""
     }),
-    openGraph: {
-      title: t("cards.detail.metadata.title", {cardName: card.name}),
-      description: t("cards.detail.metadata.description", {
-        cardName: card.name,
-        count: erratas.length,
-        banned: card.banned ? t("cards.detail.metadata.banned") : ""
-      }),
-      images: card.image ? [card.image] : [],
-    },
+    ...ogImage(card.image),
   };
 }
 

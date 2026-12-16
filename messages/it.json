@@ -2241,8 +2241,8 @@
         "viewAll": "Vedi tutte le notizie"
       },
       "metadata": {
-        "notFoundTitle": "Gioco non trovato - Joutes",
-        "title": "{gameName} - Joutes",
+        "notFoundTitle": "Gioco non trovato",
+        "title": "{gameName}",
         "ogDescription": "Segui gli eventi di {gameName} intorno a te!"
       },
       "toolsDecks": {
@@ -2974,7 +2974,7 @@
     },
     "Loop": {
       "metadata": {
-        "title": "Joutes - Lente {gameName}",
+        "title": "Lente {gameName}",
         "description": "Analizza un testo libero e identifica automaticamente le carte e le parole chiave {gameName} menzionate.",
         "notFoundTitle": "Gioco non trovato"
       },
@@ -3008,7 +3008,7 @@
     },
     "Scanner": {
       "metadata": {
-        "title": "Joutes - Scanner {gameName}",
+        "title": "Scanner {gameName}",
         "description": "Scansiona una carta {gameName} con la fotocamera del tuo telefono per identificarla automaticamente.",
         "notFoundTitle": "Gioco non trovato"
       },
@@ -11110,6 +11110,9 @@
     "rawBlock": "Modificabile in modalità Markdown"
   },
   "DailyQuiz": {
+    "shareDescription": "Una nuova situazione di regole di {gameName} ogni giorno: rispondi al quiz del giorno e mantieni la tua serie di risposte giuste!",
+    "pastQuestionTitle": "Una domanda del quiz di {gameName}",
+    "pastQuestionDescription": "Sai trovare la risposta giusta? Rigioca questa situazione di regole di {gameName}, poi prova il quiz del giorno per iniziare la tua serie.",
     "title": "Quiz del giorno {gameName}",
     "intro": "Una situazione di regole al giorno, la stessa per tutti, con la risposta spiegata. Una nuova domanda ogni giorno a mezzanotte (ora di Parigi).",
     "streak": "{count, plural, =0 {Nessuna serie in corso} one {# giorno di fila} other {# giorni di fila}}",
@@ -11195,5 +11198,27 @@
       "gameLine": "Quiz del giorno {gameName}",
       "streak": "Serie: {count, plural, one {# giorno} other {# giorni}}"
     }
+  },
+  "OpenGraph": {
+    "dailyQuizBadge": "Domanda del giorno",
+    "dailyQuizStreak": "giorni di fila",
+    "gameSubtitle": "Carte, regole, mazzi ed eventi di {gameName} su Joutes.",
+    "libraryTitle": "Biblioteca della community",
+    "librarySubtitle": "Scenari fatti in casa, aiuti di gioco, guide e personaggi pronti da condividere e scaricare.",
+    "charactersTitle": "Schede dei personaggi",
+    "charactersSubtitle": "Crea i tuoi personaggi di gioco di ruolo, tieni aggiornate le schede e condividile con il tuo tavolo.",
+    "tournamentsTitle": "Tornei",
+    "tournamentsSubtitle": "Iscrizioni, turni, abbinamenti e classifiche in diretta, dal negozio al grande evento.",
+    "quizzTitle": "Quiz sulle regole",
+    "quizzSubtitle": "Metti alla prova la tua conoscenza delle regole con i quiz della community.",
+    "tradeTitle": "Scambi di carte",
+    "tradeSubtitle": "Proponi e segui i tuoi scambi di carte con altri giocatori.",
+    "friendsTitle": "Amici",
+    "friendsSubtitle": "Aggiungi i tuoi amici su Joutes per seguire i loro mazzi, collezioni ed eventi.",
+    "playSubtitle": "Sfida l'IA o i tuoi amici online, direttamente nel browser.",
+    "inviteTitle": "Invito",
+    "joinTournamentTitle": "Partecipa al torneo {name}",
+    "joinTournamentDescription": "Iscriviti al torneo {name} su Joutes e segui turni, abbinamenti e classifica in diretta.",
+    "addFriendTitle": "Aggiungi un amico"
   }
 }

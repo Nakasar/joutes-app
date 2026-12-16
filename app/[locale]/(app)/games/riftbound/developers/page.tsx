@@ -13,12 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("metadata.description"),
     keywords: ["riftbound", "développeurs", "api", "mcp", "discord", "intégration"],
     alternates: { canonical: "/games/riftbound/developers" },
-    openGraph: {
-      url: "https://www.joutes.app/games/riftbound/developers",
-      title: t("metadata.ogTitle"),
-      description: t("metadata.ogDescription"),
-      type: "website",
-    },
   };
 }
 

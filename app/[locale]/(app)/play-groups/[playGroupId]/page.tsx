@@ -26,6 +26,7 @@ import ArticleView from "./showcase/ArticleView.tsx";
 import { readGroupViewer } from "./group-data.ts";
 import { readPlayGroupView, type PlayGroupView } from "./views.ts";
 import { markdownToText } from "@/lib/rich-text/markdown";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 type GroupParams = Promise<{ playGroupId: string }>;
 type GroupSearchParams = Promise<
@@ -78,11 +79,7 @@ export async function generateMetadata({
         title: article.title,
         description: article.summary,
         robots,
-        openGraph: {
-          title: article.title,
-          description: article.summary,
-          images: article.thumbnail ? [article.thumbnail] : [],
-        },
+        ...ogImage(article.thumbnail, { type: "article" }),
       };
     }
 
@@ -90,11 +87,7 @@ export async function generateMetadata({
       title: group.name,
       description: group.options?.theme?.tagline ?? (group.description ? markdownToText(group.description) : group.description),
       robots,
-      openGraph: {
-        title: group.name,
-        description: group.options?.theme?.tagline ?? (group.description ? markdownToText(group.description) : undefined),
-        images: group.options?.theme?.banner ? [group.options.theme.banner] : [],
-      },
+      ...ogImage(group.options?.theme?.banner),
     };
   }
 

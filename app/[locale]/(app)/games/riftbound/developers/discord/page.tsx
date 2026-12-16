@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   description: "Découvrez les fonctionnalités Discord de Joutes pour Riftbound : commandes d’événements, tableaux synchronisés, recherche de cartes et inscriptions directes.",
   keywords: ["discord", "bot discord", "riftbound", "événements", "automatisation"],
   alternates: { canonical: "/games/riftbound/developers/discord" },
-  openGraph: {
-    url: "https://www.joutes.app/games/riftbound/developers/discord",
-    title: "Joutes Discord pour Riftbound",
-    description: "Automatisez les échanges autour des événements Riftbound avec le bot Discord de Joutes.",
-    type: "website",
-  },
 };
 
 export default async function RiftboundDevelopersDiscordPage({

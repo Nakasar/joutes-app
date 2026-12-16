@@ -21,10 +21,6 @@ export const metadata: Metadata = {
   description:
     "Parcourez les decks publiés par la communauté : filtrez par jeu, format, légende et domaines, puis copiez la liste dans vos decks.",
   keywords: ["decks", "librairie", "listes publiées", "jeux de cartes à collectionner", "archétypes"],
-  openGraph: {
-    title: "Librairie de decks - Joutes",
-    description: "Les listes publiées par la communauté.",
-  },
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

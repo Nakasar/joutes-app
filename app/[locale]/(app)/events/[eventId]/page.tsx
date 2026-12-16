@@ -64,6 +64,7 @@ import type { Event } from "@/lib/types/Event.ts";
 import { localizedAlternates } from "@/lib/seo/alternates.ts";
 import { eventJsonLd, isUnlistedEvent, jsonLdScript } from "@/lib/seo/event-jsonld.ts";
 import { markdownToText } from "@/lib/rich-text/markdown";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 // Les heures d'un événement se lisent à l'heure du lieu, comme dans l'agenda.
 const EVENT_ZONE = "Europe/Paris";
@@ -120,11 +121,7 @@ export async function generateMetadata({
     description,
     // Une adresse par langue, chacune canonique pour la sienne (`lib/seo/alternates.ts`).
     alternates: localizedAlternates(`/events/${eventId}`, await getLocale()),
-    openGraph: {
-      title: `${event.name} - Joutes`,
-      description,
-      ...(event.banner ? { images: [event.banner] } : {}),
-    },
+    ...ogImage(event.banner),
   };
 }
 

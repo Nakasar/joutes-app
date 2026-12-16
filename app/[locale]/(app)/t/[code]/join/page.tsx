@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AccountPanelSkeleton } from "@/components/AccountPanelSkeleton.tsx";
 import { notFound } from "next/navigation";
@@ -6,6 +8,20 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth.ts";
 import { getTournamentByJoinCode, listPlayers } from "@/lib/db/tournaments.ts";
 import { JoinTournamentClient } from "./JoinTournamentClient.tsx";
+
+/** Le lien d'inscription circule sur Discord : son aperçu nomme le tournoi. */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  // Même piège que la page : le pilote Mongo touche à l'horloge.
+  await connection();
+  const { code } = await params;
+  const [tournament, t] = await Promise.all([getTournamentByJoinCode(code), getTranslations("OpenGraph")]);
+  if (!tournament) return {};
+  return {
+    title: t("joinTournamentTitle", { name: tournament.name }),
+    description: t("joinTournamentDescription", { name: tournament.name }),
+    robots: { index: false, follow: false },
+  };
+}
 
 async function JoinTournamentPageContent({
   params,
