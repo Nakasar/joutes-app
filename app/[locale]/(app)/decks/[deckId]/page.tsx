@@ -59,10 +59,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: deck.name,
     description: markdownToText(deck.description ?? "") || `Deck ${deck.name}`,
-    openGraph: {
-      title: `${deck.name} - Joutes`,
-      description: markdownToText(deck.description ?? "") || `Deck ${deck.name}`,
-    },
   };
 }
 

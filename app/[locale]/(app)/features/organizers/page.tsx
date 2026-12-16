@@ -49,10 +49,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "programme à imprimer",
       "joutes",
     ],
-    openGraph: {
-      title: `${t("metadata.title")} - Joutes`,
-      description: t("metadata.description"),
-    },
   };
 }
 

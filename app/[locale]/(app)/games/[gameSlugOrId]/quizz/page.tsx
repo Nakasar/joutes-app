@@ -62,12 +62,6 @@ export async function generateMetadata({ params }: GameQuizzPageProps): Promise<
     // Ce qu'on cherche avant de trouver un quizz : le jeu, et ce sur quoi on
     // veut se tester. La liste est traduite avec le reste.
     keywords: [game.name, ...tQuizz("keywords").split(",").map((keyword) => keyword.trim())],
-    openGraph: {
-      url: `https://www.joutes.app/games/${gameSlugOrId}/quizz`,
-      title,
-      description,
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

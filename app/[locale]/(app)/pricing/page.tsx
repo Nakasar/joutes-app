@@ -15,10 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("metadata.title"),
     description: t("metadata.description"),
     keywords: ["abonnement", "soutenir", "patreon", "supporter", "joutes expert", "joutes pro"],
-    openGraph: {
-      title: `${t("metadata.title")} - Joutes`,
-      description: t("metadata.description"),
-    },
   };
 }
 

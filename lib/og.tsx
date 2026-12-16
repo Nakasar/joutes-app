@@ -18,6 +18,12 @@ const ACCENTS = {
   integrations: ["#64748b", "#334155"],
   users: ["#ec4899", "#8b5cf6"],
   gameMatches: ["#a855f7", "#6366f1"],
+  quiz: ["#f59e0b", "#ef4444"],
+  library: ["#14b8a6", "#6366f1"],
+  characters: ["#a855f7", "#ec4899"],
+  tournaments: ["#eab308", "#f97316"],
+  play: ["#22c55e", "#06b6d4"],
+  trade: ["#0ea5e9", "#10b981"],
 } as const;
 
 export type OgVariant = keyof typeof ACCENTS;
@@ -357,6 +363,156 @@ function MockupContent({ variant, from, to }: { variant: OgVariant; from: string
           </Row>
         </div>
       );
+    case "quiz":
+      return <QuizPanel from={from} to={to} />;
+    case "library":
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, width: "100%" }}>
+          {[
+            { w: 78, tag: "PDF" },
+            { w: 64, tag: "PDF" },
+            { w: 70, tag: "IMG" },
+          ].map((row, i) => (
+            <Row key={i}>
+              <span style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
+                <span
+                  style={{
+                    display: "flex",
+                    width: 34,
+                    height: 44,
+                    borderRadius: 6,
+                    backgroundImage: `linear-gradient(135deg, ${i % 2 ? to : from}, ${i % 2 ? from : to})`,
+                  }}
+                />
+                <span style={{ display: "flex", flex: 1 }}>
+                  <Bar color="#e2e8f0" widthPct={row.w} />
+                </span>
+              </span>
+              <span style={{ color: "#94a3b8", fontSize: 18 }}>{row.tag}</span>
+            </Row>
+          ))}
+        </div>
+      );
+    case "characters":
+      return (
+        <div style={{ display: "flex", gap: 18, width: "100%" }}>
+          <div
+            style={{
+              display: "flex",
+              width: 110,
+              height: 140,
+              borderRadius: 14,
+              backgroundImage: `linear-gradient(160deg, ${from}, ${to})`,
+            }}
+          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+            <Bar color="#e2e8f0" widthPct={80} />
+            <div style={{ display: "flex", gap: 10 }}>
+              {["FOR", "DEX", "INT"].map((stat, i) => (
+                <div
+                  key={stat}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    padding: "8px 12px",
+                    borderRadius: 12,
+                    border: "2px solid rgba(255,255,255,0.1)",
+                    color: "#e2e8f0",
+                    fontSize: 16,
+                  }}
+                >
+                  <span style={{ color: "#94a3b8" }}>{stat}</span>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: i === 0 ? from : "#f8fafc" }}>{[16, 12, 14][i]}</span>
+                </div>
+              ))}
+            </div>
+            <Bar color={from} widthPct={60} />
+          </div>
+        </div>
+      );
+    case "tournaments":
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: 18, width: "100%" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {["Alex", "Sam", "Lou", "Max"].map((name, i) => (
+              <div
+                key={name}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  width: 150,
+                  padding: "8px 14px",
+                  borderRadius: 10,
+                  fontSize: 18,
+                  color: "#e2e8f0",
+                  border: `2px solid ${i % 2 === 0 ? from : "rgba(255,255,255,0.1)"}`,
+                }}
+              >
+                <span>{name}</span>
+                <span style={{ color: i % 2 === 0 ? from : "#64748b" }}>{i % 2 === 0 ? 2 : 1}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 54 }}>
+            {["Alex", "Lou"].map((name) => (
+              <div
+                key={name}
+                style={{
+                  display: "flex",
+                  width: 120,
+                  padding: "8px 14px",
+                  borderRadius: 10,
+                  fontSize: 18,
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
+                }}
+              >
+                {name}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    case "play":
+      return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, width: "100%" }}>
+          <div style={{ display: "flex", gap: 10 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} style={{ display: "flex", width: 54, height: 72, borderRadius: 8, backgroundColor: "#334155" }} />
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 14 }}>
+            <Swatch from={from} to={to} width={70} />
+            <Swatch from={to} to={from} width={70} />
+          </div>
+          <div style={{ display: "flex", gap: 10 }}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Swatch key={i} from={i % 2 ? from : to} to={i % 2 ? to : from} width={54} />
+            ))}
+          </div>
+        </div>
+      );
+    case "trade":
+      return (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Swatch from={from} to={to} width={70} />
+            <Swatch from={to} to={from} width={70} />
+          </div>
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke={from} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m16 3 4 4-4 4" />
+            <path d="M20 7H4" />
+            <path d="m8 21-4-4 4-4" />
+            <path d="M4 17h16" />
+          </svg>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Swatch from="#64748b" to="#334155" width={70} />
+            <Swatch from={to} to="#0ea5e9" width={70} />
+          </div>
+        </div>
+      );
     case "home":
     default:
       return (
@@ -414,16 +570,22 @@ function OgShell({
   from,
   to,
   eyebrow = "Joutes",
+  eyebrowIcon,
   title,
   subtitle,
   panel,
+  background,
 }: {
   from: string;
   to: string;
   eyebrow?: string;
+  /** Remplace le petit carré de couleur devant le surtitre (icône du jeu). */
+  eyebrowIcon?: string;
   title: string;
   subtitle: string;
   panel: React.ReactNode;
+  /** Image de fond (bannière du jeu), voilée pour garder le texte lisible. */
+  background?: string;
 }) {
   return (
     <div
@@ -436,6 +598,27 @@ function OgShell({
         position: "relative",
       }}
     >
+      {background && (
+        <img
+          src={background}
+          alt=""
+          width={1200}
+          height={630}
+          style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, objectFit: "cover", opacity: 0.22 }}
+        />
+      )}
+      {background && (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: 1200,
+            height: 630,
+            backgroundImage: "linear-gradient(90deg, rgba(11,17,32,0.96) 0%, rgba(11,17,32,0.75) 55%, rgba(11,17,32,0.35) 100%)",
+          }}
+        />
+      )}
       <div
         style={{
           position: "absolute",
@@ -470,15 +653,19 @@ function OgShell({
               color: "#f8fafc",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                width: 14,
-                height: 14,
-                borderRadius: 4,
-                backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
-              }}
-            />
+            {eyebrowIcon ? (
+              <img src={eyebrowIcon} alt="" width={40} height={40} style={{ borderRadius: 10, objectFit: "contain" }} />
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  width: 14,
+                  height: 14,
+                  borderRadius: 4,
+                  backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
+                }}
+              />
+            )}
             {eyebrow}
           </div>
           <div style={{ display: "flex", fontSize: 56, fontWeight: 800, color: "#f8fafc", lineHeight: 1.1 }}>
@@ -518,6 +705,180 @@ export function buildOgImage({
             <MockupContent variant={variant} from={from} to={to} />
           </DeviceFrame>
         }
+      />
+    ),
+    ogImageSize
+  );
+}
+
+export type QuizPanelLabels = { badge: string; streak: string };
+
+const QUIZ_LABELS_FR: QuizPanelLabels = { badge: "Question du jour", streak: "jours d'affilée" };
+
+/** Le quiz du jour en miniature : une question, trois réponses, la série en cours. */
+function QuizPanel({ from, to, labels = QUIZ_LABELS_FR }: { from: string; to: string; labels?: QuizPanelLabels }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, width: "100%" }}>
+      <div style={{ display: "flex" }}>
+        <Pill tone={from}>{labels.badge}</Pill>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <Bar color="#e2e8f0" widthPct={92} />
+        <Bar color="#94a3b8" widthPct={64} />
+      </div>
+      {["A", "B", "C"].map((letter) => {
+        const right = letter === "B";
+        return (
+          <div
+            key={letter}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              padding: "10px 16px",
+              borderRadius: 14,
+              border: `2px solid ${right ? "#34d399" : "rgba(255,255,255,0.08)"}`,
+              backgroundColor: right ? "rgba(52,211,153,0.12)" : "transparent",
+            }}
+          >
+            <span
+              style={{
+                display: "flex",
+                width: 30,
+                height: 30,
+                borderRadius: 999,
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 16,
+                fontWeight: 700,
+                color: right ? "#0f172a" : "#e2e8f0",
+                backgroundColor: right ? "#34d399" : "#334155",
+              }}
+            >
+              {letter}
+            </span>
+            <span style={{ display: "flex", flex: 1 }}>
+              <Bar color={right ? "#34d399" : "#475569"} widthPct={letter === "A" ? 70 : letter === "B" ? 84 : 58} />
+            </span>
+            {right && (
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            )}
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 24, fontWeight: 700, color: "#f8fafc" }}>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill={to} stroke={from} strokeWidth="1.5" strokeLinejoin="round">
+          <path d="M12 2c1 3.5 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.8 2.2-5 .2 1.8 1 2.8 2.3 3.2C11 8.5 11 5 12 2Z" />
+        </svg>
+        <span style={{ color: from }}>12</span>
+        <span style={{ color: "#94a3b8", fontWeight: 600 }}>{labels.streak}</span>
+      </div>
+    </div>
+  );
+}
+
+// Petits mots ignorés pour les initiales d'un jeu (« Te Deum pour un Massacre » → TD).
+const OG_STOPWORDS = new Set(["a", "à", "de", "des", "du", "en", "et", "l", "la", "le", "les", "of", "pour", "the", "un", "une"]);
+
+/**
+ * L'aperçu d'une page propre à un jeu : le texte à gauche (avec l'icône du jeu
+ * en surtitre), sa bannière en fond voilé, et à droite soit la maquette d'une
+ * section (`variant`), soit la bannière en vignette, soit son icône.
+ */
+export function buildGameOgImage({
+  eyebrow = "Joutes",
+  title,
+  subtitle,
+  banner,
+  icon,
+  variant,
+  quizLabels,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  banner?: string | null;
+  icon?: string | null;
+  variant?: OgVariant;
+  quizLabels?: QuizPanelLabels;
+}) {
+  const [from, to] = ACCENTS[variant ?? "games"];
+
+  let panel: React.ReactNode;
+  if (variant === "quiz") {
+    panel = (
+      <DeviceFrame>
+        <QuizPanel from={from} to={to} labels={quizLabels} />
+      </DeviceFrame>
+    );
+  } else if (variant) {
+    panel = (
+      <DeviceFrame>
+        <MockupContent variant={variant} from={from} to={to} />
+      </DeviceFrame>
+    );
+  } else if (banner) {
+    panel = (
+      <img
+        src={banner}
+        alt=""
+        width={480}
+        height={300}
+        style={{
+          width: 480,
+          height: 300,
+          objectFit: "cover",
+          borderRadius: 24,
+          border: "2px solid rgba(255,255,255,0.15)",
+          boxShadow: "0 30px 60px rgba(0,0,0,0.45)",
+        }}
+      />
+    );
+  } else if (icon) {
+    panel = <img src={icon} alt="" width={260} height={260} style={{ objectFit: "contain", borderRadius: 32 }} />;
+  } else {
+    // Ni bannière ni icône : les initiales du jeu plutôt qu'une maquette qui
+    // citerait d'autres jeux.
+    const initials = title
+      .split(/[\s:'’-]+/)
+      .filter((word) => /^[A-Za-zÀ-ÿ0-9]/.test(word) && !OG_STOPWORDS.has(word.toLowerCase()))
+      .slice(0, 2)
+      .map((word) => word[0].toUpperCase())
+      .join("") || title.slice(0, 1).toUpperCase();
+    panel = (
+      <div
+        style={{
+          display: "flex",
+          width: 300,
+          height: 300,
+          borderRadius: 48,
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 130,
+          fontWeight: 800,
+          color: "#f8fafc",
+          backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
+          boxShadow: "0 30px 60px rgba(0,0,0,0.45)",
+        }}
+      >
+        {initials}
+      </div>
+    );
+  }
+
+  return new ImageResponse(
+    (
+      <OgShell
+        from={from}
+        to={to}
+        eyebrow={eyebrow}
+        eyebrowIcon={icon ?? undefined}
+        title={title}
+        subtitle={subtitle}
+        panel={panel}
+        background={banner ?? undefined}
       />
     ),
     ogImageSize

@@ -11,7 +11,7 @@ import { AppLoginCode } from "./AppLoginCode.tsx";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("AppLogin");
-  return { title: `Joutes - ${t("title")}`, robots: { index: false, follow: false } };
+  return { title: t("title"), robots: { index: false, follow: false } };
 }
 
 /**

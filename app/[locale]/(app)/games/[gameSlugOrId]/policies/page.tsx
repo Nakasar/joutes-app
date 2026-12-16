@@ -36,11 +36,6 @@ export async function generateMetadata({
   return {
     title: t("policies.metadata.title", { gameName: game.name }),
     description: t("policies.metadata.description", { gameName: game.name }),
-    openGraph: {
-      title: t("policies.metadata.title", { gameName: game.name }),
-      description: t("policies.metadata.description", { gameName: game.name }),
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

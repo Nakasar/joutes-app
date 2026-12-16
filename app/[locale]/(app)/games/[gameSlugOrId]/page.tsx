@@ -56,13 +56,6 @@ export async function generateMetadata({ params }: GameDetailPageProps): Promise
     alternates: localizedAlternates(`/games/${game.slug ?? gameSlugOrId}`, await getLocale()),
     title: t("detail.metadata.title", { gameName: game.name }),
     description: markdownToText(game.description ?? ""),
-    openGraph: {
-      url: `https://www.joutes.app/games/${gameSlugOrId}`,
-      siteName: 'Joutes - Star Wars Unlimited',
-      title: game.name,
-      description: t("detail.metadata.ogDescription", { gameName: game.name }),
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

@@ -10,10 +10,6 @@ export const metadata: Metadata = {
     title: "Documentation pour intégrations",
     description: "Intégration Discord, API REST et serveur MCP pour agents IA de la plateforme Joutes.",
     keywords: ["intégrations", "api", "discord bot", "mcp", "model context protocol", "développeurs", "documentation"],
-    openGraph: {
-      title: "Documentation pour intégrations - Joutes",
-      description: "Intégration Discord, API REST et serveur MCP pour agents IA de la plateforme Joutes.",
-    },
 };
 
 export default async function IntegrationsPage({

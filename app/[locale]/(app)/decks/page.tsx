@@ -13,10 +13,6 @@ export const metadata: Metadata = {
   title: 'Decks',
   description: 'Construisez, gérez et partagez vos decks de jeux de cartes à collectionner. Vérifiez leur légalité et analysez votre courbe de coûts.',
   keywords: ["decks", "deck building", "jeux de cartes à collectionner", "courbe de coûts", "légalité de deck"],
-  openGraph: {
-    title: 'Decks - Joutes',
-    description: 'Construisez, gérez et partagez vos decks de jeux de cartes à collectionner.',
-  },
 };
 
 async function DecksPageContent({ searchParams }: { searchParams: Promise<{ gameId?: string; favoritesOnly?: string }> }) {

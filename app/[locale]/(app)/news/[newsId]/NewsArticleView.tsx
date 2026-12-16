@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth.ts";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -72,11 +73,7 @@ export async function buildNewsMetadata(newsId: string, requested?: Locale): Pro
   return {
     title: localized.title.text,
     description: localized.summary.text,
-    openGraph: {
-      title: localized.title.text,
-      description: localized.summary.text,
-      locale: lang,
-    },
+    ...ogImage(news.banner, { type: "article" }),
     alternates: {
       canonical: newsPath(newsId, lang, original),
       languages: Object.fromEntries(

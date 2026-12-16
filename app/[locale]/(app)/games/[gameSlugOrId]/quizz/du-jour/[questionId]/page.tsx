@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
@@ -12,6 +13,14 @@ import { questionMentions } from "@/lib/daily-quiz/mentions";
 import type { Locale } from "@/i18n/config";
 
 type Props = { params: Promise<{ gameSlugOrId: string; questionId: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { gameSlugOrId } = await params;
+  const game = await readGameBySlugOrId(gameSlugOrId);
+  const t = await getTranslations("DailyQuiz");
+  if (!game?.features?.quizz) return { title: t("title", { gameName: "" }) };
+  return { title: t("pastQuestionTitle", { gameName: game.name }), description: t("pastQuestionDescription", { gameName: game.name }) };
+}
 
 /** Une question passée : on la rejoue pour réviser (sans compter pour la série), ou on revoit sa réponse. */
 export default async function DailyQuestionPage({ params }: Props) {

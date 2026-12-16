@@ -62,12 +62,6 @@ export async function generateMetadata({ params, searchParams }: MetaPageProps):
     title,
     description,
     robots: metaViewRobots(raw),
-    openGraph: {
-      url: `https://www.joutes.app/games/${game.slug ?? gameSlugOrId}/meta`,
-      title,
-      description,
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

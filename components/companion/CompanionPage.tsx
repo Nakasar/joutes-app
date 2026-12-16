@@ -26,13 +26,7 @@ export async function CompanionPage({ game, gameName, children }: { game: Compan
 export async function companionMetadata(game: CompanionGame, gameName: string) {
   const t = await getTranslations("Games.Companion");
   return {
-    title: `Joutes - ${t("title")} ${gameName}`,
+    title: `${t("title")} ${gameName}`,
     description: t("description"),
-    openGraph: {
-      url: `https://joutes.app/games/${game}/companion`,
-      siteName: "Joutes",
-      title: `Joutes - ${t("title")} ${gameName}`,
-      description: t("description"),
-    },
   };
 }

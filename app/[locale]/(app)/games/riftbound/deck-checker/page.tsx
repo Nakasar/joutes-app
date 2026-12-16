@@ -34,13 +34,13 @@ export async function generateMetadata({
       : `/games/riftbound/deck-checker/opengraph-image`;
 
   return {
-    title: `Joutes - ${t("title")}`,
+    title: t("title"),
     description: t("description"),
     keywords: ["deck checker", "riftbound", "légalité de deck", "vérification de deck"],
     openGraph: {
       url: `https://www.joutes.app/games/riftbound/deck-checker`,
       siteName: `Joutes`,
-      title: `Joutes - ${t("title")}`,
+      title: t("title"),
       description: t("description"),
       images: [{ url: previewImageUrl, width: 1200, height: 630 }],
     },

@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Games.Companion");
-  return { title: `Joutes - ${t("title")}`, description: t("description") };
+  return { title: t("title"), description: t("description") };
 }
 
 /** Le compagnon de partie, tous jeux confondus : choisir le jeu, ou reprendre. */

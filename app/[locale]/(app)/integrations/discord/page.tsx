@@ -25,10 +25,6 @@ export const metadata: Metadata = {
   title: "Documentation Discord",
   description: "Intégrer Joutes avec Discord : gestion de réservation, publications, notifications en message privé, informations des jeux et règles...",
   keywords: ["discord", "bot discord", "intégration discord", "évènements", "notifications discord", "jeux de cartes à collectionner"],
-  openGraph: {
-    title: "Documentation Discord - Joutes",
-    description: "Intégrer Joutes avec Discord : gestion de réservation, publications, notifications en message privé, informations des jeux et règles...",
-  },
 };
 
 export default async function IntegrationsDiscordPage({

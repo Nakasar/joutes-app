@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import {readGameBySlugOrId} from "@/lib/db/games-cached.ts";
 import { Link } from "@/i18n/navigation.ts";
 import {getTranslations, setRequestLocale} from "next-intl/server";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; gameSlugOrId: string }> }): Promise<Metadata> {
+  const { locale, gameSlugOrId } = await params;
+  setRequestLocale(locale);
+  const [game, t] = await Promise.all([readGameBySlugOrId(gameSlugOrId), getTranslations("Games")]);
+  if (!game) return {};
+  return { title: t("rules.title", { gameName: game.name }), description: t("rules.description", { gameName: game.name }) };
+}
 
 export default async function GameRulesPage({params}: { params: Promise<{ locale: string; gameSlugOrId: string }> }) {
   const {locale, gameSlugOrId} = await params;

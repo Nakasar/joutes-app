@@ -46,12 +46,6 @@ export async function generateMetadata({ params }: { params: GameParams }): Prom
   return {
     title: t("metadata.title", { gameName: game.name }),
     description: t("metadata.description", { gameName: game.name }),
-    openGraph: {
-      url: `https://www.joutes.app/games/${gameSlugOrId}/social`,
-      title: t("metadata.title", { gameName: game.name }),
-      description: t("metadata.description", { gameName: game.name }),
-      images: game.banner ? [game.banner] : [],
-    },
   };
 }
 

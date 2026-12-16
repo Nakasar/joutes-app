@@ -44,6 +44,7 @@ import {
   LairPortalSkeleton,
   LairSidebarSkeleton,
 } from "./LairPortalSkeletons.tsx";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 export async function generateMetadata({
   params,
@@ -71,11 +72,7 @@ export async function generateMetadata({
     alternates: localizedAlternates(`/lairs/${lairId}`, await getLocale()),
     title: t("detail.metadata.title", { name: lair.name }),
     description: t("detail.metadata.description", { name: lair.name, count: lair.games.length }),
-    openGraph: {
-      title: lair.name,
-      description: t("detail.metadata.openGraphDescription", { name: lair.name }),
-      images: lair.banner ? [lair.banner] : [],
-    },
+    ...ogImage(lair.banner),
   };
 }
 

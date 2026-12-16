@@ -16,16 +16,17 @@ interface RulesDocumentPageProps {
   searchParams: Promise<{ lang?: string }>;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Games');
+export async function generateMetadata({ params }: { params: DocumentParams }): Promise<Metadata> {
+  const { gameSlugOrId, documentId } = await params;
+  const [game, t] = await Promise.all([readGameBySlugOrId(gameSlugOrId), getTranslations('Games')]);
+  const gameName = game?.name ?? "";
+  const documentName =
+    documentId === 'cr' ? t('rules.documents.coreRules') : documentId === 'tr' ? t('rules.documents.tournamentRegulation') : null;
 
   return {
-    title: t('rules.metadata.title'),
-    description: t('rules.metadata.description'),
-    openGraph: {
-      title: t('rules.metadata.title'),
-      description: t('rules.metadata.description'),
-    },
+    // Les titres de `rules.metadata` nomment Riftbound en dur : on part du nom du jeu.
+    title: documentName ? `${documentName} · ${gameName}` : t('rules.title', { gameName }),
+    description: t('rules.description', { gameName }),
   };
 }
 

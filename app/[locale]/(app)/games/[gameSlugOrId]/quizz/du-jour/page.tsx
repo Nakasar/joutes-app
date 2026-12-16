@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await readGameBySlugOrId(gameSlugOrId);
   const t = await getTranslations("DailyQuiz");
   if (!game?.features?.quizz) return { title: t("title", { gameName: "" }) };
-  return { title: t("title", { gameName: game.name }), description: t("intro") };
+  return { title: t("title", { gameName: game.name }), description: t("shareDescription", { gameName: game.name }) };
 }
 
 /** Le quiz du jour d'un jeu : une situation de règles, la même pour tous, chaque jour à minuit (Paris). */

@@ -6,12 +6,6 @@ export const metadata: Metadata = {
   title: "Jeux",
   description: "Explorez les jeux de cartes à collectionner et jeux de plateau disponibles sur Joutes : règles, cartes, rulings et communauté.",
   keywords: ["jeux de cartes à collectionner", "tcg", "jeux de plateau", "règles du jeu", "rulings", "riftbound", "lorcana", "altered"],
-  openGraph: {
-    url: `https://www.joutes.app/games`,
-    siteName: 'Joutes',
-    title: 'Jeux - Joutes',
-    description: 'Explorez les jeux de cartes à collectionner et jeux de plateau disponibles sur Joutes.',
-  },
 };
 
 /**

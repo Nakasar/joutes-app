@@ -24,6 +24,7 @@ import QuizTranslateMenu from "./QuizTranslateMenu.tsx";
 import DeleteQuizButton from "./DeleteQuizButton.tsx";
 import ReportButton from "@/components/ReportButton.tsx";
 import { BackLink } from "@/components/navigation/BackLink.tsx";
+import { ogImage } from "@/lib/seo/open-graph.ts";
 
 type Props = { params: Promise<{ quizId: string }> };
 
@@ -62,17 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...(quiz.game?.name ? [quiz.game.name] : []),
       ...t("keywords").split(",").map((keyword) => keyword.trim()),
     ],
-    openGraph: {
-      type: "article",
-      url: `https://www.joutes.app/quizz/${quizId}`,
-      siteName: "Joutes",
-      title,
-      description,
-      // La couverture d'abord : c'est l'image que son auteur a choisie pour
-      // lui. À défaut, l'icône du jeu, qui dit au moins d'un coup d'œil de quel
-      // jeu on va parler.
-      images: quiz.coverImage ? [quiz.coverImage] : quiz.game?.icon ? [quiz.game.icon] : [],
-    },
+    ...ogImage(quiz.coverImage, { type: "article" }),
   };
 }
 

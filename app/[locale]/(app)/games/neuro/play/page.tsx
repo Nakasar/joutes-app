@@ -9,14 +9,8 @@ export async function generateMetadata({ params }: PlayPageProps): Promise<Metad
   setRequestLocale(locale);
   const t = await getTranslations("Games.PlayNeuro");
   return {
-    title: `Joutes - ${t("title")}`,
+    title: t("title"),
     description: t("description"),
-    openGraph: {
-      url: "https://www.joutes.app/games/neuro/play",
-      siteName: "Joutes",
-      title: `Joutes - ${t("title")}`,
-      description: t("description"),
-    },
   };
 }
 

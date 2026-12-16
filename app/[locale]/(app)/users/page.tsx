@@ -36,12 +36,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("title"),
     description: t("description"),
-    openGraph: {
-      url: "https://www.joutes.app/users",
-      siteName: "Joutes",
-      title: t("openGraphTitle"),
-      description: t("description"),
-    },
   };
 }
 

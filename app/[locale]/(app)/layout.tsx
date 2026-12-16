@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo/open-graph.ts";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../../globals.css";
 import HeaderWithGames from "@/components/HeaderWithGames.tsx";
@@ -77,14 +78,12 @@ export const metadata: Metadata = {
   keywords: ["tcg", "board games", "events", "organized play", "rules", "rulings", "cards", "local gaming community", "local game stores"],
   creator: "Nakasar",
   publisher: "Nakasar",
-  openGraph: {
-    url: "https://www.joutes.app",
-    title: "Ligues et rencontres multi-jeux à proximité",
-    description: "Ligues et rencontres multi-jeux à proximité pour les passionnés de jeux de cartes à collectionner et de jeux de société. Trouvez des événements organisés et consultez les règles et rulings communautaires.",
-    siteName: "Joutes",
-    locale: "fr_FR",
-    type: "website",
-  },
+  // Ni titre, ni description, ni URL ici : une page qui n'écrit pas son propre
+  // `openGraph` reprend alors son `title` et sa `description` (Next les recopie),
+  // au lieu d'afficher le slogan de l'accueil quand on la partage sur Discord.
+  // Une page qui écrit `openGraph` le remplace en entier : passer par
+  // `ogImage()` (lib/seo/open-graph.ts) pour garder ces champs.
+  openGraph: OG_DEFAULTS,
   twitter: {
     card: "summary_large_image",
     site: "@JoutesApp",
