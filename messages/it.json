@@ -10275,6 +10275,16 @@
       "submit": "Crea la scheda",
       "copy": "Copia nelle mie schede"
     },
+    "fullscreen": {
+      "label": "Scheda di {name} a schermo intero",
+      "exit": "Esci dallo schermo intero",
+      "exitHint": "Esci dallo schermo intero (F o Esc)",
+      "awake": "Schermo sempre acceso",
+      "awakeHint": "Lo schermo resta acceso finché la scheda è a schermo intero, se il dispositivo lo consente.",
+      "session": "Sessione",
+      "openSession": "Apri il pannello Sessione",
+      "closeSession": "Chiudi il pannello Sessione"
+    },
     "sheet": {
       "back": "I miei personaggi",
       "unnamed": "Senza nome",
@@ -10284,6 +10294,8 @@
       "copiedFrom": "Copia di {name}",
       "session": "Modalità sessione",
       "leaveSession": "Esci dalla modalità sessione",
+      "fullscreen": "Schermo intero",
+      "fullscreenHint": "Mostra solo la scheda, per la sessione (tasto F)",
       "share": "Condividi",
       "copy": "Copia nelle mie schede",
       "copied": "Copia creata nelle tue schede.",

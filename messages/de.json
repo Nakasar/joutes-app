@@ -10275,6 +10275,16 @@
       "submit": "Bogen erstellen",
       "copy": "In meine Bögen kopieren"
     },
+    "fullscreen": {
+      "label": "Bogen von {name} im Vollbild",
+      "exit": "Vollbild verlassen",
+      "exitHint": "Vollbild verlassen (F oder Esc)",
+      "awake": "Bildschirm bleibt an",
+      "awakeHint": "Der Bildschirm bleibt an, solange der Bogen im Vollbild ist, sofern das Gerät es erlaubt.",
+      "session": "Sitzung",
+      "openSession": "Sitzungsleiste öffnen",
+      "closeSession": "Sitzungsleiste schließen"
+    },
     "sheet": {
       "back": "Meine Charaktere",
       "unnamed": "Ohne Namen",
@@ -10284,6 +10294,8 @@
       "copiedFrom": "Kopie von {name}",
       "session": "Sitzungsmodus",
       "leaveSession": "Sitzungsmodus verlassen",
+      "fullscreen": "Vollbild",
+      "fullscreenHint": "Nur den Bogen anzeigen, für die Sitzung (Taste F)",
       "share": "Teilen",
       "copy": "In meine Bögen kopieren",
       "copied": "Kopie in deinen Bögen erstellt.",

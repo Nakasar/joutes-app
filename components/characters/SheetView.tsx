@@ -203,16 +203,30 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   );
 }
 
-/** Le mode séance : seulement les champs marqués « séance », en grand. */
-export function SessionView({ body, values, overrides, extraFields = [], editable, editableKeys, onOps }: Omit<SheetViewProps, "selectedKey" | "onSelect" | "extraTabs">) {
+/** Le mode séance : seulement les champs marqués « séance », en grand. `compact` : une seule colonne (panneau du plein écran). */
+/** L'ordre du mode séance : ce qu'on touche le plus en premier. */
+export const SESSION_ORDER: SheetField["type"][] = ["gauge", "dots", "track", "stat", "number", "select", "checkbox", "percent", "skills", "cards", "table", "text", "dice", "image", "file"];
+
+/** Un type absent de la liste (localisations, note…) passe après les autres. */
+const sessionRank = (field: SheetField) => {
+  const index = SESSION_ORDER.indexOf(field.type);
+  return index === -1 ? SESSION_ORDER.length : index;
+};
+
+/** Les champs du mode séance, dans leur ordre d'affichage. */
+export function sessionFields(body: TemplateBody, extraFields: ExtraField[] = []): SheetField[] {
+  return fieldsShownIn(body, "session", extraFields)
+    .filter((field) => !isNested(field))
+    .sort((a, b) => sessionRank(a) - sessionRank(b));
+}
+
+export function SessionView({ body, values, overrides, extraFields = [], editable, editableKeys, onOps, compact = false }: Omit<SheetViewProps, "selectedKey" | "onSelect" | "extraTabs"> & { compact?: boolean }) {
   const computed = useMemo(() => computeSheet(body, values, overrides, extraFields), [body, values, overrides, extraFields]);
-  const fields = fieldsShownIn(body, "session", extraFields);
-  const order: SheetField["type"][] = ["gauge", "dots", "track", "stat", "number", "select", "checkbox", "percent", "skills", "cards", "table", "text", "dice", "image", "file"];
-  const sorted = [...fields].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  const sorted = sessionFields(body, extraFields);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {sorted.filter((field) => !isNested(field)).map((field) => (
-        <div key={field.key} className={cn("rounded-xl border bg-card p-3", (field.type === "gauge" || WIDE.includes(field.type)) && "sm:col-span-2")}>
+    <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
+      {sorted.map((field) => (
+        <div key={field.key} className={cn("rounded-xl border bg-card p-3", !compact && (field.type === "gauge" || WIDE.includes(field.type)) && "sm:col-span-2")}>
           <SheetFieldView field={field} computed={computed} values={values} editable={editable && (!editableKeys || editableKeys.has(field.key))} onOps={onOps} big />
         </div>
       ))}

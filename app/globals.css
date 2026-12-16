@@ -17,6 +17,19 @@
 */
 @custom-variant desktop-tall (@media (min-width: 64rem) and (min-height: 56rem));
 
+/*
+  Fiche de personnage en plein écran : le panneau Séance se range en colonne à
+  côté de la fiche sur un écran en paysage assez large (ordinateur, tablette,
+  grand téléphone couché) ; sinon il devient un tiroir en bas.
+*/
+@custom-variant sheet-wide (@media (orientation: landscape) and (min-width: 44rem));
+
+/* Derrière la fiche en plein écran, la barre et le pied de page du site sortent de la mise en page. */
+html[data-sheet-fullscreen] header:not([data-sheet-bar]),
+html[data-sheet-fullscreen] footer {
+  display: none;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

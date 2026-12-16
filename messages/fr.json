@@ -10275,6 +10275,16 @@
       "submit": "Créer la fiche",
       "copy": "Copier dans mes fiches"
     },
+    "fullscreen": {
+      "label": "Fiche de {name} en plein écran",
+      "exit": "Quitter le plein écran",
+      "exitHint": "Quitter le plein écran (F ou Échap)",
+      "awake": "Écran allumé",
+      "awakeHint": "L'écran reste allumé tant que la fiche est en plein écran, là où l'appareil le permet.",
+      "session": "Séance",
+      "openSession": "Ouvrir le panneau Séance",
+      "closeSession": "Fermer le panneau Séance"
+    },
     "sheet": {
       "back": "Mes personnages",
       "unnamed": "Sans nom",
@@ -10284,6 +10294,8 @@
       "copiedFrom": "Copie de {name}",
       "session": "Mode séance",
       "leaveSession": "Quitter le mode séance",
+      "fullscreen": "Plein écran",
+      "fullscreenHint": "Afficher la fiche seule, pour la séance (touche F)",
       "share": "Partager",
       "copy": "Copier dans mes fiches",
       "copied": "Copie créée dans vos fiches.",
