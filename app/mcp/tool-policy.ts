@@ -232,6 +232,12 @@ export const TOOL_POLICIES = {
     admin_revoke_achievement: { access: "admin", effect: "delete" },
     admin_save_card_translation: { access: "admin", effect: "update" },
     admin_update_glossary: { access: "admin", effect: "update" },
+    admin_list_daily_questions: { access: "admin", effect: "read" },
+    admin_get_daily_question: { access: "admin", effect: "read" },
+    admin_create_daily_question: { access: "admin", effect: "create" },
+    admin_update_daily_question: { access: "admin", effect: "update" },
+    admin_convert_ruling: { access: "admin", effect: "create" },
+    admin_translate_daily_question: { access: "admin", effect: "update" },
 } as const satisfies Record<string, ToolPolicy>;
 
 export type JoutesToolName = keyof typeof TOOL_POLICIES;

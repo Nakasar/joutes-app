@@ -10,6 +10,7 @@ import {
   House,
   Inbox,
   Languages,
+  Lightbulb,
   type LucideIcon,
   MapPin,
   Menu,
@@ -47,6 +48,7 @@ const ICONS: Record<AdminNavIcon, LucideIcon> = {
   chat: MessageCircle,
   sliders: SlidersHorizontal,
   chart: ChartLine,
+  quiz: Lightbulb,
 };
 
 export type AdminBadges = Partial<Record<AdminNavBadgeKey, number>>;

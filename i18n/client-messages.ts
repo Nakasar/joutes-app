@@ -23,8 +23,8 @@ export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Rep
 
 /** Par section : ce que ses composants client lisent en plus du commun. */
 export const SECTION_NAMESPACES = {
-  account: ["Account", "AccountSubscription", "Contributions", "Lairs", "Library"],
-  admin: ["Contributions"],
+  account: ["Account", "AccountSubscription", "Contributions", "DailyQuiz", "Lairs", "Library"],
+  admin: ["Contributions", "Games"],
   affiches: ["Lairs", "Posters"],
   b: ["EventDetail"],
   characters: ["Characters"],
@@ -34,7 +34,7 @@ export const SECTION_NAMESPACES = {
   cubes: ["Cubes", "Games"],
   decks: ["DeckComments", "Games", "PlayGroups"],
   events: ["EventCreate", "EventDetail", "EventsCalendar", "Tournaments"],
-  games: ["Characters", "Collection", "Contributions", "Cubes", "Games", "Library", "Loans", "Wishlists"],
+  games: ["Characters", "Collection", "Contributions", "Cubes", "DailyQuiz", "Games", "Library", "Loans", "Wishlists"],
   lairs: ["EventsCalendar", "Lairs"],
   library: ["Collection", "Games", "Library"],
   "play-groups": ["Characters", "Collection", "DeckComments", "Games", "Loans", "PlayGroups", "Wishlists"],

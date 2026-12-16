@@ -27,6 +27,7 @@ import { grantsEntitlement } from "@/lib/subscriptions/entitlements.ts";
 import { PosterDigestPicker } from "./PosterDigestPicker.tsx";
 import { WeeklyEmailSectionsPicker } from "./WeeklyEmailSectionsPicker.tsx";
 import { readWeeklyEmailSettings } from "@/lib/notifications/weekly-email.ts";
+import AccountDailyQuizSection from "@/components/daily-quiz/AccountDailyQuizSection";
 
 /**
  * L'onglet « Notifications ».
@@ -68,6 +69,8 @@ export default async function NotificationsTabView({ user }: { user: User }) {
         <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
         <p className="text-muted-foreground">{t("description")}</p>
       </div>
+
+      <AccountDailyQuizSection userId={user.id} hasDiscord={!!discordAccountId} />
 
       <Card className="border-2">
         <CardHeader>

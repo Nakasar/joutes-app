@@ -134,6 +134,7 @@ export type ContributorLogType =
   | "rejected"
   | "reverted"
   | "review-reward"
+  | "quiz-contest"
   | "rank"
   | "admin-adjust"
   | "suspended"
