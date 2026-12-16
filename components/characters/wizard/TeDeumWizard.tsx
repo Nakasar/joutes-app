@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle } from "lucide-react";
+import { Check, Dices, Loader2, Minus, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +30,11 @@ import { teDeumSheetValues, TE_DEUM_TEMPLATE_ID } from "@/lib/sheets/wizards/te-
 import type { SkillEntry } from "@/lib/sheets/wizards/te-deum/types";
 import { FONTS } from "@/components/characters/sheet-theme";
 import { sheetFetch } from "@/components/characters/api";
+import { TeDeumScene } from "@/components/characters/wizard/TeDeumScene";
 
 const STORAGE = (userId: string) => `joutes:wizard:te-deum:${userId}`;
+/** « simple » : l'assistant en formulaire ; sinon la mise en scène plein écran (par défaut). */
+const MODE_STORAGE = "joutes:wizard:te-deum:mode";
 
 /** Les textes du jeu, en police de la fiche Te Deum. */
 const SERIF = { fontFamily: "var(--font-sheet-td), Georgia, serif" } as const;
@@ -67,6 +70,7 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
   const [resumed, setResumed] = useState(false);
   const [step, setStep] = useState<TeDeumStep>("identity");
   const result = useMemo(() => evaluateDraft(draft), [draft]);
+  const [simple, setSimple] = useState(false);
 
   useEffect(() => {
     const saved = loadDraft(userId);
@@ -75,6 +79,11 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
       setDraft(saved);
       setResumed(true);
       setStep(evaluateDraft(saved).current);
+    }
+    try {
+      setSimple(window.localStorage.getItem(MODE_STORAGE) === "simple");
+    } catch {
+      // Stockage refusé : la mise en scène reste le mode par défaut.
     }
     setLoaded(true);
   }, [userId]);
@@ -91,7 +100,15 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
   const reachable = (target: TeDeumStep) => TE_DEUM_STEPS.indexOf(target) <= TE_DEUM_STEPS.indexOf(result.current);
   const go = (target: TeDeumStep) => {
     setStep(target);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const switchMode = (value: boolean) => {
+    setSimple(value);
+    try {
+      window.localStorage.setItem(MODE_STORAGE, value ? "simple" : "scene");
+    } catch {
+      // Le choix vaut pour cette visite seulement.
+    }
   };
   const nextStep = () => go(TE_DEUM_STEPS[Math.min(TE_DEUM_STEPS.indexOf(step) + 1, TE_DEUM_STEPS.length - 1)]);
   const previousStep = () => go(TE_DEUM_STEPS[Math.max(TE_DEUM_STEPS.indexOf(step) - 1, 0)]);
@@ -105,6 +122,29 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
 
   const stageIndex = step === "stage0" ? 0 : step === "stage1" ? 1 : step === "stage2" ? 2 : -1;
 
+  // Rien avant d'avoir lu le brouillon et le mode : le formulaire ne clignote pas avant la scène.
+  if (!loaded) return <div className="min-h-[60vh]" />;
+
+  if (!simple) {
+    return (
+      <div className={FONTS.tedeum}>
+        <TeDeumScene
+          draft={draft}
+          setDraft={setDraft}
+          result={result}
+          step={step}
+          go={go}
+          charactersHref={charactersHref}
+          onSimple={() => switchMode(true)}
+          onRestart={restart}
+          resumed={resumed}
+          bonus={<BonusStep draft={draft} setDraft={setDraft} result={result} />}
+          sheet={<SheetStep draft={draft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("space-y-5", FONTS.tedeum)}>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -113,6 +153,9 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => switchMode(false)}>
+            <Sparkles /> {t("scene.staged")}
+          </Button>
           <Button variant="ghost" size="sm" onClick={restart}>
             <RotateCcw /> {t("identity.restart")}
           </Button>
