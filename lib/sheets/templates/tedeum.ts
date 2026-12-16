@@ -17,6 +17,14 @@ const STATS: [Stat, ReturnType<typeof l>][] = [
   ["adresse", l("Adresse", "Dexterity")],
 ];
 
+/**
+ * Les compétences de base : « elles ont toujours un score équivalent à la
+ * caractéristique dont elles dépendent » (livre de base). Les autres
+ * compétences en gras (Bonus aux dégâts, Port d'armure lourde, Effort,
+ * Initiative, Actions par tour) attendent leur règle et restent saisies.
+ */
+const BASE_SKILLS = new Set(["memoriser", "perception", "charme", "endurance", "course"]);
+
 /** Les compétences imprimées sur la feuille ; en gras, celles qui découlent de la caractéristique. */
 const SKILLS: [string, ReturnType<typeof l>, Stat, boolean?][] = [
   ["memoriser", l("Mémoriser", "Memorise"), "savoir", true],
@@ -167,7 +175,13 @@ export const TE_DEUM: OfficialBody = {
               marksLabel: l("Cochée", "Ticked"),
               custom: true,
               look: "nested",
-              rows: SKILLS.map(([key, label, stat, strong]) => ({ key, label, stat, ...(strong ? { strong: true } : {}) })),
+              rows: SKILLS.map(([key, label, stat, strong]) => ({
+                key,
+                label,
+                stat,
+                ...(strong ? { strong: true } : {}),
+                ...(BASE_SKILLS.has(key) ? { formula: "@stat" } : {}),
+              })),
             },
           ],
         },

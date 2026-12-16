@@ -1452,15 +1452,18 @@ function SkillRankLine({ skills, row, label, computed, values, editable, onOps, 
   const result = computed.skill(skills.key, row.key);
   const rankMax = skills.rankMax ?? 5;
   const value = (values[skills.key] as SkillsValue | undefined) ?? { ranks: {} };
-  const strong = skills.rows.find((item) => item.key === row.key)?.strong;
+  const templateRow = skills.rows.find((item) => item.key === row.key);
+  const strong = templateRow?.strong;
+  // Une ligne calculée (compétence de base de Te Deum) suit sa caractéristique : elle ne se saisit pas.
+  const rankEditable = editable && !templateRow?.formula;
   return (
     <div className={cn("sheet-skill-line flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
       <SkillMark skills={skills} row={row} value={value} editable={editable} onOps={onOps} />
       <span className={cn("min-w-0 truncate", rankMax > 6 ? "sheet-skill-dotted flex-1" : "flex-1", strong && "font-semibold underline underline-offset-2")}>{label}</span>
       {rankMax > 6 ? (
-        <RankNumber skills={skills} row={row} label={label} rank={result.rank} editable={editable} onOps={onOps} />
+        <RankNumber skills={skills} row={row} label={label} rank={result.rank} editable={rankEditable} onOps={onOps} />
       ) : (
-        <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={editable} onOps={onOps} big={big} />
+        <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={rankEditable} onOps={onOps} big={big} />
       )}
       {extra}
     </div>
