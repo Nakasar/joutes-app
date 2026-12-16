@@ -10097,6 +10097,7 @@
         "mark3": "Augenklappe",
         "epilogue": "Epilog",
         "epilogueTitle": "Das Buch deines Lebens",
+        "portraitLabel": "Porträt von {name}: {who}",
         "purse": "Börse: {purse}"
       },
       "steps": {

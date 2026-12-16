@@ -10097,6 +10097,7 @@
         "mark3": "Benda sull'occhio",
         "epilogue": "Epilogo",
         "epilogueTitle": "Il libro della tua vita",
+        "portraitLabel": "Ritratto di {name}: {who}",
         "purse": "Gruzzolo: {purse}"
       },
       "steps": {

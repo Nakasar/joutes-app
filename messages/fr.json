@@ -10097,6 +10097,7 @@
         "mark3": "Bandeau",
         "epilogue": "Épilogue",
         "epilogueTitle": "Le livre de votre vie",
+        "portraitLabel": "Portrait de {name} : {who}",
         "purse": "Pécule : {purse}"
       },
       "steps": {

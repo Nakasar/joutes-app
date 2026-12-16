@@ -223,9 +223,13 @@ function arches(x: number, y: number, count: number, w: number, h: number, color
   return out + rect(x + count * w, y - h, 10, h, color);
 }
 
-function svg(inner: string, w = 1600, h = 900, ratio = "xMidYMid slice", label = ""): string {
-  const aria = label ? ` role="img" aria-label="${label.replace(/"/g, "&quot;")}"` : ' aria-hidden="true"';
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="${ratio}" xmlns="http://www.w3.org/2000/svg"${aria} style="display:block;width:100%;height:100%">${inner}</svg>`;
+/**
+ * Les illustrations sont décoratives (`aria-hidden`) : la page porte déjà le texte
+ * qu'elles accompagnent, et une description ici se mêlerait au nom des boutons.
+ * Une illustration seule (le portrait) reçoit sa description traduite de la page.
+ */
+function svg(inner: string, w = 1600, h = 900, ratio = "xMidYMid slice"): string {
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="${ratio}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%">${inner}</svg>`;
 }
 
 // ---------------------------------------------------------------- scènes
@@ -434,7 +438,7 @@ const SCENES: Record<string, SceneDef> = {
 export function sceneSvg(key: string): string {
   const def = SCENES[key] ?? SCENES.origin;
   const p = PALETTES[def.palette];
-  return svg(base(key, p) + def.draw(p), 1600, 900, "xMidYMid slice", def.label);
+  return svg(base(key, p) + def.draw(p), 1600, 900, "xMidYMid slice");
 }
 
 /** Les parcours qui ont leur propre scène. */
@@ -517,8 +521,7 @@ export function originCardSvg(originId: string): string {
       s += person(w * 0.42, b, 0.85, fg, { pose: "sit", hat: "hood" }) + ellipse(w * 0.62, b - 4, 14, 5, fg) + glow(`${id}f`, w * 0.62, b - 14, 40, "#ff9b4a", 0.8);
   }
   s += rect(0, b, w, h - b, fg);
-  const name = TE_DEUM_DATA.origins.find((origin) => origin.id === originId)?.name ?? "";
-  return svg(s, w, h, "xMidYMid slice", name ? `Illustration de l'origine ${name}` : "");
+  return svg(s, w, h, "xMidYMid slice");
 }
 
 // ---------------------------------------------------------------- portrait
@@ -668,7 +671,7 @@ export function portraitSvg({ origin, job, sex = "H", look = {} }: { origin?: st
     const a = (k * Math.PI) / 6;
     s += circle(cx + (w / 2 - 30) * Math.cos(a), h / 2 + (h / 2 - 30) * Math.sin(a), 7, "#e6c873");
   }
-  return svg(s, w, h, "xMidYMid meet", "Portrait du personnage");
+  return svg(s, w, h, "xMidYMid meet");
 }
 
 // ---------------------------------------------------------------- vignettes gravées (épilogue)

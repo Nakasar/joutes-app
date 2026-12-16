@@ -13,14 +13,14 @@ describe("illustrations de l'assistant Te Deum", () => {
     for (const job of Object.keys(data.jobs)) assert.ok(JOB_ATTRIBUTES[job], `attribut manquant : ${job}`);
   });
 
-  it("rend des SVG complets et décrits", () => {
+  it("rend des SVG complets et décoratifs", () => {
     for (const key of SCENE_KEYS) {
       const svg = sceneSvg(key);
-      assert.match(svg, /^<svg [^>]*role="img" aria-label="[^"]+"/);
+      assert.match(svg, /^<svg [^>]*aria-hidden="true"/);
       assert.ok(svg.endsWith("</svg>"));
       assert.doesNotMatch(svg, /NaN|undefined/);
     }
-    for (const origin of data.origins) assert.match(originCardSvg(origin.id), new RegExp(`aria-label="Illustration de l'origine ${origin.name.replace(/[()]/g, "\\$&")}"`));
+    for (const origin of data.origins) assert.doesNotMatch(originCardSvg(origin.id), /aria-label|NaN|undefined/);
     for (const job of Object.keys(data.jobs))
       for (const sex of ["H", "F"] as const) assert.doesNotMatch(portraitSvg({ origin: data.origins[0].id, job, sex, look: { skin: 3, hair: 0, mark: 3 } }), /NaN|undefined/);
     for (let age = 0; age < 4; age++) assert.ok(vignetteSvg(age).startsWith("<svg"));

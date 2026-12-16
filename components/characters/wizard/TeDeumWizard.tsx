@@ -100,7 +100,7 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
   const reachable = (target: TeDeumStep) => TE_DEUM_STEPS.indexOf(target) <= TE_DEUM_STEPS.indexOf(result.current);
   const go = (target: TeDeumStep) => {
     setStep(target);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const switchMode = (value: boolean) => {
     setSimple(value);
@@ -122,7 +122,10 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
 
   const stageIndex = step === "stage0" ? 0 : step === "stage1" ? 1 : step === "stage2" ? 2 : -1;
 
-  if (loaded && !simple) {
+  // Rien avant d'avoir lu le brouillon et le mode : le formulaire ne clignote pas avant la scène.
+  if (!loaded) return <div className="min-h-[60vh]" />;
+
+  if (!simple) {
     return (
       <div className={FONTS.tedeum}>
         <TeDeumScene
@@ -134,6 +137,7 @@ export function TeDeumWizard({ userId, gameId, charactersHref, campaigns }: { us
           charactersHref={charactersHref}
           onSimple={() => switchMode(true)}
           onRestart={restart}
+          resumed={resumed}
           bonus={<BonusStep draft={draft} setDraft={setDraft} result={result} />}
           sheet={<SheetStep draft={draft} result={result} campaigns={campaigns} gameId={gameId} userId={userId} onCreated={(id) => router.push(`/characters/${id}`)} />}
         />

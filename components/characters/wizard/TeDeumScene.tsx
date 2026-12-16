@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Check, Dices, LayoutList, RotateCcw, Shuffle } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -14,15 +14,34 @@ import type { SkillEntry } from "@/lib/sheets/wizards/te-deum/types";
 
 /** Les textes du jeu, en police de la fiche Te Deum. */
 const SERIF = { fontFamily: "var(--font-sheet-td), Georgia, serif" } as const;
-const SMALL_CAPS = { fontFamily: "var(--font-sheet-td-sc), Georgia, serif" } as const;
+const SMALL_CAPS = {
+  fontFamily: "var(--font-sheet-td-sc), Georgia, serif",
+} as const;
 const GOLD = "#f2c46a";
 
 type SetDraft = React.Dispatch<React.SetStateAction<TeDeumDraft>>;
 
-/** Une illustration du module `art` : chaîne SVG produite par le code, sans texte du joueur. */
-function Art({ svg, className }: { svg: string; className?: string }) {
-  return <div className={className} dangerouslySetInnerHTML={{ __html: svg }} />;
+/**
+ * Une illustration du module `art` : chaîne SVG produite par le code, sans texte du joueur.
+ * Un `span` pour pouvoir vivre dans un bouton ; décorative sauf si `label` la décrit.
+ */
+function Art({ svg, className, label }: { svg: string; className?: string; label?: string }) {
+  return <span className={cn("block", className)} role={label ? "img" : undefined} aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
+
+/** Défilement doux, sauf pour qui a demandé moins d'animations. */
+function scrollBehavior(): ScrollBehavior {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+/** Donne le focus à un titre (sans faire défiler) pour que le lecteur d'écran suive la scène. */
+function focusHeading(element: HTMLElement | null | undefined) {
+  if (!element) return;
+  element.setAttribute("tabindex", "-1");
+  element.focus({ preventScroll: true });
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function entryLabel(entry: SkillEntry, sex: "H" | "F"): string {
   if (typeof entry === "string") return entry;
@@ -47,6 +66,7 @@ export function TeDeumScene({
   charactersHref,
   onSimple,
   onRestart,
+  resumed,
   bonus,
   sheet,
 }: {
@@ -58,11 +78,16 @@ export function TeDeumScene({
   charactersHref: string;
   onSimple: () => void;
   onRestart: () => void;
+  resumed: boolean;
   bonus: React.ReactNode;
   sheet: React.ReactNode;
 }) {
   const t = useTranslations("Characters.wizard.scene");
+  const w = useTranslations("Characters.wizard");
+  const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
+  // Le message « brouillon repris » reste sur l'étape où l'on revient.
+  const [resumedStep] = useState(resumed ? step : null);
   const stageIndex = step === "stage0" ? 0 : step === "stage1" ? 1 : step === "stage2" ? 2 : -1;
 
   // Le décor : la scène du parcours survolé ou choisi, sinon celle de l'étape.
@@ -86,11 +111,36 @@ export function TeDeumScene({
     };
   }, []);
 
-  // Chaque étape repart du haut de la scène.
-  const mainRef = useRef<HTMLElement>(null);
+  // Chaque étape repart du haut de la scène, et le focus va à son titre :
+  // l'étape précédente vient de disparaître avec l'élément qui avait le focus.
+  const mainRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
+    focusHeading(mainRef.current?.querySelector<HTMLElement>("h1, h2"));
   }, [step]);
+
+  // Le focus reste dans la scène ; Échap revient aux personnages (le brouillon est gardé).
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      router.push(charactersHref);
+      return;
+    }
+    if (event.key !== "Tab" || !dialogRef.current) return;
+    const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const index = TE_DEUM_STEPS.indexOf(step);
   const next = () => go(TE_DEUM_STEPS[Math.min(index + 1, TE_DEUM_STEPS.length - 1)]);
@@ -98,7 +148,7 @@ export function TeDeumScene({
   const reachable = (target: TeDeumStep) => TE_DEUM_STEPS.indexOf(target) <= TE_DEUM_STEPS.indexOf(result.current);
 
   return (
-    <div className="dark fixed inset-0 z-50 flex flex-col bg-[#0b0a12] text-[#fff3d6]" role="dialog" aria-modal="true" aria-label={t("label")}>
+    <div ref={dialogRef} onKeyDown={onKeyDown} className="dark fixed inset-0 z-50 flex flex-col bg-[#0b0a12] text-[#fff3d6]" role="dialog" aria-modal="true" aria-label={t("label")}>
       <Art key={backdrop} svg={sceneSvg(backdrop)} className="absolute inset-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#0000_0%,#000a_75%)]" />
 
@@ -119,7 +169,8 @@ export function TeDeumScene({
         </div>
       </header>
 
-      <main ref={mainRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
+      <div ref={mainRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
+        {resumedStep === step && <p className="mx-auto mt-2 max-w-6xl rounded-lg border border-[#f2c46a]/40 bg-black/50 px-3 py-2 text-sm backdrop-blur">{w("identity.resume")}</p>}
         <div key={step} className="mx-auto max-w-6xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
           {step === "identity" && <IdentityScene draft={draft} setDraft={setDraft} onNext={next} />}
           {step === "origin" && <OriginScene draft={draft} setDraft={setDraft} />}
@@ -128,16 +179,18 @@ export function TeDeumScene({
           {step === "bonus" && <Parchment>{bonus}</Parchment>}
           {step === "sheet" && <Epilogue draft={draft} result={result} sheet={sheet} />}
         </div>
-      </main>
+      </div>
 
-      {step !== "identity" && step !== "sheet" && (
+      {step !== "identity" && (
         <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/50 px-3 py-3 backdrop-blur sm:px-6">
           <Button variant="outline" className="border-white/25 bg-transparent text-[#fff3d6] hover:bg-white/10" onClick={previous}>
             {t("previous")}
           </Button>
-          <Button className="bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90" onClick={next} disabled={!result.done[step]}>
-            {t("continue")}
-          </Button>
+          {step !== "sheet" && (
+            <Button className="bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90" onClick={next} disabled={!result.done[step]}>
+              {t("continue")}
+            </Button>
+          )}
         </footer>
       )}
     </div>
@@ -161,7 +214,10 @@ function Ages({ step, reachable, onGo }: { step: TeDeumStep; reachable: (step: T
           >
             <span
               className={cn("block rounded-full transition-all", item === step ? "size-3.5" : "size-2.5")}
-              style={{ background: index <= current ? GOLD : "#ffffff40", boxShadow: item === step ? `0 0 0 4px ${GOLD}33, 0 0 14px ${GOLD}` : undefined }}
+              style={{
+                background: index <= current ? GOLD : "#ffffff40",
+                boxShadow: item === step ? `0 0 0 4px ${GOLD}33, 0 0 14px ${GOLD}` : undefined,
+              }}
             />
             <span className={cn("text-[11px] tracking-wide", item === step ? "text-[#fff3d6]" : "hidden text-white/60 lg:block")} style={SMALL_CAPS}>
               {t(item)}
@@ -195,7 +251,23 @@ function Title({ act, title, children }: { act: string; title: string; children?
   );
 }
 
-function Choice({ on, disabled, title, onClick, onHover, children, className }: { on?: boolean; disabled?: boolean; title?: string; onClick?: () => void; onHover?: (on: boolean) => void; children: React.ReactNode; className?: string }) {
+function Choice({
+  on,
+  disabled,
+  title,
+  onClick,
+  onHover,
+  children,
+  className,
+}: {
+  on?: boolean;
+  disabled?: boolean;
+  title?: string;
+  onClick?: () => void;
+  onHover?: (on: boolean) => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <button
       type="button"
@@ -245,7 +317,20 @@ function IdentityScene({ draft, setDraft, onNext }: { draft: TeDeumDraft; setDra
               key={sex}
               on={draft.sex === sex}
               className="text-center"
-              onClick={() => setDraft((value) => (value.sex === sex ? value : { ...value, sex, stages: value.stages.slice(0, 1).map((stage) => ({ ...stage })), job: undefined, jobPicks: {}, bonus: {} }))}
+              onClick={() =>
+                setDraft((value) =>
+                  value.sex === sex
+                    ? value
+                    : {
+                        ...value,
+                        sex,
+                        stages: value.stages.slice(0, 1).map((stage) => ({ ...stage })),
+                        job: undefined,
+                        jobPicks: {},
+                        bonus: {},
+                      },
+                )
+              }
             >
               <span className="text-lg" style={SERIF}>
                 {sex === "H" ? t("identity.male") : t("identity.female")}
@@ -254,7 +339,17 @@ function IdentityScene({ draft, setDraft, onNext }: { draft: TeDeumDraft; setDra
           ))}
         </div>
         <label className="flex items-start gap-2 text-sm text-white/70">
-          <input type="checkbox" className="mt-1" checked={draft.restricted} onChange={(event) => setDraft((value) => ({ ...value, restricted: event.target.checked }))} />
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={draft.restricted}
+            onChange={(event) =>
+              setDraft((value) => ({
+                ...value,
+                restricted: event.target.checked,
+              }))
+            }
+          />
           {t("identity.restricted")}
         </label>
         <Button size="lg" className="w-full bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90" onClick={onNext} disabled={!draft.name.trim()}>
@@ -271,14 +366,29 @@ function OriginScene({ draft, setDraft }: { draft: TeDeumDraft; setDraft: SetDra
   const s = useTranslations("Characters.wizard.scene");
   const [hover, setHover] = useState<string | null>(null);
   const shown = DATA.origins.find((origin) => origin.id === (hover ?? draft.origin));
-  const choose = (id: string) => setDraft((value) => (value.origin === id ? value : { ...value, origin: id, stages: [], job: undefined, jobPicks: {}, bonus: {} }));
+  const choose = (id: string) =>
+    setDraft((value) =>
+      value.origin === id
+        ? value
+        : {
+            ...value,
+            origin: id,
+            stages: [],
+            job: undefined,
+            jobPicks: {},
+            bonus: {},
+          },
+    );
   return (
     <>
       <Title act={s("act1")} title={s("originTitle")}>
         <p className="mx-auto mt-3 max-w-2xl text-lg text-[#f3e3c2] italic" style={SERIF}>
           {s("originIntro")}
         </p>
-        <Button className="mt-4 rounded-full bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90" onClick={() => choose(DATA.origins[Math.floor(Math.random() * DATA.origins.length)].id)}>
+        <Button
+          className="mt-4 rounded-full bg-gradient-to-b from-[#f2c46a] to-[#c8913a] font-bold text-[#1d1206] hover:opacity-90"
+          onClick={() => choose(DATA.origins[Math.floor(Math.random() * DATA.origins.length)].id)}
+        >
           <Dices /> {s("fate")}
         </Button>
       </Title>
@@ -301,7 +411,7 @@ function OriginScene({ draft, setDraft }: { draft: TeDeumDraft; setDraft: SetDra
                 position % 2 ? "lg:rotate-1" : "lg:-rotate-1",
               )}
             >
-              <Art svg={originCardSvg(origin.id)} className="absolute inset-0 transition duration-500 group-hover:scale-105" />
+              <Art svg={originCardSvg(origin.id)} className="absolute inset-0 transition duration-500 motion-safe:group-hover:scale-105" />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/90 px-2 pt-8 pb-2 text-center text-[15px] leading-tight" style={SMALL_CAPS}>
                 {origin.name}
               </span>
@@ -340,12 +450,23 @@ function CharacterPanel({ draft, result, highlight = [] }: { draft: TeDeumDraft;
         return (
           <div key={stat} className={cn("flex items-center gap-2 py-0.5", highlight.length && !on && "opacity-60")}>
             <span className="w-24 text-sm">{stat}</span>
-            <span className="flex gap-1.5" aria-label={`${stat} ${value}`}>
+            <span className="flex gap-1.5" role="img" aria-label={`${stat} ${value}`}>
               {Array.from({ length: Math.max(6, value) }, (_, k) => (
-                <span key={k} className="size-3 rotate-45 border" style={{ borderColor: GOLD, background: k < value ? GOLD : "transparent" }} />
+                <span
+                  key={k}
+                  className="size-3 rotate-45 border"
+                  style={{
+                    borderColor: GOLD,
+                    background: k < value ? GOLD : "transparent",
+                  }}
+                />
               ))}
             </span>
-            {on && <span className="ml-auto text-[11px] font-semibold" style={{ color: GOLD }}>{s("atStake")}</span>}
+            {on && (
+              <span className="ml-auto text-[11px] font-semibold" style={{ color: GOLD }}>
+                {s("atStake")}
+              </span>
+            )}
           </div>
         );
       })}
@@ -369,11 +490,17 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
   const active = editing ?? (firstOpen >= 0 ? firstOpen : null);
 
   useEffect(() => () => onPreview(null), [onPreview]);
-  // La question suivante se montre en entier, même sur un téléphone où la page a défilé.
+  // La question suivante se montre en entier, même sur un téléphone où la page a défilé,
+  // et prend le focus : le bouton de la réponse vient de disparaître avec l'ancienne.
   const questionRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const shownOnce = useRef(false);
   useEffect(() => {
-    if (shownOnce.current) questionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (shownOnce.current) {
+      const target = questionRef.current ?? endRef.current;
+      target?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+      focusHeading(target?.querySelector<HTMLElement>("h3"));
+    }
     shownOnce.current = true;
   }, [active]);
   useEffect(() => {
@@ -391,7 +518,17 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
       return { ...value, stages };
     });
   const choosePath = (path: string) =>
-    setDraft((value) => (value.stages[index]?.path === path ? value : { ...value, stages: [...value.stages.slice(0, index), { path, stats: [], picks: {}, answers: [] }], job: undefined, jobPicks: {}, bonus: {} }));
+    setDraft((value) =>
+      value.stages[index]?.path === path
+        ? value
+        : {
+            ...value,
+            stages: [...value.stages.slice(0, index), { path, stats: [], picks: {}, answers: [] }],
+            job: undefined,
+            jobPicks: {},
+            bonus: {},
+          },
+    );
 
   const acts = [s("act1"), s("act2"), s("act3")];
 
@@ -426,7 +563,7 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
               onBlur={() => onPreview(null)}
               className="group relative aspect-video overflow-hidden rounded-xl border border-white/20 text-left shadow-[0_18px_30px_#000a] transition motion-safe:hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Art svg={sceneSvg(item.path)} className="absolute inset-0 transition duration-500 group-hover:scale-105" />
+              <Art svg={sceneSvg(item.path)} className="absolute inset-0 transition duration-500 motion-safe:group-hover:scale-105" />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/90 px-3 pt-8 pb-2 text-lg" style={SMALL_CAPS}>
                 {item.path}
               </span>
@@ -443,13 +580,26 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
   const answer = active !== null ? stageDraft.answers[active] : null;
   const chosen = question && answer ? question.options[answer.option] : undefined;
   const choosingPicks = chosen && typeof chosen.skill === "object" && "pick" in chosen.skill ? chosen.skill : null;
-  const pickSkill = (from: string[], count: number, picked: string[], name: string) => (picked.includes(name) ? picked.filter((item) => item !== name) : count === 1 ? [name] : [...picked, name].slice(-count));
+  const pickSkill = (from: string[], count: number, picked: string[], name: string) =>
+    picked.includes(name) ? picked.filter((item) => item !== name) : count === 1 ? [name] : [...picked, name].slice(-count);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
       <div className="order-last space-y-3 lg:order-none lg:pt-24">
         <CharacterPanel draft={draft} result={result} highlight={questionnaire.stats} />
-        <button type="button" className="text-sm text-white/70 underline underline-offset-4 hover:text-white" onClick={() => setDraft((value) => ({ ...value, stages: value.stages.slice(0, index), job: undefined, jobPicks: {}, bonus: {} }))}>
+        <button
+          type="button"
+          className="text-sm text-white/70 underline underline-offset-4 hover:text-white"
+          onClick={() =>
+            setDraft((value) => ({
+              ...value,
+              stages: value.stages.slice(0, index),
+              job: undefined,
+              jobPicks: {},
+              bonus: {},
+            }))
+          }
+        >
           {s("otherPath")}
         </button>
       </div>
@@ -471,7 +621,7 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
           </button>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-1.5" aria-label={t("answered", { count: answeredCount })}>
+        <div className="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("answered", { count: answeredCount })}>
           {questionnaire.questions.map((item, position) => (
             <button
               key={position}
@@ -481,7 +631,9 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
               aria-current={active === position ? "step" : undefined}
               onClick={() => setEditing(position)}
               className={cn("h-2 rounded-full transition-all", active === position ? "w-8" : "w-4")}
-              style={{ background: view.answered[position] ? GOLD : active === position ? "#fff3d6" : "#ffffff40" }}
+              style={{
+                background: view.answered[position] ? GOLD : active === position ? "#fff3d6" : "#ffffff40",
+              }}
             />
           ))}
           <span className="ml-2 text-xs text-white/60">{t("answered", { count: answeredCount })}</span>
@@ -489,7 +641,14 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
             variant="outline"
             size="sm"
             className="ml-auto border-white/25 bg-transparent text-[#fff3d6] hover:bg-white/10"
-            onClick={() => setDraft((value) => ({ ...randomStage(value, index), job: undefined, jobPicks: {}, bonus: {} }))}
+            onClick={() =>
+              setDraft((value) => ({
+                ...randomStage(value, index),
+                job: undefined,
+                jobPicks: {},
+                bonus: {},
+              }))
+            }
           >
             <Shuffle /> {t("random")}
           </Button>
@@ -497,7 +656,12 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
 
         {question && active !== null ? (
           <div key={active} ref={questionRef} className="mt-4 scroll-mt-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-300">
-            <p className="text-xs tracking-wide text-white/60 uppercase">{s("questionOf", { current: active + 1, count: questionnaire.questions.length })}</p>
+            <p className="text-xs tracking-wide text-white/60 uppercase">
+              {s("questionOf", {
+                current: active + 1,
+                count: questionnaire.questions.length,
+              })}
+            </p>
             <h3 className="mt-1 mb-4 text-2xl sm:text-3xl" style={SERIF}>
               {question.text}
             </h3>
@@ -519,7 +683,10 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
                         return { ...value, answers };
                       });
                       if (typeof option.skill === "string" || "bySex" in option.skill) {
-                        setGained({ text: `+1 ${entryLabel(option.skill, draft.sex)}`, key: Date.now() });
+                        setGained({
+                          text: `+1 ${entryLabel(option.skill, draft.sex)}`,
+                          key: Date.now(),
+                        });
                         setEditing(null);
                       }
                     }}
@@ -556,7 +723,10 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
                             return { ...value, answers };
                           });
                           if (picks.length === choosingPicks.pick) {
-                            setGained({ text: `+1 ${picks.join(", ")}`, key: Date.now() });
+                            setGained({
+                              text: `+1 ${picks.join(", ")}`,
+                              key: Date.now(),
+                            });
                             setEditing(null);
                           }
                         }}
@@ -571,13 +741,18 @@ function StageScene({ index, draft, setDraft, result, onPreview }: { index: numb
             {stage.cap !== null && <p className="mt-3 text-xs text-white/50">{t("capNote", { cap: stage.cap })}</p>}
           </div>
         ) : (
-          <StageEnd index={index} draft={draft} result={result} update={update} />
+          <div ref={endRef} className="scroll-mt-4">
+            <StageEnd index={index} draft={draft} result={result} update={update} />
+          </div>
         )}
 
+        <p className="sr-only" aria-live="polite">
+          {gained?.text}
+        </p>
         {gained && (
           <span
             key={gained.key}
-            aria-live="polite"
+            aria-hidden="true"
             className="pointer-events-none absolute top-0 right-0 rounded-full px-4 py-1.5 text-sm font-bold text-[#1d1206] shadow-[0_0_30px_#f2c46a] motion-safe:animate-out motion-safe:fade-out motion-safe:slide-out-to-top-8 motion-safe:fill-mode-forwards motion-safe:delay-1000 motion-safe:duration-700"
             style={{ background: GOLD }}
           >
@@ -609,7 +784,17 @@ function StageEnd({ index, draft, result, update }: { index: number; draft: TeDe
           {questionnaire.stats.map((stat) => {
             const on = stageDraft.stats.includes(stat);
             return (
-              <Choice key={stat} on={on} className="text-center" onClick={() => update((value) => ({ ...value, stats: on ? value.stats.filter((item) => item !== stat) : [...value.stats, stat].slice(-2) }))}>
+              <Choice
+                key={stat}
+                on={on}
+                className="text-center"
+                onClick={() =>
+                  update((value) => ({
+                    ...value,
+                    stats: on ? value.stats.filter((item) => item !== stat) : [...value.stats, stat].slice(-2),
+                  }))
+                }
+              >
                 <span className="block text-lg" style={SERIF}>
                   {stat}
                 </span>
@@ -652,7 +837,10 @@ function StageEnd({ index, draft, result, update }: { index: number; draft: TeDe
                       onClick={() =>
                         update((value) => ({
                           ...value,
-                          picks: { ...value.picks, [String(position)]: on ? picked.filter((item) => item !== name) : entry.pick === 1 ? [name] : [...picked, name].slice(-entry.pick) },
+                          picks: {
+                            ...value.picks,
+                            [String(position)]: on ? picked.filter((item) => item !== name) : entry.pick === 1 ? [name] : [...picked, name].slice(-entry.pick),
+                          },
                         }))
                       }
                     >
@@ -672,11 +860,25 @@ function StageEnd({ index, draft, result, update }: { index: number; draft: TeDe
 function LookPicker({ draft, setDraft }: { draft: TeDeumDraft; setDraft: SetDraft }) {
   const s = useTranslations("Characters.wizard.scene");
   const look = draft.look ?? {};
-  const set = (key: "skin" | "hair" | "mark", value: number) => setDraft((current) => ({ ...current, look: { ...current.look, [key]: value } }));
-  const rows: { key: "skin" | "hair" | "mark"; label: string; values: string[]; fallback: number }[] = [
+  const set = (key: "skin" | "hair" | "mark", value: number) =>
+    setDraft((current) => ({
+      ...current,
+      look: { ...current.look, [key]: value },
+    }));
+  const rows: {
+    key: "skin" | "hair" | "mark";
+    label: string;
+    values: string[];
+    fallback: number;
+  }[] = [
     { key: "skin", label: s("lookSkin"), values: PORTRAIT_SKINS, fallback: 1 },
     { key: "hair", label: s("lookHair"), values: PORTRAIT_HAIRS, fallback: 1 },
-    { key: "mark", label: s("lookMark"), values: Array.from({ length: PORTRAIT_MARKS }, (_, k) => s(`mark${k}` as "mark0")), fallback: 0 },
+    {
+      key: "mark",
+      label: s("lookMark"),
+      values: Array.from({ length: PORTRAIT_MARKS }, (_, k) => s(`mark${k}` as "mark0")),
+      fallback: 0,
+    },
   ];
   return (
     <div className="flex flex-wrap justify-center gap-4">
@@ -687,7 +889,13 @@ function LookPicker({ draft, setDraft }: { draft: TeDeumDraft; setDraft: SetDraf
             {row.values.map((value, k) => {
               const on = (look[row.key] ?? row.fallback) === k;
               return row.key === "mark" ? (
-                <button key={k} type="button" aria-pressed={on} onClick={() => set(row.key, k)} className={cn("rounded-lg border px-2 py-1 text-xs", on ? "border-[#f2c46a] text-[#f2c46a]" : "border-white/20")}>
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set(row.key, k)}
+                  className={cn("rounded-lg border px-2 py-1 text-xs", on ? "border-[#f2c46a] text-[#f2c46a]" : "border-white/20")}
+                >
                   {value}
                 </button>
               ) : (
@@ -717,11 +925,34 @@ function JobScene({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: S
   const [hover, setHover] = useState<string | null>(null);
   const base = result.origin?.purse ?? 0;
   const needle = query.trim().toLowerCase();
-  const open = result.jobs.filter((item) => item.open && (!needle || item.job.toLowerCase().includes(needle) || DATA.jobs[item.job].skills.some((entry) => entryLabel(entry, draft.sex).toLowerCase().includes(needle))));
+  const open = result.jobs.filter(
+    (item) => item.open && (!needle || item.job.toLowerCase().includes(needle) || DATA.jobs[item.job].skills.some((entry) => entryLabel(entry, draft.sex).toLowerCase().includes(needle))),
+  );
   const shownJob = hover ?? draft.job;
   const info = shownJob ? DATA.jobs[shownJob] : undefined;
-  const portrait = useMemo(() => portraitSvg({ origin: draft.origin, job: shownJob, sex: draft.sex, look: draft.look }), [draft.origin, shownJob, draft.sex, draft.look]);
+  const portrait = useMemo(
+    () =>
+      portraitSvg({
+        origin: draft.origin,
+        job: shownJob,
+        sex: draft.sex,
+        look: draft.look,
+      }),
+    [draft.origin, shownJob, draft.sex, draft.look],
+  );
   const job = draft.job ? DATA.jobs[draft.job] : undefined;
+  // Sur un téléphone, le détail du métier est sous la liste : on l'amène à l'écran
+  // quand un métier est choisi, pour ses compétences au choix.
+  const infoRef = useRef<HTMLDivElement>(null);
+  const chosenOnce = useRef(false);
+  useEffect(() => {
+    if (chosenOnce.current && draft.job && window.matchMedia("(max-width: 1023px)").matches)
+      infoRef.current?.scrollIntoView({
+        block: "start",
+        behavior: scrollBehavior(),
+      });
+    chosenOnce.current = true;
+  }, [draft.job]);
   return (
     <div className="grid gap-5 lg:grid-cols-[320px_1fr_320px]">
       <Glass className="order-2 flex max-h-[70vh] flex-col lg:order-none">
@@ -747,7 +978,10 @@ function JobScene({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: S
                   {name}
                 </span>
                 <span className="text-xs text-white/70">
-                  {t("bonus", { stats: item.stats.join(", ") })} · {t("purse", { purse: formatPurse(Math.floor((base * item.purseFactor[0]) / item.purseFactor[1])) })}
+                  {t("bonus", { stats: item.stats.join(", ") })} ·{" "}
+                  {t("purse", {
+                    purse: formatPurse(Math.floor((base * item.purseFactor[0]) / item.purseFactor[1])),
+                  })}
                 </span>
               </Choice>
             );
@@ -756,7 +990,15 @@ function JobScene({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: S
       </Glass>
       <div className="order-1 flex flex-col items-center gap-3 lg:order-none">
         <div className="pointer-events-none absolute left-1/2 h-72 w-[min(600px,90vw)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_50%_0%,#fff3c955,#0000_70%)]" />
-        <Art key={shownJob ?? "none"} svg={portrait} className="relative aspect-[13/16] w-full max-w-[380px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" />
+        <Art
+          key={shownJob ?? "none"}
+          svg={portrait}
+          label={s("portraitLabel", {
+            name: draft.name.trim(),
+            who: [result.origin?.name, shownJob].filter(Boolean).join(", "),
+          })}
+          className="relative aspect-[13/16] w-full max-w-[380px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+        />
         <div className="rounded-md bg-gradient-to-b from-[#d9b862] to-[#9a7630] px-8 py-2 text-center text-[#2a1d08] shadow-lg">
           <p className="text-xl font-bold" style={SMALL_CAPS}>
             {draft.name.trim()}
@@ -767,55 +1009,62 @@ function JobScene({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: S
         </div>
         <LookPicker draft={draft} setDraft={setDraft} />
       </div>
-      <Glass className="order-3 space-y-3 self-start lg:order-none">
-        {info && shownJob ? (
-          <>
-            <p className="text-xs tracking-[0.2em] uppercase" style={{ color: GOLD }}>
-              {shownJob}
-            </p>
-            <p style={SERIF} className="text-lg">
-              {t("bonus", { stats: info.stats.join(", ") })}
-            </p>
-            <p className="text-sm leading-relaxed text-white/80">{info.skills.map((entry) => entryLabel(entry, draft.sex)).join(", ")}</p>
-            <p className="text-sm font-semibold" style={{ color: GOLD }}>
-              {t("purse", { purse: formatPurse(Math.floor((base * info.purseFactor[0]) / info.purseFactor[1])) })}
-            </p>
-            {info.fanAddition && <p className="text-xs text-white/60 italic">{t("fan")}</p>}
-          </>
-        ) : (
-          <p className="text-sm text-white/70">{s("jobHint")}</p>
-        )}
-        {job &&
-          job.skills.map((entry, position) =>
-            typeof entry === "object" && "pick" in entry ? (
-              <div key={position} className="space-y-1.5 border-t border-white/10 pt-3">
-                <p className="text-xs text-white/60">{st("pickSkills", { count: entry.pick })}</p>
-                <div className="flex flex-wrap gap-2">
-                  {entry.from.map((name) => {
-                    const picked = draft.jobPicks[String(position)] ?? [];
-                    const on = picked.includes(name);
-                    return (
-                      <Choice
-                        key={name}
-                        on={on}
-                        className="rounded-full px-3 py-1.5 text-sm"
-                        onClick={() =>
-                          setDraft((value) => ({
-                            ...value,
-                            jobPicks: { ...value.jobPicks, [String(position)]: on ? picked.filter((item) => item !== name) : entry.pick === 1 ? [name] : [...picked, name].slice(-entry.pick) },
-                            bonus: {},
-                          }))
-                        }
-                      >
-                        {name}
-                      </Choice>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null,
+      <div ref={infoRef} className="order-3 scroll-mt-4 self-start lg:order-none">
+        <Glass className="space-y-3">
+          {info && shownJob ? (
+            <>
+              <p className="text-xs tracking-[0.2em] uppercase" style={{ color: GOLD }}>
+                {shownJob}
+              </p>
+              <p style={SERIF} className="text-lg">
+                {t("bonus", { stats: info.stats.join(", ") })}
+              </p>
+              <p className="text-sm leading-relaxed text-white/80">{info.skills.map((entry) => entryLabel(entry, draft.sex)).join(", ")}</p>
+              <p className="text-sm font-semibold" style={{ color: GOLD }}>
+                {t("purse", {
+                  purse: formatPurse(Math.floor((base * info.purseFactor[0]) / info.purseFactor[1])),
+                })}
+              </p>
+              {info.fanAddition && <p className="text-xs text-white/60 italic">{t("fan")}</p>}
+            </>
+          ) : (
+            <p className="text-sm text-white/70">{s("jobHint")}</p>
           )}
-      </Glass>
+          {job &&
+            job.skills.map((entry, position) =>
+              typeof entry === "object" && "pick" in entry ? (
+                <div key={position} className="space-y-1.5 border-t border-white/10 pt-3">
+                  <p className="text-xs text-white/60">{st("pickSkills", { count: entry.pick })}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {entry.from.map((name) => {
+                      const picked = draft.jobPicks[String(position)] ?? [];
+                      const on = picked.includes(name);
+                      return (
+                        <Choice
+                          key={name}
+                          on={on}
+                          className="rounded-full px-3 py-1.5 text-sm"
+                          onClick={() =>
+                            setDraft((value) => ({
+                              ...value,
+                              jobPicks: {
+                                ...value.jobPicks,
+                                [String(position)]: on ? picked.filter((item) => item !== name) : entry.pick === 1 ? [name] : [...picked, name].slice(-entry.pick),
+                              },
+                              bonus: {},
+                            }))
+                          }
+                        >
+                          {name}
+                        </Choice>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null,
+            )}
+        </Glass>
+      </div>
     </div>
   );
 }
@@ -828,14 +1077,26 @@ function Epilogue({ draft, result, sheet }: { draft: TeDeumDraft; result: TeDeum
       title: DATA.stages[index].title,
       ages: DATA.stages[index].ages,
       path: stage.path,
-      lines: result.journal.filter((entry) => entry.question && entry.stage === result.journal.find((item) => item.path === stage.path && !item.question)?.stage),
+      lines: result.journal.filter((entry) => entry.question && entry.stage === DATA.stages[index].title),
     }))
     .filter((chapter) => chapter.path);
   return (
     <div className="space-y-6">
       <div className="grid gap-6 pt-4 lg:grid-cols-[360px_1fr]">
         <div className="flex flex-col items-center gap-3">
-          <Art svg={portraitSvg({ origin: draft.origin, job: draft.job, sex: draft.sex, look: draft.look })} className="aspect-[13/16] w-full max-w-[340px]" />
+          <Art
+            svg={portraitSvg({
+              origin: draft.origin,
+              job: draft.job,
+              sex: draft.sex,
+              look: draft.look,
+            })}
+            label={s("portraitLabel", {
+              name: draft.name.trim(),
+              who: [draft.job, result.origin?.name].filter(Boolean).join(", "),
+            })}
+            className="aspect-[13/16] w-full max-w-[340px]"
+          />
           <div className="rounded-md bg-gradient-to-b from-[#d9b862] to-[#9a7630] px-8 py-2 text-center text-[#2a1d08] shadow-lg">
             <p className="text-xl font-bold" style={SMALL_CAPS}>
               {draft.name.trim()}

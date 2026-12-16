@@ -10097,6 +10097,7 @@
         "mark3": "Eye patch",
         "epilogue": "Epilogue",
         "epilogueTitle": "The book of your life",
+        "portraitLabel": "Portrait of {name}: {who}",
         "purse": "Purse: {purse}"
       },
       "steps": {
