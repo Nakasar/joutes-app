@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { TE_DEUM_DATA as data } from "./data.ts";
-import { autoBonus, emptyDraft, evaluateDraft, formatPurse, questionnaireFor, randomStage, type TeDeumDraft } from "./engine.ts";
+import { autoBonus, emptyDraft, evaluateDraft, formatPurse, questionnaireFor, randomStage, statDice, type TeDeumDraft } from "./engine.ts";
 import { teDeumSheetValues, TE_DEUM_SHEET_ROWS, TE_DEUM_TEMPLATE_ID } from "./sheet.ts";
 import type { Sex, SkillEntry } from "./types.ts";
 import { cleanFieldValue } from "../../ops.ts";
@@ -148,6 +148,11 @@ describe("parcours complets", () => {
 });
 
 describe("fiche officielle", () => {
+  it("aucune caractéristique n'est bornée : au-delà de 6, les dés restent vides", () => {
+    assert.deepEqual(statDice(6), ["1D20", "1D4"]);
+    assert.deepEqual(statDice(7), ["", ""]);
+  });
+
   it("les compétences imprimées suivent le modèle", () => {
     const body = officialBody(getOfficialTemplate(TE_DEUM_TEMPLATE_ID)!, "fr");
     const skills = templateFields(body).find((field) => field.key === "competences");
