@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, Check, CopyPlus, Loader2, Maximize2, MoreHorizontal, Moon, Play, Plus, Share2, Square, Sun, Trash2, TriangleAlert } from "lucide-react";
@@ -17,6 +17,8 @@ import { useSheetState } from "@/components/characters/useSheetState";
 import { AddFieldDialog, HistoryPanel, ShareDialog, TemplateUpdateBanner } from "@/components/characters/CharacterPanels";
 import { Portrait, type CampaignOption, type GroupOption } from "@/components/characters/CreateCharacterDialog";
 import { sheetFetch } from "@/components/characters/api";
+import { JournalProvider } from "@/components/characters/journal/JournalContext";
+import { JournalView } from "@/components/characters/journal/Journal";
 
 /** Les champs rappelés sur le tiroir Séance fermé : des valeurs courtes. */
 const SUMMARY_TYPES = new Set(["gauge", "number", "stat", "dots", "track", "percent", "select"]);
@@ -78,10 +80,21 @@ function Sheet({ view, session, fullscreen, onExitFullscreen, onReload }: { view
                   ),
                 }]
               : []),
+            ...(access.isOwner && !fullscreen ? [{ key: "__journal", title: t("journal"), content: <JournalView /> }] : []),
             ...(access.isOwner ? [{ key: "__history", title: t("history"), content: <HistoryPanel characterId={character.id} onRestored={onReload} /> }] : []),
           ]}
         />
   );
+
+  // Le carnet et le journal ne sont qu'au propriétaire de la fiche.
+  const withJournal = (node: ReactNode) =>
+    access.isOwner ? (
+      <JournalProvider characterId={character.id} campaignId={character.campaignId}>
+        {node}
+      </JournalProvider>
+    ) : (
+      node
+    );
 
   if (fullscreen) {
     const fields = sessionFields(body, character.extraFields);
@@ -91,7 +104,7 @@ function Sheet({ view, session, fullscreen, onExitFullscreen, onReload }: { view
       .slice(0, 3)
       .map((field) => ({ key: field.key, label: field.label, value: displayValue(computed, field, state.values) }))
       .filter((item) => item.value !== "");
-    return (
+    return withJournal(
       <FullscreenSheet
         name={character.name || t("unnamed")}
         subtitle={character.subtitle}
@@ -109,11 +122,11 @@ function Sheet({ view, session, fullscreen, onExitFullscreen, onReload }: { view
         }
       >
         {sheet}
-      </FullscreenSheet>
+      </FullscreenSheet>,
     );
   }
 
-  return (
+  return withJournal(
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {rests}
@@ -124,7 +137,7 @@ function Sheet({ view, session, fullscreen, onExitFullscreen, onReload }: { view
       ) : (
         sheet
       )}
-    </div>
+    </div>,
   );
 }
 
