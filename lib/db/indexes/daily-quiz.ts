@@ -41,8 +41,8 @@ export const DAILY_QUIZ_INDEXES: IndexDefinition[] = [
   {
     collection: "dailyQuestions",
     keys: { "source.errataId": 1 },
-    options: { sparse: true },
-    why: "Les rulings déjà convertis en question",
+    options: { unique: true, partialFilterExpression: { "source.kind": "ruling" } },
+    why: "Les rulings déjà convertis en question ; un ruling ne se convertit qu'une fois",
   },
   {
     collection: "dailyQuestionAnswers",

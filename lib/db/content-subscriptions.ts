@@ -1,4 +1,5 @@
 import "server-only";
+import type { Locale } from "@/i18n/config";
 
 import db from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -38,12 +39,12 @@ export async function getUserSubscription(userId: string, kind: ContentSubscript
 /** Crée ou met à jour l'abonnement (un seul par joueur, rendez-vous et jeu). */
 export async function upsertSubscription(
   userId: string,
-  { kind, gameId, channels, hour }: { kind: ContentSubscriptionKind; gameId: string; channels: ContentSubscriptionChannels; hour: number }
+  { kind, gameId, channels, hour, lang }: { kind: ContentSubscriptionKind; gameId: string; channels: ContentSubscriptionChannels; hour: number; lang?: Locale }
 ): Promise<ContentSubscription> {
   const now = new Date();
   const doc = await subscriptions().findOneAndUpdate(
     { userId, kind, gameId },
-    { $set: { channels, hour, updatedAt: now }, $setOnInsert: { userId, kind, gameId, createdAt: now } },
+    { $set: { channels, hour, ...(lang ? { lang } : {}), updatedAt: now }, $setOnInsert: { userId, kind, gameId, createdAt: now } },
     { upsert: true, returnDocument: "after" }
   );
   return toSubscription(doc!);
@@ -69,6 +70,25 @@ export async function listDueSubscriptions(
     .limit(limit)
     .toArray();
   return docs.map(toSubscription);
+}
+
+/**
+ * Réserve l'envoi du jour d'un abonnement, juste avant d'envoyer : rend `false`
+ * s'il est déjà servi (un autre passage du cron l'a pris). Un passage coupé en
+ * cours de route ne renvoie donc rien à ceux déjà servis.
+ */
+export async function claimSend(id: string, day: string): Promise<boolean> {
+  const result = await subscriptions().updateOne({ _id: new ObjectId(id), lastSentDay: { $ne: day } }, { $set: { lastSentDay: day } });
+  return result.modifiedCount === 1;
+}
+
+/** La langue des envois de chaque joueur pour un jeu (celle de son abonnement). */
+export async function subscriptionLangs(userIds: string[], gameId: string): Promise<Map<string, Locale>> {
+  if (!userIds.length) return new Map();
+  const docs = await subscriptions()
+    .find({ userId: { $in: userIds }, gameId, lang: { $exists: true } }, { projection: { userId: 1, lang: 1 } })
+    .toArray();
+  return new Map(docs.map((doc) => [doc.userId, doc.lang as Locale]));
 }
 
 export async function markSent(ids: string[], day: string): Promise<void> {

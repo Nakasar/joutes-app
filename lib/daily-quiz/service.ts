@@ -20,7 +20,8 @@ import {
   regradeQuestion,
   setQuestionStatus,
 } from "@/lib/db/daily-quiz";
-import { getUserSubscription } from "@/lib/db/content-subscriptions";
+import { getUserSubscription, subscriptionLangs } from "@/lib/db/content-subscriptions";
+import { dailyQuizMessages } from "./messages";
 import { userHasEntitlement } from "@/lib/subscriptions/access";
 import { notifyUser } from "@/lib/services/notifications";
 import { grantReputation } from "@/lib/contributions/service";
@@ -210,6 +211,38 @@ function questionLink(question: Pick<DailyQuestion, "id">, gameSlug: string): st
 }
 
 /**
+ * Recorrige toutes les réponses d'une question dont une bonne réponse a changé,
+ * et prévient ceux dont le résultat change (et les auteurs des contestations
+ * retenues). Rend le nombre de joueurs dont le résultat a changé.
+ */
+export async function regradeAndNotify(
+  question: DailyQuestion,
+  gameSlug: string,
+  { contesters = [], note }: { contesters?: string[]; note?: string } = {}
+): Promise<number> {
+  const link = questionLink(question, gameSlug);
+  const { changed } = await regradeQuestion(question);
+  const contesterSet = new Set(contesters);
+  const affected = new Set(changed.map((entry) => entry.userId));
+  const recipients = [...new Set([...contesterSet, ...affected])];
+  const langs = await subscriptionLangs(recipients, question.gameId);
+  await Promise.all(
+    recipients.map((userId) => {
+      const messages = dailyQuizMessages(langs.get(userId));
+      const entry = changed.find((item) => item.userId === userId);
+      const description = contesterSet.has(userId)
+        ? `${messages.contestUpheld(CONTEST_REWARD)} ${note ?? ""}`.trim()
+        : entry?.found
+          ? messages.nowRight
+          : messages.nowWrong;
+      return notifyUser(userId, messages.correctedTitle(question.title), description, { link }).catch(() => undefined);
+    })
+  );
+  for (const userId of affected) queueAchievementCheck(userId, "quiz");
+  return changed.length;
+}
+
+/**
  * Tranche les contestations ouvertes d'une question.
  *  - `maintain` : la réponse est bonne, les contestations sont rejetées ;
  *  - `correct` : la réponse a été corrigée (dans l'éditeur, avant) ; toutes les
@@ -230,10 +263,12 @@ export async function decideContests(
 
   if (decision === "maintain") {
     const authors = await closeContests(question.id, "rejected", { by: adminId, note });
+    const langs = await subscriptionLangs(authors, question.gameId);
     await Promise.all(
-      authors.map((userId) =>
-        notifyUser(userId, "Contestation examinée : réponse maintenue", note || `La réponse de « ${question.title} » est confirmée par l'équipe.`, { link }).catch(() => undefined)
-      )
+      authors.map((userId) => {
+        const messages = dailyQuizMessages(langs.get(userId));
+        return notifyUser(userId, messages.maintainedTitle, note || messages.maintainedBody(question.title), { link }).catch(() => undefined);
+      })
     );
     return { closed: authors.length, regraded: 0 };
   }
@@ -246,27 +281,14 @@ export async function decideContests(
 
   let regraded = 0;
   if (decision === "correct") {
-    const { changed } = await regradeQuestion(question);
-    regraded = changed.length;
-    const contesters = new Set(authors);
-    const affected = new Set(changed.map((entry) => entry.userId));
-    await Promise.all(
-      [...new Set([...contesters, ...affected])].map((userId) => {
-        const entry = changed.find((item) => item.userId === userId);
-        const description = contesters.has(userId)
-          ? `Merci : votre contestation est retenue (+${CONTEST_REWARD} Réputation). ${note ?? ""}`.trim()
-          : entry?.found
-            ? "Votre réponse est désormais juste."
-            : "Votre réponse n'est plus juste avec la correction.";
-        return notifyUser(userId, `Réponse corrigée : ${question.title}`, description, { link }).catch(() => undefined);
-      })
-    );
-    for (const userId of affected) queueAchievementCheck(userId, "quiz");
+    regraded = await regradeAndNotify(question, gameSlug, { contesters: authors, note });
   } else {
+    const langs = await subscriptionLangs(authors, question.gameId);
     await Promise.all(
-      authors.map((userId) =>
-        notifyUser(userId, `Question retirée : ${question.title}`, `Merci : votre contestation est retenue (+${CONTEST_REWARD} Réputation).`, { link }).catch(() => undefined)
-      )
+      authors.map((userId) => {
+        const messages = dailyQuizMessages(langs.get(userId));
+        return notifyUser(userId, messages.retiredTitle(question.title), messages.contestUpheld(CONTEST_REWARD), { link }).catch(() => undefined);
+      })
     );
   }
   return { closed: authors.length, regraded };

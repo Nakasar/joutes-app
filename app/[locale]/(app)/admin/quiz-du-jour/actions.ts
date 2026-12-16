@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/middleware/admin.ts";
 import type { DailyQuestionInput } from "@/lib/daily-quiz/schema";
-import { deleteQuestion, getQuestion, nextFreeDay, setQuestionStatus } from "@/lib/db/daily-quiz";
+import { clearFillAttempts, deleteQuestion, getQuestion, nextFreeDay, setQuestionStatus } from "@/lib/db/daily-quiz";
 import { translateQuestion } from "@/lib/daily-quiz/ai";
 import { decideContests, type ContestDecision } from "@/lib/daily-quiz/service";
 import { convertRulingAs, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
@@ -75,6 +75,10 @@ export async function setStatusAction(id: string, status: DailyQuestion["status"
   try {
     await adminId();
     if (!(await setQuestionStatus(id, status))) return { success: false, error: "Question introuvable" };
+    if (status === "ready") {
+      const question = await getQuestion(id);
+      if (question) await clearFillAttempts(question.gameId);
+    }
     refresh(id);
     return { success: true, value: undefined };
   } catch (error) {

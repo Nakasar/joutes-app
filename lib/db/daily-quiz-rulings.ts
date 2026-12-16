@@ -122,3 +122,10 @@ export async function getRuling(errataId: string): Promise<(RulingToConvert & { 
     cardIds,
   };
 }
+
+/** Le ruling porte-t-il sur au moins une carte de ce jeu ? */
+export async function rulingConcernsGame(cardIds: string[], gameId: string): Promise<boolean> {
+  if (!cardIds.length || !ObjectId.isValid(gameId)) return false;
+  const card = await db.collection("cards").findOne({ id: { $in: cardIds }, gameId: new ObjectId(gameId) }, { projection: { _id: 1 } });
+  return card !== null;
+}

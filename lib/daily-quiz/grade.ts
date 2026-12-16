@@ -39,7 +39,7 @@ function toBoolean(answer: DailyAnswerValue | undefined): boolean | null {
 }
 
 /** Une sous-question est juste ou fausse ; sans réponse, elle est fausse. */
-export function isPartCorrect(part: DailyPart, answer: DailyAnswerValue | undefined): boolean {
+export function isPartCorrect(part: DailyPart, answer: DailyAnswerValue | undefined, extraTexts: string[] = []): boolean {
   switch (part.type) {
     case "single": {
       const correct = part.correctOptionIds?.[0];
@@ -60,7 +60,8 @@ export function isPartCorrect(part: DailyPart, answer: DailyAnswerValue | undefi
       return given !== null && given === part.correctNumber;
     }
     case "text": {
-      const accepted = acceptedTexts(part.correctText);
+      // Toutes les langues comptent : un joueur répond dans la langue qu'on lui sert.
+      const accepted = [part.correctText, ...extraTexts].flatMap(acceptedTexts);
       return typeof answer === "string" && accepted.length > 0 && accepted.includes(normalizeText(answer));
     }
     case "card": {
@@ -73,9 +74,18 @@ export function isPartCorrect(part: DailyPart, answer: DailyAnswerValue | undefi
 export type DailyGrade = { results: Record<string, boolean>; found: boolean };
 
 /** Corrige toutes les sous-questions : la situation est trouvée si tout est juste. */
-export function gradeDailyQuestion(question: Pick<DailyQuestion, "parts">, answers: DailyAnswers): DailyGrade {
+export function gradeDailyQuestion(
+  question: Pick<DailyQuestion, "parts"> & { translations?: DailyQuestion["translations"] },
+  answers: DailyAnswers
+): DailyGrade {
   const results: Record<string, boolean> = {};
-  for (const part of question.parts) results[part.id] = isPartCorrect(part, answers[part.id]);
+  for (const part of question.parts) {
+    const extraTexts =
+      part.type === "text"
+        ? (question.translations ?? []).map((translation) => translation.parts[part.id]?.correctText).filter((text): text is string => !!text)
+        : [];
+    results[part.id] = isPartCorrect(part, answers[part.id], extraTexts);
+  }
   const found = question.parts.length > 0 && Object.values(results).every(Boolean);
   return { results, found };
 }

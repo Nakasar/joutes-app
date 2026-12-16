@@ -1,5 +1,6 @@
 import type { DailyQuestion } from "./types";
 import { JOUTES_EMBED_COLOR } from "@/lib/notifications/discord-message";
+import { dailyQuizMessages, type DailyQuizMessages } from "./messages";
 
 /**
  * Le quiz du jour sur Discord : le message privé envoyé aux abonnés, et ses
@@ -45,9 +46,9 @@ export function parseAnswerCustomId(customId: string): { questionId: string; val
 /** Le message privé de la question du jour. */
 export function dailyQuestionDm(
   question: Pick<DailyQuestion, "id" | "title" | "situation" | "parts">,
-  { gameName, url, streak }: { gameName: string; url: string; streak: number }
+  { gameName, url, streak, messages = dailyQuizMessages("fr") }: { gameName: string; url: string; streak: number; messages?: DailyQuizMessages }
 ) {
-  const choices = discordChoices(question);
+  const choices = discordChoices(question, { yes: messages.yes, no: messages.no });
   const prompt = question.parts.map((part) => `**${part.prompt}**`).join("\n");
   const description = truncate(`${question.situation}\n\n${prompt}`, 3800);
   const buttons = [
@@ -57,17 +58,17 @@ export function dailyQuestionDm(
       label: choice.label,
       custom_id: answerCustomId(question.id, choice.value),
     })),
-    { type: 2, style: BUTTON_STYLE_LINK, label: choices ? "Ouvrir sur Joutes" : "Répondre sur Joutes", url },
+    { type: 2, style: BUTTON_STYLE_LINK, label: choices ? messages.openOnJoutes : messages.answerOnJoutes, url },
   ];
   return {
     embeds: [
       {
-        title: truncate(`Quiz du jour · ${gameName} · ${question.title}`, 256),
+        title: truncate(messages.dmTitle(gameName, question.title), 256),
         description,
         url,
         color: JOUTES_EMBED_COLOR,
         footer: {
-          text: streak > 0 ? `Série en cours : ${streak} jour${streak > 1 ? "s" : ""} · réglages sur joutes.app` : "Désabonnement : Mon compte › Notifications sur joutes.app",
+          text: streak > 0 ? messages.dmStreak(streak) : messages.dmUnsubscribe,
         },
       },
     ],
@@ -83,7 +84,9 @@ export function dailyAnswerReply({
   correct,
   url,
   streak,
+  messages = dailyQuizMessages("fr"),
 }: {
+  messages?: DailyQuizMessages;
   found: boolean;
   already: boolean;
   explanation: string;
@@ -91,15 +94,15 @@ export function dailyAnswerReply({
   url: string;
   streak: number | null;
 }) {
-  const head = already ? "Vous aviez déjà répondu à cette question." : found ? "✅ Bonne réponse !" : `❌ Raté. La bonne réponse : **${correct}**.`;
-  const streakLine = !already && streak ? `\nSérie : ${streak} jour${streak > 1 ? "s" : ""}.` : "";
+  const head = already ? messages.alreadyAnswered : found ? messages.rightAnswer : messages.wrongAnswer(correct);
+  const streakLine = !already && streak ? `\n${messages.streakLine(streak)}` : "";
   return {
     content: truncate(`${head}${streakLine}\n\n${explanation}`, 1900),
     flags: 64,
     components: [
       {
         type: 1,
-        components: [{ type: 2, style: BUTTON_STYLE_LINK, label: "Voir l'explication et contester", url }],
+        components: [{ type: 2, style: BUTTON_STYLE_LINK, label: messages.seeExplanation, url }],
       },
     ],
   };

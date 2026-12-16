@@ -5,13 +5,14 @@ import { sendPushToUsers } from "@/lib/push/send";
 import { isDiscordDmConfigured, sendDiscordDm } from "@/lib/discord/dm";
 import { findUserIdByDiscordId } from "@/lib/db/discord-notifications";
 import { joutesBaseUrl } from "@/lib/notifications/discord-message";
-import { discordIdsOf, listDueSubscriptions, markSent } from "@/lib/db/content-subscriptions";
-import { currentStreak, getAnswersFor, getDay, getQuestion, getStreak } from "@/lib/db/daily-quiz";
+import { claimSend, discordIdsOf, getUserSubscription, listDueSubscriptions, markSent } from "@/lib/db/content-subscriptions";
+import { currentStreak, getDay, getQuestion, getStreaks, usersWhoAnswered } from "@/lib/db/daily-quiz";
 import { getGameById } from "@/lib/db/games";
 import { dayOf, hourOf } from "./days";
 import { correctAnswerText } from "./grade";
 import { localizeQuestion } from "./view";
-import { dailyAnswerReply, dailyQuestionDm, parseAnswerCustomId } from "./discord";
+import { dailyAnswerReply, dailyQuestionDm, discordChoices, parseAnswerCustomId } from "./discord";
+import { dailyQuizMessages } from "./messages";
 import { answerQuestion, DailyQuizError } from "./service";
 import type { ContentSubscription } from "./subscriptions";
 
@@ -25,7 +26,11 @@ import type { ContentSubscription } from "./subscriptions";
 
 const BATCH = 500;
 /** Plafond par passage, pour rester loin de la durée maximale d'une fonction. Le reste part l'heure suivante. */
-const MAX_PER_RUN = 5000;
+const MAX_PER_RUN = 3000;
+/** Au-delà, le passage s'arrête entre deux lots : la suite part l'heure suivante. */
+const TIME_BUDGET_MS = 200_000;
+/** Envois menés de front dans un lot. */
+const CONCURRENCY = 10;
 
 export type DeliverySummary = { subscriptions: number; push: number; discord: number; skipped: number };
 
@@ -35,8 +40,9 @@ export async function deliverDailyQuiz(now = new Date()): Promise<DeliverySummar
   const summary: DeliverySummary = { subscriptions: 0, push: 0, discord: 0, skipped: 0 };
   const baseUrl = joutesBaseUrl().replace(/\/+$/, "");
   const discordReady = isDiscordDmConfigured();
+  const startedAt = Date.now();
 
-  while (summary.subscriptions < MAX_PER_RUN) {
+  while (summary.subscriptions < MAX_PER_RUN && Date.now() - startedAt < TIME_BUDGET_MS) {
     const due = await listDueSubscriptions("daily-rules-quiz", { hour, day, limit: BATCH });
     if (!due.length) break;
     summary.subscriptions += due.length;
@@ -51,10 +57,24 @@ export async function deliverDailyQuiz(now = new Date()): Promise<DeliverySummar
         console.error(`Quiz du jour : envoi en échec pour le jeu ${gameId}`, error);
       }
       // Même en cas d'échec : un abonnement en erreur ne doit pas bloquer la file toute la journée.
+      // (Ceux déjà servis ont été marqués un à un, juste avant leur envoi.)
       await markSent(subscriptions.map((subscription) => subscription.id), day);
     }
   }
   return summary;
+}
+
+/** Mène `run` sur chaque élément, `limit` à la fois. */
+async function eachLimited<T>(items: T[], limit: number, run: (item: T) => Promise<void>) {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await run(item);
+    }
+  });
+  await Promise.all(workers);
 }
 
 async function deliverGame(
@@ -74,24 +94,36 @@ async function deliverGame(
     return;
   }
 
-  const localized = localizeQuestion(question, "fr");
   const link = `/games/${game.slug ?? game.id}/quizz/du-jour`;
   const url = `${baseUrl}${link}`;
 
-  for (const subscription of subscriptions) {
+  // Tout ce qui se lit par joueur se lit d'un coup pour le lot.
+  const userIds = subscriptions.map((subscription) => subscription.userId);
+  const discordUsers = discordReady ? subscriptions.filter((subscription) => subscription.channels.discord).map((subscription) => subscription.userId) : [];
+  const [answered, discordIds, streaks] = await Promise.all([
+    usersWhoAnswered(question.id, userIds),
+    discordIdsOf(discordUsers),
+    getStreaks(discordUsers, gameId),
+  ]);
+
+  await eachLimited(subscriptions, CONCURRENCY, async (subscription) => {
     const userId = subscription.userId;
-    const answered = await getAnswersFor(userId, [question.id]);
-    if (answered.size) {
+    if (answered.has(userId)) {
       summary.skipped += 1;
-      continue;
+      return;
     }
+    // Marqué avant l'envoi : un passage coupé ou un second cron ne l'enverra pas deux fois.
+    if (!(await claimSend(subscription.id, day))) return;
+
+    const messages = dailyQuizMessages(subscription.lang);
+    const localized = localizeQuestion(question, subscription.lang ?? "fr");
 
     if (subscription.channels.push) {
       try {
         const notification = await createNotification({
           type: "user",
           userId,
-          title: `Quiz du jour · ${game.name}`,
+          title: messages.pushTitle(game.name),
           description: localized.title,
           link,
           // Le push part d'ici, une fois : la notification rangée dans la cloche ne repart pas en Discord.
@@ -110,18 +142,17 @@ async function deliverGame(
       }
     }
 
-    if (subscription.channels.discord && discordReady) {
-      const discordId = (await discordIdsOf([userId])).get(userId);
-      if (discordId) {
-        const streak = await currentStreak(await getStreak(userId, gameId), day);
-        const result = await sendDiscordDm(
-          discordId,
-          dailyQuestionDm(localized, { gameName: game.name, url, streak })
-        );
+    const discordId = subscription.channels.discord ? discordIds.get(userId) : undefined;
+    if (discordId) {
+      try {
+        const streak = await currentStreak(streaks.get(userId) ?? null, day);
+        const result = await sendDiscordDm(discordId, dailyQuestionDm(localized, { gameName: game.name, url, streak, messages }));
         if (result.ok) summary.discord += 1;
+      } catch (error) {
+        console.error("Quiz du jour : message Discord en échec", error);
       }
     }
-  }
+  });
 }
 
 /**
@@ -131,27 +162,39 @@ async function deliverGame(
 export async function answerFromDiscord(customId: string, discordUserId: string | undefined) {
   const parsed = parseAnswerCustomId(customId);
   const baseUrl = joutesBaseUrl().replace(/\/+$/, "");
-  if (!parsed) return { content: "Bouton inconnu.", flags: 64 };
   const userId = discordUserId ? await findUserIdByDiscordId(discordUserId) : null;
-  if (!userId) {
-    return { content: "Votre compte Discord n'est pas lié à un compte Joutes. Liez-le dans Mon compte › Sécurité sur joutes.app.", flags: 64 };
-  }
-  const question = await getQuestion(parsed.questionId);
-  if (!question) return { content: "Cette question n'existe plus.", flags: 64 };
+  const question = parsed ? await getQuestion(parsed.questionId) : null;
+  const subscription = userId && question ? await getUserSubscription(userId, "daily-rules-quiz", question.gameId) : null;
+  const lang = subscription?.lang ?? "fr";
+  const messages = dailyQuizMessages(lang);
+  if (!parsed) return { content: messages.unknownButton, flags: 64 };
+  if (!userId) return { content: messages.notLinked, flags: 64 };
+  if (!question) return { content: messages.questionGone, flags: 64 };
   const game = await getGameById(question.gameId);
   const url = `${baseUrl}/games/${game?.slug ?? question.gameId}/quizz/du-jour/${question.id}`;
+  // La question a pu changer depuis l'envoi (sous-question ajoutée, proposition
+  // retirée) : un bouton périmé enregistrerait une réponse fausse et définitive.
+  const choices = discordChoices(question);
+  if (!choices || !choices.some((choice) => choice.value === parsed.value)) {
+    return {
+      content: messages.answerOnSite,
+      flags: 64,
+      components: [{ type: 1, components: [{ type: 2, style: 5, label: messages.answerOnJoutes, url }] }],
+    };
+  }
   const part = question.parts[0];
-  const value = part?.type === "boolean" ? parsed.value === "true" : parsed.value;
+  const value = part.type === "boolean" ? parsed.value === "true" : parsed.value;
   try {
-    const result = await answerQuestion(question.id, userId, { [part.id]: value }, "fr");
-    const localized = localizeQuestion(question, "fr");
+    const result = await answerQuestion(question.id, userId, { [part.id]: value }, lang);
+    const localized = localizeQuestion(question, lang);
     return dailyAnswerReply({
       found: result.question.mine?.found ?? false,
       already: result.already,
       explanation: result.question.reveal?.explanation ?? "",
-      correct: correctAnswerText(localized.parts[0]),
+      correct: correctAnswerText(localized.parts[0], {}, { yes: messages.yes, no: messages.no }),
       url,
       streak: result.streak?.current ?? null,
+      messages,
     });
   } catch (error) {
     if (error instanceof DailyQuizError) return { content: error.message, flags: 64 };

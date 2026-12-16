@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { BellPlus, BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export default function SubscribeControl({
   onChange?: (value: SubscriptionValue) => void;
 }) {
   const t = useTranslations("DailyQuiz.subscription");
+  const locale = useLocale();
   const [value, setValue] = useState<SubscriptionValue>(initial);
   const [busy, setBusy] = useState(false);
 
@@ -41,7 +42,7 @@ export default function SubscribeControl({
         ? await fetch("/api/daily-quiz/subscriptions", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ kind: "daily-rules-quiz", gameId, ...next }),
+            body: JSON.stringify({ kind: "daily-rules-quiz", gameId, ...next, lang: locale }),
           })
         : await fetch(`/api/daily-quiz/subscriptions?kind=daily-rules-quiz&gameId=${gameId}`, { method: "DELETE" });
       if (!response.ok) throw new Error();

@@ -8,6 +8,8 @@
  * règles est livré pour l'instant.
  */
 
+import type { Locale } from "@/i18n/config";
+
 export type ContentSubscriptionKind = "daily-rules-quiz";
 
 export type ContentSubscriptionChannels = {
@@ -25,6 +27,8 @@ export type ContentSubscription = {
   channels: ContentSubscriptionChannels;
   /** Heure d'envoi, de 0 à 23, heure de Paris. */
   hour: number;
+  /** Langue des envois (notification, message privé) : celle du site ou de l'application au moment de s'abonner. */
+  lang?: Locale;
   /** Dernier jour (Paris) où le rendez-vous a été envoyé : jamais deux fois le même jour. */
   lastSentDay?: string;
   createdAt: Date;

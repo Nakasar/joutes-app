@@ -38,6 +38,8 @@ type DayDoc = Omit<DailyQuizDay, "questionId" | "expertQuestionId"> & {
   questionId: string | null;
   expertQuestionId: string | null;
   createdAt: Date;
+  /** Dernière tentative de remplir une case restée vide (réserve épuisée). */
+  triedAt?: Date;
 };
 type AnswerDoc = Omit<DailyAnswer, "id"> & { _id: ObjectId };
 type StreakDoc = DailyStreak & { _id: ObjectId; updatedAt: Date };
@@ -365,9 +367,18 @@ async function fillSlot(doc: DayDoc, slot: Slot): Promise<DayDoc> {
  * Le tirage d'un jeu pour un jour. Seul le jour courant se tire (au premier qui
  * le demande : site, application, cron) ; un jour passé jamais tiré reste vide.
  */
+const FILL_RETRY_MS = 5 * 60_000;
+
+/** Une question vient d'être prête : le tirage du jour peut retenter tout de suite. */
+export async function clearFillAttempts(gameId: string): Promise<void> {
+  await days().updateMany({ gameId, triedAt: { $exists: true } }, { $unset: { triedAt: "" } });
+}
+
 export async function getDay(gameId: string, day: string, today: string): Promise<DailyQuizDay> {
   let doc = await days().findOne({ gameId, day });
-  if (day === today && (!doc || !doc.questionId || !doc.expertQuestionId)) {
+  // Réserve vide : on ne retente qu'après un délai, pas à chaque affichage.
+  const recentlyTried = !!doc?.triedAt && Date.now() - doc.triedAt.getTime() < FILL_RETRY_MS;
+  if (day === today && (!doc || !doc.questionId || !doc.expertQuestionId) && !recentlyTried) {
     if (!doc) {
       doc = await days().findOneAndUpdate(
         { gameId, day },
@@ -378,6 +389,9 @@ export async function getDay(gameId: string, day: string, today: string): Promis
     if (doc) {
       doc = await fillSlot(doc, "questionId");
       doc = await fillSlot(doc, "expertQuestionId");
+      if (doc && (!doc.questionId || !doc.expertQuestionId)) {
+        await days().updateOne({ _id: doc._id }, { $set: { triedAt: new Date() } });
+      }
     }
   }
   return { gameId, day, questionId: doc?.questionId ?? null, expertQuestionId: doc?.expertQuestionId ?? null };
@@ -415,6 +429,20 @@ export async function getAnswersFor(userId: string, questionIds: string[]): Prom
   if (!questionIds.length) return new Map();
   const docs = await answers().find({ userId, questionId: { $in: questionIds } }).toArray();
   return new Map(docs.map((doc) => [doc.questionId, toAnswer(doc)]));
+}
+
+/** Parmi ces joueurs, ceux qui ont déjà répondu à la question (une requête pour tout un lot). */
+export async function usersWhoAnswered(questionId: string, userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const docs = await answers().find({ questionId, userId: { $in: userIds } }, { projection: { userId: 1 } }).toArray();
+  return new Set(docs.map((doc) => doc.userId));
+}
+
+/** Les séries d'un lot de joueurs pour un jeu. */
+export async function getStreaks(userIds: string[], gameId: string): Promise<Map<string, DailyStreak>> {
+  if (!userIds.length) return new Map();
+  const docs = await streaks().find({ userId: { $in: userIds }, gameId }).toArray();
+  return new Map(docs.map(({ _id: _ignored, updatedAt: _updated, ...streak }) => [streak.userId, streak]));
 }
 
 export async function getStreak(userId: string, gameId: string): Promise<DailyStreak | null> {
@@ -514,15 +542,11 @@ export async function recordAnswer(
  */
 export async function regradeQuestion(question: DailyQuestion): Promise<{ changed: { userId: string; found: boolean }[] }> {
   const changed: { userId: string; found: boolean }[] = [];
-  let found = 0;
-  let answered = 0;
   const cursor = answers().find({ questionId: question.id });
   const writes: AnyBulkWriteOperation<AnswerDoc>[] = [];
   const streakWrites: AnyBulkWriteOperation<StreakDoc>[] = [];
   for await (const doc of cursor) {
-    answered += 1;
     const grade = gradeDailyQuestion(question, doc.answers);
-    if (grade.found) found += 1;
     if (grade.found !== doc.found || JSON.stringify(grade.results) !== JSON.stringify(doc.results)) {
       writes.push({ updateOne: { filter: { _id: doc._id }, update: { $set: { results: grade.results, found: grade.found } } } });
     }
@@ -535,7 +559,13 @@ export async function regradeQuestion(question: DailyQuestion): Promise<{ change
   }
   if (writes.length) await answers().bulkWrite(writes, { ordered: false });
   if (streakWrites.length) await streaks().bulkWrite(streakWrites, { ordered: false });
-  await questions().updateOne({ _id: new ObjectId(question.id) }, { $set: { stats: { answered, found } } });
+  // Recompter après coup plutôt que reprendre les compteurs du parcours : une
+  // réponse arrivée pendant la recorrection (son `$inc`) ne se perd pas.
+  const [answeredNow, foundNow] = await Promise.all([
+    answers().countDocuments({ questionId: question.id }),
+    answers().countDocuments({ questionId: question.id, found: true }),
+  ]);
+  await questions().updateOne({ _id: new ObjectId(question.id) }, { $set: { stats: { answered: answeredNow, found: foundNow } } });
   return { changed };
 }
 
@@ -634,15 +664,26 @@ export async function closeContests(
   outcome: "upheld" | "rejected",
   { by, note }: { by: string; note?: string }
 ): Promise<string[]> {
-  const open = await contests().find({ questionId, status: "open" }, { projection: { userId: 1 } }).toArray();
-  if (open.length) {
-    await contests().updateMany(
-      { questionId, status: "open" },
-      { $set: { status: outcome, decidedAt: new Date(), decidedBy: by, ...(note ? { note } : {}) } }
-    );
-  }
-  await questions().updateOne({ _id: new ObjectId(questionId) }, { $set: { "contests.open": 0, flagged: false, updatedAt: new Date() } });
-  return open.map((doc) => doc.userId);
+  const open = await contests().find({ questionId, status: "open" }, { projection: { _id: 1 } }).toArray();
+  const decidedAt = new Date();
+  // Une à une, et seulement si elle est encore ouverte : deux décisions
+  // simultanées ne récompensent pas deux fois, et une contestation arrivée
+  // pendant la décision reste ouverte pour la suivante.
+  const closed = await Promise.all(
+    open.map((doc) =>
+      contests().findOneAndUpdate(
+        { _id: doc._id, status: "open" },
+        { $set: { status: outcome, decidedAt, decidedBy: by, ...(note ? { note } : {}) } },
+        { projection: { userId: 1 } }
+      )
+    )
+  );
+  const stillOpen = await contests().countDocuments({ questionId, status: "open" });
+  await questions().updateOne(
+    { _id: new ObjectId(questionId) },
+    { $set: { "contests.open": stillOpen, ...(stillOpen === 0 ? { flagged: false } : {}), updatedAt: decidedAt } }
+  );
+  return closed.filter((doc): doc is NonNullable<typeof doc> => doc !== null).map((doc) => doc.userId);
 }
 
 /** Les joueurs qui ont répondu à une question (pour les prévenir d'une correction). */

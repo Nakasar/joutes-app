@@ -202,12 +202,19 @@ export default function QuestionEditor({
                 <h3 className="font-semibold">Questions</h3>
                 <span className="text-xs text-muted-foreground">La situation est trouvée si toutes les réponses sont justes.</span>
               </div>
+              {usedOn && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                  Déjà posée : les sous-questions et leurs propositions ne s&apos;ajoutent, ne se retirent et ne se déplacent plus. Corriger une bonne réponse
+                  recorrige toutes les réponses des joueurs, et ceux dont le résultat change sont prévenus.
+                </p>
+              )}
               {value.parts.map((part, index) => (
                 <PartEditor
                   key={part.id}
                   part={part}
                   index={index}
                   count={value.parts.length}
+                  locked={!!usedOn}
                   gameSlug={gameSlug}
                   cards={cards}
                   onCards={rememberCards}
@@ -221,7 +228,7 @@ export default function QuestionEditor({
                   }}
                 />
               ))}
-              {value.parts.length < 6 && (
+              {value.parts.length < 6 && !usedOn && (
                 <Button type="button" variant="outline" className="w-fit" onClick={() => update({ parts: [...value.parts, newPart()] })}>
                   <Plus />
                   Ajouter une question à cette situation
@@ -291,10 +298,14 @@ export default function QuestionEditor({
             </div>
           </Field>
           <label className="flex items-start gap-2 text-sm">
-            <Checkbox checked={value.expertOnly} onCheckedChange={(checked) => update({ expertOnly: checked === true })} />
+            <Checkbox checked={value.expertOnly} disabled={!!usedOn} onCheckedChange={(checked) => update({ expertOnly: checked === true })} />
             <span>
               Réservée à Joutes Expert
-              <span className="block text-xs text-muted-foreground">Posée en question bonus aux abonnés Expert, et visible d&apos;eux seuls dans les archives.</span>
+              <span className="block text-xs text-muted-foreground">
+                {usedOn
+                  ? "Déjà posée : ne change plus, pour ne pas retirer leur réponse à ceux qui y ont joué."
+                  : "Posée en question bonus aux abonnés Expert, et visible d'eux seuls dans les archives."}
+              </span>
             </span>
           </label>
           <Field label="Jour" hint={usedOn ? `Déjà posée le ${usedOn} : la date ne compte plus.` : "Vide : au prochain jour libre, dans l'ordre d'arrivée."}>
@@ -384,6 +395,7 @@ function PartEditor({
   part,
   index,
   count,
+  locked,
   gameSlug,
   cards,
   onCards,
@@ -394,6 +406,8 @@ function PartEditor({
   part: DailyPart;
   index: number;
   count: number;
+  /** Question déjà posée : la structure ne bouge plus, seules les réponses et les textes se corrigent. */
+  locked: boolean;
   gameSlug: string;
   cards: Record<string, EditorCard>;
   onCards: (cards: BoosterCard[]) => void;
@@ -414,19 +428,19 @@ function PartEditor({
         <span className="font-mono text-xs text-muted-foreground">Q{index + 1}</span>
         <div className="flex flex-wrap gap-1">
           {(Object.keys(TYPE_LABELS) as DailyPartType[]).map((type) => (
-            <Button key={type} type="button" size="sm" variant={part.type === type ? "default" : "outline"} onClick={() => onChange(withType(part, type))}>
+            <Button key={type} type="button" size="sm" variant={part.type === type ? "default" : "outline"} disabled={locked && part.type !== type} onClick={() => onChange(withType(part, type))}>
               {TYPE_LABELS[type]}
             </Button>
           ))}
         </div>
         <div className="ml-auto flex flex-wrap gap-1">
-          <Button type="button" size="icon" variant="ghost" disabled={index === 0} onClick={() => onMove(-1)} aria-label="Monter">
+          <Button type="button" size="icon" variant="ghost" disabled={locked || index === 0} onClick={() => onMove(-1)} aria-label="Monter">
             <ArrowUp />
           </Button>
-          <Button type="button" size="icon" variant="ghost" disabled={index === count - 1} onClick={() => onMove(1)} aria-label="Descendre">
+          <Button type="button" size="icon" variant="ghost" disabled={locked || index === count - 1} onClick={() => onMove(1)} aria-label="Descendre">
             <ArrowDown />
           </Button>
-          <Button type="button" size="icon" variant="ghost" disabled={count === 1} onClick={onRemove} aria-label="Retirer la question">
+          <Button type="button" size="icon" variant="ghost" disabled={locked || count === 1} onClick={onRemove} aria-label="Retirer la question">
             <Trash2 />
           </Button>
         </div>
@@ -444,7 +458,7 @@ function PartEditor({
                 type="button"
                 size="icon"
                 variant="ghost"
-                disabled={options.length <= 2}
+                disabled={locked || options.length <= 2}
                 onClick={() => onChange({ ...part, options: options.filter((entry) => entry.id !== option.id), correctOptionIds: [...correct].filter((id) => id !== option.id) })}
                 aria-label="Retirer la proposition"
               >
@@ -452,7 +466,7 @@ function PartEditor({
               </Button>
             </div>
           ))}
-          {options.length < 12 && (
+          {options.length < 12 && !locked && (
             <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => onChange({ ...part, options: [...options, { id: nanoid(8), text: "" }] })}>
               <Plus />
               Proposition

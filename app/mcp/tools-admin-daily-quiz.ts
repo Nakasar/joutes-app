@@ -348,6 +348,9 @@ async function handleUpdate(args: {
   if (question.usedOn && args.parts) {
     return errorResult("Question déjà posée : ses sous-questions ne changent plus ici. Pour corriger une réponse contestée, passez par l'écran de la question (décision « Corriger »).");
   }
+  if (question.usedOn && args.expertOnly !== undefined && args.expertOnly !== question.expertOnly) {
+    return errorResult("Question déjà posée : elle reste " + (question.expertOnly ? "réservée à Joutes Expert" : "gratuite") + ", pour ne pas retirer leur réponse à ceux qui y ont joué.");
+  }
   const input = questionToInput(question);
   let parts = input.parts;
   if (args.parts) {

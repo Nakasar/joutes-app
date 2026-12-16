@@ -81,6 +81,18 @@ describe("correction", () => {
     assert.equal(gradeDailyQuestion({ parts: [] }, {}).found, false);
   });
 
+  it("accepte une réponse texte dans la langue d'une traduction", () => {
+    const question = {
+      parts: [part({ id: "a", type: "text", correctText: "Défausse" })],
+      translations: [
+        { lang: "en" as const, status: "ai" as const, title: "", situation: "", explanation: "", updatedAt: new Date(), parts: { a: { correctText: "Trash|discard" } } },
+      ],
+    };
+    assert.equal(gradeDailyQuestion(question, { a: "discard" }).found, true);
+    assert.equal(gradeDailyQuestion(question, { a: "défausse" }).found, true);
+    assert.equal(gradeDailyQuestion(question, { a: "deck" }).found, false);
+  });
+
   it("écarte les réponses étrangères ou mal formées", () => {
     const question = { parts: [part({ id: "a", type: "boolean" }), part({ id: "b", type: "multiple" })] };
     assert.deepEqual(cleanAnswers(question, { a: "true", b: "x", z: 1 }), { a: true });

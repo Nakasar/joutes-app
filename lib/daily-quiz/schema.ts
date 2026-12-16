@@ -95,4 +95,6 @@ export const subscriptionInputSchema = z.object({
   gameId: z.string().regex(/^[0-9a-fA-F]{24}$/),
   channels: z.object({ push: z.boolean(), discord: z.boolean() }),
   hour: z.number().int().min(0).max(23),
+  /** Langue des envois ; absente, la précédente est gardée (le français par défaut). */
+  lang: z.enum(locales).optional(),
 });
