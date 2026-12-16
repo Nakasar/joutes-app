@@ -17,5 +17,6 @@ test("avec une image, openGraph garde le nom du site et n'a ni titre ni descript
 });
 
 test("le type article", () => {
-  assert.equal(ogImage("https://example.test/a.png", { type: "article" }).openGraph?.type, "article");
+  const openGraph = ogImage("https://example.test/a.png", { type: "article" }).openGraph as { type?: string } | undefined;
+  assert.equal(openGraph?.type, "article");
 });
