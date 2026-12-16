@@ -508,15 +508,19 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
             </NavigationMenuList>
           </NavigationMenu>
 
-          {/* Medium Navigation (e.g. iPad): a trimmed-down set of entries shown inline
-              between md and xl, where there isn't enough room for the full desktop nav. */}
+          {/* Navigation intermédiaire (iPad…) : une sélection d'entrées, entre md et xl,
+              là où la barre complète ne tient pas. Sous lg, les entrées n'ont que
+              leur icône : connecté, avec « Ma collection » et les boutons du compte,
+              la barre faisait 797 px pour 720 de place sur un iPad en portrait, et
+              Safari dézoomait toute la page pour la faire tenir. Le libellé reste
+              en infobulle et pour les lecteurs d'écran. */}
           <NavigationMenu className="hidden md:flex xl:hidden">
             <NavigationMenuList>
               <NavigationMenuItem>
                 <DropdownMenu>
-                  <DropdownMenuTrigger className={navigationMenuTriggerStyle()}>
-                    <Dices className="mr-1.5 h-4 w-4" />
-                    {t('menu.Jeux')}
+                  <DropdownMenuTrigger className={navigationMenuTriggerStyle()} aria-label={t('menu.Jeux')} title={t('menu.Jeux')}>
+                    <Dices className="h-4 w-4 lg:mr-1.5" />
+                    <span className="hidden lg:inline">{t('menu.Jeux')}</span>
                     <ChevronDown className="ml-1 h-3 w-3" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
@@ -541,9 +545,9 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
               </NavigationMenuItem>
               <NavigationMenuItem>
                 <DropdownMenu>
-                  <DropdownMenuTrigger className={navigationMenuTriggerStyle()}>
-                    <Calendar className="mr-1.5 h-4 w-4" />
-                    {t('menu.Événements')}
+                  <DropdownMenuTrigger className={navigationMenuTriggerStyle()} aria-label={t('menu.Événements')} title={t('menu.Événements')}>
+                    <Calendar className="h-4 w-4 lg:mr-1.5" />
+                    <span className="hidden lg:inline">{t('menu.Événements')}</span>
                     <ChevronDown className="ml-1 h-3 w-3" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
@@ -560,18 +564,18 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
               </NavigationMenuItem>
               <NavigationMenuItem>
                 <NavigationMenuLink className={navLinkStyle} asChild>
-                  <Link href="/lairs">
-                    <MapPin className="mr-1.5 h-4 w-4" />
-                    {t('menu.Lieux')}
+                  <Link href="/lairs" aria-label={t('menu.Lieux')} title={t('menu.Lieux')}>
+                    <MapPin className="h-4 w-4 lg:mr-1.5" />
+                    <span className="hidden lg:inline">{t('menu.Lieux')}</span>
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
               {session && (
                 <NavigationMenuItem>
                   <DropdownMenu>
-                    <DropdownMenuTrigger className={navigationMenuTriggerStyle()}>
-                      <Library className="mr-1.5 h-4 w-4" />
-                      {t('menu.Collection')}
+                    <DropdownMenuTrigger className={navigationMenuTriggerStyle()} aria-label={t('menu.Collection')} title={t('menu.Collection')}>
+                      <Library className="h-4 w-4 lg:mr-1.5" />
+                      <span className="hidden lg:inline">{t('menu.Collection')}</span>
                       <ChevronDown className="ml-1 h-3 w-3" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
