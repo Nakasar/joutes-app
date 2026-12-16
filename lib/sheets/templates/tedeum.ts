@@ -93,10 +93,45 @@ const ZONES = [
   { key: "pied_gauche", label: l("Pied gauche", "Left foot"), range: "2" },
 ];
 
+/**
+ * La table des scores du livre de base : 1, 2, 3, 4 à 6, 7 à 11, 12 et plus.
+ * Chaque palier donne un qualificatif, le dé, le dé négatif et l'attribut
+ * propre à la caractéristique (Savoir 5 : Bon, D10, D8, Lettré).
+ */
+const SCORE_STEPS = [2, 3, 4, 7, 12];
+const QUALITIES = ["Mauvais", "Médiocre", "Correct", "Bon", "Excellent", "Admirable"];
+const DICE = ["D4", "D6", "D8", "D10", "D12", "D20"];
+const ATTRIBUTES: Record<Stat, string[]> = {
+  savoir: ["Sot", "Limité", "Mêlé", "Lettré", "Docte", "Humaniste"],
+  sensibilite: ["Obtus", "Étriqué", "Ouvert", "Fin", "Subtil", "Spirituel"],
+  entregent: ["Rustaud", "Fruste", "Badin", "Disert", "Galant", "Sémillant"],
+  complexion: ["Anémique", "Languide", "Dispos", "Gaillard", "Sanguin", "Aguerri"],
+  puissance: ["Menu", "Délicat", "Membru", "Vigoureux", "Musculeux", "Hercule"],
+  adresse: ["Empesé", "Gauche", "Ingambe", "Leste", "Preste", "Alerte"],
+};
+
+/** La formule qui lit le palier du score : rien sous 1, puis un mot par palier. */
+export function scoreFormula(stat: string, words: string[]): string {
+  const tail = SCORE_STEPS.reduceRight((rest, step, index) => `if(@${stat} < ${step}, "${words[index]}", ${rest})`, `"${words[words.length - 1]}"`);
+  return `if(@${stat} < 1, "", ${tail})`;
+}
+
 const statFields = STATS.flatMap(([key, label]): OfficialField[] => [
-  { key, label, type: "stat", min: 0, max: 10, default: 2, look: "band", with: ["competences"], extras: [`de_${key}`, `de_negatif_${key}`, `xp_${key}`] },
-  { key: `de_${key}`, label: l("Dé", "Die"), type: "text" },
-  { key: `de_negatif_${key}`, label: l("Dé négatif", "Negative die"), type: "text" },
+  {
+    key,
+    label,
+    type: "stat",
+    min: 0,
+    max: 10,
+    default: 2,
+    look: "band",
+    with: ["competences"],
+    extras: [`attribut_${key}`, `qualite_${key}`, `de_${key}`, `de_negatif_${key}`, `xp_${key}`],
+  },
+  { key: `attribut_${key}`, label: l("Attribut", "Attribute"), type: "text", formula: scoreFormula(key, ATTRIBUTES[key]) },
+  { key: `qualite_${key}`, label: l("Niveau", "Level"), type: "text", formula: scoreFormula(key, QUALITIES) },
+  { key: `de_${key}`, label: l("Dé", "Die"), type: "dice", formula: scoreFormula(key, DICE) },
+  { key: `de_negatif_${key}`, label: l("Dé négatif", "Negative die"), type: "dice", formula: scoreFormula(key, [...DICE].reverse()) },
   { key: `xp_${key}`, label: l("Expérience", "Experience"), type: "number", min: 0 },
 ]);
 

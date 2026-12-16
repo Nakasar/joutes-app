@@ -172,12 +172,12 @@ function Label({ field, children }: { field: SheetField; children?: React.ReactN
   );
 }
 
-function TextField({ field, values, editable, onOps }: FieldProps<FieldOf<"text">>) {
-  const value = typeof values[field.key] === "string" ? (values[field.key] as string) : "";
+function TextField({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"text">>) {
+  const value = field.formula ? String(computed.value(field.key) ?? "") : typeof values[field.key] === "string" ? (values[field.key] as string) : "";
   return (
     <div>
       <Label field={field} />
-      {editable ? (
+      {editable && !field.formula ? (
         <CommitInput value={value} multiline={field.multiline} ariaLabel={field.label} onCommit={(next) => onOps([{ op: "set", key: field.key, value: next }])} />
       ) : (
         <p className={cn("text-sm", field.multiline && "whitespace-pre-wrap", !value && "text-muted-foreground")}>{value || "—"}</p>
