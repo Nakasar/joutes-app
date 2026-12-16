@@ -10275,6 +10275,16 @@
       "submit": "Create the sheet",
       "copy": "Copy to my sheets"
     },
+    "fullscreen": {
+      "label": "{name}'s sheet in full screen",
+      "exit": "Leave full screen",
+      "exitHint": "Leave full screen (F or Esc)",
+      "awake": "Screen kept on",
+      "awakeHint": "The screen stays on while the sheet is in full screen, where the device allows it.",
+      "session": "Session",
+      "openSession": "Open the Session panel",
+      "closeSession": "Close the Session panel"
+    },
     "sheet": {
       "back": "My characters",
       "unnamed": "Unnamed",
@@ -10284,6 +10294,8 @@
       "copiedFrom": "Copy of {name}",
       "session": "Session mode",
       "leaveSession": "Leave session mode",
+      "fullscreen": "Full screen",
+      "fullscreenHint": "Show the sheet alone, for the session (F key)",
       "share": "Share",
       "copy": "Copy to my sheets",
       "copied": "Copy created in your sheets.",

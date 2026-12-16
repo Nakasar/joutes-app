@@ -3,20 +3,25 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, Check, CopyPlus, Loader2, MoreHorizontal, Moon, Play, Plus, Share2, Square, Sun, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Check, CopyPlus, Loader2, Maximize2, MoreHorizontal, Moon, Play, Plus, Share2, Square, Sun, Trash2, TriangleAlert } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { CharacterView } from "@/lib/db/characters";
 import { templateFields } from "@/lib/sheets/template";
-import { SessionView, SheetView } from "@/components/characters/SheetView";
+import { computeSheet, displayValue } from "@/lib/sheets/compute";
+import { SessionView, SheetView, sessionFields } from "@/components/characters/SheetView";
+import { FullscreenSheet, useSheetFullscreen, type SessionSummaryItem } from "@/components/characters/FullscreenSheet";
 import { useSheetState } from "@/components/characters/useSheetState";
 import { AddFieldDialog, HistoryPanel, ShareDialog, TemplateUpdateBanner } from "@/components/characters/CharacterPanels";
 import { Portrait, type CampaignOption, type GroupOption } from "@/components/characters/CreateCharacterDialog";
 import { sheetFetch } from "@/components/characters/api";
 
-function Sheet({ view, session, onReload }: { view: CharacterView; session: boolean; onReload: () => void }) {
+/** Les champs rappelés sur le tiroir Séance fermé : des valeurs courtes. */
+const SUMMARY_TYPES = new Set(["gauge", "number", "stat", "dots", "track", "percent", "select"]);
+
+function Sheet({ view, session, fullscreen, onExitFullscreen, onReload }: { view: CharacterView; session: boolean; fullscreen: boolean; onExitFullscreen: () => void; onReload: () => void }) {
   const t = useTranslations("Characters.sheet");
   const { character, body, access } = view;
   const writer = access.isOwner ? "owner" : "gm";
@@ -28,24 +33,24 @@ function Sheet({ view, session, onReload }: { view: CharacterView; session: bool
   const { state, status, apply } = useSheetState(character.id, body, { values: character.values, overrides: character.overrides }, { writer, extra: character.extraFields });
   const former = Object.entries(character.former ?? {});
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {access.isOwner && (body.rests ?? []).map((rest) => (
-          <Button key={rest.key} type="button" variant="outline" size="sm" onClick={() => apply([{ op: "rest", rest: rest.key }])}>
-            {rest.key.includes("long") ? <Moon /> : <Sun />} {rest.label}
-          </Button>
-        ))}
-        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-          {status === "saving" && <Loader2 className="size-3 animate-spin" />}
-          {status === "saved" && <Check className="size-3" />}
-          {status === "error" && <TriangleAlert className="size-3 text-destructive" />}
-          {status !== "idle" && t(`status.${status}`)}
-        </span>
-      </div>
-      {session ? (
-        <SessionView body={body} values={state.values} overrides={state.overrides} extraFields={character.extraFields} editable={editable} editableKeys={editableKeys} onOps={apply} />
-      ) : (
+  const rests = access.isOwner && (body.rests ?? []).length > 0 && (
+    <div className="flex flex-wrap items-center gap-2">
+      {(body.rests ?? []).map((rest) => (
+        <Button key={rest.key} type="button" variant="outline" size="sm" onClick={() => apply([{ op: "rest", rest: rest.key }])}>
+          {rest.key.includes("long") ? <Moon /> : <Sun />} {rest.label}
+        </Button>
+      ))}
+    </div>
+  );
+  const saving = (
+    <>
+      {status === "saving" && <Loader2 className="size-3 animate-spin" />}
+      {status === "saved" && <Check className="size-3" />}
+      {status === "error" && <TriangleAlert className="size-3 text-destructive" />}
+      {status !== "idle" && t(`status.${status}`)}
+    </>
+  );
+  const sheet = (
         <SheetView
           body={body}
           values={state.values}
@@ -76,6 +81,48 @@ function Sheet({ view, session, onReload }: { view: CharacterView; session: bool
             ...(access.isOwner ? [{ key: "__history", title: t("history"), content: <HistoryPanel characterId={character.id} onRestored={onReload} /> }] : []),
           ]}
         />
+  );
+
+  if (fullscreen) {
+    const fields = sessionFields(body, character.extraFields);
+    const computed = computeSheet(body, state.values, state.overrides, character.extraFields);
+    const summary: SessionSummaryItem[] = fields
+      .filter((field) => SUMMARY_TYPES.has(field.type))
+      .slice(0, 3)
+      .map((field) => ({ key: field.key, label: field.label, value: displayValue(computed, field, state.values) }))
+      .filter((item) => item.value !== "");
+    return (
+      <FullscreenSheet
+        name={character.name || t("unnamed")}
+        subtitle={character.subtitle}
+        portrait={character.portrait}
+        status={saving}
+        summary={summary}
+        onExit={onExitFullscreen}
+        session={
+          fields.length > 0 || rests ? (
+            <div className="space-y-3">
+              {rests}
+              <SessionView compact body={body} values={state.values} overrides={state.overrides} extraFields={character.extraFields} editable={editable} editableKeys={editableKeys} onOps={apply} />
+            </div>
+          ) : null
+        }
+      >
+        {sheet}
+      </FullscreenSheet>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {rests}
+        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">{saving}</span>
+      </div>
+      {session ? (
+        <SessionView body={body} values={state.values} overrides={state.overrides} extraFields={character.extraFields} editable={editable} editableKeys={editableKeys} onOps={apply} />
+      ) : (
+        sheet
       )}
     </div>
   );
@@ -100,6 +147,7 @@ export default function CharacterClient({
   const [view, setView] = useState(initialView);
   const [generation, setGeneration] = useState(0);
   const [session, setSession] = useState(false);
+  const fullscreen = useSheetFullscreen();
   const [sharing, setSharing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -183,6 +231,9 @@ export default function CharacterClient({
           <Button type="button" variant={session ? "default" : "outline"} onClick={() => setSession((value) => !value)}>
             {session ? <Square /> : <Play />} {session ? t("leaveSession") : t("session")}
           </Button>
+          <Button type="button" variant="outline" onClick={fullscreen.enter} title={t("fullscreenHint")}>
+            <Maximize2 /> {t("fullscreen")}
+          </Button>
           {access.isOwner && (
             <Button type="button" variant="outline" onClick={() => setSharing(true)}>
               <Share2 /> {t("share")}
@@ -223,7 +274,7 @@ export default function CharacterClient({
       {view.update && access.isOwner && <TemplateUpdateBanner characterId={character.id} update={view.update} onDone={reload} />}
       {!access.isOwner && access.isGm && <p className="rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">{character.gmCanEdit ? t("gmEditing") : t("gmReading")}</p>}
 
-      <Sheet key={generation} view={view} session={session} onReload={reload} />
+      <Sheet key={generation} view={view} session={session} fullscreen={fullscreen.active} onExitFullscreen={fullscreen.exit} onReload={reload} />
 
       {access.isOwner && (
         <>

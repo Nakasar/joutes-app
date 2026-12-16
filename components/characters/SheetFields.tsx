@@ -1720,12 +1720,14 @@ function ZonesField({ field, computed, values, editable, onOps }: FieldProps<Fie
     onOps([{ op: "set", key: field.key, value: { ...value, [zoneKey]: zone } }]);
   };
   const silhouette = field.look !== "list";
+  // Les colonnes suivent la place du champ, pas celle de l'écran : dans le panneau Séance du
+  // plein écran, la silhouette à quatre colonnes ne tiendrait pas.
   return (
-    <div title={field.help}>
+    <div title={field.help} className="@container">
       <Label field={field} />
-      <div className={cn("sheet-zones relative grid gap-2", silhouette ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2")}>
+      <div className={cn("sheet-zones relative grid gap-2", silhouette ? "grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4" : "grid-cols-1 @md:grid-cols-2")}>
         {silhouette && (
-          <svg aria-hidden viewBox="0 0 200 260" className="sheet-silhouette pointer-events-none absolute left-1/2 top-0 hidden h-full -translate-x-1/2 opacity-20 lg:block" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <svg aria-hidden viewBox="0 0 200 260" className="sheet-silhouette pointer-events-none absolute left-1/2 top-0 hidden h-full -translate-x-1/2 opacity-20 @3xl:block" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <circle cx="100" cy="30" r="18" />
             <path d="M100 48v10M70 64q30-10 60 0l-4 72q-26 8-52 0z" />
             <path d="M70 66 38 112 26 150M130 66l32 46 12 38" />
@@ -1736,7 +1738,7 @@ function ZonesField({ field, computed, values, editable, onOps }: FieldProps<Fie
           const stored = value[zone.key] ?? {};
           const { hit } = computed.zone(field.key, zone.key);
           return (
-            <div key={zone.key} className={cn("sheet-zone relative flex flex-col gap-1 rounded-lg border bg-background/80 p-2 text-sm", silhouette && zone.wide && "lg:col-span-2")}>
+            <div key={zone.key} className={cn("sheet-zone relative flex flex-col gap-1 rounded-lg border bg-background/80 p-2 text-sm", silhouette && zone.wide && "@3xl:col-span-2")}>
               <div className="sheet-zone-title border-b pb-1 text-center font-semibold">
                 {zone.range ? `${zone.range}. ` : ""}
                 {zone.label}
