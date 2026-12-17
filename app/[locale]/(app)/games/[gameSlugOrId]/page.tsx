@@ -106,8 +106,16 @@ const LONG_DESCRIPTION = 280;
  * document d'adoption). Ce que le découpage gagne est l'ordre d'arrivée.
  */
 export default function GameDetailPage({ params }: GameDetailPageProps) {
+  // La fiche est peinte sur fond noir quel que soit le thème (bannière,
+  // dégradés, titres en blanc). Elle se place donc toujours dans le thème
+  // sombre : sans `dark`, en mode clair, le fil d'Ariane, ses pastilles et les
+  // cartes des sections prenaient les jetons clairs — gris pâle illisible et
+  // boutons blancs sur la bannière. `text-foreground` recalcule la couleur
+  // héritée du `body`, restée celle du thème clair. Les menus et le panneau
+  // « Configurer le jeu », rendus en portail hors de ce bloc, gardent le thème
+  // choisi.
   return (
-    <div className="min-h-screen bg-gradient-to-b from-black via-gray-900 to-black">
+    <div className="dark min-h-screen bg-gradient-to-b from-black via-gray-900 to-black text-foreground">
       <Suspense fallback={<GameHeroSkeleton />}>
         <GameHero params={params} />
       </Suspense>
