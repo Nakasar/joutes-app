@@ -16,18 +16,20 @@ import {
   getQuestion,
   getQuestionsByIds,
   getStreak,
+  listStreaks,
   recordAnswer,
   regradeQuestion,
   setQuestionStatus,
 } from "@/lib/db/daily-quiz";
-import { getUserSubscription, subscriptionLangs } from "@/lib/db/content-subscriptions";
+import { getUserSubscription, listUserSubscriptions, subscriptionLangs } from "@/lib/db/content-subscriptions";
+import { getGameSummariesByIds } from "@/lib/db/games";
 import { dailyQuizMessages } from "./messages";
 import { userHasEntitlement } from "@/lib/subscriptions/access";
 import { notifyUser } from "@/lib/services/notifications";
 import { grantReputation } from "@/lib/contributions/service";
 import { dayOf } from "./days";
 import { cleanAnswers } from "./grade";
-import { toQuestionView, type DailyQuestionView } from "./view";
+import { localizeQuestion, toQuestionView, type DailyQuestionView } from "./view";
 import type { DailyAnswers, DailyQuestion } from "./types";
 import type { ContentSubscription } from "./subscriptions";
 
@@ -129,6 +131,67 @@ export async function getToday(gameId: string, userId: string | null, lang: Loca
     subscription,
     cards,
     isExpert: expert,
+  };
+}
+
+/** Une question du jour qui attend encore la réponse du joueur. */
+export type PendingDailyQuestion = {
+  id: string;
+  title: string;
+  difficulty: DailyQuestion["difficulty"];
+  /** La question bonus Joutes Expert du jour. */
+  expert: boolean;
+};
+
+/** Un jeu suivi dont le quiz du jour n'est pas encore fait. */
+export type PendingDailyQuiz = {
+  game: { id: string; slug: string | null; name: string; icon?: string };
+  questions: PendingDailyQuestion[];
+  /** La série en cours : elle tombe si le joueur laisse passer la journée. */
+  streak: number;
+};
+
+/**
+ * Les quiz du jour que le joueur n'a pas encore faits, pour les jeux auxquels
+ * il est abonné : la question gratuite, et la bonus pour un abonné Expert.
+ * Lire le jour tire sa question si personne ne l'a encore fait, comme la page
+ * du quiz. Un jeu sans question aujourd'hui (réserve vide) ou déjà répondu
+ * n'y figure pas.
+ */
+export async function getPendingToday(userId: string, lang: Locale, now = new Date()): Promise<{ day: string; items: PendingDailyQuiz[] }> {
+  const today = dayOf(now);
+  const subscriptions = await listUserSubscriptions(userId, "daily-rules-quiz");
+  if (!subscriptions.length) return { day: today, items: [] };
+  const gameIds = [...new Set(subscriptions.map((subscription) => subscription.gameId))];
+  const [games, expert, streaks] = await Promise.all([getGameSummariesByIds(gameIds), isExpert(userId), listStreaks(userId)]);
+  const open = games.filter((game) => game.features?.quizz);
+  const days = await Promise.all(open.map((game) => getDay(game.id, today, today)));
+  const ids = days.flatMap((day) => [day.questionId, expert ? day.expertQuestionId : null]).filter((id): id is string => !!id);
+  const [questions, answers] = await Promise.all([getQuestionsByIds(ids), getAnswersFor(userId, ids)]);
+  const byId = new Map(questions.filter((question) => question.status !== "retired").map((question) => [question.id, question]));
+
+  const items = await Promise.all(
+    open.map(async (game, index): Promise<PendingDailyQuiz | null> => {
+      const day = days[index];
+      const pending = [day.questionId, expert ? day.expertQuestionId : null]
+        .map((id) => (id ? byId.get(id) : undefined))
+        .filter((question): question is DailyQuestion => !!question && !answers.has(question.id))
+        .map((question) => {
+          const localized = localizeQuestion(question, lang);
+          return { id: question.id, title: localized.title, difficulty: question.difficulty, expert: question.id === day.expertQuestionId };
+        });
+      if (!pending.length) return null;
+      const streak = streaks.find((entry) => entry.gameId === game.id) ?? null;
+      return {
+        game: { id: game.id, slug: game.slug, name: game.name, ...(game.icon ? { icon: game.icon } : {}) },
+        questions: pending,
+        streak: await currentStreak(streak, today),
+      };
+    })
+  );
+  return {
+    day: today,
+    items: items.filter((item): item is PendingDailyQuiz => !!item).sort((a, b) => b.streak - a.streak || a.game.name.localeCompare(b.game.name)),
   };
 }
 

@@ -189,7 +189,8 @@
     "resume": {
       "evenements": "{count, plural, one {# event this week} other {# events this week}}",
       "directs": "{count, plural, one {# live now} other {# lives now}}",
-      "rien": "Nothing on your plate this week."
+      "rien": "Nothing on your plate this week.",
+      "quiz": "{count, plural, one {# daily quiz to do} other {# daily quizzes to do}}"
     },
     "jeux": {
       "legende": "Filter by game",
@@ -263,6 +264,13 @@
       "explorer": "Explore",
       "modifie": "edited {quand}",
       "brouillon": "Draft"
+    },
+    "quiz": {
+      "titre": "Daily quiz",
+      "aFaire": "{count, plural, one {# to do} other {# to do}}",
+      "serie": "{count, plural, one {#-day streak} other {#-day streak}}",
+      "bonus": "+ Expert bonus",
+      "bonusSeul": "Expert bonus question"
     },
     "sondage": {
       "aRepondre": "Needs your answer",
