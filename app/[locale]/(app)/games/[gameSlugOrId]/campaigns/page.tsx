@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { readGameBySlugOrId } from "@/lib/db/games-cached";
 import { listCampaignsForUser } from "@/lib/db/campaigns";
+import { campaignHref } from "@/lib/campaigns/table";
 import { getPlayGroupsForUser } from "@/lib/db/play-groups";
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { GameToolsNavBarSkeleton } from "@/components/games/GameToolSkeletons";
@@ -60,6 +61,7 @@ async function Content({ params }: { params: Params }) {
   const userId = session.user.id;
   const t = await getTranslations("Games.detail.campaignsPage");
   const tm = await getTranslations("Games.detail.myTable");
+  const tc = await getTranslations("Campaigns");
 
   const [campaigns, groups] = await Promise.all([listCampaignsForUser(userId), getPlayGroupsForUser(userId)]);
   const ours = campaigns.filter((campaign) => campaign.gameId === game.id);
@@ -81,12 +83,12 @@ async function Content({ params }: { params: Params }) {
           {ours.map((campaign) => (
             <li key={campaign.id}>
               <Link
-                href={`/play-groups/${campaign.playGroupId}?view=characters&campaign=${campaign.id}`}
+                href={campaignHref(campaign)}
                 className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4 transition hover:border-primary/50"
               >
                 <span className="font-semibold">{campaign.name}</span>
                 <span className="text-sm text-muted-foreground">
-                  {[campaign.playGroupName, campaign.gmName ? tm("gm", { name: campaign.gmName }) : null].filter(Boolean).join(" · ")}
+                  {[campaign.playGroupName || tc("friends"), campaign.gmName ? tm("gm", { name: campaign.gmName }) : null].filter(Boolean).join(" · ")}
                 </span>
                 <span className="flex flex-wrap gap-1.5">
                   <Badge variant="secondary">{tm("sessions", { count: campaign.sessionCount })}</Badge>
@@ -101,25 +103,24 @@ async function Content({ params }: { params: Params }) {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t("startTitle")}</h2>
         <p className="text-sm text-muted-foreground">{t("startHelp")}</p>
-        {groups.length === 0 ? (
-          <Button asChild>
-            <Link href="/play-groups/new">
-              <Plus /> {t("newGroup")}
-            </Link>
-          </Button>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {groups.map((group) => (
-              <li key={group.id}>
-                <Button asChild variant="outline">
-                  <Link href={`/play-groups/${group.id}?view=characters`}>
-                    <UsersRound /> {group.name}
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="flex flex-wrap gap-2">
+          <li>
+            <Button asChild>
+              <Link href={`/campaigns?new=1&game=${game.id}`}>
+                <Plus /> {tc("newFriends")}
+              </Link>
+            </Button>
+          </li>
+          {groups.map((group) => (
+            <li key={group.id}>
+              <Button asChild variant="outline">
+                <Link href={`/play-groups/${group.id}?view=characters`}>
+                  <UsersRound /> {group.name}
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

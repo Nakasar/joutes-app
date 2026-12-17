@@ -99,6 +99,8 @@ export const SUBSCRIPTION_PLANS = {
     // `sub:daily-quiz` : les questions du jour réservées à Joutes Expert (une
     // question en plus ce jour-là, et ces questions dans les archives). Le quiz
     // du jour lui-même reste gratuit pour tous (`lib/daily-quiz/`).
+    // `sub:campaign-large` : une campagne entre amis dont il est le MJ monte à
+    // 20 joueurs au lieu de 7 (`lib/db/campaigns.ts`).
     entitlements: [
       "sub:poster-styles",
       "sub:poster-library",
@@ -109,6 +111,7 @@ export const SUBSCRIPTION_PLANS = {
       "sub:meta",
       "sub:sheet-import",
       "sub:daily-quiz",
+      "sub:campaign-large",
     ],
     permissions: ["trades:full_history", "collection:advanced"],
     tone: "amethyst",

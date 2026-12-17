@@ -6,7 +6,7 @@ import db from "@/lib/mongodb";
 import { getUsersByIds } from "@/lib/db/users";
 import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
 import { isGroupMember } from "@/lib/db/social-circle";
-import { countCampaignSession, getCampaign } from "@/lib/db/campaigns";
+import { countCampaignSession, getCampaign, isCampaignMember, memberCampaign } from "@/lib/db/campaigns";
 import { countTemplateUse, getLatestTemplateVersion, getTemplateBody, getTemplateInfo, isOfficialTemplateId, templateNames } from "@/lib/db/sheet-templates";
 import { computeSheet, defaultValues, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues, type FileValue } from "@/lib/sheets/compute";
 import { applySheetOps, cleanFieldValue, publicOverrides, publicValues, SheetOpError, type SheetOp, type SheetWriter } from "@/lib/sheets/ops";
@@ -152,13 +152,16 @@ async function campaignOf(doc: Doc): Promise<Campaign | null> {
 /**
  * Qui lit une fiche : son propriétaire ; tout le monde si elle est publique ;
  * qui a le lien ; les membres de son groupe (visibilité `group`, ou plus
- * large) ; le MJ de sa campagne dès qu'elle n'est pas privée.
+ * large) ; les joueurs de sa campagne entre amis (de même) ; le MJ de sa
+ * campagne dès qu'elle n'est pas privée.
  */
 async function accessFor(doc: Doc, viewerId: string | null, linkToken?: string | null): Promise<CharacterAccess | null> {
   const ownerId = doc.ownerId.toString();
   const isOwner = viewerId === ownerId;
   const campaign = await campaignOf(doc);
-  const isGm = Boolean(viewerId && campaign && campaign.gmUserId === viewerId && doc.visibility !== "private");
+  // Entre amis, la fiche d'un joueur qui n'est plus à la table ne s'ouvre plus à la table (MJ compris).
+  const ownerAtTable = !campaign?.friends || Boolean(campaign.members?.some((member) => member.userId === ownerId));
+  const isGm = Boolean(viewerId && campaign && ownerAtTable && campaign.gmUserId === viewerId && doc.visibility !== "private");
   const pregen = doc.pregen === true;
   const access = (extra: Partial<CharacterAccess> = {}): CharacterAccess => ({
     isOwner,
@@ -170,6 +173,7 @@ async function accessFor(doc: Doc, viewerId: string | null, linkToken?: string |
   if (doc.visibility === "public") return access();
   if (doc.visibility === "link" && linkToken && doc.linkToken && linkToken === doc.linkToken) return access();
   if (viewerId && doc.playGroupId && doc.visibility !== "private" && (await isGroupMember(doc.playGroupId, viewerId))) return access();
+  if (viewerId && campaign?.friends && ownerAtTable && doc.visibility !== "private" && (await isCampaignMember(campaign, viewerId))) return access();
   return null;
 }
 
@@ -256,13 +260,20 @@ export async function listMyCharacters(ownerId: string, { archived = false, loca
   return summaries(docs, ownerId, locale);
 }
 
-/** Les fiches d'une campagne, telles que les voit un membre du groupe (le MJ d'abord). */
+/** Les fiches d'une campagne, telles que les voit l'un de ses joueurs (ou un membre de son groupe). */
 export async function listCampaignCharacters(campaignId: string, viewerId: string, locale?: string): Promise<(CharacterSummary & { character: Character; body: TemplateBody | null })[]> {
   const campaign = await getCampaign(campaignId);
-  if (!campaign || !(await isGroupMember(campaign.playGroupId, viewerId))) return [];
+  if (!campaign || !(await isCampaignMember(campaign, viewerId))) return [];
   const docs = await db
     .collection(CHARACTERS)
-    .find({ campaignId: new ObjectId(campaignId), deleted: { $ne: true }, archived: { $ne: true }, $or: [{ visibility: { $ne: "private" } }, { ownerId: new ObjectId(viewerId) }] })
+    .find({
+      campaignId: new ObjectId(campaignId),
+      deleted: { $ne: true },
+      archived: { $ne: true },
+      $or: [{ visibility: { $ne: "private" } }, { ownerId: new ObjectId(viewerId) }],
+      // Entre amis : seules les fiches des joueurs encore à la table (un départ croisé avec un rattachement n'y laisse rien).
+      ...(campaign.friends ? { ownerId: { $in: (campaign.members ?? []).filter((member) => ObjectId.isValid(member.userId)).map((member) => new ObjectId(member.userId)) } } : {}),
+    })
     .sort({ name: 1 })
     .limit(50)
     .toArray();
@@ -312,9 +323,11 @@ export async function listPregens(gameId: string | undefined, viewerId: string |
 
 async function attachTargets(ownerId: string, input: { campaignId?: string | null; playGroupId?: string | null }): Promise<{ campaignId?: ObjectId; playGroupId?: string; gameId?: ObjectId }> {
   if (input.campaignId) {
-    const campaign = await getCampaign(input.campaignId);
-    if (!campaign || !(await isGroupMember(campaign.playGroupId, ownerId))) throw new CharacterError("Campagne introuvable.", 404);
-    return { campaignId: new ObjectId(campaign.id), playGroupId: campaign.playGroupId, ...(campaign.gameId ? { gameId: new ObjectId(campaign.gameId) } : {}) };
+    const found = await memberCampaign(input.campaignId, ownerId);
+    if (!found) throw new CharacterError("Campagne introuvable.", 404);
+    const { campaign } = found;
+    // Une campagne entre amis n'a pas de groupe : la fiche n'en porte pas.
+    return { campaignId: new ObjectId(campaign.id), ...(campaign.playGroupId ? { playGroupId: campaign.playGroupId } : {}), ...(campaign.gameId ? { gameId: new ObjectId(campaign.gameId) } : {}) };
   }
   if (input.playGroupId) {
     const group = await getPlayGroupByIdAndUser(input.playGroupId, ownerId);
@@ -371,7 +384,7 @@ export async function createCharacter(ownerId: string, input: CreateCharacterInp
   if (input.name?.trim()) values[body.nameField] = input.name.trim().slice(0, 120);
   const attach = await attachTargets(ownerId, input);
   const gameId = attach.gameId ?? (input.gameId && ObjectId.isValid(input.gameId) ? new ObjectId(input.gameId) : info.gameId ? new ObjectId(info.gameId) : undefined);
-  const visibility: CharacterVisibility = input.visibility ?? (attach.playGroupId ? "group" : "private");
+  const visibility: CharacterVisibility = input.visibility ?? (attach.playGroupId || attach.campaignId ? "group" : "private");
   const now = new Date();
   const result = await db.collection(CHARACTERS).insertOne({
     ownerId: new ObjectId(ownerId),
@@ -498,17 +511,22 @@ export async function updateCharacterSettings(id: string, ownerId: string, input
     if (input.campaignId === null && input.playGroupId === null) {
       unset.campaignId = "";
       unset.playGroupId = "";
+      // Sans groupe ni campagne, « tablée » ne montre plus la fiche à personne : elle redevient privée.
+      if (doc.visibility === "group" && !input.visibility) set.visibility = "private";
     } else {
       const attach = await attachTargets(ownerId, { campaignId: input.campaignId, playGroupId: input.playGroupId });
       if (attach.campaignId) set.campaignId = attach.campaignId;
       else unset.campaignId = "";
       if (attach.playGroupId) set.playGroupId = attach.playGroupId;
+      // Rattachée à une campagne entre amis : plus de groupe.
+      else if (attach.campaignId) unset.playGroupId = "";
       if (attach.campaignId && !input.visibility && doc.visibility === "private") set.visibility = "group";
     }
   }
   if (input.visibility) {
     set.visibility = input.visibility;
-    if (input.visibility === "group" && !set.playGroupId && !doc.playGroupId) throw new CharacterError("Choisissez d'abord un groupe ou une campagne.");
+    const hasTable = Boolean(set.playGroupId || set.campaignId || (!unset.playGroupId && doc.playGroupId) || (!unset.campaignId && doc.campaignId));
+    if (input.visibility === "group" && !hasTable) throw new CharacterError("Choisissez d'abord un groupe ou une campagne.");
     if (input.visibility === "link" && !doc.linkToken) set.linkToken = newToken();
   }
   if (input.regenerateLink) set.linkToken = newToken();
@@ -595,7 +613,7 @@ export async function copyCharacter(id: string, viewerId: string, options: { lin
     extraFields: extra,
     former: {},
     ...digest(body, values, overrides, extra),
-    visibility: attach.playGroupId ? "group" : "private",
+    visibility: attach.playGroupId || attach.campaignId ? "group" : "private",
     ...(attach.playGroupId ? { playGroupId: attach.playGroupId } : {}),
     ...(attach.campaignId ? { campaignId: attach.campaignId } : {}),
     gmCanEdit: Boolean(attach.campaignId),
@@ -715,6 +733,8 @@ async function grantXp(characterId: ObjectId, body: TemplateBody, xp: number, gm
 export async function closeCampaignSession(campaignId: string, gmUserId: string, input: { xp?: number; label?: string }): Promise<{ session: number; characters: number }> {
   const campaign = await getCampaign(campaignId);
   if (!campaign || campaign.gmUserId !== gmUserId) throw new CharacterError("Seul le MJ clôt une séance.", 403);
+  // Une campagne entre amis terminée n'a plus de séance (les campagnes de groupe gardent leur comportement).
+  if (!campaign.playGroupId && campaign.status !== "active") throw new CharacterError("La campagne est terminée.");
   const session = await countCampaignSession(campaignId);
   const docs = await db
     .collection(CHARACTERS)

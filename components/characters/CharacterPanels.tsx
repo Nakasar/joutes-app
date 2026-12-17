@@ -36,6 +36,7 @@ export function ShareDialog({
   onSaved: () => void;
 }) {
   const t = useTranslations("Characters.share");
+  const tc = useTranslations("Campaigns");
   const [visibility, setVisibility] = useState<CharacterVisibility>(character.visibility);
   const [attach, setAttach] = useState(character.campaignId ? `c:${character.campaignId}` : character.playGroupId ? `g:${character.playGroupId}` : "");
   const [gmCanEdit, setGmCanEdit] = useState(character.gmCanEdit);
@@ -76,7 +77,7 @@ export function ShareDialog({
                 <optgroup label={t("campaigns")}>
                   {campaigns.map((campaign) => (
                     <option key={campaign.id} value={`c:${campaign.id}`}>
-                      {campaign.name} · {campaign.playGroupName}
+                      {campaign.name} · {campaign.playGroupName || tc("friends")}
                     </option>
                   ))}
                 </optgroup>

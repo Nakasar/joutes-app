@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteCampaign, getCampaign, updateCampaign } from "@/lib/db/campaigns";
+import { deleteCampaign, getCampaign, isCampaignMember, updateCampaign } from "@/lib/db/campaigns";
 import { listCampaignCharacters } from "@/lib/db/characters";
-import { isGroupMember } from "@/lib/db/social-circle";
 import { campaignSchema } from "@/lib/schemas/character.schema";
 import { invalid, requestLocale, sessionUserId, sheetErrorResponse, unauthorized } from "@/lib/api/sheet-errors";
 
@@ -14,7 +13,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
   if (!userId) return unauthorized();
   try {
     const campaign = await getCampaign(campaignId);
-    if (!campaign || !(await isGroupMember(campaign.playGroupId, userId))) {
+    if (!campaign || !(await isCampaignMember(campaign, userId))) {
       return NextResponse.json({ error: "Campagne introuvable" }, { status: 404 });
     }
     const characters = await listCampaignCharacters(campaignId, userId, await requestLocale());

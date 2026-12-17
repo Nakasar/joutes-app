@@ -157,9 +157,24 @@ export type SheetTemplateVersion = {
 
 export type CampaignStatus = "active" | "ended";
 
+/** Un joueur d'une campagne entre amis (le MJ compris). */
+export type CampaignMember = {
+  userId: string;
+  name: string;
+  tag?: string;
+  avatar?: string;
+  isGm: boolean;
+  joinedAt: string;
+};
+
+/**
+ * Une campagne vit dans un groupe de jeu (`playGroupId`, ses membres la
+ * voient) ou entre amis (`friends`, sans groupe : sa propre liste `members`).
+ */
 export type Campaign = {
   id: string;
-  playGroupId: string;
+  playGroupId?: string;
+  friends: boolean;
   name: string;
   gameId?: string;
   gameSlug?: string;
@@ -170,6 +185,49 @@ export type Campaign = {
   product?: { gameSlug: string; productId: string; name: string };
   status: CampaignStatus;
   sessionCount: number;
+  /** Entre amis seulement : les joueurs, MJ compris. */
+  members?: CampaignMember[];
+  /** Entre amis : les joueurs peuvent inviter, pas seulement le MJ. */
+  invitesByPlayers?: boolean;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Ce que peut un joueur dans une campagne (`campaignRole`). */
+export type CampaignRole = {
+  member: boolean;
+  isGm: boolean;
+  /** Modifier, terminer, supprimer : le MJ (ou un administrateur du groupe). */
+  canManage: boolean;
+  /** Inviter : entre amis, le MJ, ou tout joueur si la campagne le permet. */
+  canInvite: boolean;
+  playGroupName?: string;
+};
+
+/** Une invitation en attente à une campagne entre amis. */
+export type CampaignInvitation = {
+  id: string;
+  campaignId: string;
+  userId: string;
+  name: string;
+  tag?: string;
+  avatar?: string;
+  invitedById: string;
+  invitedByName: string;
+  message?: string;
+  createdAt: string;
+};
+
+/** Une invitation que j'ai reçue, avec de quoi décider. */
+export type MyCampaignInvitation = CampaignInvitation & {
+  campaign: {
+    id: string;
+    name: string;
+    gameId?: string;
+    gameName?: string;
+    gameSlug?: string;
+    gmName: string;
+    sessionCount: number;
+    players: { name: string; avatar?: string }[];
+  };
 };

@@ -11,20 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { Campaign, CharacterSummary } from "@/lib/types/Character";
+import type { TableCharacter } from "@/lib/campaigns/table";
 import { CharacterCard } from "@/components/characters/CharacterCard";
 import { Portrait } from "@/components/characters/CreateCharacterDialog";
 import { colorClasses, sheetFetch } from "@/components/characters/api";
 import { JournalProvider } from "@/components/characters/journal/JournalContext";
 import { JournalView } from "@/components/characters/journal/Journal";
 
-export type TableField =
-  | { key: string; label: string; kind: "gauge"; current: number; max: number | null; temp: number; inverted: boolean; color?: string }
-  | { key: string; label: string; kind: "dots"; current: number; max: number; color?: string }
-  | { key: string; label: string; kind: "text"; text: string };
-
-export type TableCharacter = { summary: CharacterSummary; fields: TableField[] };
-
-function TableCard({ entry }: { entry: TableCharacter }) {
+/** Une fiche sur la tablée : portrait, joueur et champs « tablée ». */
+export function TableCard({ entry }: { entry: TableCharacter }) {
   const t = useTranslations("Characters.group");
   const { summary } = entry;
   return (

@@ -45,6 +45,7 @@ export function CreateCharacterDialog({
   userId: string;
 }) {
   const t = useTranslations("Characters.create");
+  const tc = useTranslations("Campaigns");
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("template");
   const [templateId, setTemplateId] = useState<string | null>(templates[0]?.id ?? null);
@@ -241,7 +242,7 @@ export function CreateCharacterDialog({
                   .filter((campaign) => campaign.status === "active")
                   .map((campaign) => (
                     <option key={campaign.id} value={`c:${campaign.id}`}>
-                      {campaign.name} · {campaign.playGroupName}
+                      {campaign.name} · {campaign.playGroupName || tc("friends")}
                     </option>
                   ))}
               </optgroup>

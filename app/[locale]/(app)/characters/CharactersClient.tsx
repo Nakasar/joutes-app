@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Archive, LayoutTemplate, Plus, Users, Wand2 } from "lucide-react";
+import { Archive, LayoutTemplate, Plus, Users, UsersRound, Wand2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ export default function CharactersClient({
   canImport,
   game,
   initialCreating = false,
+  initialCampaignId,
   wizardHref,
 }: {
   userId: string;
@@ -35,10 +36,13 @@ export default function CharactersClient({
   game?: { name: string };
   /** Ouvre la création d'emblée (« Créer un personnage » depuis la fiche du jeu). */
   initialCreating?: boolean;
+  /** La campagne où poser la nouvelle fiche (« Créer un personnage » depuis une invitation). */
+  initialCampaignId?: string;
   /** Assistant de création propre au jeu (questionnaires de Te Deum), s'il en a un. */
   wizardHref?: string;
 }) {
   const t = useTranslations("Characters.list");
+  const tc = useTranslations("Campaigns");
   const [creating, setCreating] = useState(initialCreating);
   const [showArchived, setShowArchived] = useState(false);
   const list = showArchived ? archived : characters;
@@ -62,6 +66,11 @@ export default function CharactersClient({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
+            <Link href="/campaigns">
+              <UsersRound /> {tc("title")}
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
             <Link href="/characters/templates">
               <LayoutTemplate /> {t("templates")}
             </Link>
@@ -83,7 +92,7 @@ export default function CharactersClient({
         <div className="flex flex-wrap gap-2">
           {campaigns.map((campaign) => (
             <Badge key={campaign.id} variant="secondary" className="gap-1">
-              <Users className="size-3" /> {campaign.name} · {campaign.playGroupName}
+              <Users className="size-3" /> {campaign.name} · {campaign.playGroupName || tc("friends")}
             </Badge>
           ))}
         </div>
@@ -131,6 +140,7 @@ export default function CharactersClient({
         templates={templates}
         campaigns={campaigns}
         groups={groups}
+        defaultCampaignId={initialCampaignId && campaigns.some((campaign) => campaign.id === initialCampaignId) ? initialCampaignId : undefined}
         pregens={pregens}
         canImport={canImport}
       />

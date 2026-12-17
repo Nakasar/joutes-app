@@ -34,7 +34,7 @@ async function handleList(args: { archived?: boolean }, extra: ServerContext): P
         [
             characters.length ? `${characters.length} personnage(s) :` : "Aucun personnage.",
             ...characters.map(describeCharacterLine),
-            campaigns.length ? `\nMes campagnes :\n${campaigns.map((campaign) => `- ${campaign.name} [${campaign.id}] (groupe ${campaign.playGroupName}${campaign.gameName ? `, ${campaign.gameName}` : ""}, ${campaign.sessionCount} séance(s))`).join("\n")}` : "",
+            campaigns.length ? `\nMes campagnes :\n${campaigns.map((campaign) => `- ${campaign.name} [${campaign.id}] (${campaign.playGroupName ? `groupe ${campaign.playGroupName}` : "entre amis"}${campaign.gameName ? `, ${campaign.gameName}` : ""}, ${campaign.sessionCount} séance(s))`).join("\n")}` : "",
             linkLine(mcpLinks.characters()),
         ]
             .filter(Boolean)

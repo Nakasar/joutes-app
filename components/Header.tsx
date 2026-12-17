@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession, signOut } from "@/lib/auth-client";
 import Image from "next/image";
-import {Menu, Calendar, MapPin, User, UserRound, LogOut, Shield, Trophy, Dices, Library, Heart, Users, ChevronDown, Sparkles, Tag, Gamepad2, Plus, ArrowLeftRight, Boxes, HandHelping, BookOpen, ChartLine, Hammer, Layers, ScrollText, ListChecks, Newspaper, Package, Printer, Scale, Settings2, Store, Swords, HelpCircle, type LucideIcon} from "lucide-react";
+import {Menu, Calendar, MapPin, User, UserRound, LogOut, Shield, Trophy, Dices, Library, Heart, Users, ChevronDown, Sparkles, Tag, Gamepad2, Plus, ArrowLeftRight, Boxes, HandHelping, BookOpen, ChartLine, Hammer, Layers, ScrollText, UsersRound, ListChecks, Newspaper, Package, Printer, Scale, Settings2, Store, Swords, HelpCircle, type LucideIcon} from "lucide-react";
 import { isAdmin } from "@/lib/config/admins";
 import { Button } from "@/components/ui/button";
 import { NotificationDropdown } from "@/components/NotificationDropdown";
@@ -418,6 +418,12 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
+                        <Link href="/campaigns" className="flex w-full cursor-pointer">
+                          <UsersRound className="mr-2 h-4 w-4" />
+                          <span>{t('menu.Campaigns')}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
                         <Link href="/wishlists" className="flex w-full cursor-pointer">
                           <Heart className="mr-2 h-4 w-4" />
                           <span>{t('menu.Wishlists')}</span>
@@ -595,6 +601,12 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                         <Link href="/characters" className="flex w-full cursor-pointer">
                           <ScrollText className="mr-2 h-4 w-4" />
                           <span>{t('menu.Characters')}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/campaigns" className="flex w-full cursor-pointer">
+                          <UsersRound className="mr-2 h-4 w-4" />
+                          <span>{t('menu.Campaigns')}</span>
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
@@ -851,6 +863,12 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                     <Link href="/characters" onClick={() => setMobileMenuOpen(false)}>
                       <ScrollText className="mr-2 h-4 w-4" />
                       {t('menu.Characters')}
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" asChild className="w-full justify-start">
+                    <Link href="/campaigns" onClick={() => setMobileMenuOpen(false)}>
+                      <UsersRound className="mr-2 h-4 w-4" />
+                      {t('menu.Campaigns')}
                     </Link>
                   </Button>
                   <Button variant="ghost" asChild className="w-full justify-start">
