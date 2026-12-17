@@ -26,6 +26,7 @@ import { formulaNumber } from "@/lib/sheets/formula";
 import type { SheetOp } from "@/lib/sheets/ops";
 import type { FieldOf, SheetField } from "@/lib/sheets/template";
 import { colorClasses, uploadSheetImage } from "./api";
+import { SkillRaise, StatRaise, useExperience } from "./ExperienceMode";
 
 /**
  * Un champ de fiche, en lecture ou en saisie. Chaque saisie devient une
@@ -351,8 +352,19 @@ function CheckboxField({ field, values, editable, onOps }: FieldProps<FieldOf<"c
 }
 
 /** La valeur d'une caractéristique, saisie avec − et + (ou en clair). */
-function StatStepper({ field, value, editable, onOps, className }: { field: FieldOf<"stat">; value: number; editable: boolean; onOps: (ops: SheetOp[]) => void; className?: string }) {
+function StatStepper({ field, value, editable, onOps, className, raiseApart }: { field: FieldOf<"stat">; value: number; editable: boolean; onOps: (ops: SheetOp[]) => void; className?: string; raiseApart?: boolean }) {
+  const experience = useExperience();
   if (!editable) return <span className={className}>{value}</span>;
+  // Mode expérience : la valeur ne se saisit plus, elle monte en payant (bouton à part pour le bandeau).
+  if (experience?.rules.pools[field.key]) {
+    if (raiseApart) return <span className={className}>{value}</span>;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <span className={className}>{value}</span>
+        <StatRaise field={field} value={value} />
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-0.5">
       <Button type="button" variant="ghost" size="icon-sm" aria-label={`${field.label} −`} onClick={() => onOps([{ op: "inc", key: field.key, by: -1 }])}>
@@ -857,7 +869,8 @@ function TableField({ field, computed, values, editable, onOps }: FieldProps<Fie
   const write = (next: TableRow[]) => onOps([{ op: "set", key: field.key, value: next }]);
   // La colonne « détail » s'écrit sous sa ligne, sur toute la largeur.
   const detail = field.detail ? field.columns.find((column) => column.key === field.detail) : undefined;
-  const columns = detail ? field.columns.filter((column) => column !== detail) : field.columns;
+  const shown = field.columns.filter((column) => !column.hidden);
+  const columns = detail ? shown.filter((column) => column !== detail) : shown;
   const span = columns.length + (editable ? 1 : 0);
   return (
     <div>
@@ -1455,7 +1468,10 @@ function SkillRankLine({ skills, row, label, computed, values, editable, onOps, 
   const templateRow = skills.rows.find((item) => item.key === row.key);
   const strong = templateRow?.strong;
   // Une ligne calculée (compétence de base de Te Deum) suit sa caractéristique : elle ne se saisit pas.
-  const rankEditable = editable && !templateRow?.formula;
+  // En mode expérience, le rang monte en payant.
+  const experience = useExperience();
+  const xp = Boolean(editable && experience?.rules.skills === skills.key);
+  const rankEditable = editable && !templateRow?.formula && !xp;
   return (
     <div className={cn("sheet-skill-line flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
       <SkillMark skills={skills} row={row} value={value} editable={editable} onOps={onOps} />
@@ -1465,6 +1481,7 @@ function SkillRankLine({ skills, row, label, computed, values, editable, onOps, 
       ) : (
         <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={rankEditable} onOps={onOps} big={big} />
       )}
+      {xp && <SkillRaise skills={skills} rowKey={row.key} label={label} />}
       {extra}
     </div>
   );
@@ -1613,6 +1630,17 @@ export function PentagonStats({ fields, computed, values, editable, onOps, onSel
   );
 }
 
+/** Le bouton du mode expérience sous le titre du bandeau. */
+function BandRaise({ field, value }: { field: FieldOf<"stat">; value: number }) {
+  const experience = useExperience();
+  if (!experience?.rules.pools[field.key]) return null;
+  return (
+    <div>
+      <StatRaise field={field} value={value} />
+    </div>
+  );
+}
+
 /** Bandeau (Te Deum) : la caractéristique, ses champs (dé, dé négatif, expérience), puis ses compétences en colonnes. */
 function StatBand({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
   const { value } = computed.stat(field.key);
@@ -1626,9 +1654,10 @@ function StatBand({ field, computed, values, editable, onOps, big }: FieldProps<
         <div className="flex flex-wrap items-center gap-1">
           <span className="sheet-band-title min-w-0 text-lg font-bold">{field.label}</span>
           <span className="text-lg font-bold">(</span>
-          <StatStepper field={field} value={value} editable={editable} onOps={onOps} className="min-w-5 text-center text-lg font-bold tabular-nums" />
+          <StatStepper field={field} value={value} editable={editable} onOps={onOps} raiseApart className="min-w-5 text-center text-lg font-bold tabular-nums" />
           <span className="text-lg font-bold">)</span>
         </div>
+        {editable && <BandRaise field={field} value={value} />}
         <SectionTitleContext.Provider value={null}>
           <div className="sheet-band-extras grid grid-cols-2 gap-2">
             {extras.map((extra) => (
