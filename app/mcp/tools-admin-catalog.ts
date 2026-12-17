@@ -1,4 +1,5 @@
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
+import { put } from "@vercel/blob";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 
@@ -26,6 +27,8 @@ import { cardAttributeValueSchema } from "@/lib/schemas/card.schema";
 import { currentProductEditionSchema, gameTypeSchema } from "@/lib/schemas/game.schema";
 import { describeCurrentEdition, describeProduct, describeProductLine, keepOrClear, mergeAttributes, mergeFeatureFlags } from "@/lib/mcp/admin";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
+import { STILL_IMAGE_KINDS } from "@/lib/media/image-upload";
+import { IMAGE_EXTENSIONS, readImageSource } from "@/lib/media/remote-image";
 import type { Game } from "@/lib/types/Game";
 import { registerJoutesTool, type ToolResult } from "./tool-policy";
 import { errorResult, textResult, withToolLogging } from "./tools";
@@ -144,6 +147,65 @@ async function handleUpdateGame(args: {
   invalidateGamesCache();
   const slug = args.slug ?? gameSlug(game);
   return textResult(`« ${args.name ?? game.name} » mis à jour : ${done.join(", ")}.` + linkLine(mcpLinks.adminGame(slug)));
+}
+
+// Le même plafond que le dépôt d'images de l'écran (`/api/upload`).
+const GAME_IMAGE_MAX_MEGABYTES = 5;
+const GAME_IMAGE_LABELS = { banner: "bannière", icon: "icône" } as const;
+
+/**
+ * Dépose une image dans le stockage de Joutes et l'attache au jeu, comme le
+ * bouton « Déposer » du panneau « Configurer le jeu » suivi d'un
+ * enregistrement. L'assistant n'a pas de fichier à envoyer : il donne une
+ * adresse que le serveur télécharge, ou le contenu en base64.
+ */
+async function handleSetGameImage(args: {
+  game: string;
+  kind: keyof typeof GAME_IMAGE_LABELS;
+  url?: string;
+  data?: string;
+}): Promise<ToolResult> {
+  const resolved = await resolveAdminGame(args.game);
+  if ("error" in resolved) return resolved.error;
+  const game = resolved.game;
+
+  const image = await readImageSource(
+    { url: args.url, data: args.data },
+    { kinds: STILL_IMAGE_KINDS, maxMegabytes: GAME_IMAGE_MAX_MEGABYTES },
+  );
+  if ("error" in image) return errorResult(image.error);
+
+  const slug = gameSlug(game);
+  let blobUrl: string;
+  try {
+    const blob = await put(`games/${slug}/${args.kind}.${IMAGE_EXTENSIONS[image.kind]}`, Buffer.from(image.bytes), {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: image.contentType,
+    });
+    blobUrl = blob.url;
+  } catch (error) {
+    console.error("Dépôt de l'image d'un jeu impossible :", error);
+    return errorResult("L'image n'a pas pu être déposée dans le stockage.");
+  }
+
+  const result = await updateGameAs(game.id, {
+    name: game.name,
+    slug: game.slug || undefined,
+    type: game.type,
+    description: game.description,
+    icon: args.kind === "icon" ? blobUrl : game.icon || undefined,
+    banner: args.kind === "banner" ? blobUrl : game.banner || game.images?.banner || undefined,
+  });
+  const error = failure(result, "La fiche du jeu n'a pas pu être modifiée.");
+  if (error) return error;
+  invalidateGamesCache();
+
+  const size = (image.bytes.length / (1024 * 1024)).toFixed(1).replace(".", ",");
+  return textResult(
+    `${GAME_IMAGE_LABELS[args.kind][0].toUpperCase()}${GAME_IMAGE_LABELS[args.kind].slice(1)} de « ${game.name} » déposée (${image.kind.toUpperCase()}, ${size} Mo) : ${blobUrl}` +
+      linkLine(mcpLinks.game(slug)),
+  );
 }
 
 // --- Produits ----------------------------------------------------------------
@@ -443,6 +505,21 @@ export function registerAdminCatalogTools(server: McpServer) {
         ),
     },
   }, withToolLogging("admin_update_game", handleUpdateGame));
+
+  registerJoutesTool(server, "admin_set_game_image", {
+    title: "Déposer l'image d'un jeu",
+    description:
+      "Déposer la bannière ou l'icône d'un jeu dans le stockage de Joutes et l'attacher au jeu, comme le dépôt d'image du panneau « Configurer le jeu ». " +
+      `Donner soit url (adresse https d'une image en ligne, que le serveur télécharge), soit data (contenu en base64, pour une petite image). PNG, JPG ou WebP, ${GAME_IMAGE_MAX_MEGABYTES} Mo au plus. ` +
+      "La bannière sert de fond à la tuile verticale de /games et à l'en-tête large de la page du jeu (1920×1080 conseillé, sujet au centre) ; l'icône est carrée (512×512 conseillé). " +
+      "Pour une image déjà hébergée qu'on ne veut pas recopier, admin_update_game prend directement son adresse.",
+    inputSchema: {
+      game: gameRef,
+      kind: z.enum(["banner", "icon"]).describe("banner (bannière) ou icon (icône, le logo du jeu)."),
+      url: z.string().optional().describe("Adresse https de l'image à télécharger."),
+      data: z.string().optional().describe("Contenu de l'image en base64, avec ou sans préfixe data:image/…;base64,. Préférer url au-delà de quelques centaines de Ko."),
+    },
+  }, withToolLogging("admin_set_game_image", handleSetGameImage));
 
   registerJoutesTool(server, "admin_list_products", {
     title: "Lister les produits d'un jeu",

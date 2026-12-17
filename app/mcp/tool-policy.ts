@@ -204,6 +204,7 @@ export const TOOL_POLICIES = {
     // Catalogue : jeux, produits, cartes
     admin_create_game: { access: "admin", effect: "create" },
     admin_update_game: { access: "admin", effect: "update" },
+    admin_set_game_image: { access: "admin", effect: "update" },
     admin_list_products: { access: "admin", effect: "read" },
     admin_create_product: { access: "admin", effect: "create" },
     admin_update_product: { access: "admin", effect: "update" },
