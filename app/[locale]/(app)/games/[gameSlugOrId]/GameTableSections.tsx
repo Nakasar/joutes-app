@@ -8,6 +8,7 @@ import { ResourceCard } from "@/components/library/ResourceCard";
 import { KIND_ICONS } from "@/components/library/kind-icons";
 import { listMyCharacters, listPregens } from "@/lib/db/characters";
 import { listCampaignsForUser } from "@/lib/db/campaigns";
+import { campaignHref } from "@/lib/campaigns/table";
 import { listGameTemplates } from "@/lib/db/sheet-templates";
 import { searchResources } from "@/lib/db/library-resources";
 import { getUserTrackings } from "@/lib/db/product-tracking";
@@ -36,6 +37,7 @@ function gamePath(game: Game) {
 export async function GameMyTable({ game, userId }: { game: Game; userId: string | null }) {
   const f = game.features ?? {};
   if (!f.characters && !f.campaigns) return null;
+  const tc = await getTranslations("Campaigns");
   const t = await getTranslations("Games.detail");
   const path = gamePath(game);
 
@@ -143,12 +145,12 @@ export async function GameMyTable({ game, userId }: { game: Game; userId: string
                 {ours.map((campaign) => (
                   <li key={campaign.id}>
                     <Link
-                      href={`/play-groups/${campaign.playGroupId}?view=characters&campaign=${campaign.id}`}
+                      href={campaignHref(campaign)}
                       className="flex flex-col gap-1 rounded-lg border border-white/10 bg-black/30 p-3 hover:border-primary/50"
                     >
                       <span className="font-medium text-white">{campaign.name}</span>
                       <span className="text-xs text-gray-400">
-                        {[campaign.playGroupName, campaign.gmName ? t("myTable.gm", { name: campaign.gmName }) : null].filter(Boolean).join(" · ")}
+                        {[campaign.playGroupName || tc("friends"), campaign.gmName ? t("myTable.gm", { name: campaign.gmName }) : null].filter(Boolean).join(" · ")}
                       </span>
                       <span className="self-start rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
                         {t("myTable.sessions", { count: campaign.sessionCount })}

@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false } };
 }
 
-async function CharactersContent() {
+async function CharactersContent({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   await connection();
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) redirect("/login");
@@ -44,16 +44,17 @@ async function CharactersContent() {
       groups={groups.map((group) => ({ id: group.id, name: group.name }))}
       pregens={pregens}
       canImport={canImport}
+      initialCreating={(await searchParams).new === "1"}
     />
   );
 }
 
 /** Mes personnages de jeu de rôle : leurs fiches, la création, les pré-tirés. */
-export default function CharactersPage() {
+export default function CharactersPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   return (
     <div className="container mx-auto max-w-6xl p-4 sm:p-6">
       <Suspense fallback={<CollectionSkeleton tiles={6} label="Chargement des personnages" />}>
-        <CharactersContent />
+        <CharactersContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

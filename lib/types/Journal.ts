@@ -35,7 +35,8 @@ export type JournalSource = { type: "character"; id: string } | { type: "campaig
 export type JournalCampaignInfo = {
   id: string;
   name: string;
-  playGroupId: string;
+  /** Absent pour une campagne entre amis. */
+  playGroupId?: string;
   playGroupName?: string;
   gmUserId: string;
   gmName?: string;

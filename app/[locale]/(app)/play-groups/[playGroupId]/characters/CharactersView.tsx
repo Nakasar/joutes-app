@@ -2,9 +2,9 @@ import { getLocale } from "next-intl/server";
 import { listCampaigns } from "@/lib/db/campaigns";
 import { listCampaignCharacters, listGroupCharacters } from "@/lib/db/characters";
 import { readAllGames } from "@/lib/db/games-cached";
-import { computeSheet, displayValue, fieldsShownIn } from "@/lib/sheets/compute";
+import { toTableCharacter, type TableCharacter } from "@/lib/campaigns/table";
 import { readGroupMembers, requirePlayGroupMember } from "../group-data";
-import CampaignsClient, { type TableCharacter } from "./CampaignsClient";
+import CampaignsClient from "./CampaignsClient";
 
 /**
  * Les personnages du groupe (`?view=characters`) : ses campagnes, et pour la
@@ -21,27 +21,7 @@ export default async function CharactersView({ playGroupId, campaignId }: { play
     readAllGames(),
   ]);
   const open = campaigns.find((campaign) => campaign.id === campaignId) ?? campaigns.find((campaign) => campaign.status === "active") ?? campaigns[0];
-  const table: TableCharacter[] = open
-    ? (await listCampaignCharacters(open.id, viewer.userId!, locale)).map(({ character, body, ...summary }) => {
-        if (!body) return { summary, fields: [] };
-        const computed = computeSheet(body, character.values, character.overrides, character.extraFields);
-        const fields = fieldsShownIn(body, "table", character.extraFields)
-          .slice(0, 8)
-          .map((field) => {
-            if (field.type === "gauge") {
-              const gauge = computed.gauge(field.key);
-              return { key: field.key, label: field.label, kind: "gauge" as const, current: gauge.current, max: gauge.max, temp: gauge.temp, inverted: Boolean(field.inverted), color: field.color };
-            }
-            if (field.type === "dots") {
-              const dots = computed.dots(field.key);
-              return { key: field.key, label: field.label, kind: "dots" as const, current: dots.checked, max: dots.max, color: field.color };
-            }
-            const text = field.type === "checkbox" ? (character.values[field.key] === true ? "✓" : "") : displayValue(computed, field, character.values);
-            return { key: field.key, label: field.label, kind: "text" as const, text };
-          });
-        return { summary, fields };
-      })
-    : [];
+  const table: TableCharacter[] = open ? (await listCampaignCharacters(open.id, viewer.userId!, locale)).map(toTableCharacter) : [];
   return (
     <CampaignsClient
       playGroupId={playGroupId}

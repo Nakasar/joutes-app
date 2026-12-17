@@ -61,6 +61,40 @@ export const campaignSchema = z.object({
   status: z.enum(["active", "ended"]).optional(),
 });
 
+/** Un joueur à inviter : son identifiant, ou pseudo#1234. */
+const invitee = z.string().trim().min(1).max(80);
+
+/** Une campagne entre amis, sans groupe : on y invite dès la création. */
+export const friendsCampaignSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  gameId: objectId.nullable().optional(),
+  product: z.object({ gameSlug: z.string().max(80), productId: objectId, name: z.string().max(160) }).nullable().optional(),
+  invitesByPlayers: z.boolean().optional(),
+  invitees: z.array(invitee).max(20).optional(),
+  message: z.string().trim().max(300).optional(),
+  link: z.boolean().optional(),
+});
+
+export const friendsCampaignUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  gameId: objectId.nullable().optional(),
+  product: z.object({ gameSlug: z.string().max(80), productId: objectId, name: z.string().max(160) }).nullable().optional(),
+  gmUserId: z.string().min(1).max(80).optional(),
+  status: z.enum(["active", "ended"]).optional(),
+  invitesByPlayers: z.boolean().optional(),
+});
+
+export const campaignInviteSchema = z.object({
+  invitees: z.array(invitee).min(1).max(20),
+  message: z.string().trim().max(300).optional(),
+});
+
+/** Répondre à une invitation, ou rejoindre par un lien ; on peut y poser sa fiche. */
+export const campaignJoinSchema = z.object({
+  accept: z.boolean().optional(),
+  characterId: objectId.optional(),
+});
+
 export const closeSessionSchema = z.object({
   xp: z.number().int().min(0).max(1_000_000).optional(),
   label: z.string().trim().max(80).optional(),

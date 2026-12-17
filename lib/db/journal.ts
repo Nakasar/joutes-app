@@ -3,8 +3,7 @@ import 'server-only';
 import { ObjectId, type Document, type WithId } from "mongodb";
 import db from "@/lib/mongodb";
 import { getUsersByIds } from "@/lib/db/users";
-import { getCampaign } from "@/lib/db/campaigns";
-import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
+import { memberCampaign as findMemberCampaign } from "@/lib/db/campaigns";
 import type { Campaign } from "@/lib/types/Character";
 import type { JournalCampaignInfo, JournalChoices, JournalKind, JournalNote, JournalPage, JournalVisibility } from "@/lib/types/Journal";
 
@@ -31,19 +30,17 @@ async function ownCharacter(characterId: string, userId: string): Promise<{ id: 
   return doc ? { id: doc._id, name: (doc.name as string) ?? "", ...(doc.campaignId ? { campaignId: doc.campaignId.toString() } : {}) } : null;
 }
 
-/** La campagne, si je suis membre de son groupe. */
+/** La campagne, si j'en suis : membre de son groupe, ou joueur d'une campagne entre amis. */
 async function memberCampaign(campaignId: string, userId: string): Promise<{ campaign: Campaign; playGroupName: string } | null> {
-  const campaign = await getCampaign(campaignId);
-  if (!campaign) return null;
-  const group = await getPlayGroupByIdAndUser(campaign.playGroupId, userId);
-  return group ? { campaign, playGroupName: group.name } : null;
+  const found = await findMemberCampaign(campaignId, userId);
+  return found ? { campaign: found.campaign, playGroupName: found.role.playGroupName ?? "" } : null;
 }
 
 function campaignInfo(campaign: Campaign, playGroupName: string, userId: string): JournalCampaignInfo {
   return {
     id: campaign.id,
     name: campaign.name,
-    playGroupId: campaign.playGroupId,
+    ...(campaign.playGroupId ? { playGroupId: campaign.playGroupId } : {}),
     ...(playGroupName ? { playGroupName } : {}),
     gmUserId: campaign.gmUserId,
     ...(campaign.gmName ? { gmName: campaign.gmName } : {}),
@@ -238,17 +235,17 @@ export async function listJournalChoices(userId: string, characterId?: string): 
   const character = characterId ? await ownCharacter(characterId, userId) : null;
   const groups = await db.collection("playGroups").find({ "members.userId": userId }, { projection: { id: 1, name: 1 } }).toArray();
   const names = new Map(groups.map((group) => [group.id as string, group.name as string]));
-  const docs = names.size
-    ? await db
-        .collection("campaigns")
-        .find({ playGroupId: { $in: [...names.keys()] }, $or: [{ status: "active" }, ...(character?.campaignId ? [{ _id: new ObjectId(character.campaignId) }] : [])] })
-        .sort({ updatedAt: -1 })
-        .limit(100)
-        .project({ name: 1, playGroupId: 1 })
-        .toArray()
-    : [];
+  // Les campagnes de mes groupes, et celles entre amis dont je suis joueur.
+  const mine: Document[] = [{ "members.userId": userId }, ...(names.size ? [{ playGroupId: { $in: [...names.keys()] } }] : [])];
+  const docs = await db
+    .collection("campaigns")
+    .find({ $and: [{ $or: mine }, { $or: [{ status: "active" }, ...(character?.campaignId ? [{ _id: new ObjectId(character.campaignId) }] : [])] }] })
+    .sort({ updatedAt: -1 })
+    .limit(100)
+    .project({ name: 1, playGroupId: 1 })
+    .toArray();
   const campaigns = docs
-    .map((doc) => ({ id: doc._id.toString(), name: doc.name as string, playGroupName: names.get(doc.playGroupId) ?? "", linked: doc._id.toString() === character?.campaignId }))
+    .map((doc) => ({ id: doc._id.toString(), name: doc.name as string, playGroupName: (doc.playGroupId && names.get(doc.playGroupId)) || "", linked: doc._id.toString() === character?.campaignId }))
     .sort((a, b) => Number(b.linked) - Number(a.linked));
   return { ...(character ? { character: { id: character.id.toString(), name: character.name, ...(character.campaignId ? { campaignId: character.campaignId } : {}) } } : {}), campaigns };
 }

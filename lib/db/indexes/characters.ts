@@ -48,6 +48,28 @@ export const CHARACTER_INDEXES: IndexDefinition[] = [
     why: "Les campagnes d'un groupe de jeu",
   },
   {
+    collection: "campaigns",
+    keys: { "members.userId": 1, status: 1, updatedAt: -1 },
+    why: "Mes campagnes entre amis (hors de tout groupe)",
+  },
+  {
+    collection: "campaigns",
+    keys: { "inviteLink.token": 1 },
+    why: "Rejoindre une campagne par son lien d'invitation",
+    options: { sparse: true },
+  },
+  {
+    collection: "campaign-invitations",
+    keys: { campaignId: 1, invitedUserId: 1 },
+    why: "Une seule invitation en attente par joueur et par campagne",
+    options: { unique: true, partialFilterExpression: { status: "pending" } },
+  },
+  {
+    collection: "campaign-invitations",
+    keys: { invitedUserId: 1, status: 1, createdAt: -1 },
+    why: "Mes invitations à des campagnes",
+  },
+  {
     collection: "journal-notes",
     keys: { characterId: 1, campaignId: 1, createdAt: -1 },
     why: "Le carnet d'un personnage (ses notes hors de tout journal)",

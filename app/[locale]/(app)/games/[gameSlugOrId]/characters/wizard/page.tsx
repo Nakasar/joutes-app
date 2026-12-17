@@ -53,7 +53,7 @@ async function Content({ params }: { params: Params }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) redirect(`/login?redirect=${encodeURIComponent(`/games/${game.slug ?? game.id}/characters/wizard`)}`);
 
-  const campaigns = await listCampaignsForUser(session.user.id);
+  const [campaigns, tc] = await Promise.all([listCampaignsForUser(session.user.id), getTranslations("Campaigns")]);
   return (
     <TeDeumWizard
       userId={session.user.id}
@@ -61,7 +61,7 @@ async function Content({ params }: { params: Params }) {
       charactersHref={`/games/${game.slug ?? game.id}/characters`}
       campaigns={campaigns
         .filter((campaign) => campaign.status !== "ended" && (!campaign.gameId || campaign.gameId === game.id))
-        .map((campaign) => ({ id: campaign.id, name: `${campaign.name} · ${campaign.playGroupName}` }))}
+        .map((campaign) => ({ id: campaign.id, name: `${campaign.name} · ${campaign.playGroupName || tc("friends")}` }))}
     />
   );
 }
