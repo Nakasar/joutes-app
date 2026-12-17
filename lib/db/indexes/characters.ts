@@ -66,6 +66,11 @@ export const CHARACTER_INDEXES: IndexDefinition[] = [
   },
   {
     collection: "campaign-invitations",
+    keys: { campaignId: 1, status: 1, createdAt: -1 },
+    why: "Les invitations d'une campagne (liste, places prises, suppression)",
+  },
+  {
+    collection: "campaign-invitations",
     keys: { invitedUserId: 1, status: 1, createdAt: -1 },
     why: "Mes invitations à des campagnes",
   },

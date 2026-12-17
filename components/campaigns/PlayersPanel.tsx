@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { sheetFetch } from "@/components/characters/api";
 import { UserAvatar } from "@/components/campaigns/UserAvatar";
-import { InvitePicker, type Invitee } from "@/components/campaigns/InvitePicker";
+import { InvitePicker, useRefusedLine, type Invitee } from "@/components/campaigns/InvitePicker";
 import type { TableCharacter } from "@/lib/campaigns/table";
 import type { Campaign, CampaignInvitation, CampaignRole } from "@/lib/types/Character";
 
@@ -47,6 +47,7 @@ export function PlayersPanel({
   const locale = useLocale();
   const router = useRouter();
   const [invitees, setInvitees] = useState<Invitee[]>([]);
+  const refusedLine = useRefusedLine(invitees);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -80,7 +81,7 @@ export function PlayersPanel({
         method: "POST",
         json: { invitees: invitees.map((item) => item.key), ...(message.trim() ? { message: message.trim() } : {}) },
       });
-      for (const refused of result.refused) toast.warning(`${refused.identifier} : ${refused.reason}`);
+      for (const refused of result.refused) toast.warning(refusedLine(refused));
       if (result.invited.length) toast.success(t("invited", { count: result.invited.length }));
       setInvitees([]);
       setMessage("");

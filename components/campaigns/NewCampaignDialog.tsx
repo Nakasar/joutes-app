@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { sheetFetch } from "@/components/characters/api";
-import { InvitePicker, type Invitee } from "@/components/campaigns/InvitePicker";
+import { InvitePicker, useRefusedLine, type Invitee } from "@/components/campaigns/InvitePicker";
 import type { Campaign, CampaignInvitation } from "@/lib/types/Character";
 
 type Created = { campaign: Campaign; invited: CampaignInvitation[]; refused: { identifier: string; reason: string }[] };
@@ -43,6 +43,7 @@ export function NewCampaignDialog({
   const [name, setName] = useState("");
   const [gameId, setGameId] = useState(defaultGameId ?? "");
   const [invitees, setInvitees] = useState<Invitee[]>([]);
+  const refusedLine = useRefusedLine(invitees);
   const [message, setMessage] = useState("");
   const [link, setLink] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -64,7 +65,7 @@ export function NewCampaignDialog({
           link,
         },
       });
-      for (const refused of created.refused) toast.warning(`${refused.identifier} : ${refused.reason}`);
+      for (const refused of created.refused) toast.warning(refusedLine(refused));
       if (created.invited.length) toast.success(t("invited", { count: created.invited.length }));
       onOpenChange(false);
       router.push(`/campaigns/${created.campaign.id}`);

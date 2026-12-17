@@ -89,9 +89,14 @@ export const campaignInviteSchema = z.object({
   message: z.string().trim().max(300).optional(),
 });
 
-/** Répondre à une invitation, ou rejoindre par un lien ; on peut y poser sa fiche. */
+/** Rejoindre par un lien ; on peut y poser sa fiche. */
 export const campaignJoinSchema = z.object({
-  accept: z.boolean().optional(),
+  characterId: objectId.optional(),
+});
+
+/** Répondre à une invitation : `accept` est exigé, un oubli ne vaut pas refus. */
+export const campaignRespondSchema = z.object({
+  accept: z.boolean(),
   characterId: objectId.optional(),
 });
 

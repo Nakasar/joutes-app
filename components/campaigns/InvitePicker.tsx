@@ -14,6 +14,15 @@ export type Invitee = { key: string; label: string; avatar?: string };
 
 const TAG = /^[^#\s]{2,40}#\d{4}$/;
 
+/**
+ * La ligne d'un refus d'invitation : le serveur renvoie la clé envoyée (l'identifiant
+ * d'un ami, ou le pseudo#1234 tapé) ; on montre le nom que le joueur a choisi.
+ */
+export function useRefusedLine(invitees: Invitee[]): (refused: { identifier: string; reason: string }) => string {
+  const t = useTranslations("Campaigns.invite");
+  return (refused) => t("refused", { name: invitees.find((item) => item.key === refused.identifier)?.label ?? refused.identifier, reason: refused.reason });
+}
+
 function friendLabel(friend: Friend): string {
   return friend.displayName || friend.username || "?";
 }

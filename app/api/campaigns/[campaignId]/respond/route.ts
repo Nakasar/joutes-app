@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { respondToCampaignInvitation } from "@/lib/db/campaigns";
 import { updateCharacterSettings } from "@/lib/db/characters";
-import { campaignJoinSchema } from "@/lib/schemas/character.schema";
+import { campaignRespondSchema } from "@/lib/schemas/character.schema";
 import { invalid, sessionUserId, sheetErrorResponse, unauthorized } from "@/lib/api/sheet-errors";
 
 /** Accepte (`accept: true`, avec une fiche à poser au besoin) ou refuse mon invitation. */
@@ -9,7 +9,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { campaignId } = await params;
   const userId = await sessionUserId();
   if (!userId) return unauthorized();
-  const parsed = campaignJoinSchema.safeParse(await request.json().catch(() => null));
+  const parsed = campaignRespondSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalid(parsed.error.issues);
   try {
     const accept = parsed.data.accept === true;

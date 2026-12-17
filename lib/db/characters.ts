@@ -733,6 +733,8 @@ async function grantXp(characterId: ObjectId, body: TemplateBody, xp: number, gm
 export async function closeCampaignSession(campaignId: string, gmUserId: string, input: { xp?: number; label?: string }): Promise<{ session: number; characters: number }> {
   const campaign = await getCampaign(campaignId);
   if (!campaign || campaign.gmUserId !== gmUserId) throw new CharacterError("Seul le MJ clôt une séance.", 403);
+  // Une campagne entre amis terminée n'a plus de séance (les campagnes de groupe gardent leur comportement).
+  if (!campaign.playGroupId && campaign.status !== "active") throw new CharacterError("La campagne est terminée.");
   const session = await countCampaignSession(campaignId);
   const docs = await db
     .collection(CHARACTERS)

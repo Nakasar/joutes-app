@@ -237,15 +237,24 @@ export async function updateCampaign(id: string, userId: string, input: Partial<
     }
     // Entre amis, seul le MJ passe son rôle : un administrateur n'y existe pas.
     if (!campaign.playGroupId && !role.isGm) throw new CampaignError("Seul le MJ passe son rôle.", 403);
-    if (!campaign.playGroupId) {
-      // Le nouveau MJ garde la table : elle doit tenir dans sa limite (7, ou 20 avec Joutes Expert).
-      const limit = await campaignPlayerLimit(input.gmUserId);
-      const taken = await seatsTaken({ ...campaign, gmUserId: input.gmUserId });
-      if (taken > limit) throw new CampaignError(`La table compte ${taken} joueurs : ce MJ peut en accueillir ${limit} (20 avec Joutes Expert).`);
-    }
     set.gmUserId = input.gmUserId;
   }
-  await db.collection(CAMPAIGNS).updateOne({ _id: new ObjectId(id) }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) });
+  const write = () => db.collection(CAMPAIGNS).updateOne({ _id: new ObjectId(id) }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) });
+  if (set.gmUserId && !campaign.playGroupId) {
+    const gmUserId = set.gmUserId as string;
+    // Le nouveau MJ garde la table : elle doit tenir dans sa limite (7, ou 20 avec Joutes Expert).
+    // Compté sous le verrou des places, comme une invitation ou une entrée.
+    await withSeatLock(campaign.id, async () => {
+      const fresh = (await getCampaign(id)) ?? campaign;
+      if (!fresh.members?.some((member) => member.userId === gmUserId)) throw new CampaignError("Le MJ doit être un joueur de la campagne.");
+      const limit = await campaignPlayerLimit(gmUserId);
+      const taken = await seatsTaken({ ...fresh, gmUserId });
+      if (taken > limit) throw new CampaignError(`La table compte ${taken} joueurs : ce MJ peut en accueillir ${limit} (20 avec Joutes Expert).`);
+      await write();
+    });
+  } else {
+    await write();
+  }
   return (await getCampaign(id))!;
 }
 
@@ -265,12 +274,39 @@ export async function deleteCampaign(id: string, userId: string): Promise<void> 
   const role = await campaignRole(campaign, userId);
   if (!role.canManage) throw new CampaignError(role.member ? "Seul le MJ supprime la campagne." : "Campagne introuvable.", role.member ? 403 : 404);
   const _id = new ObjectId(campaign.id);
+  // Avant de détacher les fiches : une note privée écrite sans fiche suit celle de son auteur à la table.
+  await adoptLooseNotes(_id);
   await detachCharacters(_id);
-  // Les notes privées écrites depuis une fiche retournent à son carnet ; le reste du journal part avec la campagne.
+  // Les notes privées rattachées à une fiche retournent à son carnet ; le reste du journal part avec la campagne.
   await releasePrivateNotes(_id);
   await db.collection(JOURNAL_NOTES).deleteMany({ campaignId: _id });
   await db.collection(INVITATIONS).deleteMany({ campaignId: _id });
   await db.collection(CAMPAIGNS).deleteOne({ _id });
+}
+
+/**
+ * Les notes privées écrites dans le journal sans fiche n'ont pas de carnet où
+ * retourner : on les rattache à une fiche que leur auteur a posée à la table
+ * (la première par nom), pour qu'elles le suivent quand il part. Une note dont
+ * l'auteur n'a aucune fiche à la table reste sans carnet et part avec lui.
+ */
+async function adoptLooseNotes(campaignId: ObjectId, authorId?: string): Promise<void> {
+  const loose = await db
+    .collection(JOURNAL_NOTES)
+    .distinct("authorId", { campaignId, visibility: { $ne: "table" }, characterId: { $exists: false }, ...(authorId ? { authorId } : {}) });
+  for (const author of loose as string[]) {
+    const owner = ObjectId.isValid(author) ? { $in: [new ObjectId(author), author] } : author;
+    const sheet = await db
+      .collection("characters")
+      .findOne({ campaignId, ownerId: owner, deleted: { $ne: true } }, { sort: { name: 1 }, projection: { name: 1 } });
+    if (!sheet) continue;
+    await db
+      .collection(JOURNAL_NOTES)
+      .updateMany(
+        { campaignId, authorId: author, visibility: { $ne: "table" }, characterId: { $exists: false } },
+        { $set: { characterId: sheet._id, characterName: (sheet.name as string) ?? "" } },
+      );
+  }
 }
 
 /** Rend au carnet de leur personnage les notes privées d'une campagne (d'un joueur, ou de tous). */
@@ -381,15 +417,33 @@ export async function inviteToCampaign(id: string, userId: string, identifiers: 
   const { campaign, role } = await requireFriendsCampaign(id, userId);
   if (campaign.status !== "active") throw new CampaignError("La campagne est terminée.");
   if (!role.canInvite) throw new CampaignError("Seul le MJ invite dans cette campagne.", 403);
-  return withSeatLock(campaign.id, () => inviteLocked(campaign, userId, identifiers, message));
+  const { outcome, notices } = await withSeatLock(campaign.id, () => inviteLocked(campaign, userId, identifiers, message));
+  // Les notifications partent une fois le verrou rendu : lentes, elles ne doivent pas le faire expirer.
+  await sendNotices(notices);
+  return outcome;
 }
 
-async function inviteLocked(campaign: Campaign, userId: string, identifiers: string[], message?: string): Promise<InviteOutcome> {
+type Notice = { userId: string; title: string; text: string; link?: string; failure: string };
+
+async function sendNotices(notices: Notice[]): Promise<void> {
+  for (const notice of notices) {
+    await notifyUser(notice.userId, notice.title, notice.text, notice.link ? { link: notice.link } : undefined).catch((error) => console.error(notice.failure, error));
+  }
+}
+
+async function inviteLocked(campaign: Campaign, userId: string, identifiers: string[], message?: string): Promise<{ outcome: InviteOutcome; notices: Notice[] }> {
   // Relue sous le verrou : les joueurs et les invitations ont pu changer.
   const fresh = (await getCampaign(campaign.id)) ?? campaign;
   const limit = await campaignPlayerLimit(fresh.gmUserId);
   let taken = await seatsTaken(fresh);
   const outcome: InviteOutcome = { invited: [], refused: [] };
+  const notices: Notice[] = [];
+  // Un joueur retiré par le MJ ne revient que sur une invitation du MJ lui-même.
+  const removed = new Set(
+    fresh.gmUserId === userId
+      ? []
+      : (((await db.collection(CAMPAIGNS).findOne({ _id: new ObjectId(campaign.id) }, { projection: { removedUserIds: 1 } }))?.removedUserIds as string[] | undefined) ?? []),
+  );
   const inviter = (await getUsersByIds([userId]))[0];
   const note = message?.trim().slice(0, 300) || undefined;
   for (const raw of [...new Set(identifiers.map((value) => value.trim()).filter(Boolean))].slice(0, 20)) {
@@ -400,6 +454,10 @@ async function inviteLocked(campaign: Campaign, userId: string, identifiers: str
     }
     if (fresh.members?.some((member) => member.userId === user.id)) {
       outcome.refused.push({ identifier: raw, reason: "Déjà dans la campagne." });
+      continue;
+    }
+    if (removed.has(user.id)) {
+      outcome.refused.push({ identifier: raw, reason: "Retiré par le MJ : seul le MJ peut l'inviter de nouveau." });
       continue;
     }
     if (taken >= limit) {
@@ -431,14 +489,15 @@ async function inviteLocked(campaign: Campaign, userId: string, identifiers: str
     }
     taken += 1;
     outcome.invited.push(...(await toInvitations([doc])));
-    await notifyUser(
-      user.id,
-      "Invitation à une campagne",
-      `${displayName(inviter) || "Un joueur"} vous invite à jouer à « ${campaign.name} »${campaign.gameName ? ` (${campaign.gameName})` : ""}.`,
-      { link: `/campaigns/${campaign.id}` },
-    ).catch((error) => console.error("Notification d'invitation à une campagne en échec", error));
+    notices.push({
+      userId: user.id,
+      title: "Invitation à une campagne",
+      text: `${displayName(inviter) || "Un joueur"} vous invite à jouer à « ${campaign.name} »${campaign.gameName ? ` (${campaign.gameName})` : ""}.`,
+      link: `/campaigns/${campaign.id}`,
+      failure: "Notification d'invitation à une campagne en échec",
+    });
   }
-  return outcome;
+  return { outcome, notices };
 }
 
 /** Annule une invitation en attente : le MJ, ou celui qui l'a envoyée. */
@@ -514,15 +573,19 @@ export async function getMyCampaignInvitation(campaignId: string, userId: string
 
 /** Fait entrer un joueur : la place est vérifiée, son invitation éventuelle est close. */
 async function join(campaign: Campaign, userId: string): Promise<boolean> {
-  return withSeatLock(campaign.id, () => joinLocked(campaign.id, userId));
+  const notice = await withSeatLock(campaign.id, () => joinLocked(campaign.id, userId));
+  if (!notice) return false;
+  await sendNotices([notice]);
+  return true;
 }
 
-async function joinLocked(campaignId: string, userId: string): Promise<boolean> {
+/** Rend la notification à envoyer au MJ si le joueur est vraiment entré, `null` sinon. */
+async function joinLocked(campaignId: string, userId: string): Promise<Notice | null> {
   // Relue sous le verrou : deux entrées croisées comptent l'une après l'autre.
   const campaign = await getCampaign(campaignId);
   if (!campaign) throw new CampaignError("Campagne introuvable.", 404);
   if (campaign.status !== "active") throw new CampaignError("La campagne est terminée.");
-  if (campaign.members?.some((member) => member.userId === userId)) return false;
+  if (campaign.members?.some((member) => member.userId === userId)) return null;
   const limit = await campaignPlayerLimit(campaign.gmUserId);
   if ((await seatsTaken(campaign, userId)) >= limit) throw new CampaignError("La campagne est complète.", 409);
   const now = new Date();
@@ -534,12 +597,15 @@ async function joinLocked(campaignId: string, userId: string): Promise<boolean> 
       { $push: { members: { userId, joinedAt: now } } as Document, $pull: { removedUserIds: userId } as Document, $set: { updatedAt: now } },
     );
   await db.collection(INVITATIONS).updateMany({ campaignId: new ObjectId(campaign.id), invitedUserId: userId, status: "pending" }, { $set: { status: "accepted", updatedAt: now } });
-  if (entered.modifiedCount !== 1) return false;
+  if (entered.modifiedCount !== 1) return null;
   const user = (await getUsersByIds([userId]))[0];
-  await notifyUser(campaign.gmUserId, "Un joueur a rejoint votre campagne", `${displayName(user) || "Un joueur"} a rejoint « ${campaign.name} ».`, {
+  return {
+    userId: campaign.gmUserId,
+    title: "Un joueur a rejoint votre campagne",
+    text: `${displayName(user) || "Un joueur"} a rejoint « ${campaign.name} ».`,
     link: `/campaigns/${campaign.id}`,
-  }).catch((error) => console.error("Notification d'arrivée dans une campagne en échec", error));
-  return true;
+    failure: "Notification d'arrivée dans une campagne en échec",
+  };
 }
 
 /** Accepte ou refuse mon invitation à une campagne. */
@@ -623,8 +689,11 @@ export async function removeCampaignMember(id: string, byUserId: string, memberU
   await db
     .collection(CAMPAIGNS)
     .updateOne({ _id }, { $pull: { members: { userId: memberUserId } } as Document, ...(self ? {} : { $addToSet: { removedUserIds: memberUserId } as Document }), $set: { updatedAt: new Date() } });
+  await adoptLooseNotes(_id, memberUserId);
   await detachCharacters(_id, memberUserId);
   await releasePrivateNotes(_id, memberUserId);
+  // Ses notes privées sans fiche n'ont plus de journal où être lues : elles partent avec lui.
+  await db.collection(JOURNAL_NOTES).deleteMany({ campaignId: _id, authorId: memberUserId, visibility: { $ne: "table" }, characterId: { $exists: false } });
   if (!self) {
     await notifyUser(memberUserId, "Campagne quittée", `Le MJ vous a retiré de « ${campaign.name} ». Vos fiches en sont détachées.`).catch((error) =>
       console.error("Notification de retrait d'une campagne en échec", error),
