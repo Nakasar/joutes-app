@@ -529,11 +529,11 @@ export default function EventsCalendar({
     return map;
   }, [eventsInMonth]);
 
-  // Les séances de campagne du mois regardé, par jour (à l'heure de Paris, comme les événements).
+  // Les séances de campagne du mois regardé, par jour, dans le fuseau du navigateur comme les événements.
   const sessionsByDay = useMemo(() => {
     const map = new Map<number, CampaignSessionItem[]>();
     for (const item of campaignSessions) {
-      const start = DateTime.fromISO(item.startsAt).setZone("Europe/Paris");
+      const start = DateTime.fromISO(item.startsAt);
       if (start.month !== currentMonth || start.year !== currentYear) continue;
       map.set(start.day, [...(map.get(start.day) ?? []), item]);
     }
@@ -577,7 +577,7 @@ export default function EventsCalendar({
     });
     const todayStart = DateTime.now().startOf('day');
     for (const item of campaignSessions) {
-      const start = DateTime.fromISO(item.startsAt).setZone("Europe/Paris");
+      const start = DateTime.fromISO(item.startsAt);
       if (start.month !== currentMonth || start.year !== currentYear) continue;
       if (DateTime.fromISO(item.endsAt) < todayStart) continue;
       const key = keyOf(start);
@@ -633,7 +633,7 @@ export default function EventsCalendar({
   // showTime : afficher l'heure en ligne (utile dans la fenêtre du jour, plus large)
   const renderEventPill = (event: Event, showTime = false) => {
     const startTime = DateTime.fromISO(event.startDateTime)
-      .setZone('Europe/Paris')
+      
       .toLocaleString(DateTime.TIME_24_SIMPLE);
     const isFavorited = localFavorites[event.id] !== undefined
       ? localFavorites[event.id]
@@ -727,7 +727,7 @@ export default function EventsCalendar({
 
   // Une séance de campagne : la couleur de la maison et un livre, vers la page de la campagne.
   const renderSessionPill = (item: CampaignSessionItem, showTime = false) => {
-    const startTime = DateTime.fromISO(item.startsAt).setZone('Europe/Paris').toLocaleString(DateTime.TIME_24_SIMPLE);
+    const startTime = DateTime.fromISO(item.startsAt).toLocaleString(DateTime.TIME_24_SIMPLE);
     return (
       <Link key={`session-${item.campaignId}`} href={item.href}>
         <div
@@ -1381,8 +1381,8 @@ function ListView({
               {dayEvents.map((event) => {
                 const eventDate = DateTime.fromISO(event.startDateTime);
                 const endDate = DateTime.fromISO(event.endDateTime);
-                const timeStr = eventDate.setZone('Europe/Paris').toLocaleString(DateTime.TIME_24_SIMPLE);
-                const endTimeStr = endDate.setZone('Europe/Paris').toLocaleString(DateTime.TIME_24_SIMPLE);
+                const timeStr = eventDate.toLocaleString(DateTime.TIME_24_SIMPLE);
+                const endTimeStr = endDate.toLocaleString(DateTime.TIME_24_SIMPLE);
                 const isFavorited = localFavorites[event.id] !== undefined
                   ? localFavorites[event.id]
                   : event.favoritedBy?.includes(userId || "");
@@ -1561,8 +1561,8 @@ function ListView({
 /** Une séance de campagne dans la vue liste : la campagne, l'heure, le lieu, mon rôle. */
 function SessionCard({ item }: { item: CampaignSessionItem }) {
   const t = useTranslations("EventsCalendar");
-  const start = DateTime.fromISO(item.startsAt).setZone('Europe/Paris');
-  const end = DateTime.fromISO(item.endsAt).setZone('Europe/Paris');
+  const start = DateTime.fromISO(item.startsAt);
+  const end = DateTime.fromISO(item.endsAt);
   return (
     <Link href={item.href} className="block">
       <Card className="h-full gap-0 border-l-4 border-l-primary bg-primary/5 py-0 transition-all hover:bg-primary/10 hover:shadow-md">

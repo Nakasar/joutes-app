@@ -160,7 +160,38 @@ export async function listCampaignsForUser(userId: string, options: { includeEnd
     .sort({ updatedAt: -1 })
     .limit(200)
     .toArray();
-  return (await toCampaigns(docs)).map((campaign) => ({ ...campaign, playGroupName: campaign.playGroupId ? (names.get(campaign.playGroupId) ?? "") : "" }));
+  const campaigns = await withSessionFor(await toCampaigns(docs), userId);
+  return campaigns.map((campaign) => ({ ...campaign, playGroupName: campaign.playGroupId ? (names.get(campaign.playGroupId) ?? "") : "" }));
+}
+
+/**
+ * Dans un groupe de jeu, la prochaine séance ne regarde que le MJ, les
+ * administrateurs du groupe et les joueurs qui ont posé une fiche dans la
+ * campagne : on la retire pour les autres membres. Entre amis, tous la voient.
+ */
+export async function withSessionFor<T extends Campaign>(campaigns: T[], userId: string): Promise<T[]> {
+  const hidden = campaigns.filter((campaign) => campaign.playGroupId && campaign.nextSession && campaign.gmUserId !== userId);
+  if (!hidden.length) return campaigns;
+  const groupIds = [...new Set(hidden.map((campaign) => campaign.playGroupId!))];
+  const [groups, placed] = await Promise.all([
+    db.collection("playGroups").find({ id: { $in: groupIds } }, { projection: { id: 1, members: 1 } }).toArray(),
+    ObjectId.isValid(userId)
+      ? db.collection("characters").distinct("campaignId", {
+          ownerId: new ObjectId(userId),
+          campaignId: { $in: hidden.map((campaign) => new ObjectId(campaign.id)) },
+          deleted: { $ne: true },
+          archived: { $ne: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const admin = new Set(groups.filter((group) => isGroupAdmin(group as unknown as PlayGroup, userId)).map((group) => group.id as string));
+  const seated = new Set((placed as unknown[]).map((campaignId) => String(campaignId)));
+  return campaigns.map((campaign) => {
+    if (!hidden.includes(campaign) || admin.has(campaign.playGroupId!) || seated.has(campaign.id)) return campaign;
+    const rest = { ...campaign };
+    delete rest.nextSession;
+    return rest;
+  });
 }
 
 export type CampaignInput = {
@@ -327,10 +358,12 @@ export async function countCampaignSession(id: string): Promise<number> {
     .collection(CAMPAIGNS)
     .findOneAndUpdate(
       { _id: new ObjectId(id) },
-      // Clore la séance efface sa date : la suivante reste à fixer.
-      { $inc: { sessionCount: 1 }, $set: { updatedAt: new Date() }, $unset: { nextSession: "" } },
+      { $inc: { sessionCount: 1 }, $set: { updatedAt: new Date() } },
       { returnDocument: "after" },
     );
+  // Clore la séance efface sa date si elle a commencé ; une date déjà fixée
+  // pour la séance suivante reste.
+  await db.collection(CAMPAIGNS).updateOne({ _id: new ObjectId(id), "nextSession.startsAt": { $lte: new Date() } }, { $unset: { nextSession: "" } });
   return doc?.sessionCount ?? 0;
 }
 
@@ -727,8 +760,9 @@ export async function campaignAttendeeIds(campaign: Campaign): Promise<string[]>
   if (!campaign.playGroupId) return [...new Set([campaign.gmUserId, ...(campaign.members ?? []).map((member) => member.userId)])];
   const owners = (await db
     .collection("characters")
-    .distinct("ownerId", { campaignId: new ObjectId(campaign.id), deleted: { $ne: true }, archived: { $ne: true } })) as string[];
-  const ids = [...new Set([campaign.gmUserId, ...owners])];
+    .distinct("ownerId", { campaignId: new ObjectId(campaign.id), deleted: { $ne: true }, archived: { $ne: true } })) as unknown[];
+  // `ownerId` est un ObjectId dans `characters`, une chaîne partout ailleurs.
+  const ids = [...new Set([campaign.gmUserId, ...owners.map((owner) => String(owner))])];
   // Une fiche reste parfois rattachée après un départ du groupe : seuls ses membres comptent.
   const group = await db.collection("playGroups").findOne({ id: campaign.playGroupId }, { projection: { "members.userId": 1 } });
   const inGroup = new Set(((group?.members ?? []) as { userId: string }[]).map((member) => member.userId));
@@ -770,8 +804,9 @@ export async function setCampaignNextSession(
     { $set: { nextSession: { startsAt, endsAt, ...(place ? { place } : {}), setById: userId, setAt: now }, updatedAt: now } },
   );
   const fresh = (await getCampaign(id))!;
-  if (input.notify !== false) {
-    const sameDate = moved && campaign.nextSession?.startsAt === fresh.nextSession?.startsAt && campaign.nextSession?.endsAt === fresh.nextSession?.endsAt;
+  const sameDate = moved && campaign.nextSession?.startsAt === fresh.nextSession?.startsAt && campaign.nextSession?.endsAt === fresh.nextSession?.endsAt;
+  const unchanged = sameDate && (campaign.nextSession?.place ?? "") === (fresh.nextSession?.place ?? "");
+  if (input.notify !== false && !unchanged) {
     const by = displayName((await getUsersByIds([userId]))[0]) || "Le MJ";
     const when = formatSessionDate(startsAt.toISOString());
     const where = place ? ` (${place})` : "";
@@ -811,7 +846,7 @@ export async function listCampaignSessionsFor(
   const byGame = games ? { gameId: { $in: games } } : {};
   const placed = (await db
     .collection("characters")
-    .distinct("campaignId", { ownerId: userId, campaignId: { $exists: true }, deleted: { $ne: true }, archived: { $ne: true } })) as ObjectId[];
+    .distinct("campaignId", { ownerId: ObjectId.isValid(userId) ? new ObjectId(userId) : userId, campaignId: { $exists: true }, deleted: { $ne: true }, archived: { $ne: true } })) as ObjectId[];
   const docs = await db
     .collection(CAMPAIGNS)
     .find({

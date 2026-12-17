@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createCampaign, listCampaigns } from "@/lib/db/campaigns";
+import { createCampaign, listCampaigns, withSessionFor } from "@/lib/db/campaigns";
 import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
 import { campaignSchema } from "@/lib/schemas/character.schema";
 import { invalid, sessionUserId, sheetErrorResponse, unauthorized } from "@/lib/api/sheet-errors";
@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
   const group = await getPlayGroupByIdAndUser(playGroupId, userId);
   if (!group) return NextResponse.json({ error: "Groupe introuvable" }, { status: 404 });
   try {
-    return NextResponse.json({ campaigns: await listCampaigns(group.id) });
+    return NextResponse.json({ campaigns: await withSessionFor(await listCampaigns(group.id), userId) });
   } catch (error) {
     return sheetErrorResponse(error, "Lecture des campagnes en échec");
   }

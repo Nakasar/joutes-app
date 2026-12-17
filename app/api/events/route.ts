@@ -213,7 +213,8 @@ export async function GET(request: NextRequest) {
           afterDate,
           beforeDate,
         );
-        campaignSessions = await listCampaignSessionsFor(session.user.id, {
+        // « Autour de moi » ne montre que des lieux ; les séances vont dans l'agenda personnel.
+        campaignSessions = userLocation ? [] : await listCampaignSessionsFor(session.user.id, {
           ...sessionRange(monthNum, yearNum, afterDate, beforeDate),
           ...(gameId !== "followed" && gameId !== "all" ? { gameIds: [gameId] } : {}),
         });

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { campaignPlayerLimit, getCampaignInviteLink, getMyCampaignInvitation, listCampaignInvitations, memberCampaign, seatsTaken } from "@/lib/db/campaigns";
+import { campaignPlayerLimit, getCampaignInviteLink, getMyCampaignInvitation, listCampaignInvitations, memberCampaign, seatsTaken, withSessionFor } from "@/lib/db/campaigns";
 import { listCampaignCharacters } from "@/lib/db/characters";
 import { toTableCharacter, type TableCharacter } from "@/lib/campaigns/table";
 import type { Campaign, CampaignInvitation, CampaignRole, MyCampaignInvitation } from "@/lib/types/Character";
@@ -32,7 +32,10 @@ export async function loadCampaignPage(id: string, userId: string, locale?: stri
   }
   const { campaign, role } = found;
   const table = (await listCampaignCharacters(campaign.id, userId, locale)).map(toTableCharacter);
-  if (!campaign.friends) return { kind: "member", campaign, role, table, invitations: [], link: null, seats: null };
+  if (!campaign.friends) {
+    const [visible] = await withSessionFor([campaign], userId);
+    return { kind: "member", campaign: visible, role, table, invitations: [], link: null, seats: null };
+  }
   const [invitations, link, limit, taken] = await Promise.all([
     listCampaignInvitations(campaign.id, userId),
     getCampaignInviteLink(campaign.id, userId),
