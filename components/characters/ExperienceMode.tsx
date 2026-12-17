@@ -7,13 +7,16 @@ import { toast } from "sonner";
 import { Minus, Plus, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { ComputedSheet, SheetValues } from "@/lib/sheets/compute";
+import { skillRows, type ComputedSheet, type SheetValues } from "@/lib/sheets/compute";
 import { gracePlan, lastSpend, pools, skillRaise, spendOnGrace, spendOnSkill, spendOnStat, statRaise, undoLastSpend, type Raise } from "@/lib/sheets/experience";
 import type { SheetOp } from "@/lib/sheets/ops";
 import type { ExperienceRules, FieldOf } from "@/lib/sheets/template";
 
 /** Le mode expérience en cours : les règles du modèle et de quoi dépenser. */
-export type ExperienceState = { rules: ExperienceRules; computed: ComputedSheet; values: SheetValues; onOps: (ops: SheetOp[]) => void };
+export type ExperienceState = { rules: ExperienceRules; computed: ComputedSheet; values: SheetValues; onOps: (ops: SheetOp[]) => boolean | void };
+
+/** Applique le lot et dit s'il est passé (un lot refusé affiche déjà son erreur). */
+const run = (state: ExperienceState, ops: SheetOp[]) => state.onOps(ops) !== false;
 
 export const ExperienceContext = createContext<ExperienceState | null>(null);
 export const useExperience = () => useContext(ExperienceContext);
@@ -34,16 +37,20 @@ function RaiseButton({ raise, label, onSpend, compact }: { raise: Raise | null; 
   const title = raise.affordable
     ? t("raiseTitle", { label, from: raise.from, to: raise.to, cost: raise.cost, pool, available: raise.available })
     : t("short", { cost: raise.cost, pool, available: raise.available });
+  // Faute d'expérience, le bouton reste atteignable au clavier (aria-disabled) et dit ce qui manque.
   return (
     <Button
       type="button"
       variant={raise.affordable ? "outline" : "ghost"}
       size="sm"
-      disabled={!raise.affordable}
+      aria-disabled={!raise.affordable}
       title={title}
       aria-label={title}
-      onClick={onSpend}
-      className={cn("sheet-xp-raise gap-1 tabular-nums", compact ? "h-6 px-1.5 text-[11px]" : "h-7 px-2 text-xs")}
+      onClick={() => {
+        if (raise.affordable) onSpend();
+        else toast.info(title);
+      }}
+      className={cn("sheet-xp-raise gap-1 tabular-nums", compact ? "h-6 px-1.5 text-[11px]" : "h-7 px-2 text-xs", !raise.affordable && "cursor-not-allowed opacity-50")}
     >
       <Plus className="size-3" /> {t("raise", { to: raise.to, cost: raise.cost })}
     </Button>
@@ -62,8 +69,7 @@ export function StatRaise({ field, value }: { field: FieldOf<"stat">; value: num
       onSpend={() => {
         if (!raise) return;
         const what = `${field.label} ${raise.from} → ${raise.to}`;
-        state.onOps(spendOnStat(state.rules, field.key, raise, state.values, { what, pool: poolLabel(state, raise.pool), when: today() }));
-        toast.success(t("spent", { what, cost: raise.cost }));
+        if (run(state, spendOnStat(state.rules, field.key, raise, state.values, { what, pool: poolLabel(state, raise.pool), when: today() }))) toast.success(t("spent", { what, cost: raise.cost }));
       }}
     />
   );
@@ -86,8 +92,7 @@ export function SkillRaise({ skills, rowKey, label }: { skills: FieldOf<"skills"
       onSpend={() => {
         if (!raise) return;
         const what = `${label} ${raise.from} → ${raise.to}`;
-        state.onOps(spendOnSkill(state.rules, skills.key, rowKey, raise, state.values, { what, pool: poolLabel(state, raise.pool), when: today() }));
-        toast.success(t("spent", { what, cost: raise.cost }));
+        if (run(state, spendOnSkill(state.rules, skills.key, rowKey, raise, state.values, { what, pool: poolLabel(state, raise.pool), when: today() }))) toast.success(t("spent", { what, cost: raise.cost }));
       }}
     />
   );
@@ -133,8 +138,7 @@ export function ExperiencePanel() {
             title={plan.affordable ? t("graceHelp", { from: plan.take.map((part) => `${poolLabel(state, part.pool)} ${part.amount}`).join(", ") }) : t("graceShort", { cost: plan.cost })}
             onClick={() => {
               const what = t("graceWhat", { n: plan.count + 1 });
-              onOps(spendOnGrace(rules, plan, values, { what, pool: (pool) => poolLabel(state, pool), when: today() }));
-              toast.success(t("spent", { what, cost: plan.cost }));
+              if (run(state, spendOnGrace(rules, plan, values, { what, pool: (pool) => poolLabel(state, pool), when: today() }))) toast.success(t("spent", { what, cost: plan.cost }));
             }}
           >
             <Sparkles /> {t("grace", { cost: plan.cost })}
@@ -146,8 +150,11 @@ export function ExperiencePanel() {
           size="sm"
           disabled={!last}
           onClick={() => {
-            onOps(undoLastSpend(rules, values));
-            toast.success(t("undone"));
+            const rowExists = (skillsKey: string, rowKey: string) => {
+              const field = state.computed.fields.get(skillsKey);
+              return field?.type === "skills" && skillRows(field, values[skillsKey]).some((row) => row.key === rowKey);
+            };
+            if (run(state, undoLastSpend(rules, values, rowExists))) toast.success(t("undone"));
           }}
         >
           <Undo2 /> {last ? t("undo", { what: String(last[0].quoi ?? "") }) : t("nothing")}

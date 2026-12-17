@@ -1,6 +1,7 @@
 import type { ComputedSheet, SheetValues, SkillsValue, TableRow } from "./compute.ts";
 import type { SheetOp } from "./ops.ts";
 import type { ExperienceRules, SheetField } from "./template.ts";
+export { EXPERIENCE_LOG_COLUMNS as LOG_COLUMNS } from "./template.ts";
 
 /**
  * Le mode « expérience » (Te Deum, livre de base p. 291-292) : chaque
@@ -10,8 +11,6 @@ import type { ExperienceRules, SheetField } from "./template.ts";
  * l'annuler. Rien ici ne touche au serveur : on rend des opérations.
  */
 
-/** Les colonnes du journal (le modèle déclare le tableau ; les quatre dernières sont cachées). */
-export const LOG_COLUMNS = ["quand", "quoi", "cout", "reserve", "cible", "de", "a", "lot", "pool"] as const;
 
 /** Une montée possible : d'où, vers où, combien, et dans quelle réserve. */
 export type Raise = { from: number; to: number; cost: number; pool: string; available: number; affordable: boolean };
@@ -29,7 +28,8 @@ export function pools(rules: ExperienceRules, values: SheetValues): { stat: stri
 /** La prochaine montée d'une caractéristique, ou null au plus haut. */
 export function statRaise(rules: ExperienceRules, field: Extract<SheetField, { type: "stat" }>, value: number, values: SheetValues): Raise | null {
   const pool = rules.pools[field.key];
-  if (!pool) return null;
+  // Sous 1, la caractéristique n'a pas de niveau : le livre ne dit pas comment l'atteindre.
+  if (!pool || value < 1) return null;
   const next = rules.steps.find((step) => step.min > value);
   if (!next) return null;
   const to = rules.statMode === "point" ? value + 1 : next.min;
@@ -75,9 +75,9 @@ function logRows(values: SheetValues, rules: ExperienceRules): TableRow[] {
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** Une ligne du journal. `what` est lisible ; le reste sert à annuler. */
-function logRow(lot: string, when: string, what: string, cost: number, poolLabel: string, target: string, from: number, to: number, pool: string): TableRow {
-  return { id: newId(), quand: when, quoi: what, cout: cost, reserve: poolLabel, cible: target, de: from, a: to, lot, pool };
+/** Une ligne du journal. `what` est lisible ; le reste sert à annuler (`vide` : la valeur n'était pas saisie). */
+function logRow(lot: string, when: string, what: string, cost: number, poolLabel: string, target: string, from: number, to: number, pool: string, empty = false): TableRow {
+  return { id: newId(), quand: when, quoi: what, cout: cost, reserve: poolLabel, cible: target, de: from, a: to, lot, pool, ...(empty ? { vide: true } : {}) };
 }
 
 /** Les opérations d'une montée de caractéristique. */
@@ -93,10 +93,11 @@ export function spendOnStat(rules: ExperienceRules, statKey: string, raise: Rais
 /** Les opérations d'une montée de compétence. */
 export function spendOnSkill(rules: ExperienceRules, skillsKey: string, rowKey: string, raise: Raise, values: SheetValues, labels: { what: string; pool: string; when: string }): SheetOp[] {
   const lot = newId();
+  const empty = !((values[skillsKey] as SkillsValue | undefined)?.ranks && rowKey in (values[skillsKey] as SkillsValue).ranks);
   return [
     { op: "rank", key: skillsKey, row: rowKey, value: raise.to },
     { op: "inc", key: raise.pool, by: -raise.cost },
-    { op: "set", key: rules.log, value: [...logRows(values, rules), logRow(lot, labels.when, labels.what, raise.cost, labels.pool, `skill:${skillsKey}.${rowKey}`, raise.from, raise.to, raise.pool)] },
+    { op: "set", key: rules.log, value: [...logRows(values, rules), logRow(lot, labels.when, labels.what, raise.cost, labels.pool, `skill:${skillsKey}.${rowKey}`, raise.from, raise.to, raise.pool, empty)] },
   ];
 }
 
@@ -112,16 +113,23 @@ export function spendOnGrace(rules: ExperienceRules, plan: GracePlan, values: Sh
   ];
 }
 
+/** Une ligne écrite par une dépense (le joueur peut ajouter des lignes à la main, sans lot ni cible). */
+const isSpend = (row: TableRow) => typeof row.lot === "string" && row.lot !== "" && typeof row.cible === "string" && row.cible !== "";
+
 /** La dernière dépense du journal (toutes les lignes de son lot), ou null. */
 export function lastSpend(rules: ExperienceRules, values: SheetValues): TableRow[] | null {
   const rows = logRows(values, rules);
-  const last = rows.at(-1);
+  const last = rows.findLast(isSpend);
   if (!last) return null;
-  return rows.filter((row) => row.lot === last.lot);
+  return rows.filter((row) => isSpend(row) && row.lot === last.lot);
 }
 
-/** Les opérations qui annulent la dernière dépense : la valeur revient, l'expérience aussi. */
-export function undoLastSpend(rules: ExperienceRules, values: SheetValues): SheetOp[] {
+/**
+ * Les opérations qui annulent la dernière dépense : la valeur revient, l'expérience aussi.
+ * `rowExists` dit si la compétence est encore sur la fiche : une compétence retirée
+ * depuis ne bloque pas l'annulation, l'expérience est rendue quand même.
+ */
+export function undoLastSpend(rules: ExperienceRules, values: SheetValues, rowExists: (skillsKey: string, rowKey: string) => boolean = () => true): SheetOp[] {
   const spend = lastSpend(rules, values);
   if (!spend) return [];
   const first = spend[0];
@@ -131,10 +139,10 @@ export function undoLastSpend(rules: ExperienceRules, values: SheetValues): Shee
   if (target.startsWith("stat:")) ops.push({ op: "set", key: target.slice(5), value: from });
   else if (target.startsWith("skill:")) {
     const [skillsKey, rowKey] = target.slice(6).split(".");
-    ops.push({ op: "rank", key: skillsKey, row: rowKey, value: from });
+    if (rowExists(skillsKey, rowKey)) ops.push({ op: "rank", key: skillsKey, row: rowKey, value: first.vide === true ? null : from });
   } else if (target === "grace" && rules.graces) ops.push({ op: "set", key: rules.graces.count, value: from });
   for (const row of spend) if (typeof row.pool === "string" && row.pool) ops.push({ op: "inc", key: row.pool, by: num(row.cout) });
   const lot = first.lot;
-  ops.push({ op: "set", key: rules.log, value: logRows(values, rules).filter((row) => row.lot !== lot) });
+  ops.push({ op: "set", key: rules.log, value: logRows(values, rules).filter((row) => !(isSpend(row) && row.lot === lot)) });
   return ops;
 }

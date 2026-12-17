@@ -10703,6 +10703,7 @@
         "diceHint": "Vide : saisi sur la fiche. Sinon une formule.",
         "tags": "Étiquettes",
         "tableColumns": "Colonnes",
+        "hiddenColumns": "{count, plural, one {# colonne cachée} other {# colonnes cachées}} : elles servent à annuler les dépenses d'expérience.",
         "remove": "Retirer",
         "newColumn": "Colonne",
         "addColumn": "Ajouter une colonne",

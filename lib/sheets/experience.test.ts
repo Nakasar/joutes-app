@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { computeSheet, type SheetValues } from "./compute.ts";
+import { computeSheet, type SheetValues, type TableRow } from "./compute.ts";
 import { gracePlan, lastSpend, skillRaise, spendOnGrace, spendOnSkill, spendOnStat, statRaise, undoLastSpend } from "./experience.ts";
 import { applySheetOps, type SheetState } from "./ops.ts";
 import { templateFields, type SheetField } from "./template.ts";
@@ -58,6 +58,26 @@ describe("mode expérience (Te Deum, livre p. 291-292)", () => {
     const undone = play(after, undoLastSpend(rules, after.values));
     assert.deepEqual([undone.values.graces_nombre, undone.values.xp_savoir, undone.values.xp_adresse], [2, 12, 9]);
     assert.equal(gracePlan(rules, { graces_nombre: 3, xp_savoir: 29 })!.affordable, false);
+  });
+
+  it("annule exactement : rang jamais saisi, lignes ajoutées à la main, compétence retirée", () => {
+    const values: SheetValues = { xp_entregent: 5, journal_experience: [{ id: "m1", quoi: "note du joueur" }] };
+    const computed = computeSheet(body, values, {});
+    const raise = skillRaise(rules, skills, "baratin", computed, values)!;
+    const after = play({ values, overrides: {} }, spendOnSkill(rules, "competences", "baratin", raise, values, labels));
+    assert.equal(lastSpend(rules, after.values)!.length, 1);
+    const undone = play(after, undoLastSpend(rules, after.values));
+    assert.equal("baratin" in ((undone.values.competences as { ranks: Record<string, number> }).ranks), false, "le rang redevient absent");
+    assert.deepEqual((undone.values.journal_experience as TableRow[]).map((row) => row.quoi), ["note du joueur"], "la note manuelle reste");
+    assert.equal(lastSpend(rules, undone.values), null, "une note manuelle ne s'annule pas");
+    // Une compétence retirée depuis : l'expérience revient quand même.
+    const gone = undoLastSpend(rules, after.values, () => false);
+    assert.ok(!gone.some((op) => op.op === "rank"));
+    assert.equal(play(after, gone).values.xp_entregent, 5);
+  });
+
+  it("sous 1, une caractéristique n'a pas de niveau à acheter", () => {
+    assert.equal(statRaise(rules, stat("savoir"), 0, { xp_savoir: 50 }), null);
   });
 
   it("en mode point par point, chaque point coûte le prix du niveau suivant", () => {

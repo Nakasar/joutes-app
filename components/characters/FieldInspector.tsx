@@ -277,7 +277,11 @@ export function FieldInspector({
       {field.type === "table" && (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">{t("tableColumns")}</p>
-          {field.columns.map((column, index) => (
+          {field.columns.some((column) => column.hidden) && (
+            // Colonnes cachées (journal d'expérience) : elles servent à annuler une dépense, on n'y touche pas ici.
+            <p className="text-[11px] text-muted-foreground">{t("hiddenColumns", { count: field.columns.filter((column) => column.hidden).length })}</p>
+          )}
+          {field.columns.map((column, index) => column.hidden ? null : (
             <div key={index} className="flex flex-wrap items-center gap-1">
               <Input
                 value={column.label}
@@ -332,7 +336,7 @@ export function FieldInspector({
             variant="ghost"
             size="sm"
             onClick={() => set("columns", [...field.columns, { key: keyFromLabel(t("newColumn"), field.columns.map((column) => column.key)), label: t("newColumn"), type: "text" }])}
-            disabled={field.columns.length >= 8}
+            disabled={field.columns.filter((column) => !column.hidden).length >= 8 || field.columns.length >= 12}
           >
             <Plus /> {t("addColumn")}
           </Button>

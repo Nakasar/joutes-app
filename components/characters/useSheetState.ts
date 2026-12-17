@@ -48,13 +48,14 @@ export function useSheetState(
   }, [body, writer, extra, setState]);
 
   const apply = useCallback(
-    (ops: SheetOp[]) => {
+    /** Rend faux si le lot est refusé sur place (le message d'erreur est déjà affiché). */
+    (ops: SheetOp[]): boolean => {
       let next: SheetState;
       try {
         next = applySheetOps(body, latest.current, ops, { writer, extra });
       } catch (error) {
         toast.error((error as Error).message);
-        return;
+        return false;
       }
       setState(next);
       setStatus("saving");
@@ -78,6 +79,7 @@ export function useSheetState(
           setStatus("error");
         }
       });
+      return true;
     },
     [body, writer, extra, characterId, setState, replay],
   );

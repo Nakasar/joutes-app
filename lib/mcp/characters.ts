@@ -29,7 +29,7 @@ function fieldText(field: SheetField, values: SheetValues, computed: ReturnType<
     }
     case "table": {
       const rows = Array.isArray(values[field.key]) ? (values[field.key] as TableRow[]) : [];
-      return rows.length ? rows.map((row) => field.columns.map((column) => row[column.key]).filter((cell) => cell !== undefined && cell !== "").join(" | ")).join(" ; ") : "—";
+      return rows.length ? rows.map((row) => field.columns.filter((column) => !column.hidden).map((column) => row[column.key]).filter((cell) => cell !== undefined && cell !== "").join(" | ")).join(" ; ") : "—";
     }
     case "cards": {
       const cards = Array.isArray(values[field.key]) ? (values[field.key] as CardValue[]) : [];

@@ -10703,6 +10703,7 @@
         "diceHint": "Empty: entered on the sheet. Otherwise a formula.",
         "tags": "Tags",
         "tableColumns": "Columns",
+        "hiddenColumns": "{count, plural, one {# hidden column} other {# hidden columns}}: they are used to undo experience spending.",
         "remove": "Remove",
         "newColumn": "Column",
         "addColumn": "Add a column",

@@ -32,7 +32,7 @@ export function valueShape(field: SheetField): string | null {
     case "gauge":
       return `{"current": nombre${field.temp ? ', "temp": nombre' : ""}${field.max === undefined ? ', "max": nombre' : ""}}`;
     case "table":
-      return `liste de lignes {${field.columns.map((column) => `"${column.key}": ${column.type === "number" ? "nombre" : column.type === "checkbox" ? "booléen" : "texte"}`).join(", ")}}`;
+      return `liste de lignes {${field.columns.filter((column) => !column.hidden).map((column) => `"${column.key}": ${column.type === "number" ? "nombre" : column.type === "checkbox" ? "booléen" : "texte"}`).join(", ")}}`;
     case "skills": {
       const ranks = field.mode === "percent" ? "pourcentage total" : field.mode === "pool" ? "rang" : "rang (0 = non maîtrisée, 1 = maîtrise, 2 = expertise)";
       return `{"ranks": {clé de compétence: ${ranks}}${field.custom ? ', "extra": [{"label": texte, "rank": nombre}]' : ""}} — compétences : ${field.rows.map((row) => row.key).join(", ")}`;

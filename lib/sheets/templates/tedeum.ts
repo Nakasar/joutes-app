@@ -317,6 +317,7 @@ export const TE_DEUM: OfficialBody = {
                 { key: "cible", label: "cible", type: "text", hidden: true },
                 { key: "de", label: "de", type: "number", hidden: true },
                 { key: "a", label: "a", type: "number", hidden: true },
+                { key: "vide", label: "vide", type: "checkbox", hidden: true },
                 { key: "lot", label: "lot", type: "text", hidden: true },
                 { key: "pool", label: "pool", type: "text", hidden: true },
               ],

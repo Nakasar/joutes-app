@@ -71,7 +71,8 @@ export type SheetViewProps = {
   editable: boolean;
   /** Les clés modifiables (MJ : les champs `gmEdit`) ; toutes si absent. */
   editableKeys?: Set<string>;
-  onOps: (ops: SheetOp[]) => void;
+  /** Applique un lot ; peut rendre faux s'il est refusé (le mode expérience n'annonce alors rien). */
+  onOps: (ops: SheetOp[]) => boolean | void;
   /** Le champ choisi dans l'éditeur de modèle (aperçu). */
   selectedKey?: string | null;
   onSelect?: (key: string) => void;
@@ -92,8 +93,8 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   // Le mode expérience (modèles qui le décrivent) : les + dépensent l'expérience.
   const [xpMode, setXpMode] = useState(false);
   const experience = useMemo(
-    () => (xpMode && editable && body.experience ? { rules: body.experience, computed, values, onOps } : null),
-    [xpMode, editable, body.experience, computed, values, onOps],
+    () => (xpMode && editable && !editableKeys && body.experience ? { rules: body.experience, computed, values, onOps } : null),
+    [xpMode, editable, editableKeys, body.experience, computed, values, onOps],
   );
 
   const renderField = (field: SheetField, columns = 4) => {
@@ -162,7 +163,8 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
   return (
     <ExperienceContext.Provider value={experience}>
     <div {...sheetThemeProps(body)}>
-      {body.experience && editable && !onSelect && (
+      {/* Le propriétaire seul : le MJ ne touche ni aux caractéristiques ni à l'expérience. */}
+      {body.experience && editable && !editableKeys && !onSelect && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant={xpMode ? "default" : "outline"} size="sm" aria-pressed={xpMode} onClick={() => setXpMode((on) => !on)}>
             <TrendingUp /> {xpMode ? t("modeOn") : t("mode")}
