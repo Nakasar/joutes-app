@@ -297,6 +297,9 @@ export async function TuileQuiz({ rang }: { rang: number }) {
         {quiz.map(({ game, questions, streak }) => {
           const gratuite = questions.find((question) => !question.expert);
           const bonus = questions.some((question) => question.expert);
+          // La série ne se joue que sur la question gratuite : une fois répondue,
+          // elle est sauve, et la rappeler à côté de la seule bonus inquiéterait pour rien.
+          const serie = gratuite ? streak : 0;
 
           return (
             <li key={game.id}>
@@ -312,12 +315,12 @@ export async function TuileQuiz({ rang }: { rang: number }) {
                   <span className="text-muted-foreground group-hover:text-foreground line-clamp-2 text-xs leading-4">
                     {gratuite ? gratuite.title : t("bonusSeul")}
                   </span>
-                  {(streak > 0 || (bonus && gratuite)) && (
+                  {(serie > 0 || (bonus && gratuite)) && (
                     <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {streak > 0 && (
+                      {serie > 0 && (
                         <span className="inline-flex items-center gap-1 text-xs leading-4 font-medium text-amber-700 dark:text-amber-400">
                           <Flame className="size-3" aria-hidden />
-                          {t("serie", { count: streak })}
+                          {t("serie", { count: serie })}
                         </span>
                       )}
                       {bonus && gratuite && (

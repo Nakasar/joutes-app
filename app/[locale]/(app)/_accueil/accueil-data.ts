@@ -335,5 +335,14 @@ export const lireQuizAFaire = cache(async (locale: Locale): Promise<PendingDaily
   if (!viewer) {
     return [];
   }
-  return (await getPendingToday(viewer.id, locale)).items;
+  /*
+   * L'en-tête attend cette lecture : une panne du quiz ne doit pas emporter
+   * tout l'accueil avec elle. Sans réponse, la tuile ne s'affiche simplement pas.
+   */
+  try {
+    return (await getPendingToday(viewer.id, locale)).items;
+  } catch (error) {
+    console.error("Accueil : quiz du jour à faire", error);
+    return [];
+  }
 });
