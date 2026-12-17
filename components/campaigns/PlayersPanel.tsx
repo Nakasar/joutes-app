@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { Copy, Flag, Link2, Loader2, LogOut, MoreHorizontal, RefreshCw, Trash2 } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -18,6 +19,9 @@ import type { TableCharacter } from "@/lib/campaigns/table";
 import type { Campaign, CampaignInvitation, CampaignRole } from "@/lib/types/Character";
 
 const noSubscribe = () => () => {};
+
+/** Une date de la campagne, au fuseau de Paris des deux côtés : le rendu serveur et le navigateur disent la même chose. */
+const dayOf = (iso: string, locale: string) => DateTime.fromISO(iso).setZone("Europe/Paris").setLocale(locale).toLocaleString(DateTime.DATE_MED);
 
 type Confirm = { kind: "remove"; userId: string; name: string } | { kind: "gm"; userId: string; name: string } | { kind: "leave" } | { kind: "delete" } | null;
 
@@ -40,6 +44,7 @@ export function PlayersPanel({
   seats: { taken: number; limit: number } | null;
 }) {
   const t = useTranslations("Campaigns.players");
+  const locale = useLocale();
   const router = useRouter();
   const [invitees, setInvitees] = useState<Invitee[]>([]);
   const [message, setMessage] = useState("");
@@ -162,7 +167,7 @@ export function PlayersPanel({
                   <UserAvatar name={invitation.name} src={invitation.avatar} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{invitation.tag ?? invitation.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{t("invitedByOn", { name: invitation.invitedByName, date: new Date(invitation.createdAt) })}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{t("invitedByOn", { name: invitation.invitedByName, date: dayOf(invitation.createdAt, locale) })}</span>
                   </span>
                   {role.canInvite && (
                     <div className="flex flex-wrap gap-2">
@@ -216,7 +221,7 @@ export function PlayersPanel({
                     <Copy /> {t("copy")}
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">{t("linkInfo", { date: new Date(link.expiresAt), uses: link.uses })}</p>
+                <p className="text-xs text-muted-foreground">{t("linkInfo", { date: dayOf(link.expiresAt, locale), uses: link.uses })}</p>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">{t("noLink")}</p>

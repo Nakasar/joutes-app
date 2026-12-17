@@ -60,7 +60,7 @@ export function CampaignClient({ data, userId, initialPane }: { data: Member; us
   async function place() {
     if (pick === "later") return setPlacing(false);
     if (pick === "new") {
-      router.push(campaign.gameSlug ? `/games/${campaign.gameSlug}/characters?new=1` : "/characters?new=1");
+      router.push(campaign.gameSlug ? `/games/${campaign.gameSlug}/characters?new=1&campaign=${campaign.id}` : `/characters?new=1&campaign=${campaign.id}`);
       return;
     }
     setBusy(true);

@@ -21,6 +21,7 @@ export default function CharactersClient({
   canImport,
   game,
   initialCreating = false,
+  initialCampaignId,
   wizardHref,
 }: {
   userId: string;
@@ -35,6 +36,8 @@ export default function CharactersClient({
   game?: { name: string };
   /** Ouvre la création d'emblée (« Créer un personnage » depuis la fiche du jeu). */
   initialCreating?: boolean;
+  /** La campagne où poser la nouvelle fiche (« Créer un personnage » depuis une invitation). */
+  initialCampaignId?: string;
   /** Assistant de création propre au jeu (questionnaires de Te Deum), s'il en a un. */
   wizardHref?: string;
 }) {
@@ -137,6 +140,7 @@ export default function CharactersClient({
         templates={templates}
         campaigns={campaigns}
         groups={groups}
+        defaultCampaignId={initialCampaignId && campaigns.some((campaign) => campaign.id === initialCampaignId) ? initialCampaignId : undefined}
         pregens={pregens}
         canImport={canImport}
       />

@@ -159,7 +159,9 @@ async function accessFor(doc: Doc, viewerId: string | null, linkToken?: string |
   const ownerId = doc.ownerId.toString();
   const isOwner = viewerId === ownerId;
   const campaign = await campaignOf(doc);
-  const isGm = Boolean(viewerId && campaign && campaign.gmUserId === viewerId && doc.visibility !== "private");
+  // Entre amis, la fiche d'un joueur qui n'est plus à la table ne s'ouvre plus à la table (MJ compris).
+  const ownerAtTable = !campaign?.friends || Boolean(campaign.members?.some((member) => member.userId === ownerId));
+  const isGm = Boolean(viewerId && campaign && ownerAtTable && campaign.gmUserId === viewerId && doc.visibility !== "private");
   const pregen = doc.pregen === true;
   const access = (extra: Partial<CharacterAccess> = {}): CharacterAccess => ({
     isOwner,
@@ -171,7 +173,7 @@ async function accessFor(doc: Doc, viewerId: string | null, linkToken?: string |
   if (doc.visibility === "public") return access();
   if (doc.visibility === "link" && linkToken && doc.linkToken && linkToken === doc.linkToken) return access();
   if (viewerId && doc.playGroupId && doc.visibility !== "private" && (await isGroupMember(doc.playGroupId, viewerId))) return access();
-  if (viewerId && campaign?.friends && doc.visibility !== "private" && (await isCampaignMember(campaign, viewerId))) return access();
+  if (viewerId && campaign?.friends && ownerAtTable && doc.visibility !== "private" && (await isCampaignMember(campaign, viewerId))) return access();
   return null;
 }
 
@@ -264,7 +266,14 @@ export async function listCampaignCharacters(campaignId: string, viewerId: strin
   if (!campaign || !(await isCampaignMember(campaign, viewerId))) return [];
   const docs = await db
     .collection(CHARACTERS)
-    .find({ campaignId: new ObjectId(campaignId), deleted: { $ne: true }, archived: { $ne: true }, $or: [{ visibility: { $ne: "private" } }, { ownerId: new ObjectId(viewerId) }] })
+    .find({
+      campaignId: new ObjectId(campaignId),
+      deleted: { $ne: true },
+      archived: { $ne: true },
+      $or: [{ visibility: { $ne: "private" } }, { ownerId: new ObjectId(viewerId) }],
+      // Entre amis : seules les fiches des joueurs encore à la table (un départ croisé avec un rattachement n'y laisse rien).
+      ...(campaign.friends ? { ownerId: { $in: (campaign.members ?? []).filter((member) => ObjectId.isValid(member.userId)).map((member) => new ObjectId(member.userId)) } } : {}),
+    })
     .sort({ name: 1 })
     .limit(50)
     .toArray();

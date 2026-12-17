@@ -20,7 +20,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (accept && parsed.data.characterId) {
       attached = await updateCharacterSettings(parsed.data.characterId, userId, { campaignId: campaign.id }).then(() => true, () => false);
     }
-    return NextResponse.json({ campaign, joined: accept, attached });
+    // Un refus ne dit rien de plus de la campagne à qui n'y entre pas.
+    if (!accept) return NextResponse.json({ joined: false });
+    return NextResponse.json({ campaign: { id: campaign.id }, joined: true, attached });
   } catch (error) {
     return sheetErrorResponse(error, "Réponse à l'invitation en échec");
   }

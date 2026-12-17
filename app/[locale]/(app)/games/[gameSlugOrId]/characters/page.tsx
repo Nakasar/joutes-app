@@ -85,6 +85,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       canImport={canImport}
       game={{ name: game.name }}
       initialCreating={creating}
+      initialCampaignId={typeof query.campaign === "string" ? query.campaign : undefined}
       wizardHref={wizardForGame(game.slug) ? `/games/${game.slug ?? game.id}/characters/wizard` : undefined}
     />
   );

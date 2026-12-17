@@ -40,7 +40,7 @@ export function JoinCard({
       });
       if (characterId && !result.attached) toast.warning(t("notAttached"));
       if (pick === "new") {
-        router.push(campaign.gameSlug ? `/games/${campaign.gameSlug}/characters?new=1` : "/characters?new=1");
+        router.push(campaign.gameSlug ? `/games/${campaign.gameSlug}/characters?new=1&campaign=${campaign.id}` : `/characters?new=1&campaign=${campaign.id}`);
       } else {
         router.push(`/campaigns/${campaign.id}`);
         router.refresh();
