@@ -14,6 +14,8 @@ import { getFeaturedDecks, searchDecks } from "@/lib/db/decks";
 import { listLiveGameStreams } from "@/lib/db/game-streams";
 import { readLiveEmbed } from "@/lib/media/live-embed";
 import { selectMenuGames, type GamesMenuSource } from "@/lib/games/nav-menu";
+import { listCampaignSessionsFor } from "@/lib/db/campaigns";
+import type { CampaignSessionItem } from "@/lib/types/Character";
 import type { Deck } from "@/lib/types/Deck";
 import type { Event } from "@/lib/types/Event";
 import type { Game } from "@/lib/types/Game";
@@ -240,6 +242,25 @@ export async function readHomeAgenda(
     .filter((event) => DateTime.fromISO(event.startDateTime).toMillis() <= endMs)
     .slice(0, MAX_EVENEMENTS);
   return withHighlights(events, viewer);
+}
+
+/**
+ * Les séances de campagne des sept prochains jours, pour un compte seulement :
+ * celles où il joue ou qu'il mène (`listCampaignSessionsFor`). Elles ne
+ * dépendent pas de la position — une séance chez un ami reste la sienne —,
+ * seulement du jeu choisi dans la barre.
+ */
+export async function readHomeCampaignSessions(
+  viewer: User | null,
+  game: Game | null,
+  now: DateTime = DateTime.now(),
+): Promise<CampaignSessionItem[]> {
+  if (!viewer) return [];
+  return listCampaignSessionsFor(viewer.id, {
+    from: now.toJSDate(),
+    to: now.plus({ days: JOURS_A_VENIR }).toJSDate(),
+    ...(game ? { gameIds: [game.id] } : {}),
+  });
 }
 
 /**

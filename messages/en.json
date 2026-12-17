@@ -217,6 +217,10 @@
       "spectateurs": "{count, plural, one {# viewer} other {# viewers}}"
     },
     "agenda": {
+      "seance": {
+        "mj": "Session {session} · you are the GM",
+        "joueur": "Session {session}"
+      },
       "titreConnecte": "What's coming up",
       "titreVisiteur": "This week",
       "titreAutourDe": "This week around {lieu}",
@@ -286,6 +290,12 @@
     "de": "Deutsch"
   },
   "EventsCalendar": {
+    "campaignSession": {
+      "label": "Session {session} · campaign",
+      "legend": "Campaign session",
+      "gm": "You are the GM",
+      "player": "Player"
+    },
     "title": "Event calendar",
     "description": "Discover all the gaming events near you",
     "createEvent": "Create an Event",
@@ -11324,6 +11334,38 @@
     "addFriendTitle": "Add a friend"
   },
   "Campaigns": {
+    "nextSession": {
+      "title": "Next session",
+      "edit": "Edit",
+      "addToCalendar": "Add to my calendar",
+      "range": "{start} → {end}",
+      "sessionNumber": "Session {session}",
+      "today": "today",
+      "inDays": "{count, plural, one {tomorrow} other {in # days}}",
+      "overTitle": "Is the session over?",
+      "overHelp": "Closing the session clears its date; the next one is still to set.",
+      "closeSession": "Close session",
+      "postpone": "Postpone",
+      "emptyTitle": "When do you play?",
+      "emptyHelp": "Set the next session: it goes into the players' calendars.",
+      "plan": "Schedule",
+      "dialogTitle": "Next session",
+      "dialogHelp": "Paris time. The session shows in the players' calendar and home page.",
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "nextDay": "the next day",
+      "duration": "Length",
+      "hours": "{count} h",
+      "place": "Place (optional)",
+      "placeHint": "At Nero's, Grenoble",
+      "notify": "Notify the players",
+      "clear": "Clear the date",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Next session saved",
+      "cleared": "Date cleared"
+    },
     "title": "My campaigns",
     "subtitle": "Your role-playing campaigns, with friends or in your play groups.",
     "myCharacters": "My characters",

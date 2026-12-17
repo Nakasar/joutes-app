@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useState, useEffect, useCallback, useMemo, useTransition, useRef } from "react";
 import { hasHighlight } from "@/lib/events/highlights";
+import type { CampaignSessionItem } from "@/lib/types/Character";
 
 type EventsCalendarClientProps = {
   initialEvents?: Event[];
@@ -46,6 +47,7 @@ export default function EventsCalendarClient({
   const [isPending, startTransition] = useTransition();
 
   const [events, setEvents] = useState<Event[]>(initialEvents ?? []);
+  const [campaignSessions, setCampaignSessions] = useState<CampaignSessionItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   
   // Utiliser useRef pour éviter les re-renders inutiles et les boucles infinies
@@ -119,6 +121,7 @@ export default function EventsCalendarClient({
       const data = await response.json();
       startTransition(() => {
         setEvents(data.events);
+        setCampaignSessions(data.campaignSessions ?? []);
         setIsLoading(false);
       });
     } catch (error) {
@@ -202,6 +205,7 @@ export default function EventsCalendarClient({
       <div className="space-y-6">
         <EventsCalendar
           events={visibleEvents}
+          campaignSessions={highlightedOnly ? [] : campaignSessions}
           isLoading={isLoading || isPending}
           showViewToggle={true}
           currentMonth={params.month}

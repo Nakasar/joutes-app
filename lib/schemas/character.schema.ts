@@ -105,6 +105,15 @@ export const closeSessionSchema = z.object({
   label: z.string().trim().max(80).optional(),
 });
 
+/** La date de la prochaine séance : début, fin (obligatoire), lieu libre. */
+export const nextSessionSchema = z.object({
+  startsAt: z.iso.datetime({ offset: true }),
+  endsAt: z.iso.datetime({ offset: true }),
+  place: z.string().trim().max(120).optional(),
+  /** Prévenir les joueurs (coché par défaut). */
+  notify: z.boolean().optional(),
+});
+
 export const journalNoteSchema = z.object({
   characterId: objectId.optional(),
   campaignId: objectId.optional(),

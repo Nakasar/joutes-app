@@ -39,18 +39,18 @@ export function Fiche({
 /**
  * La punaise.
  *
- * Rouge pour une échéance — c'est ce qui tient l'agenda — et neutre pour un
- * contenu du fil. Elle est décorative : ce qu'elle signifie est déjà écrit à
+ * Rouge pour une échéance — c'est ce qui tient l'agenda —, de la couleur de
+ * la maison pour une séance de campagne, et neutre pour un contenu du fil. Elle est décorative : ce qu'elle signifie est déjà écrit à
  * côté, d'où l'`aria-hidden`.
  */
 export function Punaise({
   ton = "echeance",
   className,
 }: {
-  ton?: "echeance" | "contenu";
+  ton?: "echeance" | "seance" | "contenu";
   className?: string;
 }) {
-  const tete = ton === "echeance" ? "fill-destructive" : "fill-card stroke-border";
+  const tete = ton === "echeance" ? "fill-destructive" : ton === "seance" ? "fill-primary" : "fill-card stroke-border";
 
   return (
     <svg

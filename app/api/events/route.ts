@@ -8,6 +8,9 @@ import { findVisibleLair } from "@/lib/api/lairs";
 import { getUserById } from "@/lib/db/users";
 import { hasHighlight } from "@/lib/events/highlights";
 import { withHighlights } from "@/lib/events/highlights-service";
+import { listCampaignSessionsFor } from "@/lib/db/campaigns";
+import type { CampaignSessionItem } from "@/lib/types/Character";
+import { DateTime } from "luxon";
 
 /**
  * Marge de la requête sur les bornes `afterDate` / `beforeDate`.
@@ -39,6 +42,22 @@ function withinBounds(events: Event[], afterDate?: string, beforeDate?: string):
     if (Number.isNaN(start)) return true;
     return start >= after && start <= before;
   });
+}
+
+/**
+ * La fenêtre où chercher les séances de campagne : les bornes demandées, sinon
+ * le mois regardé (à l'heure de Paris, comme le calendrier), sinon ce qui
+ * vient dans l'année.
+ */
+function sessionRange(month: number | undefined, year: number | undefined, afterDate?: string, beforeDate?: string): { from: Date; to: Date } {
+  if (afterDate || beforeDate) {
+    return { from: afterDate ? new Date(afterDate) : new Date(0), to: beforeDate ? new Date(beforeDate) : DateTime.now().plus({ years: 1 }).toJSDate() };
+  }
+  if (month && year) {
+    const start = DateTime.fromObject({ year, month, day: 1 }, { zone: "Europe/Paris" });
+    return { from: start.toJSDate(), to: start.endOf("month").toJSDate() };
+  }
+  return { from: new Date(), to: DateTime.now().plus({ years: 1 }).toJSDate() };
 }
 
 export async function GET(request: NextRequest) {
@@ -131,6 +150,8 @@ export async function GET(request: NextRequest) {
     }
 
     let events: Event[];
+    // Les séances de mes campagnes : dans mon agenda seulement, pas dans celui d'un lieu.
+    let campaignSessions: CampaignSessionItem[] = [];
     if (lairId) {
       // La confidentialité du lieu vaut aussi pour son agenda : `lairId` est
       // fourni par l'appelant, et rien ici ne vérifiait qu'il avait le droit de
@@ -192,6 +213,10 @@ export async function GET(request: NextRequest) {
           afterDate,
           beforeDate,
         );
+        campaignSessions = await listCampaignSessionsFor(session.user.id, {
+          ...sessionRange(monthNum, yearNum, afterDate, beforeDate),
+          ...(gameId !== "followed" && gameId !== "all" ? { gameIds: [gameId] } : {}),
+        });
       }
     }
 
@@ -201,9 +226,10 @@ export async function GET(request: NextRequest) {
     events = await withHighlights(events, viewer);
     if (searchParams.get("highlighted") === "1") {
       events = events.filter((event) => hasHighlight(event.highlights));
+      campaignSessions = [];
     }
 
-    return NextResponse.json({ events });
+    return NextResponse.json({ events, campaignSessions });
   } catch (error) {
     console.error("Error fetching events:", error);
     return NextResponse.json(

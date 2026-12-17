@@ -189,8 +189,40 @@ export type Campaign = {
   members?: CampaignMember[];
   /** Entre amis : les joueurs peuvent inviter, pas seulement le MJ. */
   invitesByPlayers?: boolean;
+  /** La prochaine séance, si le MJ l'a fixée ; « Clore la séance » l'efface. */
+  nextSession?: CampaignNextSession;
   createdAt: string;
   updatedAt: string;
+};
+
+/** La date de la prochaine séance d'une campagne (instants ISO, en UTC). */
+export type CampaignNextSession = {
+  startsAt: string;
+  endsAt: string;
+  /** Un lieu en texte libre (« Chez Nero, Grenoble »). */
+  place?: string;
+};
+
+/**
+ * Une séance de campagne telle que l'agenda la montre : à l'accueil
+ * (« Ce qui m'attend »), dans le calendrier et sur le mobile. Elle n'entre que
+ * dans l'agenda de ses joueurs (`campaignAttendeeIds`).
+ */
+export type CampaignSessionItem = CampaignNextSession & {
+  campaignId: string;
+  campaignName: string;
+  /** Le numéro de cette séance : celles déjà closes, plus un. */
+  session: number;
+  isGm: boolean;
+  friends: boolean;
+  playGroupId?: string;
+  playGroupName?: string;
+  gameId?: string;
+  gameName?: string;
+  gameSlug?: string;
+  gameIcon?: string;
+  /** La page de la campagne, pour ce joueur. */
+  href: string;
 };
 
 /** Ce que peut un joueur dans une campagne (`campaignRole`). */

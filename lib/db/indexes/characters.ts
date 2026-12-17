@@ -54,6 +54,11 @@ export const CHARACTER_INDEXES: IndexDefinition[] = [
   },
   {
     collection: "campaigns",
+    keys: { gmUserId: 1, status: 1 },
+    why: "Les campagnes de groupe que je mène, pour l'agenda des séances",
+  },
+  {
+    collection: "campaigns",
     keys: { "inviteLink.token": 1 },
     why: "Rejoindre une campagne par son lien d'invitation",
     options: { sparse: true },

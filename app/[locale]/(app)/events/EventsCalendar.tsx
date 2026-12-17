@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, MapPin, Gamepad2, Euro, Filter, List, CalendarDays, Clock, Navigation, X, User2Icon, AlertCircle, CheckCircle, Star, Loader2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Calendar as CalendarIcon, MapPin, Gamepad2, Euro, Filter, List, CalendarDays, Clock, Navigation, X, User2Icon, AlertCircle, CheckCircle, Star, Loader2 } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import { Ghost } from "@/components/HalloweenSVGs.tsx";
 import { isHalloweenTheme, SEASON } from "@/lib/utils/halloween-theme.ts";
@@ -24,9 +24,15 @@ import {useTranslations, useLocale} from "next-intl";
 import { Award, Flame, Sparkles } from "lucide-react";
 import EventHighlightBadges from "@/components/events/EventHighlightBadges.tsx";
 import { compareByHighlight, hasHighlight } from "@/lib/events/highlights.ts";
+import type { CampaignSessionItem } from "@/lib/types/Character";
+
+/** Un jour de la vue liste : ses séances de campagne, puis ses événements. */
+type ListDay = { key: string; date: DateTime; events: Event[]; sessions: CampaignSessionItem[] };
 
 type EventsCalendarProps = {
   events: Event[];
+  /** Les séances de mes campagnes, dans mon agenda seulement. */
+  campaignSessions?: CampaignSessionItem[];
   isLoading?: boolean;
   showViewToggle?: boolean;
   currentMonth?: number;
@@ -72,6 +78,7 @@ const getStatusDotClass = (status: Event["status"]) =>
 
 export default function EventsCalendar({
   events,
+  campaignSessions = [],
   isLoading = false,
   showViewToggle = true,
   currentMonth: controlledMonth,
@@ -522,6 +529,17 @@ export default function EventsCalendar({
     return map;
   }, [eventsInMonth]);
 
+  // Les séances de campagne du mois regardé, par jour (à l'heure de Paris, comme les événements).
+  const sessionsByDay = useMemo(() => {
+    const map = new Map<number, CampaignSessionItem[]>();
+    for (const item of campaignSessions) {
+      const start = DateTime.fromISO(item.startsAt).setZone("Europe/Paris");
+      if (start.month !== currentMonth || start.year !== currentYear) continue;
+      map.set(start.day, [...(map.get(start.day) ?? []), item]);
+    }
+    return map;
+  }, [campaignSessions, currentMonth, currentYear]);
+
   // Grouper les événements par jour pour la vue liste (mobile)
   // Ne montrer que les événements à partir du jour actuel
   const eventsByDayForList = useMemo(() => {
@@ -548,6 +566,27 @@ export default function EventsCalendar({
     return grouped;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventsInMonth, locale]);
+
+  // La vue liste : les jours à venir qui ont un événement ou une séance, dans l'ordre.
+  const listDays = useMemo(() => {
+    const days = new Map<string, ListDay>();
+    const keyOf = (date: DateTime) =>
+      date.setLocale(locale).toLocaleString({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    eventsByDayForList.forEach((dayEvents, key) => {
+      days.set(key, { key, date: DateTime.fromISO(dayEvents[0].startDateTime), events: dayEvents, sessions: [] });
+    });
+    const todayStart = DateTime.now().startOf('day');
+    for (const item of campaignSessions) {
+      const start = DateTime.fromISO(item.startsAt).setZone("Europe/Paris");
+      if (start.month !== currentMonth || start.year !== currentYear) continue;
+      if (DateTime.fromISO(item.endsAt) < todayStart) continue;
+      const key = keyOf(start);
+      const day = days.get(key) ?? { key, date: start, events: [], sessions: [] };
+      day.sessions.push(item);
+      days.set(key, day);
+    }
+    return [...days.values()].sort((a, b) => a.date.startOf('day').toMillis() - b.date.startOf('day').toMillis());
+  }, [eventsByDayForList, campaignSessions, currentMonth, currentYear, locale]);
 
   // Libellé du mois localisé (corrige l'affichage figé en français)
   const monthLabel = DateTime.local(currentYear, currentMonth, 1)
@@ -686,7 +725,29 @@ export default function EventsCalendar({
     );
   };
 
+  // Une séance de campagne : la couleur de la maison et un livre, vers la page de la campagne.
+  const renderSessionPill = (item: CampaignSessionItem, showTime = false) => {
+    const startTime = DateTime.fromISO(item.startsAt).setZone('Europe/Paris').toLocaleString(DateTime.TIME_24_SIMPLE);
+    return (
+      <Link key={`session-${item.campaignId}`} href={item.href}>
+        <div
+          className="flex items-center gap-1.5 overflow-hidden rounded-md border border-l-[3px] border-primary/40 border-l-primary bg-primary/10 py-1 pl-1.5 pr-1.5 text-xs font-semibold shadow-sm transition-all hover:bg-primary/20"
+          title={[`${startTime} · ${item.campaignName}`, t('campaignSession.label', { session: item.session }), item.place].filter(Boolean).join(' · ')}
+        >
+          <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+          {showTime && (
+            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground" suppressHydrationWarning>
+              {startTime}
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate">{item.campaignName}</span>
+        </div>
+      </Link>
+    );
+  };
+
   const dayDialogEvents = dayDialogDay !== null ? eventsByDay.get(dayDialogDay) ?? [] : [];
+  const dayDialogSessions = dayDialogDay !== null ? sessionsByDay.get(dayDialogDay) ?? [] : [];
   const dayDialogLabel = dayDialogDay !== null
     ? DateTime.local(currentYear, currentMonth, dayDialogDay).setLocale(locale).toLocaleString(DateTime.DATE_HUGE)
     : "";
@@ -1045,9 +1106,11 @@ export default function EventsCalendar({
                 <div className="grid grid-cols-7 gap-1 sm:gap-2">
                   {calendarDays.map((day, index) => {
                     const dayEvents = day !== null ? eventsByDay.get(day) ?? [] : [];
+                    const daySessions = day !== null ? sessionsByDay.get(day) ?? [] : [];
                     const columnIndex = index % 7;
                     const isWeekend = columnIndex >= 5;
-                    const visibleEvents = dayEvents.slice(0, MAX_VISIBLE_EVENTS);
+                    // Les séances passent devant et restent toutes visibles : elles sont rares, et ce sont les miennes.
+                    const visibleEvents = dayEvents.slice(0, Math.max(0, MAX_VISIBLE_EVENTS - daySessions.length));
                     const hiddenCount = dayEvents.length - visibleEvents.length;
 
                     return (
@@ -1075,13 +1138,14 @@ export default function EventsCalendar({
                               >
                                 {day}
                               </span>
-                              {dayEvents.length > 0 && (
+                              {dayEvents.length + daySessions.length > 0 && (
                                 <span className="text-[10px] font-medium text-muted-foreground">
-                                  {dayEvents.length}
+                                  {dayEvents.length + daySessions.length}
                                 </span>
                               )}
                             </div>
                             <div className="flex flex-col gap-1">
+                              {daySessions.map((item) => renderSessionPill(item))}
                               {visibleEvents.map((event) => renderEventPill(event))}
                               {hiddenCount > 0 && (
                                 <button
@@ -1104,8 +1168,14 @@ export default function EventsCalendar({
           )}
 
           {/* La légende des marques, quand le mois en porte. */}
-          {viewMode === "calendar" && eventsInMonth.some((event) => hasHighlight(event.highlights)) && (
+          {viewMode === "calendar" && (sessionsByDay.size > 0 || eventsInMonth.some((event) => hasHighlight(event.highlights))) && (
             <div className="flex flex-wrap items-center justify-center gap-x-5 pt-1 gap-y-2 text-xs text-muted-foreground">
+              {sessionsByDay.size > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="text-primary h-3.5 w-3.5" aria-hidden />
+                  {t('campaignSession.legend')}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <Award className="text-primary h-3.5 w-3.5" aria-hidden />
                 {tHighlights('lairPick')}
@@ -1127,8 +1197,9 @@ export default function EventsCalendar({
           {viewMode === "list" && (
             <ListView
               eventsInMonth={eventsInMonth}
+              sessionCount={sessionsByDay.size}
               shownMonth={currentMonth}
-              eventsByDayForList={eventsByDayForList}
+              days={listDays}
               today={today}
               userId={session.data?.user?.id}
               getStatusVariant={getStatusVariant}
@@ -1150,6 +1221,7 @@ export default function EventsCalendar({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
+          {dayDialogSessions.map((item) => renderSessionPill(item, true))}
           {dayDialogEvents.map((event) => renderEventPill(event, true))}
         </div>
       </DialogContent>
@@ -1206,9 +1278,11 @@ function HauntedEmptyState() {
 // Composant pour la vue liste
 type ListViewProps = {
   eventsInMonth: Event[];
+  /** Les jours du mois qui portent une séance de campagne. */
+  sessionCount: number;
   /** Mois actuellement à l'écran (1-12), et non la date du jour. */
   shownMonth: number;
-  eventsByDayForList: Map<string, Event[]>;
+  days: ListDay[];
   today: DateTime;
   userId?: string;
   getStatusVariant: (status: Event["status"]) => "default" | "secondary" | "destructive" | "outline";
@@ -1218,8 +1292,9 @@ type ListViewProps = {
 
 function ListView({
   eventsInMonth,
+  sessionCount,
   shownMonth,
-  eventsByDayForList,
+  days,
   today,
   userId,
   getStatusVariant,
@@ -1228,7 +1303,7 @@ function ListView({
 }: ListViewProps) {
   const t = useTranslations("EventsCalendar");
 
-  if (eventsInMonth.length === 0) {
+  if (eventsInMonth.length === 0 && sessionCount === 0) {
     // Pendant l'habillage d'Halloween, un revenant tient la place du
     // calendrier barré. Même anatomie — carte, un rond, un titre, une ligne
     // d'aide : seuls le dessin et la seconde ligne changent.
@@ -1256,7 +1331,7 @@ function ListView({
     );
   }
 
-  if (eventsByDayForList.size === 0) {
+  if (days.length === 0) {
     return (
       <Card>
         <CardContent className="py-16 text-center">
@@ -1273,8 +1348,7 @@ function ListView({
 
   return (
     <div className="space-y-6">
-      {Array.from(eventsByDayForList.entries()).map(([dayKey, dayEvents]) => {
-        const firstEventDate = DateTime.fromISO(dayEvents[0].startDateTime);
+      {days.map(({ key: dayKey, date: firstEventDate, events: dayEvents, sessions: daySessions }) => {
         const isEventToday = firstEventDate.hasSame(today, 'day');
         const isEventTomorrow = firstEventDate.hasSame(today.plus({ days: 1 }), 'day');
         const relLabel = isEventToday
@@ -1299,8 +1373,11 @@ function ListView({
               </span>
             </div>
 
-            {/* Événements du jour */}
+            {/* Séances de campagne, puis événements du jour */}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {daySessions.map((item) => (
+                <SessionCard key={`session-${item.campaignId}`} item={item} />
+              ))}
               {dayEvents.map((event) => {
                 const eventDate = DateTime.fromISO(event.startDateTime);
                 const endDate = DateTime.fromISO(event.endDateTime);
@@ -1478,5 +1555,48 @@ function ListView({
         );
       })}
     </div>
+  );
+}
+
+/** Une séance de campagne dans la vue liste : la campagne, l'heure, le lieu, mon rôle. */
+function SessionCard({ item }: { item: CampaignSessionItem }) {
+  const t = useTranslations("EventsCalendar");
+  const start = DateTime.fromISO(item.startsAt).setZone('Europe/Paris');
+  const end = DateTime.fromISO(item.endsAt).setZone('Europe/Paris');
+  return (
+    <Link href={item.href} className="block">
+      <Card className="h-full gap-0 border-l-4 border-l-primary bg-primary/5 py-0 transition-all hover:bg-primary/10 hover:shadow-md">
+        <div className="flex flex-col gap-3 p-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-primary" aria-hidden />
+            <span className="text-xs font-semibold uppercase tracking-wide text-primary">{t('campaignSession.label', { session: item.session })}</span>
+          </div>
+          <CardTitle className="text-lg leading-tight">{item.campaignName}</CardTitle>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="flex items-center gap-2" suppressHydrationWarning>
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="font-medium">
+                {start.toLocaleString(DateTime.TIME_24_SIMPLE)} – {end.toLocaleString(DateTime.TIME_24_SIMPLE)}
+              </span>
+            </div>
+            {item.place && (
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{item.place}</span>
+              </div>
+            )}
+            {(item.gameName || item.playGroupName) && (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Gamepad2 className="h-4 w-4 shrink-0" />
+                <span className="truncate">{[item.gameName, item.playGroupName].filter(Boolean).join(' · ')}</span>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge variant={item.isGm ? "default" : "secondary"}>{item.isGm ? t('campaignSession.gm') : t('campaignSession.player')}</Badge>
+          </div>
+        </div>
+      </Card>
+    </Link>
   );
 }

@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarDays, ChevronRight, MapPin } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronRight, MapPin } from "lucide-react";
 import { DateTime } from "luxon";
 
 import { Link } from "@/i18n/navigation.ts";
@@ -9,12 +9,15 @@ import { cn } from "@/lib/utils.ts";
 import type { Event } from "@/lib/types/Event";
 import type { User } from "@/lib/types/User";
 import type { Game } from "@/lib/types/Game";
+import type { CampaignSessionItem } from "@/lib/types/Character";
 
 import { EtiquetteSection, Fanion, Fiche, Punaise, POSES_ANNONCE } from "./pieces.tsx";
-import { lireAgenda, lireViewer, type Position } from "./accueil-data.ts";
+import { lireEcheances, lireViewer, type Position } from "./accueil-data.ts";
 
 /**
- * Ce qui m'attend : les prochaines échéances, punaisées.
+ * Ce qui m'attend : les prochaines échéances, punaisées. Les séances de mes
+ * campagnes s'y rangent avec les événements, par date, sous une punaise de la
+ * couleur de la maison.
  *
  * Les trois fiches se chevauchent et se décalent, et la première porte un
  * fanion. C'est là que passe toute la hiérarchie de la page : sans cela, trois
@@ -31,11 +34,11 @@ export default async function Agenda({
   position: Position | null;
   jeu: Game | null;
 }) {
-  const [t, locale, viewer, evenements] = await Promise.all([
+  const [t, locale, viewer, echeances] = await Promise.all([
     getTranslations("Home.agenda"),
     getLocale(),
     lireViewer(),
-    lireAgenda(position, jeu),
+    lireEcheances(position, jeu),
   ]);
 
   const titre = position?.nom
@@ -61,23 +64,35 @@ export default async function Agenda({
         {titre}
       </EtiquetteSection>
 
-      {evenements.length === 0 ? (
+      {echeances.length === 0 ? (
         <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
           {jeu ? t("videSurCeJeu") : t("vide")}
         </p>
       ) : (
         <div className="grid gap-5 pt-3 sm:grid-cols-3 sm:gap-0">
-          {evenements.map((evenement, index) => (
-            <Annonce
-              key={evenement.id}
-              evenement={evenement}
-              viewer={viewer}
-              locale={locale}
-              t={t}
-              pose={POSES_ANNONCE[index] ?? POSES_ANNONCE[POSES_ANNONCE.length - 1]}
-              prochain={index === 0}
-            />
-          ))}
+          {echeances.map((echeance, index) => {
+            const pose = POSES_ANNONCE[index] ?? POSES_ANNONCE[POSES_ANNONCE.length - 1];
+            return echeance.kind === "session" ? (
+              <Seance
+                key={`seance-${echeance.session.campaignId}`}
+                seance={echeance.session}
+                locale={locale}
+                t={t}
+                pose={pose}
+                prochain={index === 0}
+              />
+            ) : (
+              <Annonce
+                key={echeance.event.id}
+                evenement={echeance.event}
+                viewer={viewer}
+                locale={locale}
+                t={t}
+                pose={pose}
+                prochain={index === 0}
+              />
+            );
+          })}
         </div>
       )}
     </section>
@@ -147,6 +162,64 @@ function Annonce({
           {t(`statut.${statut.cle}`, { count: statut.places ?? 0 })}
         </Badge>
         <EventHighlightBadges highlights={evenement.highlights} />
+      </span>
+    </Fiche>
+  );
+}
+
+/**
+ * Une séance de campagne : la même fiche qu'un événement, teintée, sous une
+ * punaise de la couleur de la maison. Elle mène à la page de la campagne.
+ */
+function Seance({
+  seance,
+  locale,
+  t,
+  pose,
+  prochain,
+}: {
+  seance: CampaignSessionItem;
+  locale: string;
+  t: Awaited<ReturnType<typeof getTranslations<"Home.agenda">>>;
+  pose: string;
+  prochain: boolean;
+}) {
+  const debut = DateTime.fromISO(seance.startsAt).setZone("Europe/Paris").setLocale(locale);
+  const lieu = [seance.place, seance.gameName].filter(Boolean);
+
+  return (
+    <Fiche className={cn("border-primary/40 bg-primary/5 flex flex-col gap-3.5 p-5 pt-6", pose)}>
+      <Punaise ton="seance" className="left-1/2 -ml-[11px]" />
+      {prochain && <Fanion>{quandCourt(debut, locale)}</Fanion>}
+
+      <Link href={seance.href} className="flex flex-col gap-3.5">
+        <span className="flex items-baseline gap-2.5 border-b-2 pb-3">
+          <span className={cn("font-bold tracking-tighter", prochain ? "text-5xl" : "text-4xl")}>
+            {debut.toFormat("dd")}
+          </span>
+          <span className="text-muted-foreground flex flex-col gap-0.5 font-mono text-[11px] tracking-wider uppercase">
+            <span>{debut.toFormat("LLL")}</span>
+            <span>{debut.toFormat("cccc HH'h'mm")}</span>
+          </span>
+        </span>
+
+        <span className="line-clamp-2 text-lg leading-6 font-semibold tracking-tight">
+          {seance.campaignName}
+        </span>
+
+        {lieu.length > 0 && (
+          <span className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+            {seance.place && <MapPin className="size-3.5 shrink-0" aria-hidden />}
+            <span className="truncate">{lieu.join(" · ")}</span>
+          </span>
+        )}
+      </Link>
+
+      <span className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        <Badge className="bg-primary/15 text-primary">
+          <BookOpen aria-hidden />
+          {seance.isGm ? t("seance.mj", { session: seance.session }) : t("seance.joueur", { session: seance.session })}
+        </Badge>
       </span>
     </Fiche>
   );
