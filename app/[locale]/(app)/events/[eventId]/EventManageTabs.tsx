@@ -65,7 +65,7 @@ export default function EventManageTabs({
 
   return (
     <div className="space-y-5">
-      <div role="tablist" aria-label={t("label")} className="relative -mx-1 flex gap-1 overflow-x-auto border-b px-1">
+      <div role="tablist" aria-label={t("label")} className="relative -mx-1 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] px-1">
         {tabs.map(({ key, count }) => (
           <button
             key={key}
@@ -76,7 +76,7 @@ export default function EventManageTabs({
             aria-controls={`event-panel-${key}`}
             onClick={() => setState((current) => ({ ...current, tab: key }))}
             className={cn(
-              "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold transition-colors",
+              "flex h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold transition-colors",
               state.tab === key
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
