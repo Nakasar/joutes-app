@@ -27,9 +27,11 @@ import {
   RAYON_DEFAUT_KM,
 } from "@/lib/home/constants.ts";
 import type { FeedEntry } from "@/lib/home/entries.ts";
+import { mergeAgenda, type AgendaItem } from "@/lib/home/agenda.ts";
 import {
   readGameScope,
   readHomeAgenda,
+  readHomeCampaignSessions,
   readHomeFeed,
   readHomeHighlights,
   readHomeLairs,
@@ -201,6 +203,18 @@ export const lireAgenda = cache(
   async (position: Position | null, jeu: Game | null): Promise<Event[]> => {
     const [viewer, fenetre] = await Promise.all([lireViewer(), lireFenetre(position, jeu)]);
     return readHomeAgenda(viewer, versPosition(position), jeu, undefined, fenetre);
+  },
+);
+
+/**
+ * « Ce qui m'attend » : les événements de `lireAgenda` et les séances de mes
+ * campagnes, rangés ensemble par date — voir `mergeAgenda`.
+ */
+export const lireEcheances = cache(
+  async (position: Position | null, jeu: Game | null): Promise<AgendaItem[]> => {
+    const viewer = await lireViewer();
+    const [evenements, seances] = await Promise.all([lireAgenda(position, jeu), readHomeCampaignSessions(viewer, jeu)]);
+    return mergeAgenda(evenements, seances, MAX_EVENEMENTS);
   },
 );
 

@@ -1,5 +1,5 @@
 import { getLocale } from "next-intl/server";
-import { listCampaigns } from "@/lib/db/campaigns";
+import { listCampaigns, withSessionFor } from "@/lib/db/campaigns";
 import { listCampaignCharacters, listGroupCharacters } from "@/lib/db/characters";
 import { readAllGames } from "@/lib/db/games-cached";
 import { toTableCharacter, type TableCharacter } from "@/lib/campaigns/table";
@@ -15,7 +15,7 @@ export default async function CharactersView({ playGroupId, campaignId }: { play
   const viewer = await requirePlayGroupMember(playGroupId);
   const locale = await getLocale();
   const [campaigns, characters, members, games] = await Promise.all([
-    listCampaigns(playGroupId),
+    listCampaigns(playGroupId).then((list) => withSessionFor(list, viewer.userId!)),
     listGroupCharacters(playGroupId, viewer.userId!, locale),
     readGroupMembers(playGroupId),
     readAllGames(),

@@ -17,6 +17,7 @@ import { Portrait } from "@/components/characters/CreateCharacterDialog";
 import { colorClasses, sheetFetch } from "@/components/characters/api";
 import { JournalProvider } from "@/components/characters/journal/JournalContext";
 import { JournalView } from "@/components/characters/journal/Journal";
+import { NextSessionCard } from "@/components/campaigns/NextSessionCard";
 
 /** Une fiche sur la tablée : portrait, joueur et champs « tablée ». */
 export function TableCard({ entry }: { entry: TableCharacter }) {
@@ -215,6 +216,7 @@ export default function CampaignsClient({
                   )}
                 </div>
               </div>
+              <NextSessionCard key={open.id} campaign={open} canManage={isGm || canManage} isGm={isGm} onCloseSession={() => setClosing(true)} />
               <div role="tablist" aria-label={open.name} className="flex gap-1 border-b">
                 {(["table", "journal"] as const).map((value) => (
                   <button

@@ -225,6 +225,10 @@
       "spectateurs": "{count, plural, one {# spectateur} other {# spectateurs}}"
     },
     "agenda": {
+      "seance": {
+        "mj": "Séance {session} · vous êtes MJ",
+        "joueur": "Séance {session}"
+      },
       "titreConnecte": "Ce qui m'attend",
       "titreVisiteur": "Cette semaine",
       "titreAutourDe": "Cette semaine autour de {lieu}",
@@ -286,6 +290,12 @@
     }
   },
   "EventsCalendar": {
+    "campaignSession": {
+      "label": "Séance {session} · campagne",
+      "legend": "Séance de campagne",
+      "gm": "Vous êtes MJ",
+      "player": "Joueur"
+    },
     "title": "Calendrier des Événements",
     "description": "Découvrez tous les événements de jeux près de chez vous",
     "createEvent": "Créer un Événement",
@@ -11324,6 +11334,38 @@
     "addFriendTitle": "Ajouter un ami"
   },
   "Campaigns": {
+    "nextSession": {
+      "title": "Prochaine séance",
+      "edit": "Modifier",
+      "addToCalendar": "Ajouter à mon agenda",
+      "range": "{start} → {end}",
+      "sessionNumber": "Séance {session}",
+      "today": "aujourd'hui",
+      "inDays": "{count, plural, one {demain} other {dans # jours}}",
+      "overTitle": "La séance est finie ?",
+      "overHelp": "Clore la séance efface sa date ; la suivante reste à fixer.",
+      "closeSession": "Clore la séance",
+      "postpone": "Reporter",
+      "emptyTitle": "Quand jouez-vous ?",
+      "emptyHelp": "Fixez la prochaine séance : elle entre dans l'agenda des joueurs.",
+      "plan": "Planifier",
+      "dialogTitle": "Prochaine séance",
+      "dialogHelp": "Heures de Paris. La séance apparaît dans l'agenda et sur l'accueil des joueurs.",
+      "date": "Date",
+      "start": "Début",
+      "end": "Fin",
+      "nextDay": "le lendemain",
+      "duration": "Durée",
+      "hours": "{count} h",
+      "place": "Lieu (facultatif)",
+      "placeHint": "Chez Nero, Grenoble",
+      "notify": "Prévenir les joueurs",
+      "clear": "Effacer la date",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saved": "Prochaine séance enregistrée",
+      "cleared": "Date effacée"
+    },
     "title": "Mes campagnes",
     "subtitle": "Vos campagnes de jeu de rôle, entre amis ou dans vos groupes de jeu.",
     "myCharacters": "Mes personnages",

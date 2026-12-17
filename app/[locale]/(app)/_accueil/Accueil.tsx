@@ -19,8 +19,8 @@ import {
 } from "./Colonnes.tsx";
 import { SqueletteAgenda, SqueletteFil, SqueletteTuile } from "./squelettes.tsx";
 import {
-  lireAgenda,
   lireDirects,
+  lireEcheances,
   lireJeuChoisi,
   lirePosition,
   lireViewer,
@@ -144,7 +144,7 @@ async function EnTeteConnectee({
 }) {
   const [t, evenements, directs] = await Promise.all([
     getTranslations("Home"),
-    lireAgenda(position, jeu),
+    lireEcheances(position, jeu),
     lireDirects(position),
   ]);
 

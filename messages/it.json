@@ -225,6 +225,10 @@
       "spectateurs": "{count, plural, one {# spettatore} other {# spettatori}}"
     },
     "agenda": {
+      "seance": {
+        "mj": "Sessione {session} · sei il master",
+        "joueur": "Sessione {session}"
+      },
       "titreConnecte": "Cosa mi aspetta",
       "titreVisiteur": "Questa settimana",
       "titreAutourDe": "Questa settimana intorno a {lieu}",
@@ -286,6 +290,12 @@
     }
   },
   "EventsCalendar": {
+    "campaignSession": {
+      "label": "Sessione {session} · campagna",
+      "legend": "Sessione di campagna",
+      "gm": "Sei il master",
+      "player": "Giocatore"
+    },
     "title": "Calendario degli Eventi",
     "description": "Scopri tutti gli eventi di gioco vicino a te",
     "createEvent": "Crea un Evento",
@@ -11324,6 +11334,38 @@
     "addFriendTitle": "Aggiungi un amico"
   },
   "Campaigns": {
+    "nextSession": {
+      "title": "Prossima sessione",
+      "edit": "Modifica",
+      "addToCalendar": "Aggiungi al mio calendario",
+      "range": "{start} → {end}",
+      "sessionNumber": "Sessione {session}",
+      "today": "oggi",
+      "inDays": "{count, plural, one {domani} other {tra # giorni}}",
+      "overTitle": "La sessione è finita?",
+      "overHelp": "Chiudere la sessione ne cancella la data; la prossima resta da fissare.",
+      "closeSession": "Chiudi la sessione",
+      "postpone": "Rimanda",
+      "emptyTitle": "Quando giocate?",
+      "emptyHelp": "Fissa la prossima sessione: entra nel calendario dei giocatori.",
+      "plan": "Pianifica",
+      "dialogTitle": "Prossima sessione",
+      "dialogHelp": "Ora di Parigi. La sessione appare nel calendario e nella home dei giocatori.",
+      "date": "Data",
+      "start": "Inizio",
+      "end": "Fine",
+      "nextDay": "il giorno dopo",
+      "duration": "Durata",
+      "hours": "{count} h",
+      "place": "Luogo (facoltativo)",
+      "placeHint": "Da Nero, Grenoble",
+      "notify": "Avvisa i giocatori",
+      "clear": "Cancella la data",
+      "cancel": "Annulla",
+      "save": "Salva",
+      "saved": "Prossima sessione salvata",
+      "cleared": "Data cancellata"
+    },
     "title": "Le mie campagne",
     "subtitle": "Le tue campagne di gioco di ruolo, con gli amici o nei tuoi gruppi di gioco.",
     "myCharacters": "I miei personaggi",

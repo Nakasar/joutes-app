@@ -8,7 +8,7 @@ import { getPlayGroupByIdAndUser } from "@/lib/db/play-groups";
 import { isGroupMember } from "@/lib/db/social-circle";
 import { userHasEntitlement } from "@/lib/subscriptions/access";
 import { notifyUser } from "@/lib/services/notifications";
-import type { Campaign, CampaignInvitation, CampaignMember, CampaignRole, MyCampaignInvitation } from "@/lib/types/Character";
+import type { Campaign, CampaignInvitation, CampaignMember, CampaignNextSession, CampaignRole, CampaignSessionItem, MyCampaignInvitation } from "@/lib/types/Character";
 import type { PlayGroup } from "@/lib/types/PlayGroup";
 
 const CAMPAIGNS = "campaigns";
@@ -82,10 +82,15 @@ async function toCampaigns(docs: WithId<Document>[]): Promise<Campaign[]> {
       status: doc.status ?? "active",
       sessionCount: doc.sessionCount ?? 0,
       ...(members ? { members, invitesByPlayers: doc.invitesByPlayers === true } : {}),
+      ...(doc.nextSession ? { nextSession: toNextSession(doc.nextSession) } : {}),
       createdAt: (doc.createdAt as Date).toISOString(),
       updatedAt: (doc.updatedAt as Date).toISOString(),
     };
   });
+}
+
+function toNextSession(raw: { startsAt: Date; endsAt: Date; place?: string }): CampaignNextSession {
+  return { startsAt: new Date(raw.startsAt).toISOString(), endsAt: new Date(raw.endsAt).toISOString(), ...(raw.place ? { place: raw.place } : {}) };
 }
 
 export async function listCampaigns(playGroupId: string): Promise<Campaign[]> {
@@ -155,7 +160,38 @@ export async function listCampaignsForUser(userId: string, options: { includeEnd
     .sort({ updatedAt: -1 })
     .limit(200)
     .toArray();
-  return (await toCampaigns(docs)).map((campaign) => ({ ...campaign, playGroupName: campaign.playGroupId ? (names.get(campaign.playGroupId) ?? "") : "" }));
+  const campaigns = await withSessionFor(await toCampaigns(docs), userId);
+  return campaigns.map((campaign) => ({ ...campaign, playGroupName: campaign.playGroupId ? (names.get(campaign.playGroupId) ?? "") : "" }));
+}
+
+/**
+ * Dans un groupe de jeu, la prochaine séance ne regarde que le MJ, les
+ * administrateurs du groupe et les joueurs qui ont posé une fiche dans la
+ * campagne : on la retire pour les autres membres. Entre amis, tous la voient.
+ */
+export async function withSessionFor<T extends Campaign>(campaigns: T[], userId: string): Promise<T[]> {
+  const hidden = campaigns.filter((campaign) => campaign.playGroupId && campaign.nextSession && campaign.gmUserId !== userId);
+  if (!hidden.length) return campaigns;
+  const groupIds = [...new Set(hidden.map((campaign) => campaign.playGroupId!))];
+  const [groups, placed] = await Promise.all([
+    db.collection("playGroups").find({ id: { $in: groupIds } }, { projection: { id: 1, members: 1 } }).toArray(),
+    ObjectId.isValid(userId)
+      ? db.collection("characters").distinct("campaignId", {
+          ownerId: new ObjectId(userId),
+          campaignId: { $in: hidden.map((campaign) => new ObjectId(campaign.id)) },
+          deleted: { $ne: true },
+          archived: { $ne: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const admin = new Set(groups.filter((group) => isGroupAdmin(group as unknown as PlayGroup, userId)).map((group) => group.id as string));
+  const seated = new Set((placed as unknown[]).map((campaignId) => String(campaignId)));
+  return campaigns.map((campaign) => {
+    if (!hidden.includes(campaign) || admin.has(campaign.playGroupId!) || seated.has(campaign.id)) return campaign;
+    const rest = { ...campaign };
+    delete rest.nextSession;
+    return rest;
+  });
 }
 
 export type CampaignInput = {
@@ -320,7 +356,14 @@ async function releasePrivateNotes(campaignId: ObjectId, authorId?: string): Pro
 export async function countCampaignSession(id: string): Promise<number> {
   const doc = await db
     .collection(CAMPAIGNS)
-    .findOneAndUpdate({ _id: new ObjectId(id) }, { $inc: { sessionCount: 1 }, $set: { updatedAt: new Date() } }, { returnDocument: "after" });
+    .findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $inc: { sessionCount: 1 }, $set: { updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  // Clore la séance efface sa date si elle a commencé ; une date déjà fixée
+  // pour la séance suivante reste.
+  await db.collection(CAMPAIGNS).updateOne({ _id: new ObjectId(id), "nextSession.startsAt": { $lte: new Date() } }, { $unset: { nextSession: "" } });
   return doc?.sessionCount ?? 0;
 }
 
@@ -699,4 +742,152 @@ export async function removeCampaignMember(id: string, byUserId: string, memberU
       console.error("Notification de retrait d'une campagne en échec", error),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// La prochaine séance : sa date, et l'agenda de ses joueurs
+// ---------------------------------------------------------------------------
+
+/** Une séance dure au plus deux jours (un week-end de jeu). */
+const NEXT_SESSION_MAX_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Les joueurs dont l'agenda montre la séance. Entre amis : tous les joueurs
+ * de la campagne, MJ compris, fiche posée ou non. Dans un groupe de jeu : le
+ * MJ et ceux qui ont posé une fiche dans la campagne, pas tout le groupe.
+ */
+export async function campaignAttendeeIds(campaign: Campaign): Promise<string[]> {
+  if (!campaign.playGroupId) return [...new Set([campaign.gmUserId, ...(campaign.members ?? []).map((member) => member.userId)])];
+  const owners = (await db
+    .collection("characters")
+    .distinct("ownerId", { campaignId: new ObjectId(campaign.id), deleted: { $ne: true }, archived: { $ne: true } })) as unknown[];
+  // `ownerId` est un ObjectId dans `characters`, une chaîne partout ailleurs.
+  const ids = [...new Set([campaign.gmUserId, ...owners.map((owner) => String(owner))])];
+  // Une fiche reste parfois rattachée après un départ du groupe : seuls ses membres comptent.
+  const group = await db.collection("playGroups").findOne({ id: campaign.playGroupId }, { projection: { "members.userId": 1 } });
+  const inGroup = new Set(((group?.members ?? []) as { userId: string }[]).map((member) => member.userId));
+  return ids.filter((id) => inGroup.has(id));
+}
+
+function formatSessionDate(iso: string): string {
+  // Les notifications s'écrivent en français, à l'heure de Paris, comme les autres.
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
+}
+
+function campaignHref(campaign: Pick<Campaign, "id" | "playGroupId">): string {
+  return campaign.playGroupId ? `/play-groups/${campaign.playGroupId}?view=characters&campaign=${campaign.id}` : `/campaigns/${campaign.id}`;
+}
+
+/** Fixe ou déplace la prochaine séance (le MJ, ou un administrateur du groupe). */
+export async function setCampaignNextSession(
+  id: string,
+  userId: string,
+  input: { startsAt: string; endsAt: string; place?: string; notify?: boolean },
+  now: Date = new Date(),
+): Promise<Campaign> {
+  const campaign = await getCampaign(id);
+  if (!campaign) throw new CampaignError("Campagne introuvable.", 404);
+  const role = await campaignRole(campaign, userId);
+  if (!role.member) throw new CampaignError("Campagne introuvable.", 404);
+  if (!role.canManage) throw new CampaignError("Seul le MJ fixe la prochaine séance.", 403);
+  if (campaign.status !== "active") throw new CampaignError("La campagne est terminée.");
+  const startsAt = new Date(input.startsAt);
+  const endsAt = new Date(input.endsAt);
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) throw new CampaignError("Date de séance invalide.");
+  if (endsAt <= startsAt) throw new CampaignError("La séance doit finir après son début.");
+  if (endsAt.getTime() - startsAt.getTime() > NEXT_SESSION_MAX_MS) throw new CampaignError("Une séance dure au plus 48 heures.");
+  if (endsAt <= now) throw new CampaignError("Cette séance serait déjà finie.");
+  const place = input.place?.trim().slice(0, 120);
+  const moved = Boolean(campaign.nextSession);
+  await db.collection(CAMPAIGNS).updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { nextSession: { startsAt, endsAt, ...(place ? { place } : {}), setById: userId, setAt: now }, updatedAt: now } },
+  );
+  const fresh = (await getCampaign(id))!;
+  const sameDate = moved && campaign.nextSession?.startsAt === fresh.nextSession?.startsAt && campaign.nextSession?.endsAt === fresh.nextSession?.endsAt;
+  const unchanged = sameDate && (campaign.nextSession?.place ?? "") === (fresh.nextSession?.place ?? "");
+  if (input.notify !== false && !unchanged) {
+    const by = displayName((await getUsersByIds([userId]))[0]) || "Le MJ";
+    const when = formatSessionDate(startsAt.toISOString());
+    const where = place ? ` (${place})` : "";
+    const title = !moved ? "Prochaine séance fixée" : sameDate ? "Séance modifiée" : "Séance déplacée";
+    const text = !moved
+      ? `${by} a fixé la prochaine séance de « ${fresh.name} » au ${when}${where}.`
+      : `${by} a changé la prochaine séance de « ${fresh.name} » : ${when}${where}.`;
+    const recipients = (await campaignAttendeeIds(fresh)).filter((attendee) => attendee !== userId);
+    await sendNotices(recipients.map((recipient) => ({ userId: recipient, title, text, link: campaignHref(fresh), failure: "Notification de séance en échec" })));
+  }
+  return fresh;
+}
+
+/** Efface la date de la prochaine séance, sans prévenir personne. */
+export async function clearCampaignNextSession(id: string, userId: string): Promise<Campaign> {
+  const campaign = await getCampaign(id);
+  if (!campaign) throw new CampaignError("Campagne introuvable.", 404);
+  const role = await campaignRole(campaign, userId);
+  if (!role.member) throw new CampaignError("Campagne introuvable.", 404);
+  if (!role.canManage) throw new CampaignError("Seul le MJ efface la prochaine séance.", 403);
+  await db.collection(CAMPAIGNS).updateOne({ _id: new ObjectId(id) }, { $unset: { nextSession: "" }, $set: { updatedAt: new Date() } });
+  return (await getCampaign(id))!;
+}
+
+/**
+ * Les séances de campagne qui croisent `[from, to]` dans l'agenda de ce
+ * joueur : celles des campagnes entre amis dont il est, et celles des
+ * campagnes de groupe dont il est le MJ ou où il a posé une fiche (et dont il
+ * est toujours membre du groupe). Une séance en cours y reste jusqu'à sa fin.
+ */
+export async function listCampaignSessionsFor(
+  userId: string,
+  range: { from: Date; to: Date; gameIds?: string[] },
+): Promise<CampaignSessionItem[]> {
+  const when = { "nextSession.endsAt": { $gte: range.from }, "nextSession.startsAt": { $lte: range.to } };
+  const games = range.gameIds?.filter((gameId) => ObjectId.isValid(gameId)).map((gameId) => new ObjectId(gameId));
+  const byGame = games ? { gameId: { $in: games } } : {};
+  const placed = (await db
+    .collection("characters")
+    .distinct("campaignId", { ownerId: ObjectId.isValid(userId) ? new ObjectId(userId) : userId, campaignId: { $exists: true }, deleted: { $ne: true }, archived: { $ne: true } })) as ObjectId[];
+  const docs = await db
+    .collection(CAMPAIGNS)
+    .find({
+      status: "active",
+      ...when,
+      ...byGame,
+      $or: [
+        { "members.userId": userId },
+        { playGroupId: { $exists: true }, gmUserId: userId },
+        ...(placed.length ? [{ playGroupId: { $exists: true }, _id: { $in: placed } }] : []),
+      ],
+    })
+    .sort({ "nextSession.startsAt": 1 })
+    .limit(50)
+    .toArray();
+  const campaigns = await toCampaigns(docs);
+  const groupIds = [...new Set(campaigns.map((campaign) => campaign.playGroupId).filter(Boolean))] as string[];
+  const groups = groupIds.length
+    ? await db.collection("playGroups").find({ id: { $in: groupIds }, "members.userId": userId }, { projection: { id: 1, name: 1 } }).toArray()
+    : [];
+  const groupNames = new Map(groups.map((group) => [group.id as string, group.name as string]));
+  const gameIds = [...new Set(campaigns.map((campaign) => campaign.gameId).filter(Boolean))].map((gameId) => new ObjectId(gameId));
+  const icons = gameIds.length ? await db.collection("games").find({ _id: { $in: gameIds } }, { projection: { icon: 1 } }).toArray() : [];
+  const iconOf = new Map(icons.map((game) => [game._id.toString(), game.icon as string | undefined]));
+  return campaigns.flatMap((campaign) => {
+    if (!campaign.nextSession) return [];
+    if (campaign.playGroupId && !groupNames.has(campaign.playGroupId)) return [];
+    const icon = campaign.gameId ? iconOf.get(campaign.gameId) : undefined;
+    return [
+      {
+        ...campaign.nextSession,
+        campaignId: campaign.id,
+        campaignName: campaign.name,
+        session: campaign.sessionCount + 1,
+        isGm: campaign.gmUserId === userId,
+        friends: campaign.friends,
+        ...(campaign.playGroupId ? { playGroupId: campaign.playGroupId, playGroupName: groupNames.get(campaign.playGroupId) } : {}),
+        ...(campaign.gameId ? { gameId: campaign.gameId, gameName: campaign.gameName, gameSlug: campaign.gameSlug } : {}),
+        ...(icon ? { gameIcon: icon } : {}),
+        href: campaignHref(campaign),
+      },
+    ];
+  });
 }

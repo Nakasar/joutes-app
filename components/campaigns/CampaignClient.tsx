@@ -17,6 +17,7 @@ import { JournalView } from "@/components/characters/journal/Journal";
 import { UserAvatar } from "@/components/campaigns/UserAvatar";
 import { CharacterChoice, type CharacterPick } from "@/components/campaigns/CharacterChoice";
 import { PlayersPanel } from "@/components/campaigns/PlayersPanel";
+import { NextSessionCard } from "@/components/campaigns/NextSessionCard";
 import type { CampaignPageData } from "@/lib/campaigns/page-data";
 
 type Member = Extract<CampaignPageData, { kind: "member" }>;
@@ -121,6 +122,8 @@ export function CampaignClient({ data, userId, initialPane }: { data: Member; us
           )}
         </div>
       </header>
+
+      <NextSessionCard campaign={campaign} canManage={role.canManage} isGm={role.isGm} onCloseSession={() => setClosing(true)} />
 
       <div role="tablist" aria-label={campaign.name} className="flex gap-1 overflow-x-auto border-b">
         {panes.map(({ value, label }) => (
