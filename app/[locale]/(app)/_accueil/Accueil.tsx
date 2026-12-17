@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { MapPin, Plus } from "lucide-react";
 
 import { Link } from "@/i18n/navigation.ts";
@@ -15,14 +15,17 @@ import {
   PuceLocalisation,
   TuileDecks,
   TuileLieux,
+  TuileQuiz,
   TuileSondage,
 } from "./Colonnes.tsx";
+import type { Locale } from "@/i18n/config.ts";
 import { SqueletteAgenda, SqueletteFil, SqueletteTuile } from "./squelettes.tsx";
 import {
   lireDirects,
   lireEcheances,
   lireJeuChoisi,
   lirePosition,
+  lireQuizAFaire,
   lireViewer,
   TYPES_CONTENU,
   type TypeContenu,
@@ -113,6 +116,15 @@ export default async function Accueil({
         </Suspense>
 
         <aside className="flex flex-col gap-9 pt-4">
+          {/*
+            Le quiz du jour d'abord : c'est la seule tuile qui expire ce soir.
+            Pas de squelette, elle ne s'affiche que s'il reste un quiz à faire.
+          */}
+          {viewer && (
+            <Suspense fallback={null}>
+              <TuileQuiz rang={3} />
+            </Suspense>
+          )}
           <Suspense fallback={<SqueletteTuile />}>
             <TuileLieux position={position} rang={0} />
           </Suspense>
@@ -142,15 +154,18 @@ async function EnTeteConnectee({
   position: ReturnType<typeof lirePosition>;
   jeu: Awaited<ReturnType<typeof lireJeuChoisi>>;
 }) {
-  const [t, evenements, directs] = await Promise.all([
+  const locale = (await getLocale()) as Locale;
+  const [t, evenements, directs, quiz] = await Promise.all([
     getTranslations("Home"),
     lireEcheances(position, jeu),
     lireDirects(position),
+    lireQuizAFaire(locale),
   ]);
 
   const morceaux = [
     evenements.length > 0 ? t("resume.evenements", { count: evenements.length }) : null,
     directs.length > 0 ? t("resume.directs", { count: directs.length }) : null,
+    quiz.length > 0 ? t("resume.quiz", { count: quiz.length }) : null,
   ].filter(Boolean);
 
   return (

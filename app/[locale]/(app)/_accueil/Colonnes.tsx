@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { Check, MapPin, Plus, Users } from "lucide-react";
+import { Check, Flame, Lightbulb, MapPin, Plus, Users } from "lucide-react";
 import { DateTime } from "luxon";
 
 import { Link } from "@/i18n/navigation.ts";
@@ -12,12 +12,14 @@ import { readOpeningState } from "@/lib/lairs/opening-hours.ts";
 import { distanceKm } from "@/lib/lairs/creation.ts";
 import { externalUrl } from "@/lib/lairs/urls.ts";
 import type { Deck } from "@/lib/types/Deck";
+import type { Locale } from "@/i18n/config.ts";
 
 import { Fiche } from "./pieces.tsx";
 import {
   lireDecksEnVedette,
   lireLieux,
   lireMesDecks,
+  lireQuizAFaire,
   lireSondageEnAttente,
   lireViewer,
   MAX_LIEUX,
@@ -32,7 +34,7 @@ import {
  * voir entre elles.
  */
 
-const POSES_COLONNE = ["rotate-[0.7deg]", "rotate-[-0.8deg]", "rotate-[0.5deg]"] as const;
+const POSES_COLONNE = ["rotate-[0.7deg]", "rotate-[-0.8deg]", "rotate-[0.5deg]", "rotate-[-0.6deg]"] as const;
 
 function TuileColonne({
   rang,
@@ -258,6 +260,100 @@ export async function TuileSondage({ rang }: { rang: number }) {
         <Link href={`/play-groups/${session.playGroupId}`}>{t("repondre", { count: votants })}</Link>
       </Button>
     </TuileColonne>
+  );
+}
+
+/**
+ * Les quiz du jour qui attendent une réponse, pour les jeux auxquels la
+ * personne est abonnée.
+ *
+ * Comme le sondage, la tuile ne s'affiche que s'il y a quelque chose à faire :
+ * un quiz déjà répondu n'a plus rien à demander ici. Les séries en cours
+ * passent devant, puisque ce sont elles qu'une journée oubliée ferait tomber.
+ */
+export async function TuileQuiz({ rang }: { rang: number }) {
+  const locale = await getLocale();
+  const [t, quiz] = await Promise.all([
+    getTranslations("Home.quiz"),
+    lireQuizAFaire(locale as Locale),
+  ]);
+
+  if (quiz.length === 0) {
+    return null;
+  }
+
+  return (
+    <TuileColonne
+      rang={rang}
+      titre={
+        <span className="flex items-center gap-2">
+          <Lightbulb className="size-[18px]" aria-hidden />
+          {t("titre")}
+        </span>
+      }
+      action={<Badge variant="secondary">{t("aFaire", { count: quiz.length })}</Badge>}
+    >
+      <ul className="flex flex-col gap-3.5">
+        {quiz.map(({ game, questions, streak }) => {
+          const gratuite = questions.find((question) => !question.expert);
+          const bonus = questions.some((question) => question.expert);
+
+          return (
+            <li key={game.id}>
+              <Link
+                href={`/games/${game.slug ?? game.id}/quizz/du-jour`}
+                className="group flex items-start gap-3"
+              >
+                <EcussonJeu icone={game.icon} nom={game.name} />
+                <span className="flex min-w-0 flex-grow flex-col gap-0.5">
+                  <span className="truncate text-sm leading-5 font-semibold tracking-tight">
+                    {game.name}
+                  </span>
+                  <span className="text-muted-foreground group-hover:text-foreground line-clamp-2 text-xs leading-4">
+                    {gratuite ? gratuite.title : t("bonusSeul")}
+                  </span>
+                  {(streak > 0 || (bonus && gratuite)) && (
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {streak > 0 && (
+                        <span className="inline-flex items-center gap-1 text-xs leading-4 font-medium text-amber-700 dark:text-amber-400">
+                          <Flame className="size-3" aria-hidden />
+                          {t("serie", { count: streak })}
+                        </span>
+                      )}
+                      {bonus && gratuite && (
+                        <Badge variant="outline" className="h-5 px-1.5 text-[11px]">
+                          {t("bonus")}
+                        </Badge>
+                      )}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </TuileColonne>
+  );
+}
+
+/** L'icône d'un jeu, ou son initiale : décorative, le nom suit. */
+function EcussonJeu({ icone, nom }: { icone?: string; nom: string }) {
+  // Une icône posée par l'admin est une URL du stockage, ou un chemin du site.
+  const source = icone?.startsWith("/") && !icone.startsWith("//") ? icone : externalUrl(icone);
+
+  return (
+    <span
+      aria-hidden
+      className="bg-muted text-muted-foreground relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-xs font-semibold"
+    >
+      {source ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={source} alt="" loading="lazy" className="absolute inset-0 size-full object-contain p-1" />
+      ) : (
+        initiales(nom)
+      )}
+    </span>
   );
 }
 

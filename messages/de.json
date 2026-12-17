@@ -197,7 +197,8 @@
     "resume": {
       "evenements": "{count, plural, one {# Event diese Woche} other {# Events diese Woche}}",
       "directs": "{count, plural, one {# Livestream läuft} other {# Livestreams laufen}}",
-      "rien": "Diese Woche steht nichts für dich an."
+      "rien": "Diese Woche steht nichts für dich an.",
+      "quiz": "{count, plural, one {# Tagesquiz offen} other {# Tagesquiz offen}}"
     },
     "jeux": {
       "legende": "Nach Spiel filtern",
@@ -271,6 +272,13 @@
       "explorer": "Erkunden",
       "modifie": "bearbeitet {quand}",
       "brouillon": "Entwurf"
+    },
+    "quiz": {
+      "titre": "Tagesquiz",
+      "aFaire": "{count, plural, one {# offen} other {# offen}}",
+      "serie": "{count, plural, one {Serie: # Tag} other {Serie: # Tage}}",
+      "bonus": "+ Expert-Bonus",
+      "bonusSeul": "Expert-Bonusfrage"
     },
     "sondage": {
       "aRepondre": "Antwort offen",

@@ -197,7 +197,8 @@
     "resume": {
       "evenements": "{count, plural, one {# événement cette semaine} other {# événements cette semaine}}",
       "directs": "{count, plural, one {# direct en cours} other {# directs en cours}}",
-      "rien": "Rien ne vous attend cette semaine."
+      "rien": "Rien ne vous attend cette semaine.",
+      "quiz": "{count, plural, one {# quiz du jour à faire} other {# quiz du jour à faire}}"
     },
     "jeux": {
       "legende": "Filtrer par jeu",
@@ -271,6 +272,13 @@
       "explorer": "Explorer",
       "modifie": "modifié {quand}",
       "brouillon": "Brouillon"
+    },
+    "quiz": {
+      "titre": "Quiz du jour",
+      "aFaire": "{count, plural, one {# à faire} other {# à faire}}",
+      "serie": "{count, plural, one {Série de # jour} other {Série de # jours}}",
+      "bonus": "+ bonus Expert",
+      "bonusSeul": "Question bonus Expert"
     },
     "sondage": {
       "aRepondre": "À répondre",

@@ -197,7 +197,8 @@
     "resume": {
       "evenements": "{count, plural, one {# evento questa settimana} other {# eventi questa settimana}}",
       "directs": "{count, plural, one {# diretta in corso} other {# dirette in corso}}",
-      "rien": "Niente in programma per te questa settimana."
+      "rien": "Niente in programma per te questa settimana.",
+      "quiz": "{count, plural, one {# quiz del giorno da fare} other {# quiz del giorno da fare}}"
     },
     "jeux": {
       "legende": "Filtra per gioco",
@@ -271,6 +272,13 @@
       "explorer": "Esplora",
       "modifie": "modificato {quand}",
       "brouillon": "Bozza"
+    },
+    "quiz": {
+      "titre": "Quiz del giorno",
+      "aFaire": "{count, plural, one {# da fare} other {# da fare}}",
+      "serie": "{count, plural, one {Serie di # giorno} other {Serie di # giorni}}",
+      "bonus": "+ bonus Expert",
+      "bonusSeul": "Domanda bonus Expert"
     },
     "sondage": {
       "aRepondre": "Da rispondere",

@@ -10,6 +10,8 @@ import { getFeaturedDecks, searchDecks } from "@/lib/db/decks.ts";
 import { getPlayGroupsForUser } from "@/lib/db/play-groups.ts";
 import { listPlayGroupSessions } from "@/lib/db/play-group-sessions.ts";
 import { readAllGames } from "@/lib/db/games-cached.ts";
+import { getPendingToday, type PendingDailyQuiz } from "@/lib/daily-quiz/service.ts";
+import type { Locale } from "@/i18n/config.ts";
 import type { Event } from "@/lib/types/Event";
 import type { Lair } from "@/lib/types/Lair";
 import type { User } from "@/lib/types/User";
@@ -323,3 +325,15 @@ export const lireSondageEnAttente = cache(
     return null;
   },
 );
+
+/**
+ * Les quiz du jour que la personne n'a pas encore faits, pour ses abonnements
+ * — voir `getPendingToday`. Lus une fois pour l'en-tête et la tuile.
+ */
+export const lireQuizAFaire = cache(async (locale: Locale): Promise<PendingDailyQuiz[]> => {
+  const viewer = await lireViewer();
+  if (!viewer) {
+    return [];
+  }
+  return (await getPendingToday(viewer.id, locale)).items;
+});
