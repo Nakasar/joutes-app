@@ -173,7 +173,7 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
       )}
       {experience && <ExperiencePanel />}
       {tabs.length > 1 && (
-        <div className="mb-4 flex gap-5 overflow-x-auto border-b" role="tablist">
+        <div className="mb-4 flex gap-5 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]" role="tablist">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -182,7 +182,7 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
               aria-selected={tab.key === (extraTab?.key ?? current?.key)}
               onClick={() => setActive(tab.key)}
               className={cn(
-                "-mb-px shrink-0 border-b-2 px-1 py-2.5 text-sm transition",
+                "shrink-0 border-b-2 px-1 py-2.5 text-sm transition",
                 tab.key === (extraTab?.key ?? current?.key) ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >

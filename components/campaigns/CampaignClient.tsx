@@ -125,7 +125,10 @@ export function CampaignClient({ data, userId, initialPane }: { data: Member; us
 
       <NextSessionCard campaign={campaign} canManage={role.canManage} isGm={role.isGm} onCloseSession={() => setClosing(true)} />
 
-      <div role="tablist" aria-label={campaign.name} className="flex gap-1 overflow-x-auto border-b">
+      {/* Le trait sous les onglets est une ombre intérieure et non une bordure : un
+          onglet qui débordait d'un pixel dessus faisait apparaître, sous Windows,
+          une barre de défilement verticale. */}
+      <div role="tablist" aria-label={campaign.name} className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]">
         {panes.map(({ value, label }) => (
           <button
             key={value}
@@ -133,7 +136,7 @@ export function CampaignClient({ data, userId, initialPane }: { data: Member; us
             role="tab"
             aria-selected={pane === value}
             onClick={() => setPane(value)}
-            className={cn("-mb-px min-h-10 shrink-0 border-b-2 px-3 text-sm", pane === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
+            className={cn("min-h-10 shrink-0 border-b-2 px-3 text-sm", pane === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
           >
             {label}
           </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { DateTime } from "luxon";
 import {
@@ -23,6 +23,22 @@ import {
   type JournalNote,
 } from "@/lib/types/Journal";
 import { useJournal } from "./JournalContext";
+
+/**
+ * Une zone de note grandit avec son texte, jusqu'à la moitié de l'écran :
+ * avec deux lignes fixes, on écrivait dans une fente, barre de défilement
+ * comprise. Au-delà de la moitié, elle défile.
+ */
+function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string) {
+  useLayoutEffect(() => {
+    const field = ref.current;
+    if (!field) return;
+    field.style.height = "auto";
+    const max = Math.round(window.innerHeight / 2);
+    field.style.height = `${Math.min(field.scrollHeight + 2, max)}px`;
+    field.style.overflowY = field.scrollHeight + 2 > max ? "auto" : "hidden";
+  }, [ref, value]);
+}
 
 /** Les étiquettes qu'un joueur choisit ; le résumé de séance est au MJ. */
 const PLAYER_KINDS = JOURNAL_KINDS.filter((kind) => kind !== "recap");
@@ -152,6 +168,7 @@ export function NoteComposer({
   const { draft, setDraft, save, saving, source, page, noteRequest } =
     useJournal();
   const area = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(area, draft.text);
   const seen = useRef(noteRequest);
   // Plusieurs compositeurs peuvent être montés à la fois (panneau caché, feuille de note).
   const fieldId = useId();
@@ -194,7 +211,7 @@ export function NoteComposer({
         ref={area}
         id={fieldId}
         value={draft.text}
-        rows={2}
+        rows={4}
         maxLength={4000}
         placeholder={
           inCampaign ? t("placeholderCampaign") : t("placeholderNotebook")
@@ -213,7 +230,7 @@ export function NoteComposer({
             event.currentTarget.blur();
           }
         }}
-        className="min-h-11 w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+        className="min-h-24 w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
       <div
         role="group"
@@ -298,6 +315,8 @@ export function NoteCard({ note, label }: { note: JournalNote; label?: string })
   const when = useWhen();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(note.text);
+  const editArea = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(editArea, text);
   const [moving, setMoving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const mine = !page?.viewerId || note.authorId === page.viewerId;
@@ -352,13 +371,14 @@ export function NoteCard({ note, label }: { note: JournalNote; label?: string })
             {t("edit")}
           </label>
           <textarea
+            ref={editArea}
             id={`edit-${note.id}`}
             value={text}
             autoFocus
-            rows={3}
+            rows={4}
             maxLength={4000}
             onChange={(event) => setText(event.target.value)}
-            className="w-full resize-y rounded-md border bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full resize-none rounded-md border bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <div className="flex flex-wrap justify-end gap-2">
             <Button

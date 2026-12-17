@@ -418,12 +418,6 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
-                        <Link href="/campaigns" className="flex w-full cursor-pointer">
-                          <UsersRound className="mr-2 h-4 w-4" />
-                          <span>{t('menu.Campaigns')}</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
                         <Link href="/wishlists" className="flex w-full cursor-pointer">
                           <Heart className="mr-2 h-4 w-4" />
                           <span>{t('menu.Wishlists')}</span>
@@ -489,6 +483,12 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                         <Link href="/play-groups" className="flex w-full cursor-pointer">
                           <Users className="mr-2 h-4 w-4" />
                           <span>{t('menu.PlayGroups')}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/campaigns" className="flex w-full cursor-pointer">
+                          <UsersRound className="mr-2 h-4 w-4" />
+                          <span>{t('menu.Campaigns')}</span>
                         </Link>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -601,12 +601,6 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                         <Link href="/characters" className="flex w-full cursor-pointer">
                           <ScrollText className="mr-2 h-4 w-4" />
                           <span>{t('menu.Characters')}</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/campaigns" className="flex w-full cursor-pointer">
-                          <UsersRound className="mr-2 h-4 w-4" />
-                          <span>{t('menu.Campaigns')}</span>
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
@@ -866,12 +860,6 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                     </Link>
                   </Button>
                   <Button variant="ghost" asChild className="w-full justify-start">
-                    <Link href="/campaigns" onClick={() => setMobileMenuOpen(false)}>
-                      <UsersRound className="mr-2 h-4 w-4" />
-                      {t('menu.Campaigns')}
-                    </Link>
-                  </Button>
-                  <Button variant="ghost" asChild className="w-full justify-start">
                     <Link href="/wishlists" onClick={() => setMobileMenuOpen(false)}>
                       <Heart className="mr-2 h-4 w-4" />
                       {t('menu.Wishlists')}
@@ -903,8 +891,8 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                   </Button>
                 </div>
               )}
-              {/* Même regroupement que la barre : amis et groupes de jeu sous
-                  un seul intitulé, pour que les deux navigations racontent la
+              {/* Même regroupement que la barre : amis, groupes de jeu et campagnes
+                  sous un seul intitulé, pour que les deux navigations racontent la
                   même chose. */}
               {session && (
                 <>
@@ -927,6 +915,12 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                     <Link href="/play-groups" onClick={() => setMobileMenuOpen(false)}>
                       <Users className="mr-2 h-4 w-4" />
                       {t('menu.PlayGroups')}
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" asChild className="justify-start">
+                    <Link href="/campaigns" onClick={() => setMobileMenuOpen(false)}>
+                      <UsersRound className="mr-2 h-4 w-4" />
+                      {t('menu.Campaigns')}
                     </Link>
                   </Button>
                 </>
