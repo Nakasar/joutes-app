@@ -10,6 +10,12 @@ import {
   listPenalties,
 } from "@/lib/db/tournaments.ts";
 import { getTournamentLeagueContext } from "@/lib/leagues/tournament-results.ts";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth.ts";
+import { canAnalyzeDeckListImages } from "@/lib/games/deck-image-access.ts";
+import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
+import { isDeckCheckGame } from "@/lib/deck-check/games.ts";
+import { listDeckChecks } from "@/lib/db/deck-checks.ts";
 import { loadOrganizerContext } from "../../organizerContext.ts";
 import {
   PlayerSheet,
@@ -36,7 +42,7 @@ async function OrganizerPlayerSheetPageSection({ params }: { params: Params }) {
   const player = await getPlayerById(tournamentId, playerId);
   if (!player) notFound();
 
-  const [penalties, notes, matches, standings, featAwards, league, t] = await Promise.all([
+  const [penalties, notes, matches, standings, featAwards, league, t, deckCheck] = await Promise.all([
     listPenalties(tournamentId, playerId),
     listNotes(tournamentId, playerId),
     listMatchesByTournament(tournamentId),
@@ -44,6 +50,7 @@ async function OrganizerPlayerSheetPageSection({ params }: { params: Params }) {
     listFeatAwards(tournamentId, { playerId }),
     getTournamentLeagueContext(tournament),
     getTranslations("Tournaments"),
+    loadDeckCheck(tournament.gameId, tournamentId, playerId),
   ]);
 
   const nameOf = (id: string) =>
@@ -139,6 +146,34 @@ async function OrganizerPlayerSheetPageSection({ params }: { params: Params }) {
         roundNumber: a.roundNumber,
         createdAt: a.createdAt.toISOString(),
       }))}
+      deckCheckHref={deckCheck.href}
+      deckChecks={deckCheck.checks}
     />
   );
+}
+
+/**
+ * Le deck check par photo, réservé aux administrateurs : son entrée et les
+ * contrôles déjà enregistrés. Rien n'est lu pour les autres.
+ */
+async function loadDeckCheck(gameId: string | undefined, tournamentId: string, playerId: string) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!gameId || !canAnalyzeDeckListImages(session?.user.email)) return { href: null, checks: [] };
+  const game = await readGameBySlugOrId(gameId);
+  if (!game || !isDeckCheckGame(game.slug)) return { href: null, checks: [] };
+  const checks = await listDeckChecks(tournamentId, playerId);
+  return {
+    href: `/games/${game.slug}/deck-check?tournament=${tournamentId}&player=${playerId}`,
+    checks: checks.map((check) => ({
+      id: check.id,
+      createdAt: check.createdAt.toISOString(),
+      conform: check.conform,
+      missing: check.missing,
+      extra: check.extra,
+      doubts: check.doubts,
+      photoCount: check.photoCount,
+      corrections: check.corrections,
+      discrepancies: check.discrepancies,
+    })),
+  };
 }
