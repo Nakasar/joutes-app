@@ -2298,7 +2298,8 @@
         "eyebrow": "Atelier du joueur",
         "badges": {
           "database": "Base de données",
-          "competitive": "Tendance tournois"
+          "competitive": "Tendance tournois",
+          "admin": "Admins"
         },
         "filters": {
           "all": "Tous",

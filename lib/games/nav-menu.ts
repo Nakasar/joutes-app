@@ -81,6 +81,8 @@ export type GameToolKey =
   | "decks"
   | "meta"
   | "deckChecker"
+  /** Deck check par photo : réservé aux admins, montré seulement dans l'atelier de la fiche. */
+  | "deckCheck"
   | "cubes"
   | "play"
   | "tournaments"
