@@ -165,7 +165,11 @@ export async function translateQuestion(
   ]);
   const system = [
     `Translate this trading card game rules question from ${localeLabels[question.originalLang]} to ${localeLabels[lang]}. Keep the Markdown and keep the same number of parts and options in the same order. For correctText, keep the "|" separators between accepted answers. Return null where the source has null.`,
-    `Card names are never translated: keep them exactly as written, with their square brackets when they have some, and also where they appear without brackets (in the title for instance).${cardNames.length > 0 ? ` The card names in this question: ${cardNames.join("; ")}.` : ""} Other bracketed texts are keywords: translate their name with the official vocabulary below and keep the brackets and their value.`,
+    `Card names are never translated: keep them exactly as written, with their square brackets when they have some, and also where they appear without brackets (in the title for instance).${cardNames.length > 0 ? ` The card names in this question: ${cardNames.join("; ")}.` : ""}${
+      vocabulary
+        ? " Other bracketed texts are keywords: translate their name with the official vocabulary below and keep the brackets and their value."
+        : " Keep every other bracketed text (keywords) exactly as it is."
+    }`,
     vocabulary ||
       "Use the official rules vocabulary of the game in the target language when you know it, and keep a term in the source language rather than inventing a translation.",
   ].join("\n\n");
