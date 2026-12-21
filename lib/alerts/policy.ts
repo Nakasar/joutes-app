@@ -18,6 +18,8 @@ export function isExpectedError(error: unknown): boolean {
   if (name === "AbortError" || name === "ResponseAborted") return true;
   // L'écran « utilisez votre clé » remplace la page : rien n'est en panne.
   if (name === "AdminPasskeyRequired") return true;
+  // Un visiteur refusé n'est pas une panne : un robot sur `/admin` déclencherait tout.
+  if (name === "AccessDenied") return true;
   // Un onglet resté ouvert pendant un déploiement rappelle une action disparue.
   return typeof message === "string" && /^(aborted|Failed to find Server Action)/.test(message);
 }

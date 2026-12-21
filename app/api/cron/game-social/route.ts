@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from "next/server";
 
 import { refreshGameSocialPosts } from "@/lib/social/game-social";
@@ -24,5 +25,5 @@ export const maxDuration = 300;
 export const GET = cronRoute("game-social", async () => {
   const report = await refreshGameSocialPosts();
 
-  return NextResponse.json({ ok: true, ...report });
+  return NextResponse.json({ ok: batchOk({ done: report.accounts - report.failed, failed: report.failed }), ...report });
 });

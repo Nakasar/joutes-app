@@ -8,6 +8,12 @@ import { localizedAlternates } from "@/lib/seo/alternates.ts";
  * Pas dans le layout : `alternates` s'hérite, et une page qui l'oublierait se
  * déclarerait copie de l'accueil. Une page privée n'en a pas besoin.
  */
-export async function pageAlternates(path: string) {
-  return localizedAlternates(path, await getLocale());
+export async function pageAlternates(path: string, translated?: readonly string[]) {
+  return localizedAlternates(path, await getLocale(), translated);
+}
+
+/** L'adresse d'une page d'une liste : la première n'a pas de paramètre, les suivantes sont des pages à part entière. */
+export function pagedPath(path: string, page: string | string[] | undefined): string {
+  const number = Number(Array.isArray(page) ? page[0] : page);
+  return Number.isInteger(number) && number > 1 ? `${path}?page=${number}` : path;
 }

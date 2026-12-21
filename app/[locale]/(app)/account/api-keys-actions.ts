@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@/lib/auth.ts";
+import { mustUsePasskeyFirst } from "@/lib/admin/second-factor.ts";
 import { headers } from "next/headers";
 import { createApiKey, getUserApiKeys, revokeApiKey } from "@/lib/db/api-keys.ts";
 import { redirect } from "next/navigation";
@@ -14,6 +15,10 @@ export async function createUserApiKey(name: string): Promise<{ success: boolean
     
     if (!session?.user?.id) {
       return { success: false, error: "Non authentifié" };
+    }
+
+    if (await mustUsePasskeyFirst(session)) {
+      return { success: false, error: "Connectez-vous d'abord avec votre clé de connexion" };
     }
 
     if (!name.trim()) {

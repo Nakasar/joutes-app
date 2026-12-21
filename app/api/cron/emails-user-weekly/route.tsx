@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from 'next/server';
 import {ObjectId} from "mongodb";
 import db from "@/lib/mongodb";
@@ -107,7 +108,7 @@ export const GET = cronRoute("emails-user-weekly", async () => {
     }
     await flush();
 
-    return NextResponse.json({ ok: true, ...counts });
+    return NextResponse.json({ ok: batchOk({ done: counts.sent, failed: counts.failed }), ...counts });
   } catch (error) {
     console.error("Erreur lors de l'envoi des emails hebdomadaires aux utilisateurs :", error);
     return NextResponse.json({

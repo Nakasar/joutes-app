@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { isAdmin } from "@/lib/config/admins";
 import { isAdminSession, lacksPasskey } from "@/lib/admin/second-factor";
+import { AccessDenied } from "@/lib/errors/access-denied";
 import { headers } from "next/headers";
 import { getLairById } from "@/lib/db/lairs";
 
@@ -18,7 +19,7 @@ export async function requireAdmin() {
   });
 
   if (!session?.user?.email || !isAdmin(session.user.email)) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
   }
   if (await lacksPasskey(session)) {
     throw new AdminPasskeyRequired();
@@ -47,7 +48,7 @@ export async function requireAdminOrOwner(lairId: string) {
   });
 
   if (!session?.user?.email && !session?.user?.id) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
   }
 
   // Vérifier si l'utilisateur est admin
@@ -64,7 +65,7 @@ export async function requireAdminOrOwner(lairId: string) {
 
   const isOwner = session.user.id && lair.owners.includes(session.user.id);
   if (!isOwner) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
   }
 
   return session;

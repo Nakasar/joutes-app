@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { content } = await getDocument();
 
   return {
-    alternates: await pageAlternates("/privacy"),
+    alternates: await pageAlternates("/privacy", ["fr", "en"]),
     title: content.meta.title,
     description: content.meta.description,
     keywords: content.meta.keywords,

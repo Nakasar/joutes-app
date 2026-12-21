@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { content } = await getDocument();
 
   return {
-    alternates: await pageAlternates("/cgu"),
+    alternates: await pageAlternates("/cgu", ["fr", "en"]),
     title: content.meta.title,
     description: content.meta.description,
     keywords: content.meta.keywords,

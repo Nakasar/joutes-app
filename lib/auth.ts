@@ -12,7 +12,7 @@ import { getOwnBadges, NO_BADGES } from "@/lib/db/user-badges";
 import { ensureUserTag, getUserDisplayAvatar, refreshDiscordImage } from "@/lib/db/users";
 import {customAlphabet} from "nanoid";
 import { isAdmin } from "@/lib/config/admins";
-import { lacksPasskey } from "@/lib/admin/second-factor";
+import { mustUsePasskeyFirst } from "@/lib/admin/second-factor";
 import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const generateOTP = customAlphabet("0123456789", 6);
@@ -195,10 +195,13 @@ async function accountDecorations(userId: string) {
   return { badges, avatar };
 }
 
-const PASSKEY_CHANGES = new Set([
+const PASSKEY_FIRST = new Set([
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
   "/passkey/delete-passkey",
+  // Autoriser un assistant lui ouvre `/mcp`, outils d'administration compris.
+  "/oauth2/authorize",
+  "/oauth2/consent",
 ]);
 
 export const auth = betterAuth({
@@ -345,13 +348,14 @@ export const auth = betterAuth({
   },
   hooks: {
     /**
-     * Ajouter ou retirer une clé à un compte d'administration demande d'être
+     * Ajouter ou retirer une clé à un compte d'administration, ou lui relier un
+     * assistant, demande d'être
      * entré avec une clé : sinon un code volé suffirait à s'en fabriquer une.
      */
     before: createAuthMiddleware(async (ctx) => {
-      if (!PASSKEY_CHANGES.has(ctx.path)) return;
+      if (!PASSKEY_FIRST.has(ctx.path)) return;
       const current = await getSessionFromCtx(ctx);
-      if (current && isAdmin(current.user.email) && (await lacksPasskey({ user: current.user, session: { withPasskey: current.session.withPasskey } }))) {
+      if (current && (await mustUsePasskeyFirst({ user: current.user, session: { withPasskey: current.session.withPasskey } }))) {
         throw new APIError("FORBIDDEN", { message: "Connectez-vous d'abord avec votre clé de connexion" });
       }
     }),

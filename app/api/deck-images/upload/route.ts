@@ -27,7 +27,7 @@ import {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const session = await auth.api.getSession({ headers: await headers() });
 
-  if (!canAnalyzeDeckListImages(session?.user.email)) {
+  if (!(await canAnalyzeDeckListImages(session))) {
     return NextResponse.json({ error: "Permission refusée" }, { status: 403 });
   }
 

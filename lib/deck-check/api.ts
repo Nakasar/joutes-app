@@ -27,7 +27,7 @@ export async function deckCheckRoute(
   if (!session?.user) {
     return refusal("Connexion requise", 401);
   }
-  if (!canAnalyzeDeckListImages(session.user.email)) {
+  if (!(await canAnalyzeDeckListImages(session))) {
     return refusal("Réservé aux administrateurs", 403);
   }
   if (paid && (await isRateLimited(RATE_LIMITS.deckCheck, `user:${session.user.id}`))) {

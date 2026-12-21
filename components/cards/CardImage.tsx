@@ -61,7 +61,7 @@ export default function CardImage({
   fullSize = false,
   onError,
 }: Props) {
-  const url = fullSize ? src : cardImageSrc(src, CARD_THUMBNAIL_WIDTH);
+  const url = fullSize || !src ? src : cardImageSrc(src, CARD_THUMBNAIL_WIDTH);
 
   if (!isLandscapeCard(orientation)) {
     return <img src={url} alt={alt} title={title} loading={loading} className={className} onError={onError} />;

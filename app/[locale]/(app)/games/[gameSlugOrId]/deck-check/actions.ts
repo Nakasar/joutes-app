@@ -21,7 +21,7 @@ import { getPlayerById, requireTournament, updateDecklist } from "@/lib/db/tourn
  */
 async function requireDeckChecker(): Promise<string> {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user || !canAnalyzeDeckListImages(session.user.email)) {
+  if (!session?.user || !(await canAnalyzeDeckListImages(session))) {
     throw new Error("Réservé aux administrateurs");
   }
   return session.user.id;

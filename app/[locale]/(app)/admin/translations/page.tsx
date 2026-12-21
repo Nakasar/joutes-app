@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { ObjectId } from "mongodb";
 import { Link } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
@@ -30,6 +31,8 @@ export default async function AdminTranslationsPage({
   searchParams: Promise<{ gameId?: string; lang?: string; state?: string; set?: string; q?: string; cardId?: string }>;
 }) {
   const params = await searchParams;
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
   const context = await resolveTranslationContext(params.gameId, params.lang);
   const { game, lang } = context;
   const state = parseFilter(params.state);

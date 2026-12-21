@@ -84,7 +84,7 @@ async function DeckCheckBody({ params, searchParams }: { params: GameParams; sea
   if (!game || !isDeckCheckGame(game.slug)) {
     return <p className="text-muted-foreground">{t("unsupported")}</p>;
   }
-  if (!canAnalyzeDeckListImages(session?.user.email)) {
+  if (!(await canAnalyzeDeckListImages(session))) {
     return <p className="text-muted-foreground">{t("adminOnly")}</p>;
   }
 

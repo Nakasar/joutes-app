@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { connection } from "next/server";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -14,6 +15,8 @@ export default async function AdminSettingsPage() {
   // Le pilote Mongo touche à l'horloge en chemin, ce qu'un prérendu ne sait
   // pas figer — même raison qu'ailleurs dans l'administration.
   await connection();
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
 
   const setting = await readAppSetting(DECK_IMAGE_MODEL_SETTING_KEY);
 

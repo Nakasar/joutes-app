@@ -186,3 +186,16 @@ export function pickSuccessor<T extends { userId: string; role?: string; joinedA
   const oldest = [...candidates].sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime())[0];
   return oldest?.userId ?? null;
 }
+
+/**
+ * L'arbitre à qui confier un tournoi que son seul organisateur quitte, ou
+ * `null` s'il reste un organisateur ou s'il n'y a pas d'arbitre.
+ */
+export function pickOrganizer(
+  tournament: { createdBy?: string; organizerIds?: readonly string[]; judgeIds?: readonly string[] },
+  leavingId: string,
+): string | null {
+  const organizers = [tournament.createdBy, ...(tournament.organizerIds ?? [])];
+  if (organizers.some((id) => id && id !== leavingId)) return null;
+  return tournament.judgeIds?.find((id) => id !== leavingId) ?? null;
+}

@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const ERASED = ["identity", "content", "messages", "events"] as const;
 const KEPT = ["tournaments", "comments", "groups", "lairs"] as const;
-const BEFORE = ["patreon", "export", "final"] as const;
+const BEFORE = ["patreon", "tournaments", "export", "final"] as const;
 
 export default async function DeleteAccountPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

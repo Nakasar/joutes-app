@@ -15,4 +15,7 @@ export const routing = defineRouting({
   locales,
   defaultLocale,
   localePrefix: "as-needed",
+  // Les pages publiques posent leurs `hreflang` elles-mêmes (`pageAlternates`) :
+  // l'en-tête automatique en annoncerait aussi pour celles qui n'existent qu'en français.
+  alternateLinks: false,
 });

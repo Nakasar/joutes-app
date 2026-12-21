@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from "next/server";
 import { drainPushJobs } from "@/lib/push/dispatch";
 import { getNotificationById } from "@/lib/db/notifications";
@@ -22,7 +23,7 @@ export const maxDuration = 300;
 export const GET = cronRoute("push-dispatch", async () => {
   try {
     const { processed, failed } = await drainPushJobs(getNotificationById);
-    return NextResponse.json({ ok: true, processed, failed });
+    return NextResponse.json({ ok: batchOk({ done: processed, failed }), processed, failed });
   } catch (error) {
     console.error("[push] dépilage échoué", error);
     return NextResponse.json({ ok: false, error: "Dépilage impossible" }, { status: 500 });

@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { countAchievementHolders, getAllAchievements } from "@/lib/db/achievements.ts";
 import { Medal } from "@/components/achievements/Medal.tsx";
 import { ACHIEVEMENT_FAMILIES, ACHIEVEMENT_FAMILY_KEYS, RANK_LABELS, familyOf } from "@/lib/achievements/model.ts";
@@ -14,6 +15,8 @@ export default async function AdminAchievementsPage() {
   // Le pilote Mongo touche à l'horloge en chemin, ce qu'un prérendu ne sait
   // pas figer. Vérifié en le retirant : la route redevient bloquante.
   await connection();
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
   const [all, holders] = await Promise.all([getAllAchievements(), countAchievementHolders()]);
   // Par famille, puis les automatiques avant les manuels : l'ordre où on les cherche.
   const achievements = [...all].sort(

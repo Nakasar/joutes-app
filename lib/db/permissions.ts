@@ -1,3 +1,4 @@
+import { AccessDenied } from '@/lib/errors/access-denied';
 import 'server-only';
 
 import db from "@/lib/mongodb";
@@ -33,7 +34,7 @@ export async function requirePermission(permission: string) {
     return true;
   }
 
-  throw new Error('Not authorized.');
+  throw new AccessDenied('Not authorized.');
 }
 
 export async function hasPermission(permission: string) {

@@ -1,3 +1,5 @@
+import {getUserById} from "@/lib/db/users";
+import {canSeeLair} from "@/lib/lairs/can-see";
 import {REST, type RawFile} from "@discordjs/rest";
 import {
   APIApplicationCommandAutocompleteInteraction,
@@ -172,6 +174,17 @@ async function handleModalSubmitInteraction(interaction: APIModalSubmitInteracti
   return NextResponse.json({success: true}, {status: 200});
 }
 
+/**
+ * Le lieu d'un tableau, si la personne qui le demande a le droit de le voir : un
+ * tableau publie tout l'agenda du lieu dans un salon.
+ */
+async function readBoardLair(lairId: string, discordUserId: string | undefined) {
+  const lair = await getLairById(lairId);
+  if (!lair?.isPrivate) return lair;
+  const userId = await findLinkedJoutesUserId(discordUserId);
+  return canSeeLair(lair, userId ? await getUserById(userId.toString()) : null) ? lair : null;
+}
+
 async function handleModifyEventBoardModalSubmit(interaction: APIModalSubmitInteraction) {
   const discordUserId = interaction.user?.id || interaction.member?.user?.id;
   const boardId = interaction.data.custom_id.split('modify-events-board-')[1];
@@ -231,7 +244,7 @@ async function handleModifyEventBoardModalSubmit(interaction: APIModalSubmitInte
       return NextResponse.json({success: true}, {status: 200});
     }
 
-    const lair = await getLairById(lairId);
+    const lair = await readBoardLair(lairId, discordUserId);
     if (!lair) {
       await rest.patch(
         Routes.webhookMessage(
@@ -1335,7 +1348,7 @@ async function handleEventsBoardCommand(interaction: APIChatInputApplicationComm
     return NextResponse.json({success: true}, {status: 200});
   }
 
-  const lair = await getLairById(lairId)
+  const lair = await readBoardLair(lairId, interaction.member?.user?.id ?? interaction.user?.id)
   if (!lair || !game) {
     await rest.patch(
       Routes.webhookMessage(

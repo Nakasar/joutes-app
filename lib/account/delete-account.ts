@@ -18,17 +18,21 @@ import { deletePlayGroup, removePlayGroupMember } from "@/lib/db/play-groups";
 import { deleteSellListsForPlayGroup } from "@/lib/db/sell-lists";
 import { deleteWishlistsForPlayGroup } from "@/lib/db/wishlists";
 import { blobFolderFor } from "@/lib/library/model";
-import { DELETED_ACCOUNT_NAME, DELETED_COLLECTIONS, deletedAccountEmail, pickSuccessor } from "./deletion-plan";
+import { importFolderFor } from "@/lib/sheets/import-upload";
+import { DELETED_ACCOUNT_NAME, DELETED_COLLECTIONS, deletedAccountEmail, pickOrganizer, pickSuccessor } from "./deletion-plan";
 
 /**
  * Suppression d'un compte par son propriétaire. Définitive et immédiate.
  *
  * Ce qui part et ce qui reste est dit dans `deletion-plan.ts`. L'ordre compte :
- * les contenus d'abord, le document du compte et ses sessions en dernier. Une
- * panne au milieu laisse la personne connectée, libre de recommencer, et chaque
- * étape supporte d'être rejouée.
+ * les contenus et leurs fichiers d'abord, le document du compte en dernier. Une
+ * panne au milieu laisse la personne libre de recommencer (au pire en se
+ * reconnectant), et chaque étape supporte d'être rejouée.
  */
 export type DeleteAccountResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ADMIN" };
+
+/** Les codes que better-auth envoie par e-mail : `<type>-otp-<adresse>`. */
+const OTP_TYPES = ["sign-in", "email-verification", "forget-password", "change-email"];
 
 type StoredUser = {
   _id: ObjectId;
@@ -57,6 +61,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   await leaveLairs(userId);
   await deleteOwnedContent(userId, me);
   await leaveEvents(userId, me);
+  await handOverTournaments(userId);
   await anonymiseTournaments(userId, me, user);
 
   await db.collection("user").updateMany({ friends: me }, { $pull: { friends: me } } as Document);
@@ -67,7 +72,15 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     await db.collection(collection).deleteMany({ $or: fields.map((field) => ({ [field]: me })) });
   }
 
-  if (user.email) await db.collection("verification").deleteMany({ identifier: { $regex: escapeForRegex(user.email) } });
+  if (user.email) {
+    const email = user.email.toLowerCase();
+    await db.collection("verification").deleteMany({ identifier: { $in: OTP_TYPES.map((type) => `${type}-otp-${email}`) } });
+  }
+
+  // Avant de marquer le compte : une fois `deletedAt` écrit, plus personne ne
+  // peut relancer la suppression pour finir ce qui aurait échoué ici.
+  await deleteOwnFiles(userId);
+  await db.collection("session").deleteMany({ userId: me });
 
   await db.collection("user").replaceOne(
     { _id },
@@ -91,14 +104,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       deletedAt: new Date(),
     },
   );
+  // Une connexion ouverte pendant l'effacement ne survit pas non plus.
   await db.collection("session").deleteMany({ userId: me });
-
-  await deleteFiles(userId);
   return { ok: true };
-}
-
-function escapeForRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Ses groupes passent à quelqu'un d'autre ; un groupe où il n'y a plus personne disparaît. */
@@ -111,12 +119,7 @@ async function handOverGroups(userId: string): Promise<void> {
   for (const group of groups) {
     const successor = pickSuccessor(group.members ?? [], userId);
     if (!successor) {
-      await deletePlayGroup(group.id);
-      await Promise.all([
-        deleteWishlistsForPlayGroup(group.id),
-        deleteSellListsForPlayGroup(group.id),
-        deletePlayGroupSessions(group.id),
-      ]);
+      await deleteEmptyGroup(group.id, userId);
       continue;
     }
     if (group.ownerId === userId) {
@@ -136,6 +139,23 @@ async function handOverGroups(userId: string): Promise<void> {
   await db
     .collection("playGroupSessions")
     .updateMany({ "slots.voterIds": userId }, { $pull: { "slots.$[].voterIds": userId } } as Document);
+}
+
+/** Le groupe part en dernier : tant qu'il existe, un nouvel essai retrouve ce qu'il possède. */
+async function deleteEmptyGroup(groupId: string, userId: string): Promise<void> {
+  // La dernière personne du groupe en devient propriétaire : supprimer une campagne le demande.
+  await db.collection("playGroups").updateOne({ id: groupId, "members.userId": userId }, { $set: { ownerId: userId, "members.$.role": "owner" } });
+  const campaigns = await db.collection("campaigns").find({ playGroupId: groupId }, { projection: { _id: 1 } }).toArray();
+  for (const campaign of campaigns) await deleteCampaign(campaign._id.toString(), userId);
+
+  const owner = ObjectId.isValid(groupId) ? { $in: [groupId, new ObjectId(groupId)] } : groupId;
+  for (const collection of ["collection-cards", "collection-products", "collection-values"]) {
+    await db.collection(collection).deleteMany({ playGroupId: owner });
+  }
+  await db.collection("collection-loans").deleteMany({ ownerId: owner, ownerType: "playGroup" });
+  await Promise.all([deleteWishlistsForPlayGroup(groupId), deleteSellListsForPlayGroup(groupId), deletePlayGroupSessions(groupId)]);
+  await deleteFolder(`play-groups/${groupId}/`);
+  await deletePlayGroup(groupId);
 }
 
 /** Ses campagnes entre amis : un autre joueur devient MJ, ou la campagne part avec le dernier. */
@@ -176,6 +196,7 @@ async function leaveLairs(userId: string): Promise<void> {
     if (lair.isPrivate && (lair.owners ?? []).every((owner) => owner === userId)) {
       await deleteEventsByLairId(id);
       await db.collection("user").updateMany({ lairs: id }, { $pull: { lairs: id } } as Document);
+      await deleteFolder(`lairs/${id}/`);
       await deleteLair(id);
     } else {
       await removeOwnerFromLair(id, userId);
@@ -189,7 +210,10 @@ async function deleteOwnedContent(userId: string, me: Document): Promise<void> {
 
   // Un deck importé pour la méta appartient au tournoi dont il vient, pas à
   // la personne qui a lancé l'import.
-  for (const id of await idsOf("decks", { playerId: userId, "meta.imported": { $ne: true } })) await deleteDeck(id.toString(), userId);
+  for (const id of await idsOf("decks", { playerId: userId, "meta.imported": { $ne: true } })) {
+    await deleteFolder(`decks/${id.toString()}/`);
+    await deleteDeck(id.toString(), userId);
+  }
   await db.collection("decks").updateMany({ favoritedBy: userId }, { $pull: { favoritedBy: userId } } as Document);
 
   const characters = await db.collection("characters").find({ ownerId: me }).toArray();
@@ -219,6 +243,19 @@ async function deleteOwnedContent(userId: string, me: Document): Promise<void> {
 
   // Ce qu'il a prêté part avec sa collection ; ce qu'on lui a prêté reste noté chez le prêteur.
   await db.collection("collection-loans").deleteMany({ ownerId: me, ownerType: "user" });
+  // Le nom de l'emprunteur est aussi recopié sur l'exemplaire prêté.
+  const borrowed = await db
+    .collection("collection-loans")
+    .find({ borrowerUserId: me, returnedAt: null }, { projection: { entryId: 1 } })
+    .toArray();
+  for (const collection of ["collection-cards", "collection-products"]) {
+    await db
+      .collection(collection)
+      .updateMany(
+        { _id: { $in: borrowed.map((loan) => loan.entryId as ObjectId) }, borrowedBy: { $exists: true } },
+        { $set: { borrowedBy: DELETED_ACCOUNT_NAME } },
+      );
+  }
   await db
     .collection("collection-loans")
     .updateMany({ borrowerUserId: me }, { $set: { borrowerName: DELETED_ACCOUNT_NAME }, $unset: { borrowerUserId: "" } });
@@ -237,6 +274,8 @@ async function leaveEvents(userId: string, me: Document): Promise<void> {
     {
       $pull: { participants: userId },
       $unset: { [`participantRegistrations.${userId}`]: "", [`participantRegisteredAt.${userId}`]: "" },
+      // Le panneau Discord affiche le nombre d'inscrits.
+      $set: { boardsNeedsUpdate: true },
     } as Document,
   );
   await db
@@ -250,6 +289,21 @@ async function leaveEvents(userId: string, me: Document): Promise<void> {
   }
 }
 
+/** Un tournoi pas encore terminé qu'il était seul à organiser revient à un arbitre, s'il y en a un. */
+async function handOverTournaments(userId: string): Promise<void> {
+  const tournaments = await db
+    .collection<{ createdBy?: string; organizerIds?: string[]; judgeIds?: string[] }>("tournaments")
+    .find(
+      { status: { $ne: "completed" }, $or: [{ createdBy: userId }, { organizerIds: userId }] },
+      { projection: { createdBy: 1, organizerIds: 1, judgeIds: 1 } },
+    )
+    .toArray();
+  for (const tournament of tournaments) {
+    const successor = pickOrganizer(tournament, userId);
+    if (successor) await db.collection("tournaments").updateOne({ _id: tournament._id }, { $addToSet: { organizerIds: successor } } as Document);
+  }
+}
+
 /** Les tournois copient le nom de leurs joueurs : c'est là qu'il faut l'effacer. */
 async function anonymiseTournaments(userId: string, me: Document, user: StoredUser): Promise<void> {
   const players = db.collection<{ tournamentId: ObjectId; displayName: string }>("tournament-players");
@@ -257,12 +311,26 @@ async function anonymiseTournaments(userId: string, me: Document, user: StoredUs
   if (mine.length === 0) return;
 
   const playerIds = mine.map((player) => player._id);
-  // Un tournoi pas encore commencé le perd simplement de sa liste d'inscrits.
-  const upcoming = await db
+  const tournaments = await db
     .collection("tournaments")
-    .find({ _id: { $in: mine.map((player) => player.tournamentId) }, status: "draft" }, { projection: { _id: 1 } })
+    .find({ _id: { $in: mine.map((player) => player.tournamentId) } }, { projection: { status: 1 } })
     .toArray();
-  await players.deleteMany({ _id: { $in: playerIds }, tournamentId: { $in: upcoming.map((tournament) => tournament._id) } });
+  const statusOf = new Map(tournaments.map((tournament) => [tournament._id.toString(), tournament.status as string]));
+
+  // Un tournoi pas encore joué le perd simplement de sa liste d'inscrits. Le
+  // statut ne suffit pas : il se règle à la main, et un tournoi resté en
+  // préparation peut déjà avoir des matchs, qui citent la fiche du joueur.
+  const [inMatches, inPuzzles] = await Promise.all([
+    db.collection("tournament-matches").distinct("players.playerId", { "players.playerId": { $in: playerIds.map(String) } }),
+    db.collection("tournament-puzzle-results").distinct("playerId", { playerId: { $in: playerIds } }),
+  ]);
+  const played = new Set([...inMatches, ...inPuzzles].map(String));
+  const removable = mine
+    .filter((player) => statusOf.get(player.tournamentId.toString()) === "draft" && !played.has(player._id.toString()))
+    .map((player) => player._id);
+  await db.collection("tournament-puzzle-seats").deleteMany({ playerId: { $in: removable } });
+  await db.collection("tournament-feat-awards").deleteMany({ playerId: { $in: removable } });
+  await players.deleteMany({ _id: { $in: removable } });
   await db.collection("tournament-notes").deleteMany({ playerId: { $in: playerIds } });
 
   const names = new Set([user.displayName, user.username, ...mine.map((player) => player.displayName)].filter(Boolean));
@@ -289,7 +357,12 @@ async function anonymiseTournaments(userId: string, me: Document, user: StoredUs
       { _id: player._id },
       {
         // La clé ouvre le portail du joueur sans compte : elle change aussi.
-        $set: { displayName: DELETED_ACCOUNT_NAME, syncKey: `tpsk_${randomBytes(24).toString("hex")}` },
+        // Il quitte un tournoi en cours, qui l'apparierait sinon à chaque ronde ; ses résultats restent.
+        $set: {
+          displayName: DELETED_ACCOUNT_NAME,
+          syncKey: `tpsk_${randomBytes(24).toString("hex")}`,
+          ...(statusOf.get(player.tournamentId.toString()) === "completed" ? {} : { status: "dropped" }),
+        },
         $unset: { discriminator: "", formAnswers: "" },
       } as Document,
     );
@@ -299,24 +372,52 @@ async function anonymiseTournaments(userId: string, me: Document, user: StoredUs
 /**
  * Ses fichiers, par leur dossier et jamais par une adresse lue dans un
  * document : une adresse se recopie, et suivre celle d'un portrait pourrait
- * effacer l'image d'un autre. Au mieux : une image orpheline ne fait pas échouer
- * la suppression du compte, déjà faite à ce stade.
+ * effacer l'image d'un autre. Une panne du stockage arrête la suppression, qui
+ * se relance : des photos oubliées en ligne ne se retrouveraient plus.
  */
-async function deleteFiles(userId: string): Promise<void> {
-  try {
-    for (const prefix of [`users/${userId}/`, `characters/${userId}/`, blobFolderFor(userId)]) {
-      let cursor: string | undefined;
-      do {
-        const page = await list({ prefix, cursor, limit: 1000 });
-        const urls = page.blobs.map((blob) => blob.url);
-        // Un prétiré copié par quelqu'un d'autre garde son portrait.
-        const copied = new Set(await db.collection("characters").distinct("portrait", { portrait: { $in: urls } }));
-        const orphans = urls.filter((url) => !copied.has(url));
-        if (orphans.length > 0) await del(orphans);
-        cursor = page.hasMore ? page.cursor : undefined;
-      } while (cursor);
-    }
-  } catch (error) {
-    console.error("Fichiers d'un compte supprimé non effacés :", error);
+async function deleteOwnFiles(userId: string): Promise<void> {
+  await deleteFolder(`users/${userId}/`);
+  await deleteFolder(blobFolderFor(userId));
+  await deleteFolder(importFolderFor(userId));
+  // Une fiche copiée, ou illustrée par son MJ, garde les images déposées par un autre.
+  const characters = `characters/${userId}/`;
+  await deleteFolder(characters, await imagesOnOtherSheets(characters));
+}
+
+/** Les adresses de ce dossier encore citées par une fiche ou une version de fiche. */
+async function imagesOnOtherSheets(folder: string): Promise<Set<string>> {
+  const used = new Set<string>();
+  const cited = { $regex: folder };
+  for (const name of ["characters", "character-versions"]) {
+    const rows = db.collection(name).aggregate<{ url: string }>([
+      {
+        $project: {
+          urls: {
+            $concatArrays: [
+              ["$portrait"],
+              { $map: { input: { $objectToArray: { $ifNull: ["$values", {}] } }, in: "$$this.v" } },
+            ],
+          },
+        },
+      },
+      { $unwind: "$urls" },
+      { $match: { urls: cited } },
+      { $group: { _id: "$urls" } },
+      { $project: { _id: 0, url: "$_id" } },
+    ]);
+    for await (const { url } of rows) used.add(url);
   }
+  return used;
+}
+
+async function deleteFolder(prefix: string, keep: ReadonlySet<string> = new Set()): Promise<void> {
+  // Hors de Vercel (poste local, tests), il n'y a pas de stockage à vider.
+  if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) return;
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 });
+    const urls = page.blobs.map((blob) => blob.url).filter((url) => !keep.has(url));
+    if (urls.length > 0) await del(urls);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
 }

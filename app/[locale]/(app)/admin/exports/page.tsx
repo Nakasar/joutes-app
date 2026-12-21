@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { getAllGames } from "@/lib/db/games.ts";
 import { Game } from "@/lib/types/Game.ts";
 import { getLatestGameExports, GameExport } from "@/lib/db/game-exports.ts";
@@ -21,6 +22,8 @@ export default async function AdminExportsPage() {
   // Le pilote Mongo touche à l'horloge en chemin, ce qu'un prérendu ne sait
   // pas figer. Vérifié en le retirant : la route redevient bloquante.
   await connection();
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
   const [games, exports] = await Promise.all([getAllGames(), getLatestGameExports()]);
 
   const exportByGameId = new Map(exports.map((e) => [e.gameId, e]));

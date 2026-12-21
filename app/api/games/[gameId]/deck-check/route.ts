@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ gam
   const session = supported ? await auth.api.getSession({ headers: await headers() }) : null;
   return NextResponse.json({
     supported,
-    allowed: supported && canAnalyzeDeckListImages(session?.user?.email),
+    allowed: supported && (await canAnalyzeDeckListImages(session)),
     maxPhotos: DECK_CHECK_MAX_PHOTOS,
   });
 }

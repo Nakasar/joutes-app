@@ -384,10 +384,10 @@ vérifie un corps re-sérialisé, ce qui ne fonctionne que parce que son JSON fa
 un aller-retour identique dans V8. Ne pas recopier ce motif ; un test de
 non-régression tient la différence.
 
-**Les index se créent au chargement du module.** Ce dépôt n'a aucun système de
-migration : sans la promesse mémoïsée de `lib/db/subscriptions.ts`, l'unicité du
-siège — qui garantit qu'un lieu n'est parrainé que par un seul abonnement —
-n'existerait tout simplement pas.
+**Les index se posent par `npm run indexes`, jamais au chargement.** Sur une base
+neuve où la commande n'a pas été lancée, l'unicité du siège — qui garantit qu'un
+lieu n'est parrainé que par un seul abonnement — n'existe pas, et rien ne le
+signale. Elle est déclarée dans `lib/db/indexes/guarantees.ts`.
 
 **Les scopes Patreon sont volontairement étroits.** `identity` et
 `identity[email]`, pas `identity.memberships` : sans ce dernier, Patreon ne rend

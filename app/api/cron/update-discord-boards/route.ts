@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import {NextResponse} from 'next/server';
 import db from "@/lib/mongodb";
 import {REST} from "@discordjs/rest";
@@ -17,6 +18,8 @@ export const GET = cronRoute("update-discord-boards", async () => {
   try {
     const boardsToUpdateCursor = db.collection<DiscordBoard>('discord-boards').find({});
 
+    let updated = 0;
+    let failed = 0;
     while (await boardsToUpdateCursor.hasNext()) {
       const board = await boardsToUpdateCursor.next();
       if (board && board.lairs.length > 0 && board.games.length > 0) {
@@ -60,7 +63,8 @@ export const GET = cronRoute("update-discord-boards", async () => {
               ),
             ]
           },
-        }).catch(err => {
+        }).then(() => { updated += 1; }).catch(err => {
+          failed += 1;
           console.warn('Failed to update board message (might have been deleted)');
           console.warn(err);
         });
@@ -68,7 +72,9 @@ export const GET = cronRoute("update-discord-boards", async () => {
     }
 
     return NextResponse.json({
-      ok: true,
+      ok: batchOk({ done: updated, failed }),
+      updated,
+      failed,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour des boards discord:', error);

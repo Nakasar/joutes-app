@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isAdminSession } from '@/lib/admin/second-factor.ts';
 import { isAdmin } from '@/lib/config/admins.ts';
 
 /**
@@ -12,9 +13,10 @@ import { isAdmin } from '@/lib/config/admins.ts';
  * n'exporte que des fonctions asynchrones, et la route qui émet le jeton de
  * dépôt doit appliquer exactement la même règle.
  */
-export function canAnalyzeDeckListImages(email: string | null | undefined): boolean {
+export async function canAnalyzeDeckListImages(session: Parameters<typeof isAdminSession>[0]): Promise<boolean> {
+  const email = session?.user?.email;
   if (!email) return false;
-  if (isAdmin(email)) return true;
+  if (isAdmin(email)) return isAdminSession(session);
 
   const adminEmail = process.env.ADMIN_EMAIL;
 

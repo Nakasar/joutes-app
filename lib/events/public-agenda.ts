@@ -14,7 +14,14 @@ import type { Event } from "@/lib/types/Event";
 async function readPublicMonth(year: number, month: number): Promise<Event[]> {
   "use cache: remote";
   cacheLife({ stale: 300, revalidate: 1800, expire: 3600 });
-  return getAllEvents({ year, month });
+  // Les nombres sont déjà comptés : les identifiants ne restent pas en cache, où
+  // une liste qu'on vient de masquer sortirait encore pendant une heure.
+  return (await getAllEvents({ year, month })).map((event) => ({
+    ...event,
+    participants: [],
+    participantRegistrations: undefined,
+    favoritedBy: [],
+  }));
 }
 
 export async function readPublicEvents({ year, month, afterDate, beforeDate, gameId }: {

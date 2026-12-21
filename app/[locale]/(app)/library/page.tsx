@@ -19,10 +19,11 @@ import { listPublicCollections } from "@/lib/db/library-collections";
 import { searchResources } from "@/lib/db/library-resources";
 import { readPage, toURLSearchParams, type RawSearchParams } from "@/lib/navigation/url-query";
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const { vue } = await searchParams;
   const t = await getTranslations("PageMetadata.library");
   return {
-    alternates: await pageAlternates("/library"),
+    alternates: await pageAlternates(vue === "collections" ? "/library?vue=collections" : "/library"),
     title: t("title"),
     description: t("description"),
   };

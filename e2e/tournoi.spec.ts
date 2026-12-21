@@ -31,6 +31,7 @@ test("un tournoi suisse, de la création au classement", async ({ page, db, newP
   expect((await outsider.request.patch(base, { data: { name: "Volé" } })).status()).toBe(403);
 
   const opponents = new Map<string, Set<string>>();
+  const wins = new Map<string, number>();
   for (let number = 1; number <= 2; number++) {
     const round = await ok<{ id: string; matches: Match[] }>(
       await organizer.request.post(`${base}/phases/${phase.id}/rounds`),
@@ -47,6 +48,7 @@ test("un tournoi suisse, de la création au classement", async ({ page, db, newP
           data: { action: "report", games: [{ winnerId: first }] },
         }),
       );
+      wins.set(first, (wins.get(first) ?? 0) + 1);
     }
   }
 
@@ -55,6 +57,9 @@ test("un tournoi suisse, de la création au classement", async ({ page, db, newP
   );
   const rows = Array.isArray(standings) ? standings : (standings.standings ?? []);
   expect(rows).toHaveLength(4);
+  // Trois points par victoire, du meilleur au moins bon.
+  for (const row of rows) expect(row.matchPoints).toBe(3 * (wins.get(row.playerId) ?? 0));
+  expect(rows.map((row) => row.matchPoints)).toEqual(rows.map((row) => row.matchPoints).sort((a, b) => b - a));
 
   // Un joueur voit son tournoi, et le classement de la phase.
   await browseAs(page, players[0]);

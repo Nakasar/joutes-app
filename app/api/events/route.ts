@@ -8,6 +8,7 @@ import { findVisibleLair } from "@/lib/api/lairs";
 import { getUserById } from "@/lib/db/users";
 import { hasHighlight } from "@/lib/events/highlights";
 import { eventForViewer } from "@/lib/events/viewer";
+import { visitorWindow } from "@/lib/events/agenda-window";
 import { readPublicEvents } from "@/lib/events/public-agenda";
 import { withHighlights } from "@/lib/events/highlights-service";
 import { listCampaignSessionsFor } from "@/lib/db/campaigns";
@@ -200,17 +201,21 @@ export async function GET(request: NextRequest) {
       } else if (!session?.user) {
         // Un visiteur sans position voit l'agenda des lieux publics — la même
         // lecture que l'accueil. « Jeux suivis » n'a pas de sens sans compte :
-        // il vaut tous les jeux. Sans mois ni bornes, le mois en cours : jamais
-        // l'agenda entier.
+        // il vaut tous les jeux. Sans mois ni bornes, le mois en cours ; une
+        // borne seule ouvre deux mois : jamais l'agenda entier.
         const now = DateTime.now().setZone("Europe/Paris");
-        const bounded = Boolean((monthNum && yearNum) || (afterDate && beforeDate));
-        events = await readPublicEvents({
-          year: bounded ? yearNum : now.year,
-          month: bounded ? monthNum : now.month,
-          afterDate: bounded ? afterDate : undefined,
-          beforeDate: bounded ? beforeDate : undefined,
-          gameId: gameId !== "followed" && gameId !== "all" ? gameId : undefined,
-        });
+        const inMonth = Boolean(monthNum && yearNum);
+        const range = inMonth ? null : visitorWindow(afterDate, beforeDate);
+        events = withinBounds(
+          await readPublicEvents({
+            ...(range
+              ? { afterDate: widened(range.afterDate, -1), beforeDate: widened(range.beforeDate, 1) }
+              : { year: inMonth ? yearNum : now.year, month: inMonth ? monthNum : now.month }),
+            gameId: gameId !== "followed" && gameId !== "all" ? gameId : undefined,
+          }),
+          range?.afterDate ?? afterDate,
+          range?.beforeDate ?? beforeDate,
+        );
       } else {
         // Utilisateur connecté, utiliser la fonction normale
         events = withinBounds(

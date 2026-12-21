@@ -1,3 +1,4 @@
+import { visibleLairsAmong } from "@/lib/lairs/visible.ts";
 import { getLocale } from "next-intl/server";
 import { DateTime } from "luxon";
 import { getRelatedEventCandidates, type RelatedEventSummary } from "@/lib/db/events.ts";
@@ -31,10 +32,14 @@ export async function EventRelatedSection({
     getLocale(),
   ]);
 
-  // Un événement privé lié ne s'affiche qu'à qui peut l'ouvrir.
+  // Un événement privé lié ne s'affiche qu'à qui peut l'ouvrir, et ceux d'un
+  // lieu privé qu'à qui voit ce lieu : le lien d'un seul événement, reçu d'un
+  // ami, ne doit pas dérouler tout l'agenda.
+  const privateLairIds = [...linked, ...candidates].flatMap((entry) => (entry.lairIsPrivate && entry.lairId ? [entry.lairId] : []));
+  const visibleLairs = new Set((await visibleLairsAmong(...new Set(privateLairIds))).map((lair) => lair.id));
   const visible = (entry: RelatedEventSummary) =>
     Boolean(
-      entry.lairId ||
+      (entry.lairId && (!entry.lairIsPrivate || visibleLairs.has(entry.lairId))) ||
         (viewerId && (entry.creatorId === viewerId || entry.participants?.includes(viewerId)))
     );
 

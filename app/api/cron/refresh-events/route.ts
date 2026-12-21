@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from 'next/server';
 import { DateTime } from 'luxon';
 import { getLairsWithEventSources } from '@/lib/db/lairs';
@@ -74,7 +75,7 @@ export const GET = cronRoute("refresh-events", async (req) => {
         console.log(`Rafraîchissement terminé : ${successes} succès, ${failures} échecs, ${failingSources} sources en panne`);
 
         return NextResponse.json({
-            ok: true,
+            ok: batchOk({ done: successes, failed: failures }),
             summary: {
                 total: lairs.length,
                 skipped: withSources.length - lairs.length,

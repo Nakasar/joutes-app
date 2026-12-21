@@ -637,7 +637,7 @@ async function GameTable({ params }: GameDetailPageProps) {
 async function canDeckCheck(): Promise<boolean> {
   await connection();
   const session = await auth.api.getSession({ headers: await headers() });
-  return canAnalyzeDeckListImages(session?.user?.email);
+  return canAnalyzeDeckListImages(session);
 }
 
 async function GameTools({ params }: GameDetailPageProps) {

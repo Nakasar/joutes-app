@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { AccessDenied } from "../errors/access-denied.ts";
 import { incidentKey, isExpectedError, QUIET_MS, scrub, shouldNotify } from "./policy.ts";
 
 describe("isExpectedError", () => {
@@ -8,6 +9,7 @@ describe("isExpectedError", () => {
     assert.equal(isExpectedError(Object.assign(new Error("x"), { digest: "NEXT_REDIRECT;replace;/" })), true);
     assert.equal(isExpectedError(Object.assign(new Error("x"), { name: "AbortError" })), true);
     assert.equal(isExpectedError(new Error("aborted")), true);
+    assert.equal(isExpectedError(new AccessDenied()), true);
   });
   it("retient une vraie panne", () => {
     assert.equal(isExpectedError(new TypeError("Cannot read properties of undefined")), false);

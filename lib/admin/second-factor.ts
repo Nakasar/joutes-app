@@ -23,3 +23,12 @@ export async function lacksPasskey({ user, session }: AdminSession): Promise<boo
 export async function isAdminSession(session: AdminSession | null | undefined): Promise<boolean> {
   return Boolean(session?.user) && isAdmin(session!.user.email) && !(await lacksPasskey(session!));
 }
+
+/**
+ * Une clé API ou un assistant connecté ouvre les outils d'administration de
+ * `/mcp` sans repasser par une session : un administrateur ne les crée donc
+ * qu'une fois entré avec sa clé.
+ */
+export async function mustUsePasskeyFirst(session: AdminSession | null | undefined): Promise<boolean> {
+  return Boolean(session?.user) && isAdmin(session!.user.email) && (await lacksPasskey(session!));
+}

@@ -174,7 +174,7 @@ export default function LocationSearchInput({
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      <Input aria-label={placeholder ?? t("searchPlaceholder")}
+      <Input
         id={inputId}
         type="text"
         role="combobox"

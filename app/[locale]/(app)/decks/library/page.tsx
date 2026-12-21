@@ -56,7 +56,7 @@ async function DeckLibraryContent({ searchParams }: { searchParams: SearchParams
       limit: 20,
     }),
     getDeckLegendFacets(filters.gameId !== "all" ? filters.gameId : undefined),
-    getFeaturedDecks(filters.gameId !== "all" ? filters.gameId : undefined),
+    getFeaturedDecks(filters.gameId !== "all" ? filters.gameId : undefined, undefined, session?.user?.id),
   ]);
 
   // Les domaines proposés en filtre sont ceux que portent réellement les decks

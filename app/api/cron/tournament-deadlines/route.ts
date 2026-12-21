@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from "next/server";
 import { DateTime } from "luxon";
 import {
@@ -62,7 +63,7 @@ export const GET = cronRoute("tournament-deadlines", async () => {
       }
     }
 
-    return NextResponse.json({ reminded, failed });
+    return NextResponse.json({ ok: batchOk({ done: reminded, failed }), reminded, failed });
   } catch (error) {
     console.error("Cron des échéances de tournoi en échec", error);
     return NextResponse.json({ error: "Erreur lors du traitement des échéances" }, { status: 500 });

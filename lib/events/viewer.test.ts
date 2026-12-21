@@ -26,10 +26,13 @@ describe("eventForViewer", () => {
     assert.deepEqual(seen.favoritedBy, ["ana"]);
   });
 
-  it("rend tout à l'organisation, et les inscrits à tous quand la liste est publique", () => {
+  it("rend tout à l'organisation, et les inscrits confirmés à tous quand la liste est publique", () => {
     const hidden = event({ participantsVisibility: "organizers" });
     assert.deepEqual(eventForViewer(hidden, "createur").participants, ["ana", "bob"]);
     assert.deepEqual(eventForViewer(hidden, "createur").favoritedBy, ["ana", "cleo"]);
-    assert.deepEqual(eventForViewer(event(), null).participants, ["ana", "bob"]);
+    assert.deepEqual(eventForViewer(event(), null).participants, ["ana"]);
+    assert.deepEqual(eventForViewer(event(), null).participantRegistrations, {});
+    assert.deepEqual(eventForViewer(event(), "bob").participants, ["ana", "bob"]);
+    assert.deepEqual(eventForViewer(event(), "bob").participantRegistrations, { bob: "PRE_REGISTERED" });
   });
 });

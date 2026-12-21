@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { DELETED_COLLECTIONS, deletedAccountEmail, HANDLED_COLLECTIONS, KEPT_COLLECTIONS, pickSuccessor } from "./deletion-plan";
+import { DELETED_COLLECTIONS, deletedAccountEmail, HANDLED_COLLECTIONS, KEPT_COLLECTIONS, pickOrganizer, pickSuccessor } from "./deletion-plan";
 
 /**
  * Le garde-fou de la suppression de compte : une collection que le code nomme
@@ -69,6 +69,18 @@ describe("pickSuccessor", () => {
 
   it("ne trouve personne dans un groupe d'une personne", () => {
     assert.equal(pickSuccessor(members.slice(0, 1), "a"), null);
+  });
+});
+
+describe("pickOrganizer", () => {
+  it("confie le tournoi à un arbitre quand il n'a plus d'organisateur", () => {
+    assert.equal(pickOrganizer({ createdBy: "a", organizerIds: ["a"], judgeIds: ["a", "j"] }, "a"), "j");
+  });
+
+  it("ne change rien s'il reste un organisateur, ou s'il n'y a personne", () => {
+    assert.equal(pickOrganizer({ createdBy: "a", organizerIds: ["b"], judgeIds: ["j"] }, "a"), null);
+    assert.equal(pickOrganizer({ createdBy: "b", judgeIds: ["j"] }, "a"), null);
+    assert.equal(pickOrganizer({ createdBy: "a" }, "a"), null);
   });
 });
 

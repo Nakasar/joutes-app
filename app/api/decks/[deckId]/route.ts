@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getDeckById,
+  deckForReader, getDeckById,
   updateDeck,
   deleteDeck,
   toggleDeckFavorite,
@@ -42,11 +42,7 @@ export async function GET(
 
     // Les notes du deck sont l'aide-mémoire de son auteur — les rendre avec la
     // fiche publierait ce qu'il n'a pas écrit pour être lu.
-    if (deck.playerId !== session?.user?.id) {
-      return NextResponse.json({ ...deck, notes: undefined });
-    }
-
-    return NextResponse.json(deck);
+    return NextResponse.json(deckForReader(deck, session?.user?.id));
   } catch (error) {
     console.error("Error fetching deck:", error);
     return NextResponse.json(
@@ -100,7 +96,7 @@ export async function PATCH(
 
       revalidatePath("/decks");
       revalidatePath(`/decks/${deckId}`);
-      return NextResponse.json(updatedDeck);
+      return NextResponse.json(deckForReader(updatedDeck, session.user.id));
     }
 
     const validationResult = deckUpdateSchema.safeParse(body);

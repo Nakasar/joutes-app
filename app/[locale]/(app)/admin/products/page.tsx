@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { ObjectId } from "mongodb";
 import { Link } from "@/i18n/navigation.ts";
 import { cn } from "@/lib/utils.ts";
@@ -22,6 +23,8 @@ export default async function AdminProductsPage({
   searchParams: Promise<{ gameId?: string; productId?: string; barcode?: string }>;
 }) {
   const { gameId, productId, barcode } = await searchParams;
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
   // Arrivé du scanner sur un code inconnu : le nouveau produit le porte d'avance.
   const initialBarcode = !productId && barcode ? normalizeBarcode(barcode) ?? undefined : undefined;
 

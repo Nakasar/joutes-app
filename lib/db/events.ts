@@ -340,6 +340,7 @@ export async function getEventsByLairIds(lairIds: string[], {
       staff: event.staff,
       participantsVisibility: event.participantsVisibility,
       participants: event.participants,
+      favoritesCount: event.favoritedBy?.length ?? 0,
       maxParticipants: event.maxParticipants,
       lair: event.lairId && lairName !== undefined ? {id: event.lairId, name: lairName} : undefined,
     }];
@@ -1328,6 +1329,8 @@ export type RelatedEventSummary = {
   status: Event['status'];
   lairId?: string;
   lairName?: string;
+  /** Le lieu est privé : son agenda ne se découvre pas depuis un seul lien. */
+  lairIsPrivate?: boolean;
   creatorId?: string;
   participants?: string[];
 };
@@ -1383,7 +1386,7 @@ export async function getRelatedEventCandidates(
   ]);
 
   const lairIds = [...new Set([...linked, ...candidates].map((entry) => entry.lairId).filter(Boolean))] as string[];
-  const lairNames = new Map((await getLairsByIds(lairIds)).map((lair) => [lair.id, lair.name]));
+  const lairs = new Map((await getLairsByIds(lairIds)).map((lair) => [lair.id, lair]));
 
   const toSummary = (entry: EventDocument): RelatedEventSummary => ({
     id: entry.id,
@@ -1393,7 +1396,8 @@ export async function getRelatedEventCandidates(
     gameName: entry.gameName,
     status: entry.status,
     lairId: entry.lairId,
-    lairName: entry.lairId ? lairNames.get(entry.lairId) : undefined,
+    lairName: entry.lairId ? lairs.get(entry.lairId)?.name : undefined,
+    lairIsPrivate: entry.lairId ? lairs.get(entry.lairId)?.isPrivate : undefined,
     creatorId: entry.creatorId,
     participants: entry.participants,
   });

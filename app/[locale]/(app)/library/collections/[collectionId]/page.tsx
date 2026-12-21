@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { CollectionView } from "@/components/library/CollectionView";
 import { auth } from "@/lib/auth";
-import { isAdmin } from "@/lib/config/admins";
+import { isAdminSession } from "@/lib/admin/second-factor";
 import { getCollectionForViewer, isFollowingCollection } from "@/lib/db/library-collections";
 import { viewerFor } from "@/lib/db/library-resources";
 import { markdownToText } from "@/lib/rich-text/markdown";
@@ -22,7 +22,7 @@ function shareKeyFrom(query: Record<string, string | string[] | undefined>): str
 async function load(collectionId: string, shareKey?: string) {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
-  const moderator = isAdmin(session?.user?.email);
+  const moderator = await isAdminSession(session);
   const viewer = await viewerFor(userId, moderator);
   const collection = await getCollectionForViewer(collectionId, { ...viewer, ...(shareKey ? { shareKey } : {}) });
   return { userId, moderator, collection };
