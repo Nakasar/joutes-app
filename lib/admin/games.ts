@@ -13,6 +13,7 @@ import {
 } from "@/lib/schemas/game.schema.ts";
 import * as gamesDb from "@/lib/db/games.ts";
 import { mergeGameFeatures, type GameFeatureKey } from "@/lib/constants/game-features.ts";
+import type { GamePortalConfig } from "@/lib/games/portal-config.ts";
 
 /*
  * Écrire la fiche d'un jeu, sans la porte.
@@ -36,6 +37,7 @@ export type GameFormData = {
   description: string;
   type: string;
   accentColor?: string | null;
+  portalConfig?: GamePortalConfig | null;
   features?: Partial<Record<GameFeatureKey, boolean>>;
 };
 
@@ -47,6 +49,7 @@ export async function createGameAs(data: GameFormData) {
     const newGame = await gamesDb.createGame({
       ...validatedData,
       accentColor: validatedData.accentColor || undefined,
+      portalConfig: validatedData.portalConfig || undefined,
       features: mergeGameFeatures(validatedData.features, undefined),
       metadata: {},
       images: { banner: validatedData.banner },
@@ -99,9 +102,18 @@ export async function updateGameAs(id: string, data: GameFormData) {
           ? ""
           : validatedData.accentColor;
 
+    // Absent = conserver la configuration du portail ; null = revenir au choix automatique.
+    const nextPortalConfig =
+      validatedData.portalConfig === undefined
+        ? game.portalConfig
+        : validatedData.portalConfig === null
+          ? undefined
+          : validatedData.portalConfig;
+
     const updated = await gamesDb.updateGame(validatedId, {
       ...validatedData,
       accentColor: nextAccentColor,
+      portalConfig: nextPortalConfig,
       features: mergeGameFeatures(validatedData.features, game.features),
     });
     

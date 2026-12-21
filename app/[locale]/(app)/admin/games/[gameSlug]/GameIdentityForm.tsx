@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button.tsx";
 import { updateGame } from "../actions.ts";
 import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { GameAccentPicker } from "@/components/games/admin/GameAccentPicker";
+import { GamePortalConfigPicker } from "@/components/games/admin/GamePortalConfigPicker";
+import type { GamePortalConfig } from "@/lib/games/portal-config";
 
 const FIELD_CLASS =
   "w-full px-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent";
@@ -33,6 +35,7 @@ export function GameIdentityForm({ game }: { game: Game }) {
     description: game.description,
     type: game.type as GameType,
     accentColor: game.accentColor ?? "",
+    portalConfig: game.portalConfig ?? ({} as GamePortalConfig),
   });
 
   const upload = async (file: File, kind: "icon" | "banner") => {
@@ -67,6 +70,11 @@ export function GameIdentityForm({ game }: { game: Game }) {
     setMessage(null);
 
     startTransition(async () => {
+      const hasPortalConfig = Boolean(
+        form.portalConfig.quickDockPrimary ||
+          form.portalConfig.quickDockShortcuts?.length ||
+          form.portalConfig.bentoSpotlights?.length,
+      );
       const result = await updateGame(game.id, {
         name: form.name,
         slug: form.slug.length > 0 ? form.slug : undefined,
@@ -75,6 +83,7 @@ export function GameIdentityForm({ game }: { game: Game }) {
         description: form.description,
         type: form.type,
         accentColor: form.accentColor,
+        portalConfig: hasPortalConfig ? form.portalConfig : null,
       });
 
       setMessage(
@@ -180,6 +189,22 @@ export function GameIdentityForm({ game }: { game: Game }) {
             onChange={(accentColor) => setForm({ ...form, accentColor })}
           />
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-6 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Accès rapide &amp; Atelier Bento</h2>
+          <p className="text-sm text-muted-foreground">
+            Choisissez l&apos;action principale, les raccourcis du héros et les cartes vedettes de l&apos;atelier.
+          </p>
+        </div>
+        <GamePortalConfigPicker
+          idPrefix="game-portal"
+          slug={form.slug || game.slug}
+          features={game.features}
+          value={form.portalConfig}
+          onChange={(portalConfig) => setForm({ ...form, portalConfig })}
+        />
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-6 space-y-4">

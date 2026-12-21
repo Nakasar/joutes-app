@@ -42,7 +42,12 @@ import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { TOOL_ICONS } from "@/components/games/tool-icons";
 import { isCompanionGame } from "@/lib/companion/state";
 import { readGameAccent } from "@/lib/games/theme";
-import type { GameToolKey } from "@/lib/games/nav-menu";
+import {
+  resolveBentoSpotlights,
+  resolveQuickDock,
+  type GamePortalToolKey,
+} from "@/lib/games/portal-config";
+import type { Game } from "@/lib/types/Game";
 import RichText from "@/components/rich-text/RichText";
 import { markdownToText } from "@/lib/rich-text/markdown";
 import { GameLibrary, GameMyTable, GameSheets } from "./GameTableSections.tsx";
@@ -190,11 +195,141 @@ export default function GameDetailPage({ params }: GameDetailPageProps) {
   );
 }
 
-type QuickDockShortcut = {
-  key: GameToolKey;
+type PortalToolDescriptor = {
   href: string;
-  label: string;
+  title: string;
+  subtitle: string;
+  shortLabel: string;
 };
+
+function describePortalTool(
+  key: GamePortalToolKey,
+  game: Pick<Game, "id" | "slug">,
+  t: Awaited<ReturnType<typeof getTranslations<"Games">>>,
+): PortalToolDescriptor {
+  const slug = game.slug ?? game.id;
+  switch (key) {
+    case "characters":
+      return {
+        href: `/games/${slug}/characters?new=1`,
+        title: t("detail.createCharacter"),
+        subtitle: t("detail.quickDock.characterSubtitle"),
+        shortLabel: t("detail.myTable.characters"),
+      };
+    case "campaigns":
+      return {
+        href: `/games/${slug}/campaigns`,
+        title: t("detail.quickDock.campaigns"),
+        subtitle: t("detail.myTable.campaigns"),
+        shortLabel: t("detail.quickDock.campaigns"),
+      };
+    case "library":
+      return {
+        href: `/games/${slug}/library`,
+        title: t("detail.quickDock.library"),
+        subtitle: t("detail.library.everything"),
+        shortLabel: t("detail.quickDock.library"),
+      };
+    case "play":
+      return {
+        href: `/games/${slug}/play`,
+        title: t("detail.quickDock.playTitle"),
+        subtitle: t("detail.toolsPlay.description"),
+        shortLabel: t("detail.toolsPlay.title"),
+      };
+    case "cards":
+      return {
+        href: `/games/${slug}/cards`,
+        title: t("detail.toolsCards.title"),
+        subtitle: t("detail.toolsCards.description"),
+        shortLabel: t("detail.quickDock.cards"),
+      };
+    case "decks":
+      return {
+        href: `/games/${slug}/decks`,
+        title: t("detail.toolsDecks.title"),
+        subtitle: t("detail.toolsDecks.description"),
+        shortLabel: t("detail.toolsDecks.title"),
+      };
+    case "meta":
+      return {
+        href: `/games/${slug}/meta`,
+        title: t("detail.toolsMeta.title"),
+        subtitle: t("detail.toolsMeta.description"),
+        shortLabel: t("detail.toolsMeta.title"),
+      };
+    case "collection":
+      return {
+        href: `/collection/${slug}`,
+        title: t("detail.toolsCollection.title"),
+        subtitle: t("detail.toolsCollection.description"),
+        shortLabel: t("detail.toolsCollection.title"),
+      };
+    case "deckChecker":
+      return {
+        href: `/games/${slug}/deck-checker`,
+        title: t("detail.toolsDeckChecker.title"),
+        subtitle: t("detail.toolsDeckChecker.description"),
+        shortLabel: t("detail.toolsDeckChecker.title"),
+      };
+    case "companion":
+      return {
+        href: `/games/${slug}/companion`,
+        title: t("detail.toolsTracker.title"),
+        subtitle: t("detail.toolsTracker.description"),
+        shortLabel: t("detail.quickDock.companion"),
+      };
+    case "cubes":
+      return {
+        href: `/games/${slug}/cubes`,
+        title: t("detail.toolsCubes.title"),
+        subtitle: t("detail.toolsCubes.description"),
+        shortLabel: t("detail.toolsCubes.title"),
+      };
+    case "battleReports":
+      return {
+        href: `/game-matches/new?gameId=${game.id}`,
+        title: t("detail.toolsBattleReports.title"),
+        subtitle: t("detail.toolsBattleReports.description"),
+        shortLabel: t("detail.toolsBattleReports.title"),
+      };
+    case "products":
+      return {
+        href: `/games/${slug}/products`,
+        title: t("detail.toolsProducts.title"),
+        subtitle: t("detail.toolsProducts.description"),
+        shortLabel: t("detail.toolsProducts.title"),
+      };
+    case "tournaments":
+      return {
+        href: "/tournaments",
+        title: t("detail.toolsTournaments.title"),
+        subtitle: t("detail.toolsTournaments.description"),
+        shortLabel: t("detail.toolsTournaments.title"),
+      };
+    case "rules":
+      return {
+        href: `/games/${slug}/rules`,
+        title: t("detail.toolsRules.title"),
+        subtitle: t("detail.toolsRules.description"),
+        shortLabel: t("detail.quickDock.rules"),
+      };
+    case "policies":
+      return {
+        href: `/games/${slug}/policies`,
+        title: t("detail.toolsPolicies.title"),
+        subtitle: t("detail.toolsPolicies.description"),
+        shortLabel: t("detail.toolsPolicies.title"),
+      };
+    case "quizz":
+      return {
+        href: `/games/${slug}/quizz`,
+        title: t("detail.toolsQuizz.title"),
+        subtitle: t("detail.toolsQuizz.description"),
+        shortLabel: t("detail.toolsQuizz.title"),
+      };
+  }
+}
 
 /**
  * Le héros du jeu : bannière atmosphérique, identité à gauche et dock
@@ -208,78 +343,23 @@ async function GameHero({ params }: GameDetailPageProps) {
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
   const accent = readGameAccent(game);
   const slug = game.slug ?? game.id;
-  const f = game.features ?? {};
-  const hasCompanion = isCompanionGame(game.slug);
 
-  // Action phare du dock : dépend du genre et des fonctionnalités du jeu.
-  let primaryCta: {
-    href: string;
-    title: string;
-    subtitle: string;
-    icon: "play" | "character" | "cards" | "rules";
-  } | null = null;
-
-  if (f.characters) {
-    primaryCta = {
-      href: `/games/${slug}/characters?new=1`,
-      title: t("detail.createCharacter"),
-      subtitle: t("detail.quickDock.characterSubtitle"),
-      icon: "character",
-    };
-  } else if (f.play) {
-    primaryCta = {
-      href: `/games/${slug}/play`,
-      title: t("detail.quickDock.playTitle"),
-      subtitle: t("detail.toolsPlay.description"),
-      icon: "play",
-    };
-  } else if (f.cards) {
-    primaryCta = {
-      href: `/games/${slug}/cards`,
-      title: t("detail.toolsCards.title"),
-      subtitle: t("detail.toolsCards.description"),
-      icon: "cards",
-    };
-  } else if (f.rules) {
-    primaryCta = {
-      href: `/games/${slug}/rules`,
-      title: t("detail.toolsRules.title"),
-      subtitle: t("detail.toolsRules.description"),
-      icon: "rules",
-    };
-  }
-
-  // Jusqu'à 3 raccourcis complémentaires sous le CTA principal.
-  const quickCandidates: QuickDockShortcut[] = [];
-  if (f.cards && primaryCta?.icon !== "cards") {
-    quickCandidates.push({ key: "cards", href: `/games/${slug}/cards`, label: t("detail.quickDock.cards") });
-  }
-  if (f.meta) {
-    quickCandidates.push({ key: "meta", href: `/games/${slug}/meta`, label: t("detail.toolsMeta.title") });
-  }
-  if (f.decks) {
-    quickCandidates.push({ key: "decks", href: `/games/${slug}/decks`, label: t("detail.toolsDecks.title") });
-  }
-  if (hasCompanion) {
-    quickCandidates.push({ key: "companion", href: `/games/${slug}/companion`, label: t("detail.quickDock.companion") });
-  }
-  if (f.campaigns) {
-    quickCandidates.push({ key: "campaigns", href: `/games/${slug}/campaigns`, label: t("detail.quickDock.campaigns") });
-  }
-  if (f.library) {
-    quickCandidates.push({ key: "library", href: `/games/${slug}/library`, label: t("detail.quickDock.library") });
-  }
-  if (f.battleReports) {
-    quickCandidates.push({ key: "battleReports", href: `/game-matches/new?gameId=${game.id}`, label: t("detail.toolsBattleReports.title") });
-  }
-  if (f.products) {
-    quickCandidates.push({ key: "products", href: `/games/${slug}/products`, label: t("detail.toolsProducts.title") });
-  }
-  if (f.rules && primaryCta?.icon !== "rules") {
-    quickCandidates.push({ key: "rules", href: `/games/${slug}/rules`, label: t("detail.quickDock.rules") });
-  }
-  const quickShortcuts = quickCandidates.slice(0, 3);
+  const { primary: primaryKey, shortcuts: shortcutKeys } = resolveQuickDock(game);
+  const primaryCta = primaryKey
+    ? { key: primaryKey, ...describePortalTool(primaryKey, game, t) }
+    : null;
+  const quickShortcuts = shortcutKeys.map((key) => ({
+    key,
+    ...describePortalTool(key, game, t),
+  }));
   const showQuickDock = primaryCta !== null;
+  const PrimaryIcon = primaryCta
+    ? primaryCta.key === "play"
+      ? Play
+      : primaryCta.key === "characters"
+        ? UserRound
+        : TOOL_ICONS[primaryCta.key]
+    : null;
 
   return (
     <header
@@ -341,15 +421,6 @@ async function GameHero({ params }: GameDetailPageProps) {
                   >
                     {GAME_TYPES[game.type]}
                   </Badge>
-                  {f.play && (
-                    <Badge
-                      variant="secondary"
-                      className="border border-white/12 bg-black/50 px-2.5 py-0.5 text-xs font-medium text-white/80 backdrop-blur-sm"
-                    >
-                      <span className="mr-1.5 inline-block size-1.5 rounded-full bg-emerald-400" aria-hidden />
-                      {t("detail.quickDock.engineLive")}
-                    </Badge>
-                  )}
                 </div>
 
                 <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">
@@ -416,10 +487,12 @@ async function GameHero({ params }: GameDetailPageProps) {
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/15">
-                      {primaryCta.icon === "play" && <Play className="size-4 fill-current" aria-hidden />}
-                      {primaryCta.icon === "character" && <UserRound className="size-4" aria-hidden />}
-                      {primaryCta.icon === "cards" && <TOOL_ICONS.cards className="size-4" aria-hidden />}
-                      {primaryCta.icon === "rules" && <TOOL_ICONS.rules className="size-4" aria-hidden />}
+                      {PrimaryIcon && (
+                        <PrimaryIcon
+                          className={`size-4 ${primaryCta.key === "play" ? "fill-current" : ""}`}
+                          aria-hidden
+                        />
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-extrabold leading-tight">{primaryCta.title}</div>
@@ -452,7 +525,7 @@ async function GameHero({ params }: GameDetailPageProps) {
                         >
                           <Icon className="size-4 text-[var(--game-accent-text)]" aria-hidden />
                           <span className="max-w-full truncate text-xs font-medium text-white/90">
-                            {shortcut.label}
+                            {shortcut.shortLabel}
                           </span>
                         </Link>
                       );
@@ -564,6 +637,7 @@ async function GameTools({ params }: GameDetailPageProps) {
   const accent = readGameAccent(game);
   const slug = game.slug ?? game.id;
   const f = game.features ?? {};
+  const spotlights = resolveBentoSpotlights(game);
 
   const items: GameToolBentoItem[] = [];
 
@@ -575,7 +649,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsCards.description"),
       category: "build",
       tone: "accent",
-      spotlight: true,
+      spotlight: spotlights.has("cards"),
       badge: t("detail.toolsBento.badges.database"),
     });
   }
@@ -588,7 +662,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsMeta.description"),
       category: "compete",
       tone: "sky",
-      spotlight: true,
+      spotlight: spotlights.has("meta"),
       badge: t("detail.toolsBento.badges.competitive"),
     });
   }
@@ -601,6 +675,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsDecks.description"),
       category: "build",
       tone: "indigo",
+      spotlight: spotlights.has("decks"),
     });
   }
 
@@ -612,6 +687,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsCollection.description"),
       category: "build",
       tone: "blue",
+      spotlight: spotlights.has("collection"),
     });
   }
 
@@ -623,6 +699,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsDeckChecker.description"),
       category: "build",
       tone: "cyan",
+      spotlight: spotlights.has("deckChecker"),
     });
   }
 
@@ -634,6 +711,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsProducts.description"),
       category: "build",
       tone: "teal",
+      spotlight: spotlights.has("products"),
     });
   }
 
@@ -645,6 +723,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsPlay.description"),
       category: "play",
       tone: "accent",
+      spotlight: spotlights.has("play"),
     });
   }
 
@@ -656,6 +735,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsTracker.description"),
       category: "play",
       tone: "orange",
+      spotlight: spotlights.has("companion"),
     });
   }
 
@@ -667,6 +747,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsCubes.description"),
       category: "play",
       tone: "teal",
+      spotlight: spotlights.has("cubes"),
     });
   }
 
@@ -678,6 +759,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsBattleReports.description"),
       category: "play",
       tone: "amber",
+      spotlight: spotlights.has("battleReports"),
     });
   }
 
@@ -689,6 +771,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsTournaments.description"),
       category: "compete",
       tone: "emerald",
+      spotlight: spotlights.has("tournaments"),
     });
   }
 
@@ -700,6 +783,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsRules.description"),
       category: "learn",
       tone: "amber",
+      spotlight: spotlights.has("rules"),
     });
   }
 
@@ -711,6 +795,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsPolicies.description"),
       category: "learn",
       tone: "purple",
+      spotlight: spotlights.has("policies"),
     });
   }
 
@@ -722,6 +807,7 @@ async function GameTools({ params }: GameDetailPageProps) {
       description: t("detail.toolsQuizz.description"),
       category: "learn",
       tone: "pink",
+      spotlight: spotlights.has("quizz"),
     });
   }
 
