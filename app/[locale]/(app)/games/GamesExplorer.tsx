@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useMemo } from "react";
 import { Game } from "@/lib/types/Game.ts";
 import { Input } from "@/components/ui/input.tsx";
@@ -8,6 +9,7 @@ import { Link } from "@/i18n/navigation.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { GAME_TYPES } from "@/lib/constants/game-types.ts";
 import { useTranslations } from "next-intl";
+import { isOptimizableImage } from "@/lib/media/optimizable-image";
 import { markdownToText } from "@/lib/rich-text/markdown";
 
 interface GamesExplorerProps {
@@ -103,10 +105,15 @@ export default function GamesExplorer({ games }: GamesExplorerProps) {
                     >
                       {game.banner || game.icon ? (
                         <div className="absolute inset-0">
-                          <img
-                            src={game.banner || game.icon}
-                            alt={game.name}
-                            className="w-full h-full object-cover"
+                          <Image
+                            src={(game.banner || game.icon)!}
+                            alt=""
+                            fill
+                            unoptimized={!isOptimizableImage(game.banner || game.icon)}
+                            // Une bannière 16/9 recadrée dans une tuile 2/3 : elle est
+                            // 2,7 fois plus large que la tuile qui la montre.
+                            sizes="(min-width: 1280px) 53vw, (min-width: 1024px) 67vw, (min-width: 768px) 88vw, 133vw"
+                            className="object-cover"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
                         </div>

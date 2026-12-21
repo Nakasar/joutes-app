@@ -56,9 +56,9 @@ async function getFilterValues(gameSlug: string): Promise<CardFilterValues> {
     ),
     // Les langues réglées dans l'administration, sinon celles du catalogue : un
     // jeu peut proposer une langue dont aucune carte n'est encore importée.
-    game.languages === undefined
-      ? loadCatalogLanguages().then((values) => getGameLanguages(game, values))
-      : Promise.resolve(getGameLanguages(game)),
+    game.languages
+      ? Promise.resolve(getGameLanguages(game))
+      : loadCatalogLanguages().then((values) => getGameLanguages(game, values)),
   ]);
 
   return { setCodes, types, languages, loadCatalogLanguages };

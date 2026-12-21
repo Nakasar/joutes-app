@@ -354,6 +354,7 @@
       "filterByGame": "Filtrer par jeu",
       "myGames": "Mes jeux suivis",
       "allGames": "Tous les jeux",
+      "allLairs": "Tous les lieux",
       "myLairs": "Mes lieux",
       "nearMe": "Proches de moi",
       "ctaLoginCustomize": "Se connecter pour personnaliser",
@@ -8923,10 +8924,9 @@
           "Gestion avancée de collection",
           "Des fonctionnalités avancées pour vos groupes de jeu",
           "Vos affiches de la semaine en message privé Discord, chaque lundi",
-          "Simuler vos decks : des dizaines de parties jouées par l'IA, contre un deck précis ou la méta",
+          "Simuler vos decks : des dizaines de parties jouées par l'IA, contre un deck précis",
           "Héberger des parties en ligne et sur votre propre serveur",
-          "Arbitrer une partie réelle filmée à la caméra : cartes reconnues, écarts aux règles signalés",
-          "La méta de chaque jeu et de vos groupes : cartes jouées, staples, winrates et tournois"
+          "Arbitrer une partie réelle filmée à la caméra : cartes reconnues, écarts aux règles signalés"
         ]
       },
       "pro": {

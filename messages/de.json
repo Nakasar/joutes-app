@@ -369,7 +369,8 @@
       "geolocMaxDistance": "Maximale Entfernung",
       "geolocSearch": "Suchen",
       "geolocSaving": "Speichern...",
-      "geolocSave": "In meinem Konto speichern"
+      "geolocSave": "In meinem Konto speichern",
+      "allLairs": "Alle Orte"
     },
     "views": {
       "list": "Listenansicht",
@@ -2172,7 +2173,8 @@
       },
       "social": {
         "title": "In den sozialen Netzwerken",
-        "viewAll": "Alle Beiträge ansehen"
+        "viewAll": "Alle Beiträge ansehen",
+        "eyebrow": "Publisher-Feed"
       },
       "links": {
         "title": "Dem Publisher folgen",
@@ -2257,7 +2259,9 @@
       },
       "news": {
         "title": "Neuigkeiten",
-        "viewAll": "Alle Neuigkeiten ansehen"
+        "viewAll": "Alle Neuigkeiten ansehen",
+        "eyebrow": "Joutes-Redaktion",
+        "featuredBadge": "Im Fokus"
       },
       "metadata": {
         "notFoundTitle": "Spiel nicht gefunden",
@@ -2279,7 +2283,37 @@
       "toolsCubes": {
         "title": "Cubes",
         "description": "Durchstöbere die öffentlichen Cubes der Community und baue deinen eigenen"
-      }
+      },
+      "quickDock": {
+        "title": "Schnellzugriff",
+        "allTools": "Alle Tools ↓",
+        "playTitle": "Eine Partie spielen",
+        "characterSubtitle": "Erstelle deinen Charakterbogen und schließ dich einem Tisch an",
+        "cards": "Karten",
+        "companion": "Begleiter",
+        "campaigns": "Kampagnen",
+        "library": "Bibliothek",
+        "rules": "Regeln"
+      },
+      "toolsBento": {
+        "eyebrow": "Spielerwerkstatt",
+        "badges": {
+          "database": "Datenbank",
+          "competitive": "Turniertrends",
+          "admin": "Admins"
+        },
+        "filters": {
+          "all": "Alle",
+          "play": "Spielen & Tisch",
+          "build": "Bauen",
+          "compete": "Wettkampf",
+          "learn": "Meistern"
+        },
+        "developersTitle": "Entwickler",
+        "developersDescription": "Entdecke den MCP-Server, den Discord-Bot und die API von Joutes für Riftbound.",
+        "developersCta": "Dokumentation"
+      },
+      "communityEyebrow": "Lokale Community"
     },
     "cards": {
       "metadata": {
@@ -8884,10 +8918,9 @@
           "Erweiterte Sammlungsverwaltung",
           "Erweiterte Funktionen für deine Spielgruppen",
           "Deine Plakate der Woche als Discord-Direktnachricht, jeden Montag",
-          "Deine Decks simulieren: Dutzende von der KI gespielte Partien gegen ein bestimmtes Deck oder das Meta",
+          "Deine Decks simulieren: Dutzende von der KI gespielte Partien gegen ein bestimmtes Deck",
           "Partien online und auf deinem eigenen Server hosten",
-          "Eine echte, gefilmte Partie leiten: Karten erkannt, Regelabweichungen gemeldet",
-          "Das Meta jedes Spiels und deiner Spielgruppen: gespielte Karten, Staples, Winrates und Turniere"
+          "Eine echte, gefilmte Partie leiten: Karten erkannt, Regelabweichungen gemeldet"
         ]
       },
       "pro": {

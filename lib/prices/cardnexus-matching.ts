@@ -48,6 +48,13 @@ export type CardnexusGameProfile = {
    * `141`, le numéro de la carte Retail.
    */
   printNumberPrefixes?: Record<string, string>;
+  /**
+   * Le numéro imprimé porte aussi l'extension : `WTR020` en Flesh and Blood,
+   * que notre catalogue range sous `WTR` et `020`. L'extension se lit alors
+   * dans le numéro, plus sûrement que dans le code publié par CardNexus. Un
+   * numéro écrit sans elle se rapproche comme dans les autres jeux.
+   */
+  printNumberCarriesSet?: boolean;
 };
 
 /** Réécritures de numéro d'un jeu, appliquées aux deux catalogues. */
@@ -73,6 +80,13 @@ export const CARDNEXUS_GAME_PROFILES: Record<string, CardnexusGameProfile> = {
    * (`123s★`) : les confondre donnerait le prix de l'un pour l'autre.
    */
   mtg: { printNumberSuffixes: { "★": "star" } },
+
+  /**
+   * Flesh and Blood imprime l'extension dans le numéro (`1HB001`). Pris tel
+   * quel, ce numéro ne se retrouve jamais chez nous, où l'extension est à part :
+   * aucune carte n'était cotée.
+   */
+  fab: { printNumberCarriesSet: true },
 
   /**
    * Riftbound marque d'une étoile le tirage signé d'une carte : `299*` est le
@@ -150,6 +164,12 @@ export function normalizePrintNumber(
     .replace(/0*(\d+)/g, "$1");
 }
 
+/** `WTR020` → extension `WTR`, numéro `020` ; `null` quand le numéro ne porte pas d'extension. */
+export function splitPrintNumber(printNumber: string): { setCode: string; printNumber: string } | null {
+  const match = /^([A-Z0-9]{3})[-_ ]?(\d{3}.*)$/i.exec(printNumber.trim());
+  return match && /[a-z]/i.test(match[1]) ? { setCode: match[1], printNumber: match[2] } : null;
+}
+
 /** Clé d'identité d'une carte ou d'une variante : son extension et son numéro. */
 function identityKey(setCode: string, printNumber: string, rewrites: PrintNumberRewrites): string {
   return `${normalizeSetCode(setCode)}|${normalizePrintNumber(printNumber, rewrites.suffixes, rewrites.prefixes)}`;
@@ -189,7 +209,15 @@ export type CardnexusMatchReport = {
     /** Deux cartes (ou deux variantes) portent ce numéro : aucune n'est choisie. */
     ambiguous: number;
   };
+  /**
+   * Quelques produits restés sans carte (`code d'extension|numéro`), tels que
+   * CardNexus les écrit : quand rien ne se rapproche, c'est ce qui dit pourquoi.
+   */
+  unknownSamples: string[];
 };
+
+/** Combien de produits sans carte garder en exemple. */
+const UNKNOWN_SAMPLES = 5;
 
 /**
  * Produits CardNexus rapprochés des cartes de la plateforme.
@@ -262,6 +290,7 @@ export async function matchCardnexusProducts(
   const printingMatches = new Map<string, Map<string, CardnexusProduct[]>>();
   const skipped = { sealed: 0, unknownExpansion: 0, noPrintNumber: 0, unknownCard: 0, ambiguous: 0 };
   const reports = new Map<number, CardnexusExpansionReport>();
+  const unknownSamples: string[] = [];
 
   for await (const product of products) {
     if (product.productType !== "card") {
@@ -294,7 +323,10 @@ export async function matchCardnexusProducts(
       continue;
     }
 
-    const key = identityKey(setCode, product.printNumber, rewrites);
+    const carried = profile.printNumberCarriesSet ? splitPrintNumber(product.printNumber) : null;
+    const key = carried
+      ? identityKey(carried.setCode, carried.printNumber, rewrites)
+      : identityKey(setCode, product.printNumber, rewrites);
     const candidates = cardsByIdentity.get(key) ?? [];
     const printingCandidates = printingsByIdentity.get(key) ?? [];
 
@@ -314,6 +346,9 @@ export async function matchCardnexusProducts(
         skipped.ambiguous++;
       } else {
         skipped.unknownCard++;
+        if (unknownSamples.length < UNKNOWN_SAMPLES) {
+          unknownSamples.push(`${setCode}|${product.printNumber}`);
+        }
       }
       continue;
     }
@@ -328,5 +363,6 @@ export async function matchCardnexusProducts(
     printingMatches,
     expansions: [...reports.values()].sort((a, b) => b.products - a.products || a.id - b.id),
     skipped,
+    unknownSamples,
   };
 }

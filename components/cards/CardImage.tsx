@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { cardImageSrc, CARD_THUMBNAIL_WIDTH } from "@/lib/cards/image-src";
 import { isLandscapeCard, type CardOrientation } from "@/lib/types/card";
 
 /** Proportions `largeur/hauteur` d'une vignette de carte, par défaut celles d'une carte à jouer. */
@@ -27,6 +28,11 @@ type Props = {
    */
   title?: string;
   loading?: "lazy" | "eager";
+  /**
+   * L'image dans sa taille d'origine, là où la carte s'affiche en grand. Partout
+   * ailleurs c'est une vignette, demandée réduite à l'hôte qui sait le faire.
+   */
+  fullSize?: boolean;
   /** Image injoignable (hôte bloqué, lien mort) : à l'appelant de la remplacer. */
   onError?: () => void;
 };
@@ -52,10 +58,13 @@ export default function CardImage({
   frame = DEFAULT_FRAME,
   title,
   loading,
+  fullSize = false,
   onError,
 }: Props) {
+  const url = fullSize ? src : cardImageSrc(src, CARD_THUMBNAIL_WIDTH);
+
   if (!isLandscapeCard(orientation)) {
-    return <img src={src} alt={alt} title={title} loading={loading} className={className} onError={onError} />;
+    return <img src={url} alt={alt} title={title} loading={loading} className={className} onError={onError} />;
   }
 
   const [frameWidth, frameHeight] = frame.split("/").map(Number);
@@ -70,7 +79,7 @@ export default function CardImage({
         fait celles d'une carte.
       */}
       <img
-        src={src}
+        src={url}
         alt={alt}
         title={title}
         loading={loading}

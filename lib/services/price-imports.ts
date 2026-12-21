@@ -359,7 +359,7 @@ export async function importCardnexusPrices(
   // d'un bloc — il en faut la table entière avant le premier produit.
   const expansions = await collect(streamCardnexusFeed<CardnexusExpansion>(feeds.expansions));
 
-  const { matches, printingMatches, expansions: setReports, skipped } = await matchCardnexusProducts(
+  const { matches, printingMatches, expansions: setReports, skipped, unknownSamples } = await matchCardnexusProducts(
     streamCardnexusFeed<CardnexusProduct>(feeds.catalog),
     expansions,
     cards,
@@ -416,6 +416,10 @@ export async function importCardnexusPrices(
       `${skipped.unknownCard} sans carte à ce numéro, ` +
       `${skipped.ambiguous} ambigus (deux cartes au même numéro).`
   );
+
+  if (matches.size === 0 && unknownSamples.length > 0) {
+    log(`Aucun rapprochement. Exemples côté CardNexus (extension|numéro) : ${unknownSamples.join(", ")}.`);
+  }
 
   if (verbose) {
     for (const set of [...setReports].sort((a, b) => a.matched / a.products - b.matched / b.products)) {

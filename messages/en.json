@@ -354,6 +354,7 @@
       "filterByGame": "Filter by Game",
       "myGames": "My followed games",
       "allGames": "All games",
+      "allLairs": "All venues",
       "myLairs": "My lairs",
       "nearMe": "Near me",
       "ctaLoginCustomize": "Log in to customize",
@@ -8923,10 +8924,9 @@
           "Advanced collection management",
           "Advanced features for your play groups",
           "Your posters for the week as a Discord direct message, every Monday",
-          "Simulate your decks: dozens of AI-played games against a specific deck or the meta",
+          "Simulate your decks: dozens of AI-played games against a specific deck",
           "Host games online and on your own server",
-          "Judge a real game filmed by camera: cards recognised, departures from the rules flagged",
-          "The meta of every game and of your play groups: played cards, staples, winrates and tournaments"
+          "Judge a real game filmed by camera: cards recognised, departures from the rules flagged"
         ]
       },
       "pro": {

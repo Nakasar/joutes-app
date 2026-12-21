@@ -117,6 +117,8 @@ export type Event = {
   /** Délai laissé pour accepter une place libérée, en heures. 48 h par défaut. */
   waitlistResponseHours?: number;
   favoritedBy?: string[]; // IDs des utilisateurs qui ont mis cet événement en favori
+  /** Combien de personnes l'ont en favori : posé par `eventForViewer`, qui retire leurs identifiants. */
+  favoritesCount?: number;
   lair?: {
     id: string;
     name: string;

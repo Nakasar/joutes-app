@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Calendar, MapPin, Gamepad2, AlertCircle, Info, Plus } from "lucide-react";
+import { MapPin, Gamepad2, AlertCircle, Info } from "lucide-react";
 import { DateTime } from "luxon";
 import { Event } from "@/lib/types/Event";
 import {getTranslations} from "next-intl/server";
@@ -57,36 +57,26 @@ export default async function EventsCalendarWrapper({
     headers: await headers(),
   });
 
-  // Si l'utilisateur n'est pas connecté, afficher le calendrier avec uniquement la fonction de localisation
+  // Sans compte : l'agenda de tous les lieux publics, filtrable par jeu et par position.
   if (!session?.user) {
     return (
-      <div className="container mx-auto p-6 max-w-4xl">
-        <div className="space-y-6">
-          <div className="text-center space-y-4 py-12">
-            <Calendar className="h-16 w-16 mx-auto text-primary" />
-            <h1 className="text-4xl font-bold tracking-tight">
-              {t('title')}
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              {t('description')}
-            </p>
-          </div>
-          
+      <div className="space-y-6">
+        <EventsCalendarClient
+          initialEvents={[]}
+          initialMonth={month}
+          initialYear={year}
+          initialGameId={params.gameId && params.gameId !== "followed" ? params.gameId : "all"}
+          availableGames={allGames}
+          basePath={basePath}
+        />
+
+        <div className="container mx-auto px-4 pb-6">
           <Alert>
             <Info className="h-4 w-4" />
             <AlertDescription>
               {t('cta')}
             </AlertDescription>
           </Alert>
-
-          <EventsCalendarClient
-            initialEvents={[]}
-            initialMonth={month}
-            initialYear={year}
-            initialGameId={gameId}
-            availableGames={allGames}
-            basePath={basePath}
-          />
         </div>
       </div>
     );
@@ -98,7 +88,6 @@ export default async function EventsCalendarWrapper({
   if (!user) {
     return (
       <div className="container mx-auto p-6 max-w-4xl">
-        <h1 className="text-3xl font-bold mb-8">{t('title')}</h1>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>

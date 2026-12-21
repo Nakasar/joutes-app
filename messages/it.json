@@ -369,7 +369,8 @@
       "geolocMaxDistance": "Distanza massima",
       "geolocSearch": "Cerca",
       "geolocSaving": "Salvataggio...",
-      "geolocSave": "Salva sul mio account"
+      "geolocSave": "Salva sul mio account",
+      "allLairs": "Tutti i luoghi"
     },
     "views": {
       "list": "Vista elenco",
@@ -2172,7 +2173,8 @@
       },
       "social": {
         "title": "Sui social",
-        "viewAll": "Vedi tutti i post"
+        "viewAll": "Vedi tutti i post",
+        "eyebrow": "Feed dell'editore"
       },
       "links": {
         "title": "Segui l'editore",
@@ -2257,7 +2259,9 @@
       },
       "news": {
         "title": "Notizie",
-        "viewAll": "Vedi tutte le notizie"
+        "viewAll": "Vedi tutte le notizie",
+        "eyebrow": "Redazione Joutes",
+        "featuredBadge": "In evidenza"
       },
       "metadata": {
         "notFoundTitle": "Gioco non trovato",
@@ -2279,7 +2283,37 @@
       "toolsCubes": {
         "title": "Cubi",
         "description": "Sfoglia i cubi pubblici della community e componi il tuo"
-      }
+      },
+      "quickDock": {
+        "title": "Accesso rapido",
+        "allTools": "Tutti gli strumenti ↓",
+        "playTitle": "Gioca una partita",
+        "characterSubtitle": "Crea la tua scheda del personaggio e unisciti a un tavolo",
+        "cards": "Carte",
+        "companion": "Compagno",
+        "campaigns": "Campagne",
+        "library": "Libreria",
+        "rules": "Regole"
+      },
+      "toolsBento": {
+        "eyebrow": "Officina del giocatore",
+        "badges": {
+          "database": "Banca dati",
+          "competitive": "Tendenze dei tornei",
+          "admin": "Admin"
+        },
+        "filters": {
+          "all": "Tutti",
+          "play": "Gioca e tavolo",
+          "build": "Costruire",
+          "compete": "Competizione",
+          "learn": "Padroneggiare"
+        },
+        "developersTitle": "Sviluppatori",
+        "developersDescription": "Scopri il server MCP, il bot Discord e l'API di Joutes per Riftbound.",
+        "developersCta": "Documentazione"
+      },
+      "communityEyebrow": "Comunità locale"
     },
     "cards": {
       "metadata": {
@@ -8884,10 +8918,9 @@
           "Gestione avanzata della collezione",
           "Funzionalità avanzate per i tuoi gruppi di gioco",
           "Le tue locandine della settimana in messaggio diretto su Discord, ogni lunedì",
-          "Simulare i tuoi mazzi: decine di partite giocate dall'IA contro un mazzo preciso o il meta",
+          "Simulare i tuoi mazzi: decine di partite giocate dall'IA contro un mazzo preciso",
           "Ospitare partite online e sul tuo server",
-          "Arbitrare una partita reale filmata: carte riconosciute, scostamenti dalle regole segnalati",
-          "Il meta di ogni gioco e dei tuoi gruppi: carte giocate, staple, winrate e tornei"
+          "Arbitrare una partita reale filmata: carte riconosciute, scostamenti dalle regole segnalati"
         ]
       },
       "pro": {

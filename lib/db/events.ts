@@ -109,6 +109,8 @@ export async function getEventsByLairId(lairId: string, {year, month, gameId, us
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
       participantRegistrations: event.participantRegistrations,
       // Ne compter que les REGISTERED (cf. joinEventAction) : un participant
@@ -148,6 +150,8 @@ const AGENDA_PROJECTION = {
   status: 1,
   addedBy: 1,
   creatorId: 1,
+  staff: 1,
+  participantsVisibility: 1,
   participants: 1,
   participantRegistrations: 1,
   maxParticipants: 1,
@@ -252,7 +256,13 @@ export async function getAllEvents({year, month, afterDate, beforeDate}: {
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
+      registeredParticipantsCount: (event.participants ?? []).filter(
+        (userId) => (event.participantRegistrations?.[userId] ?? 'REGISTERED') === 'REGISTERED'
+      ).length,
+      favoritesCount: event.favoritedBy?.length ?? 0,
       maxParticipants: event.maxParticipants,
       lair: {id: event.lairId as string, name: lair.name},
     }];
@@ -327,6 +337,8 @@ export async function getEventsByLairIds(lairIds: string[], {
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
       maxParticipants: event.maxParticipants,
       lair: event.lairId && lairName !== undefined ? {id: event.lairId, name: lairName} : undefined,
@@ -587,7 +599,8 @@ export async function getEventsForUser(
     lairs = await getLairIdsNearLocation(
       userLocation.longitude,
       userLocation.latitude,
-      maxDistanceKm * 1000 // Convertir km en mètres
+      maxDistanceKm * 1000, // Convertir km en mètres
+      userId,
     );
   }
 
@@ -859,6 +872,8 @@ export async function getEventsForUser(
     price: event.price,
     status: event.status,
     addedBy: event.addedBy,
+    staff: event.staff,
+    participantsVisibility: event.participantsVisibility,
     participants: event.participants,
     participantRegistrations: event.participantRegistrations,
     preRegistration: event.preRegistration,

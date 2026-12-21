@@ -1,5 +1,6 @@
 import db from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
+import { getUserById } from "@/lib/db/users";
 import { purgeStreamTarget } from "@/lib/db/stream-links";
 import {
   EventSource,
@@ -625,13 +626,19 @@ export async function ensureGeospatialIndex(): Promise<void> {
 export async function getLairIdsNearLocation(
   longitude: number,
   latitude: number,
-  maxDistanceMeters: number = 50000 // Par défaut 50km
+  maxDistanceMeters: number = 50000, // Par défaut 50km
+  viewerId?: string,
 ): Promise<string[]> {
   
   
   // S'assurer que l'index géospatial existe
   await ensureGeospatialIndex();
   
+  // Un lieu privé ne se trouve pas en cherchant autour d'un point : seuls ses
+  // propriétaires et ceux qui le suivent l'y voient.
+  const viewer = viewerId ? await getUserById(viewerId) : null;
+  const followed = (viewer?.lairs ?? []).filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
+
   const lairs = await db.collection(COLLECTION_NAME).find({
     location: {
       $near: {
@@ -641,8 +648,12 @@ export async function getLairIdsNearLocation(
         },
         $maxDistance: maxDistanceMeters
       }
-    }
-  }).toArray();
+    },
+    $or: [
+      { isPrivate: { $ne: true } },
+      ...(viewerId ? [{ owners: viewerId }, { _id: { $in: followed } }] : []),
+    ],
+  }, { projection: { _id: 1 } }).toArray();
   
   return lairs.map(lair => lair._id.toString());
 }
