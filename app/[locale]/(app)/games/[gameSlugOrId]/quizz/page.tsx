@@ -97,20 +97,30 @@ async function QuizzHeader({ params }: { params: GameParams }) {
   return (
     <>
       <GameToolsNavBar gameSlug={game.slug ?? game.id} currentTab="quizz" />
-      <div className="flex flex-row flex-wrap justify-between gap-4">
-      <div className="flex flex-row flex-wrap items-center gap-4">
-        <h1 className="text-3xl font-bold">{t("title", { gameName: game.name })}</h1>
+      <div className="flex flex-row flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {game.icon && (
+            // eslint-disable-next-line @next/next/no-img-element -- icône du jeu, servie telle quelle
+            <img
+              src={game.icon}
+              alt=""
+              className="size-11 shrink-0 rounded-xl border border-border/80 object-cover shadow-sm"
+            />
+          )}
+          <div className="min-w-0">
+            <h1 className="text-3xl font-bold tracking-tight">{t("title", { gameName: game.name })}</h1>
+          </div>
+        </div>
+        <div className="flex flex-row flex-wrap items-center gap-3">
+          {/* Pas de silhouette : ce bouton ne s'affiche qu'aux comptes connectés,
+              et lui réserver sa place la ferait sauter aux autres. Sa frontière
+              est ici plutôt qu'autour de l'en-tête : la session est lue à la
+              requête, le titre n'a pas à l'attendre. */}
+          <Suspense fallback={null}>
+            <CreateQuizButton gameId={game.id} />
+          </Suspense>
+        </div>
       </div>
-      <div className="flex flex-row flex-wrap items-center gap-4">
-        {/* Pas de silhouette : ce bouton ne s'affiche qu'aux comptes connectés,
-            et lui réserver sa place la ferait sauter aux autres. Sa frontière
-            est ici plutôt qu'autour de l'en-tête : la session est lue à la
-            requête, le titre n'a pas à l'attendre. */}
-        <Suspense fallback={null}>
-          <CreateQuizButton gameId={game.id} />
-        </Suspense>
-      </div>
-    </div>
       {/* Le quiz du jour lit la session et tire la question du jour : à part, pour ne pas retenir le titre. */}
       <Suspense fallback={null}>
         <DailyQuizBanner gameId={game.id} gameSlug={game.slug ?? game.id} />
@@ -134,7 +144,7 @@ async function CreateQuizButton({ gameId }: { gameId: string }) {
   return (
     <Button asChild>
       <Link href={`/quizz/create?gameId=${gameId}`}>
-        <PenSquare className="h-4 w-4 mr-2" />
+        <PenSquare className="mr-2 size-4" aria-hidden />
         {t("create")}
       </Link>
     </Button>
@@ -156,9 +166,11 @@ async function QuizzList({ params, searchParams }: GameQuizzPageProps) {
   return (
     <div className="space-y-6">
       {quizzes.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">{t("empty")}</div>
+        <div className="rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center text-muted-foreground">
+          {t("empty")}
+        </div>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {quizzes.map((quiz) => (
             <QuizCard key={quiz.id} quiz={quiz} />
           ))}
