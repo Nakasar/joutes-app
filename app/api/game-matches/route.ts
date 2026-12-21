@@ -5,7 +5,7 @@ import { authenticateApiRequest } from "@/lib/api/authenticate";
 import { serializeGameMatch, serializeGameMatches } from "@/lib/api/game-matches";
 import { normalizeBattleReport } from "@/lib/battle-reports/army";
 import { createGameMatch, getGameMatchesPageByUser } from "@/lib/db/game-matches";
-import { getUserById } from "@/lib/db/users";
+import { getUsersByIds } from "@/lib/db/users";
 import { guestId, normalizeGuests } from "@/lib/matches/participants";
 import { gameMatchApiCreateSchema } from "@/lib/schemas/game-match.schema";
 
@@ -110,12 +110,12 @@ export async function POST(request: NextRequest) {
   const input = parsed.data;
 
   try {
-    // Les comptes cités sont vérifiés un par un : un identifiant bien formé
+    // Les comptes cités sont tous vérifiés : un identifiant bien formé
     // n'est pas encore un utilisateur, et inscrire un inconnu dans une partie
     // lui en donnerait l'accès sans qu'il existe.
     const others = Array.from(new Set(input.playerIds ?? [])).filter((id) => id !== user.userId);
-    const existing = await Promise.all(others.map((id) => getUserById(id)));
-    const unknown = others.filter((_, index) => existing[index] === null);
+    const existing = new Set((await getUsersByIds(others)).map((other) => other.id));
+    const unknown = others.filter((id) => !existing.has(id));
     if (unknown.length > 0) {
       return NextResponse.json(
         { error: `Joueur introuvable : ${unknown[0]}` },

@@ -631,15 +631,6 @@ export function isValidTradeCode(code: string): boolean {
   return TRADE_CODE_PATTERN.test(code);
 }
 
-// `createIndex` est idempotent : la promesse est créée une fois par instance et
-// attendue avant les écritures qui en dépendent.
-const tradeIndexesReady = Promise.all([
-  db.collection(TRADES_COLLECTION).createIndex({ code: 1 }, { unique: true }),
-  db.collection(TRADES_COLLECTION).createIndex({ "sides.userId": 1, updatedAt: -1 }),
-]).catch((error) => {
-  console.error("Impossible de créer les index des échanges:", error);
-});
-
 function toTrade(
   doc: TradeDocument,
   usersById: Map<string, PublicUser>,
@@ -774,8 +765,6 @@ export type TradeActionResult<T = Trade> =
 
 /** Crée un échange vide dont la contrepartie est libre. */
 export async function createTrade(userId: string): Promise<Trade> {
-  await tradeIndexesReady;
-
   const now = new Date();
   const userObjId = new ObjectId(userId);
 

@@ -25,21 +25,6 @@ export type AppSetting = {
   updatedBy?: string;
 };
 
-/**
- * L'index, créé une fois par instance. Ce dépôt n'a pas de système de
- * migration : cette promesse est ce qui le fait exister. Sans l'unicité, deux
- * enregistrements concurrents du même réglage laisseraient deux documents, et
- * la lecture suivante en choisirait un au hasard.
- *
- * `createIndex` est idempotent. Même motif que `lib/db/wishlists.ts`.
- */
-const indexesReady = db
-  .collection(SETTINGS_COLLECTION)
-  .createIndex({ key: 1 }, { unique: true })
-  .catch((error) => {
-    console.error("Impossible de créer l'index des réglages:", error);
-  });
-
 /** Le réglage complet, pour l'écran qui le donne à relire. */
 export async function readAppSetting(key: string): Promise<AppSetting | null> {
   const doc = await db
@@ -69,8 +54,6 @@ export async function writeAppSetting(
   value: string,
   updatedBy: string
 ): Promise<void> {
-  await indexesReady;
-
   await db
     .collection<AppSettingDb>(SETTINGS_COLLECTION)
     .updateOne(

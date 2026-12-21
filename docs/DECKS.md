@@ -181,9 +181,7 @@ jeux, qui n'ont pas ce format.
 
 ## Index
 
-`createDeckIndexes()` ajoute les index de la librairie :
-`{visibility, gameId, favoritesCount}`, `{visibility, gameId, updatedAt}`,
-`{visibility, legendCardId}`, `{visibility, format}`, `{visibility, domains}`.
+Déclarés dans `lib/db/indexes/cards.ts` et posés par `npm run indexes`.
 
 ## Migration
 

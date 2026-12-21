@@ -92,6 +92,7 @@ import {
   createInvitedUserByEmail,
   getUserByEmail,
   getUserById,
+  getUsersByIds,
   getUserByUsernameAndDiscriminator,
   getUserDiscriminator,
 } from "@/lib/db/users";
@@ -140,79 +141,9 @@ const generateJoinCodeValue = customAlphabet(joinCodeAlphabet, 9);
 // Plus court aussi parce qu'il se tape sur la machine du vidéoprojecteur.
 const generateLiveCodeValue = customAlphabet(joinCodeAlphabet, 6);
 
-// Index unique (phase, numéro de ronde) : deux créations de ronde
-// concurrentes ne peuvent pas produire deux rondes portant le même numéro
-// dans une phase — la seconde échoue sur duplicate key (E11000), transformé
-// en erreur de conflit dans createNextRound. createIndex est idempotent ;
-// l'échec (ex: base indisponible au chargement) n'est pas bloquant, la
-// création de ronde reste alors possible sans cette protection.
-const roundsIndexReady = db
-  .collection(ROUNDS)
-  .createIndex({ phaseId: 1, number: 1 }, { unique: true })
-  .catch((error) => {
-    console.error("Impossible de créer l'index unique des rondes de tournoi:", error);
-  });
-
-// Index unique (phase, joueur) des résultats de puzzle : un joueur n'a qu'un
-// temps par phase. Deux enregistrements concurrents (organisateur et joueur qui
-// se signalent en même temps) ne peuvent pas créer deux temps concurrents —
-// l'upsert retombe alors sur le document existant.
-const puzzleResultsIndexReady = db
-  .collection(PUZZLE_RESULTS)
-  .createIndex({ phaseId: 1, playerId: 1 }, { unique: true })
-  .catch((error) => {
-    console.error("Impossible de créer l'index unique des résultats de puzzle:", error);
-  });
-
-// Deux index uniques sur les sièges de puzzle : (phase, joueur) — un joueur
-// n'a qu'une table — et (phase, table) — une table n'a qu'un joueur. Le second
-// est ce qui rend le « table déjà prise » robuste : un contrôle par lecture
-// préalable laisse passer deux requêtes concurrentes, l'index non.
-const puzzleSeatsIndexReady = Promise.all([
-  db.collection(PUZZLE_SEATS).createIndex({ phaseId: 1, playerId: 1 }, { unique: true }),
-  db.collection(PUZZLE_SEATS).createIndex({ phaseId: 1, tableNumber: 1 }, { unique: true }),
-]).catch((error) => {
-  console.error("Impossible de créer les index uniques des sièges de puzzle:", error);
-});
-
-// Index unique partiel : un code de participation ne peut être partagé par deux
-// tournois non terminés (à venir / en cours). Best-effort : un échec (base
-// indisponible, opérateur non supporté par la version) n'est pas bloquant —
-// generateUniqueJoinCode vérifie de toute façon l'unicité avant écriture, et
-// les E11000 concurrents sont gérés par un ré-essai.
-const joinCodeIndexReady = db
-  .collection(TOURNAMENTS)
-  .createIndex(
-    { joinCode: 1 },
-    {
-      unique: true,
-      partialFilterExpression: {
-        joinCode: { $exists: true },
-        status: { $in: ["draft", "in-progress"] },
-      },
-    }
-  )
-  .catch((error) => {
-    console.error("Impossible de créer l'index unique du code de participation:", error);
-  });
-
-// Même garantie pour le code de l'écran de salle, sur les mêmes bases.
-const liveCodeIndexReady = db
-  .collection(TOURNAMENTS)
-  .createIndex(
-    { liveCode: 1 },
-    {
-      unique: true,
-      partialFilterExpression: {
-        liveCode: { $exists: true },
-        status: { $in: ["draft", "in-progress"] },
-      },
-    }
-  )
-  .catch((error) => {
-    console.error("Impossible de créer l'index unique du code d'écran:", error);
-  });
-
+// Les unicités dont dépend ce module (numéro de ronde, sièges et temps de
+// puzzle, codes de participation et d'écran) sont des index déclarés dans
+// `lib/db/indexes/guarantees.ts` : une écriture concurrente échoue en E11000.
 function isDuplicateKeyError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -543,7 +474,6 @@ export async function createTournament(data: {
   settings: { allowSelfReporting: boolean; requireConfirmation: boolean; preRegistration: boolean };
   createdBy: string;
 }): Promise<Tournament> {
-  await Promise.all([joinCodeIndexReady, liveCodeIndexReady]);
   // Ré-essaie sur une collision de code (E11000) contre l'index unique partiel :
   // en pratique quasi impossible, mais garantit l'unicité même en concurrence.
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -599,7 +529,6 @@ export async function ensureJoinCode(tournamentId: string): Promise<string> {
   if (!doc) throw new TournamentError("not-found", "Tournoi non trouvé");
   if (doc.joinCode) return doc.joinCode;
 
-  await joinCodeIndexReady;
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = await generateUniqueJoinCode();
     try {
@@ -643,7 +572,6 @@ export async function ensureLiveCode(tournamentId: string): Promise<string> {
   if (!doc) throw new TournamentError("not-found", "Tournoi non trouvé");
   if (doc.liveCode) return doc.liveCode;
 
-  await liveCodeIndexReady;
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = await generateUniqueLiveCode();
     try {
@@ -1049,13 +977,17 @@ export async function listTournamentStaff(tournament: Tournament): Promise<Tourn
   const organizerIds = [...new Set([tournament.createdBy, ...tournament.organizerIds])];
   const judgeIds = tournament.judgeIds.filter((id) => !organizerIds.includes(id));
 
+  const usersById = new Map(
+    (await getUsersByIds([...organizerIds, ...judgeIds])).map((user) => [user.id, user])
+  );
+
   const entries: TournamentStaffEntry[] = [];
   for (const [ids, role] of [
     [organizerIds, "organizer"],
     [judgeIds, "judge"],
   ] as const) {
     for (const userId of ids) {
-      const user = await getUserById(userId);
+      const user = usersById.get(userId);
       entries.push({
         userId,
         displayName: user?.displayName || user?.username || "Utilisateur inconnu",
@@ -1563,13 +1495,6 @@ export async function deleteNote(tournamentId: string, noteId: string): Promise<
 // HAUTS FAITS (tournoi rattaché à une ligue)
 // ---------------------------------------------------------------------------
 
-const featAwardsIndexReady = db
-  .collection<TournamentFeatAwardDb>(FEAT_AWARDS)
-  .createIndex({ tournamentId: 1, playerId: 1 })
-  .catch((error) => {
-    console.error("Index des hauts faits de tournoi non créé", error);
-  });
-
 /**
  * Hauts faits d'un tournoi, éventuellement restreints à un joueur ou à un
  * match. La liste complète alimente les compteurs affichés dans la ronde sans
@@ -1579,7 +1504,6 @@ export async function listFeatAwards(
   tournamentId: string,
   filter?: { playerId?: string; matchId?: string }
 ): Promise<TournamentFeatAward[]> {
-  await featAwardsIndexReady;
   const query: Record<string, unknown> = { tournamentId: parseObjectId(tournamentId, "Tournoi") };
   if (filter?.playerId) query.playerId = parseObjectId(filter.playerId, "Joueur");
   if (filter?.matchId) query.matchId = parseObjectId(filter.matchId, "Match");
@@ -2210,7 +2134,6 @@ export async function recordPuzzleResult(
   }
   const durationSeconds = Math.max(0, Math.round(elapsed));
 
-  await puzzleResultsIndexReady;
   const now = new Date();
   const collection = db.collection<TournamentPuzzleResultDb>(PUZZLE_RESULTS);
   const key = {
@@ -2371,7 +2294,6 @@ export async function assignPuzzleSeats(
     reset: options.reset,
   });
 
-  await puzzleSeatsIndexReady;
   const collection = db.collection<TournamentPuzzleSeatDb>(PUZZLE_SEATS);
   const tId = new ObjectId(tournamentId);
   const pId = new ObjectId(phaseId);
@@ -2457,7 +2379,6 @@ export async function setPuzzleSeat(
     throw new TournamentError("conflict", `La table ${tableNumber} est déjà attribuée à un autre joueur`);
   }
 
-  await puzzleSeatsIndexReady;
   const now = new Date();
   let result;
   try {
@@ -3512,7 +3433,6 @@ export async function createNextRound(
     ...(scenario ? { scenario } : {}),
     createdAt: now,
   };
-  await roundsIndexReady;
   let roundResult;
   try {
     roundResult = await db.collection<TournamentRoundDb>(ROUNDS).insertOne(roundDoc);

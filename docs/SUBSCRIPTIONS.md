@@ -193,11 +193,9 @@ rattrapage, aucune de leurs listes ne porterait le marqueur, et la règle « sau
 celle par défaut » n'en épargnerait aucune — elles seraient toutes verrouillées
 d'un coup.
 
-Et les index des listes de souhaits n'existaient que par une fonction
-`createWishlistIndexes` **que personne n'appelait**. Ils vivent désormais dans
-une promesse mémoïsée au chargement du module, comme ceux des abonnements et des
-échanges : sans elle, l'index d'unicité de la liste par défaut n'aurait jamais
-été créé, et la garantie décrite plus haut serait restée sur le papier.
+L'unicité de la liste par défaut, comme celle du siège d'un lieu, tient à un
+index déclaré dans `lib/db/indexes/guarantees.ts` et posé par `npm run indexes`.
+Sur une base neuve, cette commande passe avant la mise en service.
 
 ## Configuration
 

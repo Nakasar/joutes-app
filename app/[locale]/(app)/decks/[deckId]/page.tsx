@@ -23,7 +23,7 @@ import { META_DECKS_PERMISSION } from "@/lib/meta/permissions.ts";
 import { MetaDeckBanner } from "@/components/decks/MetaDeckBanner.tsx";
 import { countDeckCommentsBySpace } from "@/lib/db/deck-comments.ts";
 import { listPlayGroupIdsForDeck } from "@/lib/db/play-group-decks.ts";
-import { getPlayGroupById } from "@/lib/db/play-groups.ts";
+import { getPlayGroupsByIds } from "@/lib/db/play-groups.ts";
 import { readCommentThread } from "@/lib/decks/comment-service.ts";
 import { groupSpace } from "@/lib/decks/comments.ts";
 import { DeckSheet } from "./DeckSheet.tsx";
@@ -193,14 +193,16 @@ async function readSheetComments(deckId: string, userId: string) {
     ]);
     if (!thread.ok) return undefined;
 
-    const groups = await Promise.all(groupIds.map((id) => getPlayGroupById(id)));
+    const groups = await getPlayGroupsByIds(groupIds);
 
     return {
       thread: thread.thread,
       viewerId: userId,
-      groups: groups.flatMap((group) =>
-        group ? [{ id: group.id, name: group.name, count: counts.get(groupSpace(group.id)) ?? 0 }] : []
-      ),
+      groups: groups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        count: counts.get(groupSpace(group.id)) ?? 0,
+      })),
     };
   } catch (error) {
     console.error("Error reading deck sheet comments:", error);

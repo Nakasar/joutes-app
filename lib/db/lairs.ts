@@ -319,8 +319,6 @@ export async function searchLairs(options: SearchLairsOptions): Promise<Paginate
 
   // If nearLocation is specified, use geo query
   if (nearLocation) {
-    await ensureGeospatialIndex();
-    
     const geoQuery: Filter<Document> = {
       $and: [
         query,
@@ -616,12 +614,6 @@ export async function removeOwnerFromLair(lairId: string, userId: string): Promi
   return result.modifiedCount > 0;
 }
 
-// Créer l'index géospatial sur le champ location
-export async function ensureGeospatialIndex(): Promise<void> {
-  
-  await db.collection(COLLECTION_NAME).createIndex({ location: "2dsphere" });
-}
-
 // Obtenir les IDs des lairs à proximité d'une position
 export async function getLairIdsNearLocation(
   longitude: number,
@@ -629,11 +621,6 @@ export async function getLairIdsNearLocation(
   maxDistanceMeters: number = 50000, // Par défaut 50km
   viewerId?: string,
 ): Promise<string[]> {
-  
-  
-  // S'assurer que l'index géospatial existe
-  await ensureGeospatialIndex();
-  
   // Un lieu privé ne se trouve pas en cherchant autour d'un point : seuls ses
   // propriétaires et ceux qui le suivent l'y voient.
   const viewer = viewerId ? await getUserById(viewerId) : null;

@@ -890,23 +890,6 @@ export async function getDeckCardPreviews(
   return previews;
 }
 
-// Créer les index nécessaires
-export async function createDeckIndexes() {
-  await db.collection(COLLECTION_NAME).createIndex({ playerId: 1, name: 1 }, { unique: true });
-  await db.collection(COLLECTION_NAME).createIndex({ gameId: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ favoritedBy: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ updatedAt: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ createdAt: -1 });
-  // La librairie : des decks publics d'un jeu, triés par popularité, filtrés
-  // par format, par légende ou par domaine.
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, gameId: 1, favoritesCount: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, gameId: 1, updatedAt: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, legendCardId: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, format: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, domains: 1 });
-}
-
 /** Suppression d'un deck sans contrôle du propriétaire (modération). */
 export async function deleteDeckAsModerator(deckId: string): Promise<boolean> {
   if (!ObjectId.isValid(deckId)) {

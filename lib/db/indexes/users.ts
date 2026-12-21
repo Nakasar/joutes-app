@@ -3,9 +3,8 @@ import type { IndexDefinition } from "./ensure";
 /**
  * Comptes, sessions, réseau social, notifications et groupes de jeu.
  *
- * Plusieurs collections posent déjà leurs index au chargement de leur module
- * (`trades`, `subscriptions`, `reports`, `wishlists`, `settings`…) : ils ne
- * sont pas repris ici.
+ * Ceux de `trades`, `subscriptions`, `reports`, `wishlists`, `settings`… sont
+ * dans `guarantees.ts`.
  */
 export const USER_INDEXES: IndexDefinition[] = [
   // better-auth, avec l'adaptateur MongoDB, ne crée aucun index. Les sessions

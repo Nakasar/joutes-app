@@ -144,8 +144,7 @@ export async function ensureIndexes(
 
 /**
  * Index présents en base mais absents du registre. Le script ne les supprime
- * pas — certains sont posés à l'exécution par la couche db, d'autres à la
- * main — il les signale pour qu'on décide.
+ * pas — certains sont hérités d'anciens scripts, d'autres posés à la main — il les signale pour qu'on décide.
  */
 export async function undeclaredIndexes(
   db: Db,

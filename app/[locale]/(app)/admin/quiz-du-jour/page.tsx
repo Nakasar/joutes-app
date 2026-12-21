@@ -81,7 +81,7 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
     countReadyQueue(game.id, true),
     countSubscribers("daily-rules-quiz", game.id),
   ]);
-  // Compter les rulings à convertir parcourt tout le catalogue du jeu : seulement dans leur vue.
+  // Compter les rulings à convertir relit tous les rulings du site : seulement dans leur vue.
   const rulingTotal = view === "rulings" ? rulings!.total : null;
   const today = dayOf();
 

@@ -5,9 +5,9 @@ import { ObjectId, type Document, type Filter } from "mongodb";
 import { del, head, list } from "@vercel/blob";
 
 import db from "@/lib/mongodb";
-import { getGameById } from "@/lib/db/games";
+import { getGameById, getGameSummariesByIds } from "@/lib/db/games";
 import { getProductsByIds } from "@/lib/db/products";
-import { getPlayGroupById, getPlayGroupByIdAndUser, getPlayGroupsForUser } from "@/lib/db/play-groups";
+import { getPlayGroupById, getPlayGroupsByIds, getPlayGroupByIdAndUser, getPlayGroupsForUser } from "@/lib/db/play-groups";
 import { notifyUser } from "@/lib/services/notifications";
 import { trackingKey } from "@/lib/products/tracking";
 import { formatUserTag, userProfilePath } from "@/lib/users/handle";
@@ -254,15 +254,13 @@ async function hydrate(docs: ResourceDoc[], options: { owner?: boolean } = {}): 
   const authors = await authorsByIds(docs.map((doc) => doc.authorId));
   const gameIds = [...new Set(docs.map((doc) => doc.gameId?.toString()).filter((id): id is string => Boolean(id)))];
   const games = new Map(
-    (await Promise.all(gameIds.map((id) => getGameById(id)))).flatMap((game) =>
-      game ? [[game.id, { id: game.id, name: game.name, ...(game.slug ? { slug: game.slug } : {}) }] as const] : [],
+    (await getGameSummariesByIds(gameIds)).map(
+      (game) => [game.id, { id: game.id, name: game.name, ...(game.slug ? { slug: game.slug } : {}) }] as const,
     ),
   );
   const groupIds = [...new Set(docs.map((doc) => doc.playGroupId).filter((id): id is string => Boolean(id)))];
   const groups = new Map(
-    (await Promise.all(groupIds.map((id) => getPlayGroupById(id)))).flatMap((group) =>
-      group ? [[group.id, { id: group.id, name: group.name }] as const] : [],
-    ),
+    (await getPlayGroupsByIds(groupIds)).map((group) => [group.id, { id: group.id, name: group.name }] as const),
   );
   return docs.map((doc) => {
     const resource = toResource(doc, options);

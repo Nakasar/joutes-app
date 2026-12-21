@@ -102,14 +102,16 @@ async function toLeague(
       .find({ leagueId: new ObjectId(leagueId) })
       .toArray();
 
-    participants = await Promise.all(participantDocs.map(async (p) => {
-      // Récupérer les hauts faits du participant
-      const featDocs = await db.collection(FEATS_COLLECTION)
-        .find({
-          leagueId: new ObjectId(leagueId),
-          userId: p.userId
-        })
-        .toArray();
+    // Les hauts faits de toute la ligue en une lecture, répartis ensuite.
+    const featDocsByUser = Map.groupBy(
+      participantDocs.length > 0
+        ? await db.collection(FEATS_COLLECTION).find({ leagueId: doc._id }).toArray()
+        : [],
+      (feat) => feat.userId as string
+    );
+
+    participants = participantDocs.map((p) => {
+      const featDocs = featDocsByUser.get(p.userId) ?? [];
 
       return {
         userId: p.userId,
@@ -130,7 +132,7 @@ async function toLeague(
         eliminatedBy: p.eliminatedBy,
         isEliminated: p.isEliminated,
       };
-    }));
+    });
   }
 
   return {
@@ -516,14 +518,24 @@ export async function searchLeagues(
     db.collection(COLLECTION_NAME).countDocuments(filter),
   ]);
 
-  // Compter les participants pour chaque ligue
-  const leaguesWithCounts = await Promise.all(
-    leagueDocs.map(async (doc) => {
-      const participantsCount = await db.collection(PARTICIPANTS_COLLECTION)
-        .countDocuments({ leagueId: doc._id });
-      return { ...doc, participantsCount };
-    })
+  // Les participants de toutes les ligues de la page, comptés en une lecture.
+  const counts = new Map(
+    leagueDocs.length === 0
+      ? []
+      : (
+          await db
+            .collection(PARTICIPANTS_COLLECTION)
+            .aggregate<{ _id: ObjectId; count: number }>([
+              { $match: { leagueId: { $in: leagueDocs.map((doc) => doc._id) } } },
+              { $group: { _id: "$leagueId", count: { $sum: 1 } } },
+            ])
+            .toArray()
+        ).map((row) => [row._id.toString(), row.count] as const)
   );
+  const leaguesWithCounts = leagueDocs.map((doc) => ({
+    ...doc,
+    participantsCount: counts.get(doc._id.toString()) ?? 0,
+  }));
 
   return {
     leagues: await Promise.all(leaguesWithCounts.map(doc => toLeague(doc, false))),
