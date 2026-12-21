@@ -4,21 +4,24 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { canAnalyzeDeckListImages } from "@/lib/games/deck-image-access";
-import { RATE_LIMITS, rateLimitResponse } from "@/lib/net/rate-limit";
+import { isRateLimited, RATE_LIMITS } from "@/lib/net/rate-limit";
 import { DeckCheckError } from "./service";
+
+/** `message` à plat : c'est là que le client de l'app lit le motif d'un refus. */
+function refusal(message: string, status: number, init?: { headers?: Record<string, string> }): NextResponse {
+  return NextResponse.json({ message, error: { message } }, { status, ...init });
+}
 
 /**
  * Les routes du deck check pour l'app mobile : même règle d'accès que les
- * actions du site (admins seulement, modèle facturé à l'appel), même service.
+ * actions du site (admins seulement), même service. Seules les lectures de
+ * photo appellent le modèle facturé : elles seules sont plafonnées, la
+ * comparaison se rejoue librement à chaque correction de l'arbitre.
  */
-/** `message` à plat : c'est là que le client de l'app lit le motif d'un refus. */
-function refusal(message: string, status: number): NextResponse {
-  return NextResponse.json({ message, error: { message } }, { status });
-}
-
 export async function deckCheckRoute(
   request: Request,
-  run: (body: Record<string, unknown>) => Promise<unknown>
+  run: (body: Record<string, unknown>) => Promise<unknown>,
+  { paid = false }: { paid?: boolean } = {}
 ): Promise<NextResponse> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
@@ -27,8 +30,11 @@ export async function deckCheckRoute(
   if (!canAnalyzeDeckListImages(session.user.email)) {
     return refusal("Réservé aux administrateurs", 403);
   }
-  const limited = await rateLimitResponse(request, RATE_LIMITS.deckCheck, `user:${session.user.id}`);
-  if (limited) return limited;
+  if (paid && (await isRateLimited(RATE_LIMITS.deckCheck, `user:${session.user.id}`))) {
+    return refusal("Trop de photos lues d'affilée : réessayez dans quelques minutes", 429, {
+      headers: { "Retry-After": String(RATE_LIMITS.deckCheck.windowSeconds) },
+    });
+  }
 
   let body: Record<string, unknown>;
   try {

@@ -6,5 +6,5 @@ export const maxDuration = 60;
 /** Lit une photo de la liste de deck : `{ image }` (data URL) → `{ text }`. */
 export async function POST(request: Request, { params }: { params: Promise<{ gameId: string }> }) {
   const { gameId } = await params;
-  return deckCheckRoute(request, (body) => readDeckCheckListPhoto(gameId, body.image));
+  return deckCheckRoute(request, (body) => readDeckCheckListPhoto(gameId, body.image), { paid: true });
 }

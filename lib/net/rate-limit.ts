@@ -101,8 +101,8 @@ export const RATE_LIMITS = {
   cards: { name: "cards", max: 300, windowSeconds: 60 },
   loop: { name: "loop", max: 20, windowSeconds: 60 },
   deckChecker: { name: "deck-checker", max: 30, windowSeconds: 60 },
-  /** Deck check par photo depuis l'app : lit des photos avec un modèle payant, par compte. */
-  deckCheck: { name: "deck-check", max: 60, windowSeconds: 600 },
+  /** Deck check par photo depuis l'app : photos lues par un modèle payant, par compte. */
+  deckCheck: { name: "deck-check", max: 40, windowSeconds: 600 },
   scannerMatch: { name: "scanner-match", max: 300, windowSeconds: 60 },
   /** Le scan par IA appelle un modèle payant : plafond par compte et par jour. */
   scannerAiDaily: { name: "scanner-ai-day", max: 300, windowSeconds: 86_400 },
