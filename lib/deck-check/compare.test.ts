@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { compareDeckCheck, type DeckCheckIdentity, type DeckCheckSeenCard } from "./compare";
 import { parseDeckCheckList } from "./list";
+import { cardIdentities } from "./identities";
 import { cardTitleOf, normalizeCardName } from "./names";
 
 const SWU: DeckCheckIdentity[] = [
@@ -114,5 +115,36 @@ describe("comparaison", () => {
   it("une liste qui ne nomme que le titre accepte la carte lue en entier", () => {
     const result = compareDeckCheck(SWU, parseDeckCheckList("1 Mace Windu"), seen("Mace Windu, Party Crasher"));
     assert.equal(result.conform, true);
+  });
+});
+
+describe("catalogue", () => {
+  it("garde distinctes deux cartes Cyberpunk de même nom et de sous-titres différents", () => {
+    const identities = cardIdentities([
+      { name: "Johnny Silverhand", subname: "Rockerboy", lang: "en" },
+      { name: "Johnny Silverhand", subname: "Samurai Frontman", lang: "en" },
+    ]);
+    assert.equal(identities.length, 2);
+    const result = compareDeckCheck(
+      identities,
+      parseDeckCheckList("2 Johnny Silverhand, Rockerboy"),
+      seen("Johnny Silverhand, Rockerboy", "Johnny Silverhand, Samurai Frontman")
+    );
+    assert.equal(result.missing, 1);
+    assert.equal(result.extra, 1);
+    assert.equal(result.conform, false);
+  });
+});
+
+describe("sous-titres", () => {
+  it("ne confond pas deux versions d'un même personnage", () => {
+    const result = compareDeckCheck(
+      SWU,
+      parseDeckCheckList("1 Mace Windu, Vaapad Form Master"),
+      seen("Mace Windu, Party Crasher")
+    );
+    assert.equal(result.missing, 1);
+    assert.equal(result.extra, 1);
+    assert.equal(result.conform, false);
   });
 });

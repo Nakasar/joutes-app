@@ -100,6 +100,9 @@ export function buildDeckCheckIndex(identities: DeckCheckIdentity[]): Index {
   return index;
 }
 
+/** Clé d'une ligne de la liste qui ne désigne pas une seule carte du catalogue. */
+const LIST_KEY = "list:";
+
 type Resolution = { key: string; fuzzy: boolean } | { candidates: string[] } | null;
 
 function bestFuzzy(
@@ -115,7 +118,7 @@ function bestFuzzy(
     if (!candidates.length) continue;
     // Une longueur trop différente ne peut pas atteindre le seuil : inutile de calculer.
     if (Math.abs(alias.length - query.length) > query.length * (1 - threshold) + 1) continue;
-    const score = nameSimilarity(alias, query);
+    const score = nameSimilarity(alias, query, best);
     if (score > best) {
       best = score;
       keys = candidates;
@@ -144,11 +147,16 @@ function resolve(index: Index, text: string, preferred: Set<string>): Resolution
     return { candidates: inList.length ? inList : list };
   };
 
-  // Lu en entier mais rattaché à une carte absente de la liste, alors que son
-  // titre seul désigne une carte de la liste : la liste ne nommait que le titre.
+  // Lu en entier mais rattaché à une carte absente de la liste, alors qu'une
+  // ligne de la liste ne nomme que ce titre (sans sous-titre, donc sans carte
+  // précise) : c'est elle. Une ligne qui nomme une autre carte complète ne
+  // compte pas : « Mace Windu, Party Crasher » sur la table n'est pas le
+  // « Mace Windu, Vaapad Form Master » de la liste.
   const exact = pick(index.full.get(query), false);
   if (exact && "key" in exact && !preferred.has(exact.key)) {
-    const byTitle = [...(index.short.get(normalizeCardName(cardTitleOf(text))) ?? [])].filter((k) => preferred.has(k));
+    const byTitle = [...(index.short.get(normalizeCardName(cardTitleOf(text))) ?? [])].filter(
+      (k) => preferred.has(k) && k.startsWith(LIST_KEY)
+    );
     if (byTitle.length === 1) return { key: byTitle[0], fuzzy: false };
   }
 
@@ -199,9 +207,9 @@ export function compareDeckCheck(
     } else if (resolution && resolution.candidates.length) {
       // Plusieurs cartes portent ce nom (titre sans sous-titre) : la ligne
       // devient sa propre carte, que la table confirmera par son titre.
-      key = `list:${normalizeCardName(line.name)}`;
+      key = `${LIST_KEY}${normalizeCardName(line.name)}`;
     } else {
-      key = `list:${normalizeCardName(line.name)}`;
+      key = `${LIST_KEY}${normalizeCardName(line.name)}`;
       unknownListNames.push(line.name);
     }
     // Le nom de la liste devient un nom de plus de la carte : sur la table, il

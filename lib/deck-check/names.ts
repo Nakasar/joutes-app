@@ -32,26 +32,43 @@ export function cardTitleOf(name: string): string {
 }
 
 /** Distance d'édition entre deux chaînes (insertion, suppression, substitution). */
-export function editDistance(a: string, b: string): number {
+/**
+ * Distance d'édition (Levenshtein). Avec `max`, s'arrête dès qu'elle le
+ * dépasse forcément et rend alors `max + 1` : comparer un titre à tout un
+ * catalogue n'a besoin de savoir que si deux noms sont assez proches.
+ */
+export function editDistance(a: string, b: string, max = Infinity): number {
   if (a === b) return 0;
   if (!a.length) return b.length;
   if (!b.length) return a.length;
+  if (Math.abs(a.length - b.length) > max) return max + 1;
 
-  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  let previous = new Uint16Array(b.length + 1);
+  let current = new Uint16Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) previous[j] = j;
   for (let i = 1; i <= a.length; i++) {
-    const current = [i];
+    current[0] = i;
+    let rowMin = i;
     for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      current.push(Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost));
+      const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+      const value = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      current[j] = value;
+      if (value < rowMin) rowMin = value;
     }
-    previous = current;
+    if (rowMin > max) return max + 1;
+    [previous, current] = [current, previous];
   }
   return previous[b.length];
 }
 
-/** Ressemblance de deux noms déjà normalisés, de 0 (rien en commun) à 1 (identiques). */
-export function nameSimilarity(a: string, b: string): number {
+/**
+ * Ressemblance de deux noms déjà normalisés, de 0 (rien en commun) à 1
+ * (identiques). Avec `atLeast`, rend 0 dès qu'elle ne peut plus l'atteindre.
+ */
+export function nameSimilarity(a: string, b: string, atLeast = 0): number {
   const longest = Math.max(a.length, b.length);
   if (longest === 0) return 1;
-  return 1 - editDistance(a, b) / longest;
+  const max = Math.floor(longest * (1 - atLeast));
+  const distance = editDistance(a, b, max);
+  return distance > max ? 0 : 1 - distance / longest;
 }
