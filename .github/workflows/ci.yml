@@ -43,3 +43,42 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
+
+  # Le site construit, une base Mongo neuve et un navigateur (`e2e/`).
+  # Aucun secret : les clés sont factices et aucun service extérieur n'est appelé.
+  e2e:
+    name: Tests de bout en bout
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/joutes-e2e
+      BETTER_AUTH_URL: http://localhost:3100
+      BETTER_AUTH_SECRET: secret-des-tests-de-bout-en-bout-sans-valeur
+      RESEND_API_KEY: CONSOLE
+      MEILISEARCH_ENDPOINT: http://127.0.0.1:9
+      MEILISEARCH_API_KEY: e2e
+      DISCORD_CLIENT_ID: e2e
+      DISCORD_CLIENT_SECRET: e2e
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-e2e
+          path: playwright-report
+          retention-days: 7

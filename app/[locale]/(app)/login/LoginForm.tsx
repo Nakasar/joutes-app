@@ -49,10 +49,15 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
     setError("");
 
     try {
-      await authClient.emailOtp.sendVerificationOtp({
+      // Le client ne lève pas d'exception sur un refus : il rend l'erreur.
+      const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "sign-in",
       });
+      if (failure) {
+        setError(t('sendError'));
+        return;
+      }
       setStep("otp");
     } catch (err) {
       setError(t('sendError'));
@@ -68,11 +73,15 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
     setError("");
 
     try {
-      await authClient.signIn.emailOtp({
+      const { error: failure } = await authClient.signIn.emailOtp({
         email,
         otp,
       });
-      
+      if (failure) {
+        setError(t('codeError'));
+        return;
+      }
+
       // Rediriger vers l'URL de callback ou vers la page d'accueil
       // Les trois paramètres viennent de l'adresse, donc de n'importe qui :
       // seul un chemin interne est suivi (`lib/navigation/safe-redirect.ts`).

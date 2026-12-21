@@ -1093,15 +1093,66 @@ export async function countUserAttendanceBetween(
 }
 
 /**
+ * `canJoinDirectly` (`lib/events/waitlist.ts`), écrit pour Mongo.
+ *
+ * Lire l'événement puis écrire l'inscription laisse passer deux personnes sur
+ * la même dernière place : chacune a lu avant que l'autre n'écrive. Vérifiée
+ * par la mise à jour elle-même, la place ne se donne qu'une fois.
+ */
+function seatFreeExpression(now: Date) {
+  const notRegistered = {
+    $map: {
+      input: {
+        $filter: {
+          input: {$objectToArray: {$ifNull: ["$participantRegistrations", {}]}},
+          as: "entry",
+          cond: {$ne: [{$ifNull: ["$$entry.v", "REGISTERED"]}, "REGISTERED"]},
+        },
+      },
+      as: "entry",
+      in: "$$entry.k",
+    },
+  };
+  const countWaitlist = (cond: object) => ({
+    $size: {$filter: {input: {$ifNull: ["$waitlist", []]}, as: "entry", cond}},
+  });
+  const taken = {
+    $add: [
+      {$size: {$setDifference: [{$ifNull: ["$participants", []]}, notRegistered]}},
+      // Une offre en cours tient sa place. Les dates sont des chaînes ISO en UTC.
+      countWaitlist({$gt: [{$ifNull: ["$$entry.offerExpiresAt", ""]}, now.toISOString()]}),
+    ],
+  };
+
+  return {
+    $or: [
+      {$not: [{$ifNull: ["$maxParticipants", 0]}]},
+      {
+        $and: [
+          {$lt: [taken, "$maxParticipants"]},
+          {$eq: [countWaitlist({$not: [{$ifNull: ["$$entry.offeredAt", false]}]}), 0]},
+        ],
+      },
+    ],
+  };
+}
+
+/**
  * Add a participant to an event
  * @param eventId - The event's UUID
  * @param userId - The user's ID
  * @param registrationStatus - The registration status (defaults to REGISTERED)
+ * @param options.onlyIfSeatFreeAt - N'inscrit que s'il reste une place à cet instant
  * @returns True if the participant was added, false otherwise
  */
-export async function addParticipantToEvent(eventId: string, userId: string, registrationStatus: RegistrationStatus = 'REGISTERED'): Promise<boolean> {
+export async function addParticipantToEvent(
+  eventId: string,
+  userId: string,
+  registrationStatus: RegistrationStatus = 'REGISTERED',
+  { onlyIfSeatFreeAt }: { onlyIfSeatFreeAt?: Date } = {},
+): Promise<boolean> {
   const result = await db.collection<EventDocument>(COLLECTION_NAME).updateOne(
-    {id: eventId},
+    {id: eventId, ...(onlyIfSeatFreeAt ? {$expr: seatFreeExpression(onlyIfSeatFreeAt)} : {})},
     {
       $addToSet: {participants: userId},
       $set: {

@@ -478,7 +478,19 @@ async function handleComponentButtonInteraction(interaction: APIMessageComponent
       );
       return NextResponse.json({success: true}, {status: 200});
     } else if (currentRegistrationStatus === 'NOT_REGISTERED') {
-      if (event.allowJoin && !canJoinDirectly(event, new Date())) {
+      // L'inscription se fait ici, place vérifiée par l'écriture elle-même : la
+      // dernière a pu partir depuis la lecture de l'événement.
+      const now = new Date();
+      const joined =
+        event.allowJoin === true &&
+        canJoinDirectly(event, now) &&
+        (await addParticipantToEvent(
+          eventId,
+          user._id.toString(),
+          event.preRegistration ? "PRE_REGISTERED" : "REGISTERED",
+          { onlyIfSeatFreeAt: now },
+        ));
+      if (event.allowJoin && !joined) {
         // Complet : la liste d'attente se rejoint sur Joutes, où l'offre d'une
         // place libérée arrive en notification.
         await rest.post(
@@ -505,8 +517,6 @@ async function handleComponentButtonInteraction(interaction: APIMessageComponent
       }
       if (event.allowJoin) {
         if (event.preRegistration) {
-          await addParticipantToEvent(eventId, user._id.toString(), "PRE_REGISTERED");
-
           await rest.post(
             Routes.interactionCallback(interaction.id, interaction.token),
             {
@@ -529,8 +539,6 @@ async function handleComponentButtonInteraction(interaction: APIMessageComponent
           );
           return NextResponse.json({success: true}, {status: 200});
         } else {
-          await addParticipantToEvent(eventId, user._id.toString(), "REGISTERED");
-
           await rest.post(
             Routes.interactionCallback(interaction.id, interaction.token),
             {
