@@ -61,3 +61,37 @@ test("une page inconnue répond 404 avec son propre titre", async ({ page }) => 
   expect(response?.status()).toBe(404);
   await expect(page).toHaveTitle("Page introuvable - Joutes");
 });
+
+test("les decks privés d'un joueur ne se listent pas depuis l'API", async ({ request, db, newPlayer }) => {
+  const [author, stranger] = [await newPlayer("autrice"), await newPlayer("passant")];
+  const game = await seedGame(db);
+  const [hidden, linked, shown] = [`Secret ${game.slug}`, `Lien ${game.slug}`, `Public ${game.slug}`];
+  const now = new Date();
+  await db.collection("decks").insertMany(
+    [[hidden, "private"], [linked, "unlisted"], [shown, "public"]].map(([name, visibility]) => ({
+      name, visibility, playerId: author.id, gameId: game.id, favoritedBy: [], createdAt: now, updatedAt: now,
+    })),
+  );
+
+  const queries = [
+    `playerId=${author.id}`,
+    `gameId=${game.id}&scope=mine`,
+    `gameId=${game.id}&scope=mine&visibility=unlisted`,
+    `gameId=${game.id}&scope=all`,
+    `gameId=${game.id}&visibility=private`,
+    `playerId=${author.id}&scope=mine&visibility=private&visibility=unlisted`,
+  ];
+  for (const query of queries) {
+    for (const client of [request, stranger.request]) {
+      const body = await (await client.get(`/api/decks?${query}`)).text();
+      expect.soft(body, query).not.toContain(hidden);
+      expect.soft(body, query).not.toContain(linked);
+    }
+  }
+  expect(await (await request.get(`/api/decks?playerId=${author.id}`)).text()).toContain(shown);
+
+  const own = await (await author.request.get(`/api/decks?scope=mine&gameId=${game.id}`)).text();
+  for (const name of [hidden, linked, shown]) {
+    expect(own).toContain(name);
+  }
+});

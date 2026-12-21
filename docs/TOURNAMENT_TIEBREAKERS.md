@@ -68,7 +68,7 @@ pré-remplit les nouvelles phases (cf. `docs/TOURNAMENT_GAME_DEFAULTS.md`).
 ## Où c'est appliqué
 
 `calculateMultiplayerStandings` reçoit la chaîne résolue à trois endroits, tous
-dans `lib/db/tournaments.ts` :
+dans `lib/db/tournaments/` :
 
 - la génération des rondes (appariement, seeding, qualification du top cut) ;
 - `getStandings` (classement courant d'une phase ou du tournoi) ;

@@ -26,17 +26,17 @@ export const uniqueEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)
 
 export const test = base.extend<Fixtures, { db: Db }>({
   db: [
-    async ({}, use) => {
+    async ({}, provide) => {
       const client = await MongoClient.connect(E2E_MONGODB_URI);
-      await use(client.db());
+      await provide(client.db());
       await client.close();
     },
     { scope: "worker" },
   ],
 
-  newPlayer: async ({ db, playwright }, use) => {
+  newPlayer: async ({ db, playwright }, provide) => {
     const contexts: APIRequestContext[] = [];
-    await use(async (name) => {
+    await provide(async (name) => {
       const email = name.includes("@") ? name : uniqueEmail(name);
       const request = await playwright.request.newContext({
         baseURL: E2E_BASE_URL,
@@ -62,8 +62,8 @@ export const test = base.extend<Fixtures, { db: Db }>({
     await Promise.all(contexts.map((context) => context.dispose()));
   },
 
-  browseAs: async ({}, use) => {
-    await use(async (page, player) => {
+  browseAs: async ({}, provide) => {
+    await provide(async (page, player) => {
       const { cookies } = await player.request.storageState();
       await page.context().clearCookies();
       await page.context().addCookies(cookies);

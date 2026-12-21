@@ -45,6 +45,13 @@ export type SearchDecksOptions = {
   metaOnly?: boolean;
   /** Seulement les decks méta de cette source (« Regional Lyon »). */
   metaSource?: string;
+  /**
+   * La personne qui lit, ou `null` pour un visiteur : ne sortent alors que ses
+   * decks et les decks publics, quels que soient les autres filtres. À poser dès
+   * que les filtres viennent d'une requête. Sans cette option, c'est l'appelant
+   * qui répond de ce qu'il demande.
+   */
+  readerId?: string | null;
 };
 
 // Type pour le résultat de recherche paginé
@@ -161,6 +168,7 @@ export async function searchDecks(options: SearchDecksOptions): Promise<Paginate
     domains,
     metaOnly = false,
     metaSource,
+    readerId,
   } = options;
 
   // `$and` plutôt que d'écraser `query.$or` : la portée et la recherche
@@ -169,6 +177,14 @@ export async function searchDecks(options: SearchDecksOptions): Promise<Paginate
   // alors ressortir sur une recherche par nom.
   const conditions: Record<string, unknown>[] = [];
   const query: Record<string, unknown> = {};
+
+  if (readerId !== undefined) {
+    conditions.push(
+      readerId === null
+        ? { visibility: "public" }
+        : { $or: [{ playerId: readerId }, { visibility: "public" }] }
+    );
+  }
 
   if (scope === "public") {
     // La librairie ne montre que le publié. Un deck accessible par lien
