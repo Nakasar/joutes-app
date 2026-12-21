@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { CheckCircle2, Flag, Flame, Loader2, ScrollText, ThumbsUp, XCircle } from "lucide-react";
+import { DateTime } from "luxon";
+import { useLocale, useTranslations } from "next-intl";
+import { CheckCircle2, Flag, Flame, Loader2, ScrollText, Sparkles, ThumbsUp, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import AnnotatedMarkdown from "@/components/AnnotatedMarkdown";
 import CardsPicker from "@/components/CardsPicker";
@@ -32,6 +33,12 @@ export type DailyCardView = { id: string; name: string; image: string };
 
 export type StreakView = { current: number; best: number; answered: number; found: number } | null;
 
+const DIFFICULTY_STYLES: Record<number, string> = {
+  1: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
+  2: "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-400",
+  3: "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-400",
+};
+
 export default function DailyQuestionPlayer({
   initial,
   cards: initialCards,
@@ -54,6 +61,7 @@ export default function DailyQuestionPlayer({
   bonus?: boolean;
 }) {
   const t = useTranslations("DailyQuiz.player");
+  const locale = useLocale();
   const [view, setView] = useState(initial);
   const [cards, setCards] = useState(initialCards);
   const [answers, setAnswers] = useState<Record<string, DailyAnswerValue>>(initial.mine?.answers ?? {});
@@ -109,20 +117,47 @@ export default function DailyQuestionPlayer({
   };
 
   const rate = view.reveal && view.reveal.stats.answered > 0 ? Math.round((view.reveal.stats.found / view.reveal.stats.answered) * 100) : null;
+  const formattedDate = view.usedOn
+    ? DateTime.fromISO(view.usedOn).setLocale(locale).toLocaleString(DateTime.DATE_FULL)
+    : null;
 
   return (
-    <article className={cn("flex flex-col gap-5 rounded-2xl border bg-card p-5 sm:p-6", bonus && "border-violet-400/60")}>
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {bonus && <Badge className="bg-violet-600 text-white">{t("expertBonus")}</Badge>}
-          <Badge variant="secondary">{t(`difficulty.${view.difficulty}`)}</Badge>
-          {view.machineTranslated && <Badge variant="outline">{t("machineTranslated")}</Badge>}
-          {view.usedOn && <span className="text-xs text-muted-foreground">{view.usedOn}</span>}
+    <article
+      className={cn(
+        "flex flex-col gap-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-7",
+        bonus ? "border-violet-500/45 bg-gradient-to-b from-violet-500/[0.06] via-card to-card" : "border-border/80",
+      )}
+    >
+      <header className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {bonus && (
+              <Badge className="gap-1 bg-violet-600 text-white">
+                <Sparkles className="size-3" aria-hidden />
+                {t("expertBonus")}
+              </Badge>
+            )}
+            <Badge variant="outline" className={cn("font-semibold", DIFFICULTY_STYLES[view.difficulty])}>
+              {t(`difficulty.${view.difficulty}`)}
+            </Badge>
+            {view.machineTranslated && (
+              <Badge variant="outline" className="text-muted-foreground">
+                {t("machineTranslated")}
+              </Badge>
+            )}
+          </div>
+          {formattedDate && (
+            <time dateTime={view.usedOn ?? undefined} className="font-mono text-xs text-muted-foreground">
+              {formattedDate}
+            </time>
+          )}
         </div>
-        <h2 className="text-xl font-bold">{view.title}</h2>
+        <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{view.title}</h2>
       </header>
 
-      <div className="text-[15px]">{markdown(view.situation)}</div>
+      <div className="rounded-xl border border-border/60 bg-muted/35 px-4 py-3.5 text-[15px] leading-relaxed">
+        {markdown(view.situation)}
+      </div>
 
       <div className="flex flex-col gap-4">
         {view.parts.map((part, index) => (
@@ -150,8 +185,8 @@ export default function DailyQuestionPlayer({
             {t("submit")}
           </Button>
         ) : (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/50 p-3 text-sm">
-            <span>{t("signInToAnswer")}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm">
+            <span className="text-muted-foreground">{t("signInToAnswer")}</span>
             <Button asChild size="sm">
               <Link href="/login">{t("signIn")}</Link>
             </Button>
@@ -159,46 +194,65 @@ export default function DailyQuestionPlayer({
         ))}
 
       {answered && view.mine && view.reveal && (
-        <section className="flex flex-col gap-4 border-t pt-5">
+        <section className="flex flex-col gap-5 border-t border-border/70 pt-5">
+          {/* Verdict + taux de réussite */}
           <div
             className={cn(
-              "flex flex-wrap items-center gap-2 rounded-xl p-3 font-semibold",
-              view.mine.found ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-destructive/10 text-destructive"
+              "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3.5",
+              view.mine.found
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                : "border-destructive/30 bg-destructive/10 text-destructive",
             )}
           >
-            {view.mine.found ? <CheckCircle2 className="size-5" /> : <XCircle className="size-5" />}
-            {view.mine.found ? t("found") : t("missed")}
-            {!view.mine.counted && <span className="text-xs font-normal text-muted-foreground">{t("notCounted")}</span>}
-          </div>
-          <div>
-            <h3 className="mb-1 font-semibold">{t("explanation")}</h3>
-            <div className="text-[15px]">{markdown(view.reveal.explanation)}</div>
-          </div>
-          {view.reveal.ruleRefs.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <ScrollText className="size-4 text-muted-foreground" />
-              {view.reveal.ruleRefs.map((ref) => (
-                <Badge key={ref} variant="outline">
-                  {ref}
-                </Badge>
-              ))}
+            <div className="flex flex-wrap items-center gap-2 font-semibold">
+              {view.mine.found ? <CheckCircle2 className="size-5 shrink-0" aria-hidden /> : <XCircle className="size-5 shrink-0" aria-hidden />}
+              <span>{view.mine.found ? t("found") : t("missed")}</span>
+              {!view.mine.counted && <span className="text-xs font-normal text-muted-foreground">{t("notCounted")}</span>}
             </div>
-          )}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            {rate !== null && <span>{t("successRate", { rate, count: view.reveal.stats.answered })}</span>}
-            {view.reveal.source.kind === "ruling" && <span>{t("fromRuling")}</span>}
-            {view.reveal.confirmations > 0 && <span>{t("confirmations", { count: view.reveal.confirmations })}</span>}
+            {rate !== null && (
+              <span className="rounded-full bg-background/70 px-2.5 py-1 text-xs font-medium text-foreground">
+                {t("successRate", { rate, count: view.reveal.stats.answered })}
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={view.mine.confirmed || view.mine.contested} onClick={confirm}>
-              <ThumbsUp />
-              {view.mine.confirmed ? t("confirmedButton") : t("confirm")}
-            </Button>
-            <Button variant="outline" size="sm" disabled={view.mine.contested || view.mine.confirmed} onClick={() => setContestOpen(true)}>
-              <Flag />
-              {view.mine.contested ? t("contestedButton") : t("contest")}
-            </Button>
+
+          {/* Explication éditoriale + références de règles */}
+          <div className="space-y-3 border-l-2 border-primary/50 pl-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("explanation")}
+            </h3>
+            <div className="text-[15px] leading-relaxed">{markdown(view.reveal.explanation)}</div>
+
+            {view.reveal.ruleRefs.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <ScrollText className="size-4 text-muted-foreground" aria-hidden />
+                {view.reveal.ruleRefs.map((ref) => (
+                  <Badge key={ref} variant="outline" className="font-mono text-xs">
+                    {ref}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Pied communautaire : provenance + actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {view.reveal.source.kind === "ruling" && <span>{t("fromRuling")}</span>}
+              {view.reveal.confirmations > 0 && <span>{t("confirmations", { count: view.reveal.confirmations })}</span>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" disabled={view.mine.confirmed || view.mine.contested} onClick={confirm}>
+                <ThumbsUp className="mr-1.5 size-3.5" aria-hidden />
+                {view.mine.confirmed ? t("confirmedButton") : t("confirm")}
+              </Button>
+              <Button variant="outline" size="sm" disabled={view.mine.contested || view.mine.confirmed} onClick={() => setContestOpen(true)}>
+                <Flag className="mr-1.5 size-3.5" aria-hidden />
+                {view.mine.contested ? t("contestedButton") : t("contest")}
+              </Button>
+            </div>
+          </div>
+
           <ContestDialog
             open={contestOpen}
             onOpenChange={setContestOpen}
@@ -258,10 +312,13 @@ function PartPlayer({
       </div>
 
       {(part.type === "single" || part.type === "multiple") && (
-        <div className="grid gap-2">
+        <div className="grid gap-2.5">
           {part.type === "multiple" && !locked && <span className="text-xs text-muted-foreground">{t("severalAnswers")}</span>}
-          {part.options?.map((option) => {
+          {part.options?.map((option, optionIndex) => {
             const chosen = part.type === "single" ? value === option.id : Array.isArray(value) && value.includes(option.id);
+            const isCorrect = !!correction && correctOptions.has(option.id);
+            const isWrongChosen = !!correction && chosen && !isCorrect;
+            const letter = String.fromCharCode(65 + (optionIndex % 26));
             return (
               <button
                 key={option.id}
@@ -275,9 +332,29 @@ function PartPlayer({
                     onChange(chosen ? list.filter((id) => id !== option.id) : [...list, option.id]);
                   }
                 }}
-                className={cn("rounded-lg border px-4 py-3 text-left text-[15px] transition-colors", optionState(option.id, chosen))}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-[15px] transition-all",
+                  optionState(option.id, chosen),
+                )}
               >
-                {markdown(option.text)}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "flex size-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-colors",
+                    isCorrect
+                      ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                      : isWrongChosen
+                        ? "border-destructive/50 bg-destructive/20 text-destructive"
+                        : chosen
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border/80 bg-muted/60 text-muted-foreground",
+                  )}
+                >
+                  {letter}
+                </span>
+                <div className="min-w-0 flex-1">{markdown(option.text)}</div>
+                {isCorrect && <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />}
+                {isWrongChosen && <XCircle className="size-5 shrink-0 text-destructive" aria-hidden />}
               </button>
             );
           })}
@@ -458,8 +535,8 @@ function ContestDialog({
 export function StreakBadge({ streak }: { streak: StreakView }) {
   const t = useTranslations("DailyQuiz");
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3 py-1 text-sm font-semibold text-orange-700 dark:text-orange-400">
-      <Flame className="size-4" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/25 bg-orange-500/12 px-3 py-1 text-sm font-semibold text-orange-700 dark:text-orange-400">
+      <Flame className="size-4" aria-hidden />
       {t("streak", { count: streak?.current ?? 0 })}
     </span>
   );

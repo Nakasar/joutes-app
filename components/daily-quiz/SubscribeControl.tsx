@@ -76,23 +76,28 @@ export default function SubscribeControl({
   }
 
   return (
-    <div className={"flex flex-wrap items-center gap-x-4 gap-y-2 text-sm " + (compact ? "" : "rounded-xl border bg-card px-3 py-2")}>
-      <span className="inline-flex items-center gap-1.5 font-medium">
-        <BellRing className="size-4 text-primary" />
+    <div
+      className={
+        "flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm " +
+        (compact ? "" : "rounded-xl border border-border/80 bg-card px-3.5 py-2.5")
+      }
+    >
+      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+        <BellRing className="size-4 text-primary" aria-hidden />
         {t("subscribed")}
       </span>
-      <label className="inline-flex items-center gap-2">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
         <Switch checked={value.channels.push} disabled={busy} onCheckedChange={(push) => save({ ...value, channels: { ...value.channels, push } })} />
-        {t("push")}
+        <span>{t("push")}</span>
       </label>
-      <label className="inline-flex items-center gap-2">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
         <Switch checked={value.channels.discord} disabled={busy} onCheckedChange={(discord) => save({ ...value, channels: { ...value.channels, discord } })} />
-        {t("discord")}
+        <span>{t("discord")}</span>
       </label>
-      <label className="inline-flex items-center gap-2">
-        {t("hour")}
+      <label className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>{t("hour")}</span>
         <select
-          className="h-8 rounded-md border bg-background px-2"
+          className="h-8 rounded-lg border border-input bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           value={value.hour}
           disabled={busy}
           onChange={(event) => save({ ...value, hour: Number(event.target.value) })}
@@ -104,7 +109,7 @@ export default function SubscribeControl({
           ))}
         </select>
       </label>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => save(null)}>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => save(null)} className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive">
         {t("unsubscribe")}
       </Button>
     </div>
