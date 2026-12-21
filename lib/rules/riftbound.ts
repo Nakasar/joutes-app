@@ -116,6 +116,42 @@ export function getKeywordTranslations(lang: RuleLang): { id: string; en: string
   });
 }
 
+// Titres de plan (« Golden and Silver Rules », « Playing the Game »…) : ce ne
+// sont pas des termes que l'on retrouve dans une question de règles.
+const STRUCTURAL_TITLE_IDS = new Set([
+  '000', '100', '191', '300', '307', '314', '325', '353', '399', '465', '483', '486', '700', '739', '800', '804',
+]);
+
+/**
+ * Les termes des règles, anglais → autre langue, appariés par identifiant :
+ * les titres courts des sections des Core Rules (« Exhaust » → « Épuiser »,
+ * « Tokens » → « Créations ») et les mots-clés du glossaire. Les titres qui
+ * sont des phrases ou des étapes numérotées sont laissés de côté. Sert de
+ * vocabulaire imposé aux traductions par IA (quiz du jour).
+ */
+export function getRulesTermTranslations(lang: RuleLang): { en: string; value: string }[] {
+  if (lang === 'en') return [];
+  const term = (entry: RuleEntry) => {
+    if (STRUCTURAL_TITLE_IDS.has(entry.id)) return null;
+    const text = entry.content.replaceAll('**', '').trim();
+    const words = text.split(/\s+/).length;
+    return isTitle(entry) && words <= 4 && !/[.:;!?\d“”"()]/.test(text) ? text : null;
+  };
+  const translatedById = new Map<string, string>();
+  for (const entry of getRawEntries('CR', lang)) {
+    const text = term(entry);
+    if (text) translatedById.set(entry.id, text);
+  }
+  const seen = new Set<string>();
+  return getRawEntries('CR', 'en').flatMap((entry) => {
+    const en = term(entry);
+    const value = translatedById.get(entry.id);
+    if (!en || !value || seen.has(en)) return [];
+    seen.add(en);
+    return [{ en, value }];
+  });
+}
+
 function getDepth(id: string): number {
   return id.split('.').length;
 }

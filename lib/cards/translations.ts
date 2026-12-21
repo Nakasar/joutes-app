@@ -159,6 +159,13 @@ export function sharesTranslationWith(
 /** La catégorie des mots-clés : les autres sont des attributs de carte (`type`, `domain`…). */
 export const KEYWORD_GLOSSARY_FIELD = "keyword";
 
+/**
+ * La catégorie des termes de règles (« Exhaust » → « Épuiser ») : ils ne sont
+ * relevés sur aucune carte, un admin les ajoute, et les traductions par IA
+ * (quiz du jour) s'en servent comme vocabulaire imposé.
+ */
+export const RULES_TERM_GLOSSARY_FIELD = "rulesTerm";
+
 export type CardGlossaryEntry = {
   /** `keyword`, ou la clé de l'attribut traduit (`type`, `tags`, `domain`…). */
   field: string;
@@ -188,8 +195,8 @@ export function glossaryLookup(entries: readonly CardGlossaryEntry[]): GlossaryL
  *
  * Un terme absent de sa catégorie est cherché dans les autres : un jeu range
  * souvent le même mot sous plusieurs attributs (`type` et `types` chez
- * Riftbound), qu'on ne veut pas faire traduire deux fois. Les mots-clés n'y
- * entrent pas, ce sont des noms de capacités.
+ * Riftbound), qu'on ne veut pas faire traduire deux fois. Les mots-clés et
+ * les termes de règles n'y entrent pas : ce ne sont pas des valeurs d'attributs.
  */
 export function translateTerm(lookup: GlossaryLookup, field: string, value: string): string {
   const own = lookup.get(field)?.get(value);
@@ -197,7 +204,7 @@ export function translateTerm(lookup: GlossaryLookup, field: string, value: stri
     return own.value || value;
   }
   for (const [otherField, terms] of lookup) {
-    if (otherField === KEYWORD_GLOSSARY_FIELD) continue;
+    if (otherField === KEYWORD_GLOSSARY_FIELD || otherField === RULES_TERM_GLOSSARY_FIELD) continue;
     const entry = terms.get(value);
     if (entry?.value) return entry.value;
   }

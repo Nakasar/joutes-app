@@ -638,11 +638,11 @@ export function registerAdminCommunityTools(server: McpServer) {
   registerJoutesTool(server, "admin_update_glossary", {
     title: "Modifier le glossaire de traduction",
     description:
-      "Ajouter ou corriger des termes du glossaire d'un jeu (mots-clés, types, domaines…), qui traduit les attributs des cartes à l'affichage. Les termes donnés se posent sur ceux qui existent ; `replace` remplace toute la catégorie.",
+      "Ajouter ou corriger des termes du glossaire d'un jeu (mots-clés, types, domaines, termes de règles…), qui traduit les attributs des cartes à l'affichage et sert de vocabulaire imposé aux traductions par IA (quiz du jour, rulings convertis). Les termes donnés se posent sur ceux qui existent ; `replace` remplace toute la catégorie.",
     inputSchema: {
       game: gameRef,
       lang,
-      field: z.string().describe("Catégorie : `keyword` pour les mots-clés, sinon la clé de l'attribut traduit (`type`, `tags`, `domain`…)."),
+      field: z.string().describe("Catégorie : `keyword` pour les mots-clés, `rulesTerm` pour les termes de règles (« Exhaust » → « Épuiser »), sinon la clé de l'attribut traduit (`type`, `tags`, `domain`…)."),
       entries: z
         .array(
           z.object({

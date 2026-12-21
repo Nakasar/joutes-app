@@ -88,7 +88,7 @@ export async function convertRulingAs(gameId: string, errataId: string, authorId
   if ((await convertedErrataIds([errataId])).has(errataId)) return { success: false, error: "Ce ruling est déjà converti en question" };
   if (!(await rulingConcernsGame(ruling.cardIds, gameId))) return { success: false, error: "Ce ruling ne porte sur aucune carte de ce jeu" };
   const converted = await convertRuling(ruling, gameId);
-  const base = { ...converted, originalLang: ruling.originalLang };
+  const base = { ...converted, gameId, originalLang: ruling.originalLang };
   const translations = await Promise.all(otherLocales(ruling.originalLang).map((lang) => translateQuestion(base, lang)));
   const question = await createQuestion(
     {

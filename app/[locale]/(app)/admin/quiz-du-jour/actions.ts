@@ -59,7 +59,7 @@ export async function convertRulingAction(gameId: string, errataId: string): Pro
 
 /** « Traduire par IA » : rend la traduction, que l'éditeur pose dans l'onglet de la langue sans l'enregistrer. */
 export async function translateAction(
-  question: Pick<DailyQuestion, "title" | "situation" | "explanation" | "parts" | "originalLang">,
+  question: Pick<DailyQuestion, "gameId" | "title" | "situation" | "explanation" | "parts" | "originalLang">,
   lang: Locale
 ): Promise<ActionResult<Omit<DailyTranslation, "updatedAt">>> {
   try {
