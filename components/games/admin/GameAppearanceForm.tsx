@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { useRouter } from "@/i18n/navigation";
 import { updateGame, updateGameFeatures } from "@/app/[locale]/(app)/admin/games/actions";
+import { GameAccentPicker } from "@/components/games/admin/GameAccentPicker";
 
 export type ConfigurableGame = {
   id: string;
@@ -25,6 +26,7 @@ export type ConfigurableGame = {
   banner: string | null;
   description: string;
   type: GameType;
+  accentColor?: string | null;
   features: GameFeatureFlags;
 };
 
@@ -49,6 +51,7 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
     banner: game.banner ?? "",
     description: game.description,
     type: game.type,
+    accentColor: game.accentColor ?? "",
   });
 
   const upload = async (file: File, kind: "icon" | "banner") => {
@@ -77,6 +80,7 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
         banner: form.banner || undefined,
         description: form.description,
         type: form.type,
+        accentColor: form.accentColor,
       });
       if (!result.success) {
         toast.error(result.error ?? "L'apparence n'a pas pu être enregistrée.");
@@ -178,6 +182,17 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
           rows={4}
           value={form.description}
           onChange={(description) => setForm({ ...form, description })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="config-game-accent" className="text-sm font-medium text-foreground">
+          Couleur d&apos;accent
+        </label>
+        <GameAccentPicker
+          id="config-game-accent"
+          value={form.accentColor}
+          onChange={(accentColor) => setForm({ ...form, accentColor })}
         />
       </div>
 

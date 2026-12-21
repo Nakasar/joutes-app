@@ -6,6 +6,7 @@ import { GAME_TYPE_OPTIONS } from "@/lib/constants/game-types.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { updateGame } from "../actions.ts";
 import RichTextEditor from "@/components/rich-text/RichTextEditor";
+import { GameAccentPicker } from "@/components/games/admin/GameAccentPicker";
 
 const FIELD_CLASS =
   "w-full px-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent";
@@ -31,6 +32,7 @@ export function GameIdentityForm({ game }: { game: Game }) {
     banner: game.banner ?? "",
     description: game.description,
     type: game.type as GameType,
+    accentColor: game.accentColor ?? "",
   });
 
   const upload = async (file: File, kind: "icon" | "banner") => {
@@ -72,6 +74,7 @@ export function GameIdentityForm({ game }: { game: Game }) {
         banner: form.banner.length > 0 ? form.banner : undefined,
         description: form.description,
         type: form.type,
+        accentColor: form.accentColor,
       });
 
       setMessage(
@@ -165,6 +168,16 @@ export function GameIdentityForm({ game }: { game: Game }) {
             rows={4}
             value={form.description}
             onChange={(description) => setForm({ ...form, description })}
+          />
+        </div>
+        <div>
+          <label htmlFor="game-accent" className="block text-sm font-medium text-foreground mb-1">
+            Couleur d&apos;accent
+          </label>
+          <GameAccentPicker
+            id="game-accent"
+            value={form.accentColor}
+            onChange={(accentColor) => setForm({ ...form, accentColor })}
           />
         </div>
       </section>

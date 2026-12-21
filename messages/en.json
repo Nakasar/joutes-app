@@ -2172,7 +2172,8 @@
       },
       "social": {
         "title": "On social media",
-        "viewAll": "See all posts"
+        "viewAll": "See all posts",
+        "eyebrow": "Publisher feed"
       },
       "links": {
         "title": "Follow the publisher",
@@ -2257,7 +2258,9 @@
       },
       "news": {
         "title": "News",
-        "viewAll": "View all news"
+        "viewAll": "View all news",
+        "eyebrow": "Joutes editorial",
+        "featuredBadge": "Featured"
       },
       "metadata": {
         "notFoundTitle": "Game not found",
@@ -2279,7 +2282,37 @@
       "toolsCubes": {
         "title": "Cubes",
         "description": "Browse the community's public cubes and build your own"
-      }
+      },
+      "quickDock": {
+        "title": "Quick launch",
+        "allTools": "All tools ↓",
+        "engineLive": "Online engine live",
+        "playTitle": "Play a match",
+        "characterSubtitle": "Create your character sheet and join a table",
+        "cards": "Cards",
+        "companion": "Companion",
+        "campaigns": "Campaigns",
+        "library": "Library",
+        "rules": "Rules"
+      },
+      "toolsBento": {
+        "eyebrow": "Player workshop",
+        "badges": {
+          "database": "Database",
+          "competitive": "Tournament trends"
+        },
+        "filters": {
+          "all": "All",
+          "play": "Play & Table",
+          "build": "Build",
+          "compete": "Compete",
+          "learn": "Master"
+        },
+        "developersTitle": "Developers",
+        "developersDescription": "Explore the MCP server, Discord bot, and Joutes API for Riftbound.",
+        "developersCta": "Documentation"
+      },
+      "communityEyebrow": "Local community"
     },
     "cards": {
       "metadata": {
@@ -2360,7 +2393,7 @@
           "min": "Minimum {field}",
           "max": "Maximum {field}",
           "none": "This game does not declare any attribute to filter on yet.",
-      "clear": "Clear filters",
+          "clear": "Clear filters",
           "unavailable": "These filters are not active for this game yet: an administrator needs to run “Update index”. The results below ignore them."
         },
         "pagination": {
@@ -3390,55 +3423,55 @@
           "main": "Deck"
         }
       },
-        "cp": {
-          "colorWord": "Color",
-          "color": {
-            "red": "Red",
-            "green": "Green",
-            "blue": "Blue",
-            "yellow": "Yellow"
-          },
+      "cp": {
+        "colorWord": "Color",
+        "color": {
+          "red": "Red",
+          "green": "Green",
+          "blue": "Blue",
+          "yellow": "Yellow"
+        },
+        "kind": {
+          "unit": "Unit",
+          "program": "Program",
+          "legend": "Legend",
+          "gear": "Gear"
+        },
+        "rarity": {
+          "common": "Common",
+          "uncommon": "Uncommon",
+          "rare": "Rare",
+          "epic": "Epic",
+          "secret": "Secret",
+          "nova": "Nova Rare"
+        },
+        "cost": "cost {cost}",
+        "power": "power {power}",
+        "ram": "RAM {ram}",
+        "boostersSealed": "Each player opens {boosters} boosters of {size} cards and builds a deck of at least {min} cards, in up to three colors, with up to three Legends. No RAM limit and no copy limit.",
+        "build": {
           "kind": {
-            "unit": "Unit",
-            "program": "Program",
-            "legend": "Legend",
-            "gear": "Gear"
+            "all": "All",
+            "unit": "Units",
+            "gear": "Gear",
+            "program": "Programs",
+            "legend": "Legends"
           },
-          "rarity": {
-            "common": "Common",
-            "uncommon": "Uncommon",
-            "rare": "Rare",
-            "epic": "Epic",
-            "secret": "Secret",
-            "nova": "Nova Rare"
-          },
-          "cost": "cost {cost}",
-          "power": "power {power}",
-          "ram": "RAM {ram}",
-          "boostersSealed": "Each player opens {boosters} boosters of {size} cards and builds a deck of at least {min} cards, in up to three colors, with up to three Legends. No RAM limit and no copy limit.",
-          "build": {
-            "kind": {
-              "all": "All",
-              "unit": "Units",
-              "gear": "Gear",
-              "program": "Programs",
-              "legend": "Legends"
-            },
-            "colorFilter": "Filter by color",
-            "legendFull": "Already three Legends",
-            "legendTwin": "Same name",
-            "offColor": "Fourth color",
-            "chooseLegend": "Choose {name} as a Legend",
-            "hint": "Click a card to add it to the deck, or to choose a Legend. A dimmed card would add a fourth color; a dimmed Legend can no longer be chosen.",
-            "colors": "{count} of {max} colors",
-            "legends": "Legends",
-            "legendCount": "{count} of {max}",
-            "blankEddie": "A face-down Eddie instead",
-            "legendHint": "Each missing Legend is replaced, on your first turn, by the top card of your deck, placed as a face-down Eddie.",
-            "noLegends": "No Legend",
-            "main": "Deck"
-          }
+          "colorFilter": "Filter by color",
+          "legendFull": "Already three Legends",
+          "legendTwin": "Same name",
+          "offColor": "Fourth color",
+          "chooseLegend": "Choose {name} as a Legend",
+          "hint": "Click a card to add it to the deck, or to choose a Legend. A dimmed card would add a fourth color; a dimmed Legend can no longer be chosen.",
+          "colors": "{count} of {max} colors",
+          "legends": "Legends",
+          "legendCount": "{count} of {max}",
+          "blankEddie": "A face-down Eddie instead",
+          "legendHint": "Each missing Legend is replaced, on your first turn, by the top card of your deck, placed as a face-down Eddie.",
+          "noLegends": "No Legend",
+          "main": "Deck"
         }
+      }
     },
     "Filmed": {
       "title": "Filmed table",
@@ -3747,109 +3780,109 @@
     }
   },
   "Lairs": {
-      "poster": {
-        "free": "free entry",
-        "seats": "{registered}/{capacity} seats",
-        "count": "{count, plural, =0 {no events} one {# event} other {# events}}",
-        "empty": "No events in this period.",
-        "weekOf": "Week of {range}",
-        "weekNumber": "Week {number}",
-        "venues": "{count, plural, one {# venue} other {# venues}}",
-        "more": "+{count}",
-        "styles": {
-          "joutes": {
-            "name": "Joutes",
-            "hint": "Default",
-            "kickerWeek": "This week's programme",
-            "kickerMonth": "This month's programme",
-            "full": "Sold out",
-            "cta": "Sign up on joutes.app",
-            "ctaSub": "Scan to open the venue page",
-            "brandLine": "Full programme and sign-ups on joutes.app"
-          },
-          "board": {
-            "name": "Notice board",
-            "hint": "Cork and sticky notes",
-            "titleWeek": "This week",
-            "titleMonth": "This month",
-            "subWeek": "{range}",
-            "subMonth": "{month} · {count}",
-            "full": "Sold out!",
-            "cta": "Count me in!",
-            "ctaSub": "Scan to book your seat",
-            "brandLine": "Full programme on joutes.app"
-          },
-          "tournament": {
-            "name": "Medieval tournament board",
-            "hint": "Banners and parchment",
-            "titleWeek": "Jousts of the week",
-            "titleMonth": "Jousts of {month}",
-            "subWeek": "{range}",
-            "subMonth": "the year {year} · {count}",
-            "dayOf": "the {number}",
-            "full": "lists closed: sold out",
-            "cta": "Enter the lists",
-            "ctaSub": "Sign-ups on joutes.app",
-            "brandLine": "The full programme on joutes.app"
-          },
-          "cyberpunk": {
-            "name": "Cyberpunk",
-            "hint": "Neon and grid",
-            "node": "// {name} · NODE {address}",
-            "titleWeek": "Schedule//Week",
-            "titleMonth": "Schedule//Month",
-            "subMonth": "{start} :: {count}",
-            "week": "Week",
-            "full": "FULL",
-            "cta": "Scan // sign up",
-            "brandLine": "full schedule :: joutes.app"
-          },
-          "tavern": {
-            "name": "Tavern",
-            "hint": "Wood, sign and parchment",
-            "titleWeek": "Week of {range}",
-            "subWeek": "The tavern's gatherings, in the year {year}",
-            "titleMonth": "{month} {year}",
-            "subMonth": "The tavern's gatherings · {count}",
-            "dayOf": "the {number} of {month}",
-            "week": "Week",
-            "weekOf": "of {range}",
-            "full": "table full",
-            "cta": "Book your seat",
-            "ctaSub": "Scan, or visit joutes.app",
-            "brandLine": "The full programme on joutes.app"
-          },
-          "scifi": {
-            "name": "Science fiction",
-            "hint": "Mission log",
-            "log": "Mission log · {name}",
-            "titleWeek": "Week {week}",
-            "titleMonth": "{month} {year}",
-            "subMonth": "Sol {start} → {end}",
-            "sol": "Sol {number}",
-            "weekNumber": "Week {number}",
-            "full": "Capacity reached",
-            "cta": "Access · sign-ups",
-            "ctaSub": "Scan to join the crew",
-            "brandLine": "Full programme on joutes.app"
-          },
-          "grimoire": {
-            "name": "Grimoire",
-            "hint": "Leather, page and seal",
-            "titleWeek": "Grimoire of gatherings",
-            "titleMonth": "Grimoire of {month}",
-            "subWeek": "Week of {range}, in the year {year}",
-            "subMonth": "The whole month, in the year {year} · {count}",
-            "daySub": "{month}, the {number}",
-            "week": "Week",
-            "weekOf": "of {range}",
-            "full": "the circle is closed",
-            "cta": "Write your name",
-            "ctaSub": "Scan the seal, or visit joutes.app",
-            "brandLine": "The full programme on joutes.app"
-          }
+    "poster": {
+      "free": "free entry",
+      "seats": "{registered}/{capacity} seats",
+      "count": "{count, plural, =0 {no events} one {# event} other {# events}}",
+      "empty": "No events in this period.",
+      "weekOf": "Week of {range}",
+      "weekNumber": "Week {number}",
+      "venues": "{count, plural, one {# venue} other {# venues}}",
+      "more": "+{count}",
+      "styles": {
+        "joutes": {
+          "name": "Joutes",
+          "hint": "Default",
+          "kickerWeek": "This week's programme",
+          "kickerMonth": "This month's programme",
+          "full": "Sold out",
+          "cta": "Sign up on joutes.app",
+          "ctaSub": "Scan to open the venue page",
+          "brandLine": "Full programme and sign-ups on joutes.app"
+        },
+        "board": {
+          "name": "Notice board",
+          "hint": "Cork and sticky notes",
+          "titleWeek": "This week",
+          "titleMonth": "This month",
+          "subWeek": "{range}",
+          "subMonth": "{month} · {count}",
+          "full": "Sold out!",
+          "cta": "Count me in!",
+          "ctaSub": "Scan to book your seat",
+          "brandLine": "Full programme on joutes.app"
+        },
+        "tournament": {
+          "name": "Medieval tournament board",
+          "hint": "Banners and parchment",
+          "titleWeek": "Jousts of the week",
+          "titleMonth": "Jousts of {month}",
+          "subWeek": "{range}",
+          "subMonth": "the year {year} · {count}",
+          "dayOf": "the {number}",
+          "full": "lists closed: sold out",
+          "cta": "Enter the lists",
+          "ctaSub": "Sign-ups on joutes.app",
+          "brandLine": "The full programme on joutes.app"
+        },
+        "cyberpunk": {
+          "name": "Cyberpunk",
+          "hint": "Neon and grid",
+          "node": "// {name} · NODE {address}",
+          "titleWeek": "Schedule//Week",
+          "titleMonth": "Schedule//Month",
+          "subMonth": "{start} :: {count}",
+          "week": "Week",
+          "full": "FULL",
+          "cta": "Scan // sign up",
+          "brandLine": "full schedule :: joutes.app"
+        },
+        "tavern": {
+          "name": "Tavern",
+          "hint": "Wood, sign and parchment",
+          "titleWeek": "Week of {range}",
+          "subWeek": "The tavern's gatherings, in the year {year}",
+          "titleMonth": "{month} {year}",
+          "subMonth": "The tavern's gatherings · {count}",
+          "dayOf": "the {number} of {month}",
+          "week": "Week",
+          "weekOf": "of {range}",
+          "full": "table full",
+          "cta": "Book your seat",
+          "ctaSub": "Scan, or visit joutes.app",
+          "brandLine": "The full programme on joutes.app"
+        },
+        "scifi": {
+          "name": "Science fiction",
+          "hint": "Mission log",
+          "log": "Mission log · {name}",
+          "titleWeek": "Week {week}",
+          "titleMonth": "{month} {year}",
+          "subMonth": "Sol {start} → {end}",
+          "sol": "Sol {number}",
+          "weekNumber": "Week {number}",
+          "full": "Capacity reached",
+          "cta": "Access · sign-ups",
+          "ctaSub": "Scan to join the crew",
+          "brandLine": "Full programme on joutes.app"
+        },
+        "grimoire": {
+          "name": "Grimoire",
+          "hint": "Leather, page and seal",
+          "titleWeek": "Grimoire of gatherings",
+          "titleMonth": "Grimoire of {month}",
+          "subWeek": "Week of {range}, in the year {year}",
+          "subMonth": "The whole month, in the year {year} · {count}",
+          "daySub": "{month}, the {number}",
+          "week": "Week",
+          "weekOf": "of {range}",
+          "full": "the circle is closed",
+          "cta": "Write your name",
+          "ctaSub": "Scan the seal, or visit joutes.app",
+          "brandLine": "The full programme on joutes.app"
         }
-      },
+      }
+    },
     "portal": {
       "openUntil": "Open today until {time}",
       "closedNow": "Currently closed",
@@ -4129,7 +4162,14 @@
     },
     "manage": {
       "details": {
-        "fieldNames": {"name":"Venue name","banner":"Banner","address":"Address","website":"Website","location":"GPS coordinates","games":"Available games"},
+        "fieldNames": {
+          "name": "Venue name",
+          "banner": "Banner",
+          "address": "Address",
+          "website": "Website",
+          "location": "GPS coordinates",
+          "games": "Available games"
+        },
         "saved": "Changes saved.",
         "save": "Save changes",
         "saving": "Saving…",
@@ -4165,11 +4205,10 @@
         "emailPlaceholder": "email@example.com",
         "errors": {
           "invalidEmail": "That email address is invalid.",
-          "invalid": "The request is invalid.",
+          "invalid": "That email address is invalid.",
           "emailRequired": "Enter an email address.",
           "notFound": "This venue could not be found.",
           "userNotFound": "No account matches that address.",
-          "invalid": "That email address is invalid.",
           "failed": "The operation failed. Try again in a moment."
         }
       },
@@ -4250,69 +4289,69 @@
         "subscription": "Subscription",
         "poster": "Poster"
       },
-        "poster": {
-          "title": "Events poster",
-          "description": "An A4 page generated from your calendar, ready to post or print.",
-          "period": {
-            "label": "Period",
-            "week": "Week",
-            "month": "Month",
-            "previous": "Previous period",
-            "next": "Next period",
-            "today": "Today"
+      "poster": {
+        "title": "Events poster",
+        "description": "An A4 page generated from your calendar, ready to post or print.",
+        "period": {
+          "label": "Period",
+          "week": "Week",
+          "month": "Month",
+          "previous": "Previous period",
+          "next": "Next period",
+          "today": "Today"
+        },
+        "content": {
+          "label": "Content",
+          "attendance": "Show attendance",
+          "attendanceHint": "Remaining seats and the “sold out” mention.",
+          "logos": "Game logos",
+          "logosHint": "The game name takes over when it has no logo. Off: names only, everywhere."
+        },
+        "style": {
+          "title": "Poster style",
+          "description": "Three styles open to everyone, four reserved for Joutes Pro venues.",
+          "pro": "Pro"
+        },
+        "footer": {
+          "title": "Sign-off and QR code",
+          "description": "The foot of the poster: your call to action, your QR code, and your sign-off in place of the Joutes one.",
+          "locked": "Reserved for Joutes Pro venues. Without a subscription, the poster keeps the Joutes sign-off.",
+          "cta": {
+            "label": "Call to action",
+            "title": "Title",
+            "text": "Text",
+            "url": "QR code address",
+            "urlPlaceholder": "The venue page on Joutes",
+            "urlHint": "An https address — your ticketing, your website. Left empty, the QR code opens the venue page on Joutes."
           },
-          "content": {
-            "label": "Content",
-            "attendance": "Show attendance",
-            "attendanceHint": "Remaining seats and the “sold out” mention.",
-            "logos": "Game logos",
-            "logosHint": "The game name takes over when it has no logo. Off: names only, everywhere."
-          },
-          "style": {
-            "title": "Poster style",
-            "description": "Three styles open to everyone, four reserved for Joutes Pro venues.",
-            "pro": "Pro"
-          },
-          "footer": {
-            "title": "Sign-off and QR code",
-            "description": "The foot of the poster: your call to action, your QR code, and your sign-off in place of the Joutes one.",
-            "locked": "Reserved for Joutes Pro venues. Without a subscription, the poster keeps the Joutes sign-off.",
-            "cta": {
-              "label": "Call to action",
-              "title": "Title",
-              "text": "Text",
-              "url": "QR code address",
-              "urlPlaceholder": "The venue page on Joutes",
-              "urlHint": "An https address — your ticketing, your website. Left empty, the QR code opens the venue page on Joutes."
-            },
-            "brand": {
-              "label": "Sign-off",
-              "logoLabel": "drop the logo",
-              "title": "Title",
-              "text": "Text",
-              "hint": "Every field left empty keeps what the poster writes on its own: the Joutes emblem, name and line."
-            }
-          },
-          "export": {
-            "title": "Export",
-            "description": "A4 portrait. The QR code opens the venue page on Joutes, or the address you chose.",
-            "open": "Open the poster",
-            "print": "Print or save as PDF",
-            "hint": "In the print dialog, choose “Save as PDF” to get a file; a PNG image is made from the PDF."
-          },
-          "preview": {
-            "title": "Preview",
-            "size": "A4 · 210 × 297 mm"
-          },
-          "save": "Save settings",
-          "saved": "Poster settings saved.",
-          "errors": {
-            "invalid": "Some settings are invalid.",
-            "notFound": "This venue could not be found.",
-            "proRequired": "This setting requires a Joutes Pro subscription.",
-            "failed": "Saving failed. Try again in a moment."
+          "brand": {
+            "label": "Sign-off",
+            "logoLabel": "drop the logo",
+            "title": "Title",
+            "text": "Text",
+            "hint": "Every field left empty keeps what the poster writes on its own: the Joutes emblem, name and line."
           }
         },
+        "export": {
+          "title": "Export",
+          "description": "A4 portrait. The QR code opens the venue page on Joutes, or the address you chose.",
+          "open": "Open the poster",
+          "print": "Print or save as PDF",
+          "hint": "In the print dialog, choose “Save as PDF” to get a file; a PNG image is made from the PDF."
+        },
+        "preview": {
+          "title": "Preview",
+          "size": "A4 · 210 × 297 mm"
+        },
+        "save": "Save settings",
+        "saved": "Poster settings saved.",
+        "errors": {
+          "invalid": "Some settings are invalid.",
+          "notFound": "This venue could not be found.",
+          "proRequired": "This setting requires a Joutes Pro subscription.",
+          "failed": "Saving failed. Try again in a moment."
+        }
+      },
       "events": {
         "featured": {
           "title": "Feature events",
@@ -5712,1065 +5751,1065 @@
       "settings": "Settings"
     }
   },
-    "Wishlists": {
-      "metadata": {
-        "title": "My wishlists",
-        "description": "Manage your card wishlists, across all your TCGs.",
-        "notFoundTitle": "Wishlist not found"
-      },
-      "metadataTitleGroup": "Wishlists · {group}",
-      "metadataTitleWishlist": "{name} - Wishlist",
+  "Wishlists": {
+    "metadata": {
       "title": "My wishlists",
-      "subtitle": "Track the cards you'd like to get, across every game.",
-      "create": {
-        "locked": "Unlock with {plan}",
-        "lockedHint": "One wishlist without a subscription. For a play group, a single subscribed member is enough.",
-        "trigger": "New wishlist",
-        "title": "Create a wishlist",
-        "submit": "Create"
-      },
-      "edit": {
-        "title": "Edit wishlist",
-        "submit": "Save"
-      },
-      "form": {
-        "name": "Name",
-        "description": "Description",
-        "visibility": "Visibility",
-        "cancel": "Cancel"
-      },
-      "visibility": {
-        "private": "Private",
-        "unlisted": "Unlisted",
-        "public": "Public",
-        "privateHint": "Only you (or the group's members) can see it.",
-        "unlistedHint": "Visible to anyone with the link, but not listed on your profile.",
-        "publicHint": "Visible to everyone and shown on your profile."
-      },
-      "empty": {
-        "title": "No wishlists yet",
-        "description": "Create a wishlist to track cards you'd like to acquire."
-      },
-      "card": {
-        "defaultSet": "Default wishlist updated",
-        "setDefault": "Set as default wishlist",
-        "readOnly": "Read-only",
-        "default": "Default",
-        "itemsCount": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
-        "updatedAt": "updated {date}",
-        "open": "Open",
-        "edit": "Edit",
-        "delete": "Delete"
-      },
-      "delete": {
-        "title": "Delete wishlist?",
-        "description": "\"{name}\" will be permanently deleted, along with all its cards.",
-        "confirm": "Delete"
-      },
-      "errors": {
-        "setDefault": "Could not change the default wishlist",
-        "create": "Unable to create the wishlist",
-        "update": "Unable to update the wishlist",
-        "delete": "Unable to delete the wishlist",
-        "removeItem": "Unable to remove this card",
-        "updateItem": "Unable to update this card",
-        "addItem": "Unable to add this card"
-      },
-      "detail": {
-        "kind": {
-          "label": "Kind",
-          "all": "All",
-          "card": "Cards",
-          "product": "Products"
-        },
-        "product": "Product",
-        "anyLanguage": "Any language",
-        "circleAvailable": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}} · {available} available",
-        "circleOwners": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}}",
-        "readOnlyLink": "Unlock with {plan}",
-        "readOnly": "This wishlist is read-only: without advanced collection management, only your default wishlist stays editable.",
-        "back": "Back",
-        "ownerUser": "Wishlist by {name}",
-        "ownerGroup": "Wishlist of group {name}",
-        "searchPlaceholder": "Search a card or product…",
-        "allGames": "All games",
-        "allTypes": "All types",
-        "results": "{count, plural, =0 {No wishes} one {# wish} other {# wishes}}",
-        "noResults": "No wish matches your filters.",
-        "decreaseQuantity": "Decrease wanted quantity",
-        "increaseQuantity": "Increase wanted quantity",
-        "removeItem": "Remove this card from the list",
-        "quantityWanted": "{count, plural, one {# copy wanted} other {# copies wanted}}",
-        "previous": "Previous",
-        "next": "Next",
-        "pageOf": "Page {page} of {totalPages}",
-        "editSettings": "Settings",
-        "ownedOnly": "Already owned",
-        "minOwned": "Min. qty",
-        "ownedCount": "{count, plural, one {You own # copy} other {You own # copies}}",
-        "notOwned": "You don't own this card"
-      },
-      "addItem": {
-        "trigger": "Add a card",
-        "title": "Add a card to the wishlist",
-        "selectGame": "Choose a game",
-        "searchPlaceholder": "Search a card…",
-        "search": "Search",
-        "add": "Add",
-        "added": "{name} added to the wishlist"
-      },
-      "addToWishlist": {
-        "anyLanguage": "Any language will do",
-        "trigger": "Wishlist",
-        "quickAdd": "Add to “{wishlist}”",
-        "loadError": "Could not load your lists.",
-        "retry": "Try again",
-        "loading": "Loading wishlists…",
-        "empty": "No wishlists yet. Create one below.",
-        "personalHeading": "My wishlists",
-        "newPlaceholder": "New wishlist…",
-        "inWishlist": "Already in a wishlist",
-        "quantityIncreased": "Quantity increased in \"{wishlist}\" (×{quantity})",
-        "added": "Added to \"{wishlist}\""
-      },
-      "export": {
-        "trigger": "Export as text",
-        "title": "Export wishlist",
-        "description": "One line per card, formatted as “Card name 829 (SET)”.",
-        "empty": "No card to export.",
-        "error": "The export failed.",
-        "retry": "Try again",
-        "copy": "Copy",
-        "copied": "Copied to clipboard"
-      },
-      "cardnexus": {
-        "buy": "Buy on CardNexus",
-        "hint": "{matched, plural, one {# card} other {# cards}} out of {total} in the list available on CardNexus. Affiliate link: Joutes earns a commission on your purchases, at no extra cost to you."
-      }
+      "description": "Manage your card wishlists, across all your TCGs.",
+      "notFoundTitle": "Wishlist not found"
     },
-    "SellLists": {
-      "metadata": {
-        "notFoundTitle": "Sell list not found"
-      },
-      "metadataTitle": "{name}'s sell list",
-      "edit": {
-        "title": "Edit sell list",
-        "submit": "Save"
-      },
-      "form": {
-        "description": "Description",
-        "descriptionPlaceholder": "Payment terms, contact info...",
-        "price": "Price",
-        "priceOptional": "Price (optional)",
-        "currency": "Currency",
-        "note": "Note",
-        "cancel": "Cancel"
-      },
-      "empty": {
-        "title": "No sell list yet",
-        "description": "List cards from your collection for sale to create your list.",
-        "cta": "Go to my collection",
-        "groupDescription": "This group has no cards for sale yet."
-      },
-      "errors": {
-        "update": "Could not update the sell list",
-        "removeItem": "Could not remove this card",
-        "updateItem": "Could not update this card"
-      },
-      "detail": {
-        "product": "Product",
-        "sealed": "Shrink-wrapped",
-        "back": "Back",
-        "title": "Sell list",
-        "public": "Public",
-        "ownerUser": "{name}'s sell list",
-        "ownerGroup": "{name} group's sell list",
-        "addFromCollection": "Add from my collection",
-        "searchPlaceholder": "Search a card…",
-        "allGames": "All games",
-        "allTypes": "All types",
-        "allConditions": "All conditions",
-        "priceMin": "Min price",
-        "priceMax": "Max price",
-        "noPrice": "No price set",
-        "results": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
-        "noResults": "No cards match your filters.",
-        "removeItem": "Remove this card from sale",
-        "editPrice": "Edit price",
-        "editSettings": "Settings",
-        "previous": "Previous",
-        "next": "Next",
-        "pageOf": "Page {page} of {totalPages}"
-      }
+    "metadataTitleGroup": "Wishlists · {group}",
+    "metadataTitleWishlist": "{name} - Wishlist",
+    "title": "My wishlists",
+    "subtitle": "Track the cards you'd like to get, across every game.",
+    "create": {
+      "locked": "Unlock with {plan}",
+      "lockedHint": "One wishlist without a subscription. For a play group, a single subscribed member is enough.",
+      "trigger": "New wishlist",
+      "title": "Create a wishlist",
+      "submit": "Create"
     },
-    "Collection": {
-      "products": {
-        "scan": {
-          "trigger": "Scan",
-          "title": "Scan a product",
-          "hint": "Aim at the barcode on the back of the box or book.",
-          "burstHint": "Every recognised code is added to your collection.",
-          "cameraHint": "ISBN, EAN or Joutes QR code",
-          "starting": "Opening the camera…",
-          "cameraUnavailable": "The camera is not available. Type the code instead.",
-          "cameraDenied": "Camera access was denied. Allow it in your browser, or type the code instead.",
-          "burst": "Add straight to my collection",
-          "burstDescription": "To go through a whole shelf without opening each product.",
-          "burstSignedOut": "Sign in to add straight to your collection.",
-          "format": "Format",
-          "manualPlaceholder": "or type the code: 978…",
-          "manualSubmit": "Search",
-          "manualHint": "A USB barcode reader types into this field: the code is searched as soon as it submits.",
-          "invalidCode": "This is not a valid ISBN or EAN.",
-          "looking": "Looking up the code…",
-          "lookupError": "The lookup failed. Try again.",
-          "scannedMark": "✓ scanned",
-          "unknownTitle": "No product for",
-          "unknownHint": "This code is not in the catalogue yet. Only some products have one.",
-          "searchByTitle": "Search by title",
-          "scanAgain": "Scan again",
-          "adminLabel": "Admin",
-          "adminCreate": "Create the product with this code",
-          "adminCreateIn": "Create in {game}",
-          "choiceTitle": "{count} products share this code",
-          "choiceHint": "Products of this game come first.",
-          "added": "{name} added",
-          "addedAgain": "{name}: copy #{count}",
-          "addFailed": "Could not add {name}.",
-          "undo": "Undo",
-          "undone": "Undone",
-          "statusAdded": "Added",
-          "statusAgain": "Copy #{count}",
-          "statusUnknown": "Unknown",
-          "statusUndone": "Undone",
-          "statusFailed": "Failed",
-          "alreadyOwned": "you already had {count}",
-          "unknownLine": "No product for this code",
-          "summary": "{added, plural, =0 {Nothing added} one {# added} other {# added}}{unknown, plural, =0 {} one { · # unknown} other { · # unknown}}",
-          "finish": "Done",
-          "otherGameBanner": "This product is in {game}, not in {from}.",
-          "backTo": "Back to {game}",
-          "productTitle": "Product",
-          "propose": "Propose this product",
-          "proposeHint": "Holding it? Propose it for the catalogue."
-        },
-        "explorerTitle": "Products · {game}",
-        "explorerSubtitle": "The game's full catalogue. What you own is marked.",
-        "goToCollection": "My collection",
-        "signedOutHint": "Sign in to mark what you own.",
-        "signIn": "Sign in",
-        "title": "My products",
-        "metadataTitle": "Products · {game}",
-        "subtitle": "Your boxes and miniatures for {game}.",
-        "backToCollection": "Back to {game}",
-        "nav": "Products",
-        "facts": {
-          "category": "Category",
-          "variant": "Variant",
-          "lang": "Language",
-          "publisher": "Publisher",
-          "releaseDate": "Released",
-          "pages": "Pages",
-          "isbn": "ISBN",
-          "ean": "EAN",
-          "sku": "Product code",
-          "otherVersions": "Other versions",
-          "translations": "Translations",
-          "authors": "Authors"
-        },
-        "conditions": {
-          "new": "New",
-          "veryGood": "Very good",
-          "good": "Good",
-          "worn": "Worn"
-        },
-        "formats": {
-          "print": "Print",
-          "pdf": "PDF",
-          "printAndPdf": "Print + PDF"
-        },
-        "kinds": {
-          "box": "Box",
-          "unit": "Miniature",
-          "starter": "Starter set",
-          "bundle": "Bundle",
-          "accessory": "Accessory",
-          "book": "Book",
-          "other": "Other"
-        },
-        "paintStates": {
-          "unassembled": "Unassembled",
-          "assembled": "Assembled",
-          "primed": "Primed",
-          "partial": "In progress",
-          "painted": "Painted",
-          "based": "Based"
-        },
-        "stats": {
-          "titles": "Titles",
-          "titlesHint": "each translation counted once",
-          "core": "Core rulebooks",
-          "coreHint": "any language",
-          "prints": "Printings",
-          "printsHint": "each language separately",
-          "catalog": "Catalogue",
-          "catalogHint": "references owned",
-          "units": "Miniatures",
-          "unitsHint": "boxes excluded",
-          "paint": "Painting",
-          "paintHint": "miniatures painted",
-          "title": "Completion",
-          "scopedTo": "Counted on the {edition} edition",
-          "allEditions": "Counted on the whole catalogue, all editions"
-        },
-        "filters": {
-          "line": "Line",
-          "allLines": "All lines",
-          "shapeBooks": {
-            "all": "All",
-            "containers": "Boxed sets",
-            "units": "Books"
-          },
-          "searchPlaceholder": "Search — name, or attribute:value",
-          "title": "Filters",
-          "reset": "Reset everything",
-          "set": "Range",
-          "edition": "Edition",
-          "kind": "Type",
-          "shapeTitle": "Shape",
-          "ownershipTitle": "Ownership",
-          "allSets": "All ranges",
-          "allKinds": "All types",
-          "allEditions": "All editions",
-          "all": "All",
-          "ownedOf": "{owned} owned of {count}",
-    "owned": "Owned",
-          "unowned": "Not owned",
-          "shape": {
-            "all": "Everything",
-            "containers": "Boxes",
-            "units": "Miniatures"
-          },
-          "results": "{count, plural, =0 {No product} one {# product} other {# products}}",
-          "retry": "Try again",
-          "previous": "Previous",
-          "next": "Next",
-          "pageOf": "Page {page} / {totalPages}",
-          "trackingTitle": "My tracking",
-          "tracking": {
-            "all": "All",
-            "toPlay": "To play",
-            "inProgress": "In progress",
-            "done": "Played or read",
-            "abandoned": "Abandoned",
-            "none": "No status"
-          }
-        },
-        "tile": {
-          "manage": "Manage {name}",
-          "addOne": "Add a copy",
-          "removeOne": "Remove a copy",
-          "contentComplete": "You own everything inside",
-          "contentCompleteHint": "You already own everything this product contains",
-          "contentPartialHint": "References from the contents you own",
-          "edition": "{edition} edition",
-          "sessions": "{range} {max, plural, one {session} other {sessions}}",
-          "hours": "{range} h",
-          "players": "{range} pl.",
-          "members": "{count, plural, one {# Joutes member played or read it} other {# Joutes members played or read it}}"
-        },
-        "add": {
-          "format": "Format",
-          "condition": "Condition",
-          "withContentsItems": "{count, plural, =0 {Also add the contents} one {Also add the contents (# item)} other {Also add the contents (# items)}}",
-          "submitWithContentsItems": "{count, plural, =0 {Add} one {Add with # item} other {Add with # items}}",
-          "trigger": "Add a copy",
-          "paintState": "Painting stage",
-          "sealed": "Still sealed",
-          "sealedBook": "Still shrink-wrapped",
-          "withContents": "{count, plural, =0 {Add its contents too} one {Add its contents too (# miniature)} other {Add its contents too (# miniatures)}}",
-          "withContentsHint": "Untick whatever is missing — a second-hand box is rarely complete.",
-          "obtainedAt": "Acquired on",
-          "price": "Price paid",
-          "submit": "Add",
-          "submitWithContents": "{count, plural, =0 {Add} one {Add with # miniature} other {Add with # miniatures}}"
-        },
-        "contents": {
-          "title": "Contents",
-          "required": "{count, plural, one {# copy expected} other {# copies expected}}",
-          "addOne": "Add {name} on its own",
-          "presentIn": "Found in"
-        },
-        "copies": {
-          "lentTo": "Lent to {name}",
-          "lend": "Lend",
-          "lendPlaceholder": "Borrower's name",
-          "lendConfirm": "Lend",
-          "returned": "Returned",
-          "title": "My copies",
-          "loading": "Loading…",
-          "owned": "{count, plural, =0 {copies} one {copy} other {copies}}",
-          "sealed": "Sealed",
-          "sealedBook": "Shrink-wrapped",
-          "sealedLocked": "Still sealed: nothing inside has been assembled.",
-          "unseal": "I opened the box",
-          "detach": "Detach",
-          "detachHint": "Take this miniature out of the box: it will no longer be removed with it.",
-          "remove": "Remove",
-          "removeBoxWarning": "Removing this box will also remove {count, plural, one {the copy it brought that is still attached to it} other {the # copies it brought that are still attached to it}}. Continue?",
-          "boxHint": "References still attached to this copy"
-        },
-        "empty": {
-          "noCatalog": "No product has been catalogued for {game} yet.",
-          "noResults": "No product matches your filters.",
-          "noEdition": "No product in this edition. Pick “All editions” to see the rest of the catalogue.",
-          "loadError": "Products could not be loaded."
-        },
-        "about": {
-          "duration": "Length",
-          "sessions": "{range} {max, plural, one {session} other {sessions}}",
-          "hours": "{range} h in total",
-          "players": "Players",
-          "level": "Level",
-          "era": "Era",
-          "themes": "Themes",
-          "scenarios": "{count, plural, one {# scenario:} other {# scenarios:}}",
-          "gmSummary": "GM summary (spoilers)",
-          "reveal": "Show",
-          "hide": "Hide"
-        },
-        "community": {
-          "title": "On Joutes",
-          "playedBy": "{count, plural, one {Played by # member} other {Played by # members}}",
-          "readBy": "{count, plural, one {Read by # member} other {Read by # members}}",
-          "gms": "{count, plural, one {# as GM} other {# as GM}}",
-          "sessions": "{value} {count, plural, one {session} other {sessions}}",
-          "average": "On average: {duration}",
-          "perSession": "{duration} per session",
-          "basedOn": "{count, plural, one {from # play} other {from # plays}}",
-          "reviews": "{count, plural, one {# review} other {# reviews}}"
-        },
-        "tracking": {
-          "title": "My tracking",
-          "private": "Only visible to you",
-          "status": "Status",
-          "statuses": {
-            "toPlay": "To play",
-            "inProgress": "In progress",
-            "done": "Played",
-            "read": "Read",
-            "abandoned": "Abandoned"
-          },
-          "parts": "Scenarios played: {done} / {total}",
-          "plays": "{count, plural, =0 {Plays} one {# play} other {# plays}}",
-          "addPlay": "Add a play",
-          "editPlay": "Edit play",
-          "deletePlay": "Delete play",
-          "deletePlayConfirm": "Delete this play?",
-          "noPlays": "No plays yet. Log the games you played or ran to keep their length and your review.",
-          "sessions": "{count, plural, one {# session} other {# sessions}}",
-          "players": "{count, plural, one {# player} other {# players}}",
-          "notes": "My notes",
-          "notesPlaceholder": "Prep, ideas, what worked…",
-          "error": "Saving failed. Please try again.",
-          "signInHint": "Sign in to track this book: status, games played or run, notes.",
-          "signInHintCollection": "Sign in to add it to your collection."
-        },
-        "play": {
-          "newTitle": "New play",
-          "editTitle": "Edit play",
-          "role": "Role",
-          "roles": {
-            "player": "Player",
-            "gm": "GM"
-          },
-          "with": "With",
-          "withPlaceholder": "A play group, or “Local convention”",
-          "withHint": "The name of one of your play groups links it to the play.",
-          "scenario": "Scenario",
-          "wholeBook": "Whole book",
-          "startedAt": "Start",
-          "endedAt": "End",
-          "sessions": "Sessions",
-          "hours": "Hours",
-          "minutes": "Minutes",
-          "players": "Players",
-          "durationHint": "Actual length, all sessions included. It feeds the Joutes average, without your name.",
-          "outcome": "Outcome",
-          "outcomes": {
-            "inProgress": "In progress",
-            "finished": "Finished",
-            "abandoned": "Abandoned"
-          },
-          "note": "Play note",
-          "notePlaceholder": "Private: what happened, what to remember…",
-          "cancel": "Cancel",
-          "save": "Save"
-        },
-        "review": {
-          "title": "Quick review",
-          "optional": "optional",
-          "rating": "Rating",
-          "stars": "{count, plural, one {# star} other {# stars}}",
-          "hint": "Your review counts in the average on the product page, without your name.",
-          "tags": {
-            "replay": "Worth replaying",
-            "atmosphere": "Great atmosphere",
-            "beginners": "Good for beginners",
-            "twists": "Twists",
-            "longPrep": "Long prep",
-            "railroaded": "Railroaded",
-            "tooLong": "Too long"
-          }
-        },
-        "playLog": {
-          "title": "Play log",
-          "adventures": "Adventures played",
-          "books": "Books read",
-          "inProgress": "{count, plural, one {# adventure in progress} other {# adventures in progress}}",
-          "gm": "{count, plural, one {# adventure run as GM} other {# adventures run as GM}} ({plays, plural, one {# play} other {# plays}})",
-          "time": "{duration} played ({sessions, plural, =0 {sessions not logged} one {# session} other {# sessions}})"
-        }
+    "edit": {
+      "title": "Edit wishlist",
+      "submit": "Save"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Description",
+      "visibility": "Visibility",
+      "cancel": "Cancel"
+    },
+    "visibility": {
+      "private": "Private",
+      "unlisted": "Unlisted",
+      "public": "Public",
+      "privateHint": "Only you (or the group's members) can see it.",
+      "unlistedHint": "Visible to anyone with the link, but not listed on your profile.",
+      "publicHint": "Visible to everyone and shown on your profile."
+    },
+    "empty": {
+      "title": "No wishlists yet",
+      "description": "Create a wishlist to track cards you'd like to acquire."
+    },
+    "card": {
+      "defaultSet": "Default wishlist updated",
+      "setDefault": "Set as default wishlist",
+      "readOnly": "Read-only",
+      "default": "Default",
+      "itemsCount": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
+      "updatedAt": "updated {date}",
+      "open": "Open",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete wishlist?",
+      "description": "\"{name}\" will be permanently deleted, along with all its cards.",
+      "confirm": "Delete"
+    },
+    "errors": {
+      "setDefault": "Could not change the default wishlist",
+      "create": "Unable to create the wishlist",
+      "update": "Unable to update the wishlist",
+      "delete": "Unable to delete the wishlist",
+      "removeItem": "Unable to remove this card",
+      "updateItem": "Unable to update this card",
+      "addItem": "Unable to add this card"
+    },
+    "detail": {
+      "kind": {
+        "label": "Kind",
+        "all": "All",
+        "card": "Cards",
+        "product": "Products"
       },
-      "metadata": {
-        "title": "My collection",
-        "description": "Track your collection across all your games."
+      "product": "Product",
+      "anyLanguage": "Any language",
+      "circleAvailable": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}} · {available} available",
+      "circleOwners": "{owners, plural, one {# friend or group has it} other {# friends or groups have it}}",
+      "readOnlyLink": "Unlock with {plan}",
+      "readOnly": "This wishlist is read-only: without advanced collection management, only your default wishlist stays editable.",
+      "back": "Back",
+      "ownerUser": "Wishlist by {name}",
+      "ownerGroup": "Wishlist of group {name}",
+      "searchPlaceholder": "Search a card or product…",
+      "allGames": "All games",
+      "allTypes": "All types",
+      "results": "{count, plural, =0 {No wishes} one {# wish} other {# wishes}}",
+      "noResults": "No wish matches your filters.",
+      "decreaseQuantity": "Decrease wanted quantity",
+      "increaseQuantity": "Increase wanted quantity",
+      "removeItem": "Remove this card from the list",
+      "quantityWanted": "{count, plural, one {# copy wanted} other {# copies wanted}}",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {totalPages}",
+      "editSettings": "Settings",
+      "ownedOnly": "Already owned",
+      "minOwned": "Min. qty",
+      "ownedCount": "{count, plural, one {You own # copy} other {You own # copies}}",
+      "notOwned": "You don't own this card"
+    },
+    "addItem": {
+      "trigger": "Add a card",
+      "title": "Add a card to the wishlist",
+      "selectGame": "Choose a game",
+      "searchPlaceholder": "Search a card…",
+      "search": "Search",
+      "add": "Add",
+      "added": "{name} added to the wishlist"
+    },
+    "addToWishlist": {
+      "anyLanguage": "Any language will do",
+      "trigger": "Wishlist",
+      "quickAdd": "Add to “{wishlist}”",
+      "loadError": "Could not load your lists.",
+      "retry": "Try again",
+      "loading": "Loading wishlists…",
+      "empty": "No wishlists yet. Create one below.",
+      "personalHeading": "My wishlists",
+      "newPlaceholder": "New wishlist…",
+      "inWishlist": "Already in a wishlist",
+      "quantityIncreased": "Quantity increased in \"{wishlist}\" (×{quantity})",
+      "added": "Added to \"{wishlist}\""
+    },
+    "export": {
+      "trigger": "Export as text",
+      "title": "Export wishlist",
+      "description": "One line per card, formatted as “Card name 829 (SET)”.",
+      "empty": "No card to export.",
+      "error": "The export failed.",
+      "retry": "Try again",
+      "copy": "Copy",
+      "copied": "Copied to clipboard"
+    },
+    "cardnexus": {
+      "buy": "Buy on CardNexus",
+      "hint": "{matched, plural, one {# card} other {# cards}} out of {total} in the list available on CardNexus. Affiliate link: Joutes earns a commission on your purchases, at no extra cost to you."
+    }
+  },
+  "SellLists": {
+    "metadata": {
+      "notFoundTitle": "Sell list not found"
+    },
+    "metadataTitle": "{name}'s sell list",
+    "edit": {
+      "title": "Edit sell list",
+      "submit": "Save"
+    },
+    "form": {
+      "description": "Description",
+      "descriptionPlaceholder": "Payment terms, contact info...",
+      "price": "Price",
+      "priceOptional": "Price (optional)",
+      "currency": "Currency",
+      "note": "Note",
+      "cancel": "Cancel"
+    },
+    "empty": {
+      "title": "No sell list yet",
+      "description": "List cards from your collection for sale to create your list.",
+      "cta": "Go to my collection",
+      "groupDescription": "This group has no cards for sale yet."
+    },
+    "errors": {
+      "update": "Could not update the sell list",
+      "removeItem": "Could not remove this card",
+      "updateItem": "Could not update this card"
+    },
+    "detail": {
+      "product": "Product",
+      "sealed": "Shrink-wrapped",
+      "back": "Back",
+      "title": "Sell list",
+      "public": "Public",
+      "ownerUser": "{name}'s sell list",
+      "ownerGroup": "{name} group's sell list",
+      "addFromCollection": "Add from my collection",
+      "searchPlaceholder": "Search a card…",
+      "allGames": "All games",
+      "allTypes": "All types",
+      "allConditions": "All conditions",
+      "priceMin": "Min price",
+      "priceMax": "Max price",
+      "noPrice": "No price set",
+      "results": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
+      "noResults": "No cards match your filters.",
+      "removeItem": "Remove this card from sale",
+      "editPrice": "Edit price",
+      "editSettings": "Settings",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {totalPages}"
+    }
+  },
+  "Collection": {
+    "products": {
+      "scan": {
+        "trigger": "Scan",
+        "title": "Scan a product",
+        "hint": "Aim at the barcode on the back of the box or book.",
+        "burstHint": "Every recognised code is added to your collection.",
+        "cameraHint": "ISBN, EAN or Joutes QR code",
+        "starting": "Opening the camera…",
+        "cameraUnavailable": "The camera is not available. Type the code instead.",
+        "cameraDenied": "Camera access was denied. Allow it in your browser, or type the code instead.",
+        "burst": "Add straight to my collection",
+        "burstDescription": "To go through a whole shelf without opening each product.",
+        "burstSignedOut": "Sign in to add straight to your collection.",
+        "format": "Format",
+        "manualPlaceholder": "or type the code: 978…",
+        "manualSubmit": "Search",
+        "manualHint": "A USB barcode reader types into this field: the code is searched as soon as it submits.",
+        "invalidCode": "This is not a valid ISBN or EAN.",
+        "looking": "Looking up the code…",
+        "lookupError": "The lookup failed. Try again.",
+        "scannedMark": "✓ scanned",
+        "unknownTitle": "No product for",
+        "unknownHint": "This code is not in the catalogue yet. Only some products have one.",
+        "searchByTitle": "Search by title",
+        "scanAgain": "Scan again",
+        "adminLabel": "Admin",
+        "adminCreate": "Create the product with this code",
+        "adminCreateIn": "Create in {game}",
+        "choiceTitle": "{count} products share this code",
+        "choiceHint": "Products of this game come first.",
+        "added": "{name} added",
+        "addedAgain": "{name}: copy #{count}",
+        "addFailed": "Could not add {name}.",
+        "undo": "Undo",
+        "undone": "Undone",
+        "statusAdded": "Added",
+        "statusAgain": "Copy #{count}",
+        "statusUnknown": "Unknown",
+        "statusUndone": "Undone",
+        "statusFailed": "Failed",
+        "alreadyOwned": "you already had {count}",
+        "unknownLine": "No product for this code",
+        "summary": "{added, plural, =0 {Nothing added} one {# added} other {# added}}{unknown, plural, =0 {} one { · # unknown} other { · # unknown}}",
+        "finish": "Done",
+        "otherGameBanner": "This product is in {game}, not in {from}.",
+        "backTo": "Back to {game}",
+        "productTitle": "Product",
+        "propose": "Propose this product",
+        "proposeHint": "Holding it? Propose it for the catalogue."
       },
-      "gameMetadata": {
-        "title": "Collection · {game}"
+      "explorerTitle": "Products · {game}",
+      "explorerSubtitle": "The game's full catalogue. What you own is marked.",
+      "goToCollection": "My collection",
+      "signedOutHint": "Sign in to mark what you own.",
+      "signIn": "Sign in",
+      "title": "My products",
+      "metadataTitle": "Products · {game}",
+      "subtitle": "Your boxes and miniatures for {game}.",
+      "backToCollection": "Back to {game}",
+      "nav": "Products",
+      "facts": {
+        "category": "Category",
+        "variant": "Variant",
+        "lang": "Language",
+        "publisher": "Publisher",
+        "releaseDate": "Released",
+        "pages": "Pages",
+        "isbn": "ISBN",
+        "ean": "EAN",
+        "sku": "Product code",
+        "otherVersions": "Other versions",
+        "translations": "Translations",
+        "authors": "Authors"
       },
-      "title": "My collection",
-      "subtitle": "Track your progress across all your games.",
+      "conditions": {
+        "new": "New",
+        "veryGood": "Very good",
+        "good": "Good",
+        "worn": "Worn"
+      },
+      "formats": {
+        "print": "Print",
+        "pdf": "PDF",
+        "printAndPdf": "Print + PDF"
+      },
+      "kinds": {
+        "box": "Box",
+        "unit": "Miniature",
+        "starter": "Starter set",
+        "bundle": "Bundle",
+        "accessory": "Accessory",
+        "book": "Book",
+        "other": "Other"
+      },
+      "paintStates": {
+        "unassembled": "Unassembled",
+        "assembled": "Assembled",
+        "primed": "Primed",
+        "partial": "In progress",
+        "painted": "Painted",
+        "based": "Based"
+      },
       "stats": {
-        "copies": "Copies",
-        "items": "Unique cards",
-        "completion": "Completion",
-        "games": "Games"
-      },
-      "value": {
-        "title": "Estimated value",
-        "breakdown": "{priced, plural, =0 {no priced copy} one {# priced copy} other {# priced copies}} out of {copies}",
-        "computedAt": "computed on {date}",
-        "never": "Never computed.",
-        "outdated": "The collection has changed since this computation.",
-        "recompute": "Recompute"
-      },
-      "toggle": {
-        "owned": "My games",
-        "all": "All games"
-      },
-      "empty": {
-        "title": "Your collection is empty",
-        "description": "Add cards from the game pages to start tracking your progress.",
-        "cta": "Browse games",
-        "noGames": "No games to display."
-      },
-      "masterSet": {
-        "label": "Master Set",
-        "hint": "every variant",
-        "short": "Master"
-      },
-      "gameSet": {
-        "label": "Game Set",
-        "hint": "unique cards",
-        "short": "Game"
-      },
-      "productSections": {
-        "cards": "Card games",
-        "miniatures": "Miniatures games",
-        "books": "Roleplaying games",
-        "other": "Other product games",
-        "booksHint": "{count, plural, one {# line} other {# lines}}"
-      },
-      "game": {
-        "copies": "{count, plural, =0 {No copies} one {# copy} other {# copies}}",
-        "sets": "{count, plural, one {# set} other {# sets}}",
-        "open": "Open",
-        "showSets": "Show sets",
-        "hideSets": "Hide sets",
-        "backToCollection": "Back to {game}",
-        "backToOverview": "Back to collection"
+        "titles": "Titles",
+        "titlesHint": "each translation counted once",
+        "core": "Core rulebooks",
+        "coreHint": "any language",
+        "prints": "Printings",
+        "printsHint": "each language separately",
+        "catalog": "Catalogue",
+        "catalogHint": "references owned",
+        "units": "Miniatures",
+        "unitsHint": "boxes excluded",
+        "paint": "Painting",
+        "paintHint": "miniatures painted",
+        "title": "Completion",
+        "scopedTo": "Counted on the {edition} edition",
+        "allEditions": "Counted on the whole catalogue, all editions"
       },
       "filters": {
-        "searchPlaceholder": "Name, number, set:OGN owned<3…",
-        "allSets": "All sets",
-        "allTypes": "All types",
+        "line": "Line",
+        "allLines": "All lines",
+        "shapeBooks": {
+          "all": "All",
+          "containers": "Boxed sets",
+          "units": "Books"
+        },
+        "searchPlaceholder": "Search — name, or attribute:value",
+        "title": "Filters",
+        "reset": "Reset everything",
+        "set": "Range",
+        "edition": "Edition",
+        "kind": "Type",
+        "shapeTitle": "Shape",
+        "ownershipTitle": "Ownership",
+        "allSets": "All ranges",
+        "allKinds": "All types",
+        "allEditions": "All editions",
         "all": "All",
-        "ownedOnly": "Owned",
-        "notOwned": "Not owned",
-        "results": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
-        "noResults": "No cards match your filters.",
-        "loadError": "Loading the cards failed.",
-        "retry": "Retry",
-        "range": "{start}–{end} of {total}",
+        "ownedOf": "{owned} owned of {count}",
+        "owned": "Owned",
+        "unowned": "Not owned",
+        "shape": {
+          "all": "Everything",
+          "containers": "Boxes",
+          "units": "Miniatures"
+        },
+        "results": "{count, plural, =0 {No product} one {# product} other {# products}}",
+        "retry": "Try again",
         "previous": "Previous",
         "next": "Next",
-        "pageOf": "Page {page} of {totalPages}"
+        "pageOf": "Page {page} / {totalPages}",
+        "trackingTitle": "My tracking",
+        "tracking": {
+          "all": "All",
+          "toPlay": "To play",
+          "inProgress": "In progress",
+          "done": "Played or read",
+          "abandoned": "Abandoned",
+          "none": "No status"
+        }
       },
-      "card": {
+      "tile": {
         "manage": "Manage {name}",
         "addOne": "Add a copy",
         "removeOne": "Remove a copy",
-        "viewDetails": "View card details",
-        "variantsBadge": "{count, plural, one {+# variant} other {+# variants}}",
-        "variantsBadgeHint": "You own other printings of this card",
-        "variantsSectionTitle": "Other printings"
+        "contentComplete": "You own everything inside",
+        "contentCompleteHint": "You already own everything this product contains",
+        "contentPartialHint": "References from the contents you own",
+        "edition": "{edition} edition",
+        "sessions": "{range} {max, plural, one {session} other {sessions}}",
+        "hours": "{range} h",
+        "players": "{range} pl.",
+        "members": "{count, plural, one {# Joutes member played or read it} other {# Joutes members played or read it}}"
       },
-      "transfer": {
-        "exportAction": "Export",
-        "importAction": "Import",
-        "formatLabel": "Format",
-        "exportTitle": "Export collection",
-        "exportDescription": "Pick the format and what to include; the CSV file downloads right away.",
-        "exportSubmit": "Download CSV",
-        "exportError": "Export failed.",
-        "importTitle": "Import a collection",
-        "importDescription": "Pick the file: it is read first, without saving anything, so you can check what it contains.",
-        "fileLabel": "CSV file",
-        "importSubmit": "Import",
-        "importError": "Import failed.",
-        "importDone": "{count, plural, one {# copy imported} other {# copies imported}}",
-        "action": "Import / export",
-        "undo": "Undo",
-        "undone": "{count, plural, one {# copy removed} other {# copies removed}}",
-        "undoError": "Undo failed.",
-        "export": {
-          "scope": "Content",
-          "all": "The whole collection for this game",
-          "search": "My current search results",
-          "doubles": "My duplicates only",
-          "doublesDetail": "Everything above 3 copies per card, to offer for trade.",
-          "piltoverLoss": "Piltover Archive has no acquisition date or purchase price: those columns are left out. The grade is exported, without the grading company."
+      "add": {
+        "format": "Format",
+        "condition": "Condition",
+        "withContentsItems": "{count, plural, =0 {Also add the contents} one {Also add the contents (# item)} other {Also add the contents (# items)}}",
+        "submitWithContentsItems": "{count, plural, =0 {Add} one {Add with # item} other {Add with # items}}",
+        "trigger": "Add a copy",
+        "paintState": "Painting stage",
+        "sealed": "Still sealed",
+        "sealedBook": "Still shrink-wrapped",
+        "withContents": "{count, plural, =0 {Add its contents too} one {Add its contents too (# miniature)} other {Add its contents too (# miniatures)}}",
+        "withContentsHint": "Untick whatever is missing — a second-hand box is rarely complete.",
+        "obtainedAt": "Acquired on",
+        "price": "Price paid",
+        "submit": "Add",
+        "submitWithContents": "{count, plural, =0 {Add} one {Add with # miniature} other {Add with # miniatures}}"
+      },
+      "contents": {
+        "title": "Contents",
+        "required": "{count, plural, one {# copy expected} other {# copies expected}}",
+        "addOne": "Add {name} on its own",
+        "presentIn": "Found in"
+      },
+      "copies": {
+        "lentTo": "Lent to {name}",
+        "lend": "Lend",
+        "lendPlaceholder": "Borrower's name",
+        "lendConfirm": "Lend",
+        "returned": "Returned",
+        "title": "My copies",
+        "loading": "Loading…",
+        "owned": "{count, plural, =0 {copies} one {copy} other {copies}}",
+        "sealed": "Sealed",
+        "sealedBook": "Shrink-wrapped",
+        "sealedLocked": "Still sealed: nothing inside has been assembled.",
+        "unseal": "I opened the box",
+        "detach": "Detach",
+        "detachHint": "Take this miniature out of the box: it will no longer be removed with it.",
+        "remove": "Remove",
+        "removeBoxWarning": "Removing this box will also remove {count, plural, one {the copy it brought that is still attached to it} other {the # copies it brought that are still attached to it}}. Continue?",
+        "boxHint": "References still attached to this copy"
+      },
+      "empty": {
+        "noCatalog": "No product has been catalogued for {game} yet.",
+        "noResults": "No product matches your filters.",
+        "noEdition": "No product in this edition. Pick “All editions” to see the rest of the catalogue.",
+        "loadError": "Products could not be loaded."
+      },
+      "about": {
+        "duration": "Length",
+        "sessions": "{range} {max, plural, one {session} other {sessions}}",
+        "hours": "{range} h in total",
+        "players": "Players",
+        "level": "Level",
+        "era": "Era",
+        "themes": "Themes",
+        "scenarios": "{count, plural, one {# scenario:} other {# scenarios:}}",
+        "gmSummary": "GM summary (spoilers)",
+        "reveal": "Show",
+        "hide": "Hide"
+      },
+      "community": {
+        "title": "On Joutes",
+        "playedBy": "{count, plural, one {Played by # member} other {Played by # members}}",
+        "readBy": "{count, plural, one {Read by # member} other {Read by # members}}",
+        "gms": "{count, plural, one {# as GM} other {# as GM}}",
+        "sessions": "{value} {count, plural, one {session} other {sessions}}",
+        "average": "On average: {duration}",
+        "perSession": "{duration} per session",
+        "basedOn": "{count, plural, one {from # play} other {from # plays}}",
+        "reviews": "{count, plural, one {# review} other {# reviews}}"
+      },
+      "tracking": {
+        "title": "My tracking",
+        "private": "Only visible to you",
+        "status": "Status",
+        "statuses": {
+          "toPlay": "To play",
+          "inProgress": "In progress",
+          "done": "Played",
+          "read": "Read",
+          "abandoned": "Abandoned"
         },
-        "import": {
-          "check": "Check the file",
-          "checkDescription": "Nothing is saved yet: check, then import.",
-          "changeFile": "Change file",
-          "recognized": "{copies, plural, one {recognized lines · # copy} other {recognized lines · # copies}}",
-          "ambiguous": "to clarify (several possible cards)",
-          "missing": "not found, will be skipped",
-          "line": "Line",
-          "problem": "Issue",
-          "chosen": "Chosen card",
-          "chooseFor": "Chosen card for line {line}",
-          "skip": "Skip this line",
-          "ignored": "Skipped",
-          "moreIssues": "{count, plural, one {# more line skipped} other {# more lines skipped}}.",
-          "current": "{count, plural, =0 {My collection for this game is empty} one {My collection for this game (# copy)} other {My collection for this game (# copies)}}",
-          "add": "Add the file",
-          "addDetail": "Copies add up: importing twice doubles the collection.",
-          "replace": "Replace with the file",
-          "replaceDetail": "To keep both sites in sync: the current copies for this game are removed, with no way back.",
-          "addSummary": "{added, plural, one {# copy added} other {# copies added}}",
-          "replaceSummary": "{removed} removed, {added} added",
-          "submit": "{count, plural, one {Import # copy} other {Import # copies}}",
-          "replaceSubmit": "Replace with {count} copies",
-          "replacedDetail": "{removed, plural, one {# previous copy removed.} other {# previous copies removed.}}"
-        }
+        "parts": "Scenarios played: {done} / {total}",
+        "plays": "{count, plural, =0 {Plays} one {# play} other {# plays}}",
+        "addPlay": "Add a play",
+        "editPlay": "Edit play",
+        "deletePlay": "Delete play",
+        "deletePlayConfirm": "Delete this play?",
+        "noPlays": "No plays yet. Log the games you played or ran to keep their length and your review.",
+        "sessions": "{count, plural, one {# session} other {# sessions}}",
+        "players": "{count, plural, one {# player} other {# players}}",
+        "notes": "My notes",
+        "notesPlaceholder": "Prep, ideas, what worked…",
+        "error": "Saving failed. Please try again.",
+        "signInHint": "Sign in to track this book: status, games played or run, notes.",
+        "signInHintCollection": "Sign in to add it to your collection."
       },
-      "quickAdd": {
-        "action": "Add a set",
-        "title": "Add a set",
-        "description": "Every card in the set is added to your collection, in the number of copies you choose.",
-        "loadError": "The sets could not be loaded.",
-        "set": "Set",
-        "setPlaceholder": "Pick a set",
-        "setSize": "{count, plural, one {# card} other {# cards}}",
-        "copies": "Copies",
-        "less": "One copy less",
-        "more": "One copy more",
-        "mode": "If I already have the card",
-        "modeAdd": "Add {count} of each card",
-        "modeAddDetail": "For an opened display or a bought lot.",
-        "modeFill": "Top up to {count}",
-        "modeFillDetail": "Only adds what is missing to reach {count}.",
-        "scope": "Cards included",
-        "scopeGame": "Game set · {count, plural, one {# card} other {# cards}}",
-        "scopeGameDetail": "One version of each card, without variants or showcases.",
-        "scopeMaster": "Master set · {count, plural, one {# printing} other {# printings}}",
-        "scopeMasterDetail": "Every variant, alt arts and showcases included.",
-        "rarities": "Rarities:",
-        "language": "Language of the copies",
-        "noLanguage": "Not specified",
-        "finish": "Finish",
-        "foil": "Foil copies",
-        "previewCopies": "copies added",
-        "previewCards": "cards affected",
-        "previewUnchanged": "already at {count}, unchanged",
+      "play": {
+        "newTitle": "New play",
+        "editTitle": "Edit play",
+        "role": "Role",
+        "roles": {
+          "player": "Player",
+          "gm": "GM"
+        },
+        "with": "With",
+        "withPlaceholder": "A play group, or “Local convention”",
+        "withHint": "The name of one of your play groups links it to the play.",
+        "scenario": "Scenario",
+        "wholeBook": "Whole book",
+        "startedAt": "Start",
+        "endedAt": "End",
+        "sessions": "Sessions",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "players": "Players",
+        "durationHint": "Actual length, all sessions included. It feeds the Joutes average, without your name.",
+        "outcome": "Outcome",
+        "outcomes": {
+          "inProgress": "In progress",
+          "finished": "Finished",
+          "abandoned": "Abandoned"
+        },
+        "note": "Play note",
+        "notePlaceholder": "Private: what happened, what to remember…",
         "cancel": "Cancel",
-        "submit": "{count, plural, =0 {Nothing to add} one {Add # copy} other {Add # copies}}",
-        "done": "{count, plural, one {# copy} other {# copies}} of {set} added",
-        "error": "Adding the set failed.",
-        "undo": "Undo",
-        "undone": "{count, plural, one {# copy removed} other {# copies removed}}",
-        "undoError": "Undo failed."
+        "save": "Save"
       },
-      "sets": {
-        "title": "Sets",
-        "metadataTitle": "Sets · {game}",
-        "subtitle": "Completion for every set of {game}.",
-        "noSets": "No sets to display."
-      },
-        "boosters": {
-          "scanner": {
-            "open": "Scan cards",
-            "openHint": "With the camera, one card after another",
-            "title": "Scan · {setCode}",
-            "subtitle": "Search limited to the booster's set",
-            "close": "Close scanner",
-            "torchOn": "Turn on flashlight",
-            "torchOff": "Turn off flashlight",
-            "loading": "Preparing camera and cards…",
-            "aim": "Frame the whole card, then remove it before the next one",
-            "reading": "Read: “{name}”",
-            "added": "Added: {name}",
-            "addedDetail": "{code} · {count, plural, one {# card this scan} other {# cards this scan}}",
-            "undo": "Undo",
-            "foil": "Foil",
-            "aiShort": "AI",
-            "done": "Done",
-            "count": "{count, plural, =0 {No cards} one {# card} other {# cards}} in the booster",
-            "doubtTitle": "Several possible cards",
-            "doubtDescription": "Read “{name}”, but the collector number doesn't tell its variants apart. Tap the right card.",
-            "addCandidate": "Add {name} ({number})",
-            "aiIdentify": "Identify with AI",
-            "aiProcessing": "Identifying…",
-            "aiNoMatch": "The AI didn't recognize a card from this set.",
-            "resume": "Resume scanning",
-            "searchByName": "Search by name",
-            "noCards": "No known cards for set {setCode}: the scanner can't recognize anything.",
-            "errors": {
-              "cameraUnsupported": "This browser doesn't provide camera access.",
-              "cameraAccess": "Couldn't access the camera. Check the browser permission.",
-              "cards": "Couldn't load the set's cards.",
-              "add": "Adding the card failed, it will be read again.",
-              "undo": "Undo failed: the card is still in the booster.",
-              "generic": "Something went wrong."
-            }
-          },
-          "value": "Booster value",
-          "valueBreakdown": "{priced, plural, =0 {no cards priced} one {# card priced} other {# cards priced}} out of {count}",
-          "valueComputedAt": "computed on {date}",
-          "valueOutdated": "Contents changed since this computation.",
-          "valueNeverComputed": "Never computed.",
-          "recomputeValue": "Recompute price",
-          "title": "Boosters",
-          "metadataTitle": "Boosters · {game}",
-          "subtitle": "The boosters you've created for {game}.",
-          "create": "New booster",
-          "createTitle": "Create a booster",
-          "set": "Set",
-          "setPlaceholder": "Choose a set",
-          "setSearchPlaceholder": "Search or type a code…",
-          "noSet": "No set found",
-          "customSet": "Use code “{code}”",
-          "language": "Language",
-          "languagePlaceholder": "Choose a language",
-          "type": "Booster type",
-          "typePlaceholder": "Choose a type",
-          "types": {
-            "other": "Other",
-            "booster": "Booster",
-            "pre-rift": "Pre-Rift",
-            "carbonite": "Carbonite",
-            "pre-release": "Pre-Release",
-            "play-booster": "Play Booster",
-            "set-booster": "Set Booster",
-            "collector": "Collector"
-          },
-          "cancel": "Cancel",
-          "cardCount": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
-          "emptyTitle": "No boosters yet",
-          "emptyDescription": "Create your first booster to start adding cards to it.",
-          "delete": "Delete booster",
-          "backToList": "Back to boosters",
-          "editorTitle": "Booster",
-          "contents": "{count, plural, =0 {Booster contents} one {Contents · # card} other {Contents · # cards}}",
-          "emptyBooster": "This booster is empty. Search for cards to add.",
-          "addCards": "Add cards",
-          "searchPlaceholder": "Search for a card…",
-          "searchHint": "Tip: “e:OGN” filters the set, “cn:001” the number, and the game's attributes are written “domain:fury”, “energy<=3”. Enter adds the first card, Shift + Enter adds it as foil; in the grid, F adds the selected card as foil.",
-          "noResults": "No cards found.",
-          "addCard": "Add {name}",
-          "foil": "Foil",
-          "addFoil": "Add {name} as foil",
-          "toggleFoil": "Toggle foil status",
-          "bulkPrinting": "Edition for all cards",
-          "bulkPrintingPlaceholder": "Choose an edition…",
-          "bulkPrintingOption": "{name} · {available}/{count}",
-          "bulkPrintingApply": "Apply",
-          "bulkPrintingResult": "{updated, plural, =0 {No card updated} one {# card updated} other {# cards updated}}{unavailable, plural, =0 {} one { · # card wasn't printed in this edition} other { · # cards weren't printed in this edition}}.",
-          "bulkPrintingError": "The edition could not be applied.",
-          "bulkPrintingCollectionHint": "Copies already added to your collection are not changed.",
-          "copiesOwned": "{count, plural, =0 {No copy of this printing} one {# copy of this printing} other {# copies of this printing}}",
-          "variantCopiesOwned": "{count, plural, =0 {no copy across all variants} one {# copy across all variants} other {# copies across all variants}}",
-          "firstCopy": "First",
-          "firstCopyHint": "First copy of this card in your collection, all variants included!",
-          "firstCopyAvailable": "You don't own any copy of this card yet, all variants included.",
-          "addToCollection": "Add to collection",
-          "removeFromCollection": "Remove from collection",
-          "inCollection": "In collection",
-          "removeCard": "Remove card",
-          "filterByType": "Filter by type",
-          "filterByDomain": "Filter by domain",
-          "allTypes": "All types",
-          "allDomains": "All domains",
-          "sortBy": "Sort cards",
-          "sort": {
-            "default": "Booster order",
-            "name": "Name",
-            "collectorNumber": "Collector number",
-            "type": "Type"
-          },
-          "sortAscending": "Ascending order",
-          "sortDescending": "Descending order",
-          "resetFilters": "Reset",
-          "stats": {
-            "link": "Statistics",
-            "title": "Booster statistics",
-            "metadataTitle": "Booster statistics · {game}",
-            "subtitle": "What you've opened on {game}, by booster type and by set.",
-            "boosters": "Boosters",
-            "cards": "Cards",
-            "cardsPerBooster": "Cards per booster",
-            "perBoosterShort": "Cards / booster",
-            "foils": "Foils",
-            "overallTitle": "Rarity distribution",
-            "byTypeTitle": "By booster type",
-            "bySetTitle": "By set",
-            "rarityDistribution": "Rarities",
-            "perBooster": "{rate} / booster",
-            "noKnownRarity": "No known rarity on these cards.",
-            "noCards": "No cards",
-            "cardsWithoutRarity": "{count, plural, one {# card with no known rarity, excluded from the rates} other {# cards with no known rarity, excluded from the rates}}",
-            "emptyTitle": "No statistics yet",
-            "emptyDescription": "Create and fill a booster to see your pull rates."
-          },
-          "sortBoosters": "Sort boosters",
-          "sortNewest": "Newest first",
-          "sortOldest": "Oldest first",
-          "boosterCount": "{count, plural, =0 {No boosters} one {# booster} other {# boosters}}",
-          "noBoosterMatchesFilters": "No booster matches the filters.",
-          "previousPage": "Previous",
-          "nextPage": "Next",
-          "pageOf": "Page {page} of {totalPages}",
-          "noCardMatchesFilters": "No card matches the filters.",
-          "filteredCount": "{count, plural, =0 {No card shown} one {# card shown} other {# cards shown}}",
-          "note": "Note",
-          "notePlaceholder": "Where and when you opened it, who you were with, anything worth remembering…",
-          "noteHint": "Only visible to you.",
-          "noteError": "The note could not be saved. Please try again.",
-          "saveNote": "Save note",
-          "filterByCards": "Search by card",
-          "filterByCardsTitle": "Find boosters by card",
-          "filterByCardsHint": "Only boosters containing every selected card are shown.",
-          "applyCardFilter": "Apply",
-          "containsCards": "Contains:",
-          "removeCardFilter": "Remove {name} from the filter",
-          "searching": "Searching…",
-          "cardFilterLimit": "At most {count} cards in a filter."
-        }
-    },
-    "Features": {
-      "metadata": {
-        "title": "Features",
-        "description": "Discover everything Joutes offers for your trading card game passion: collection tracking, wishlists, play groups and their public page, game venues, events and more."
-      },
-      "hero": {
-        "eyebrow": "Joutes",
-        "titleHighlight": "One app",
-        "title": "for all your trading card games",
-        "subtitle": "Card catalogs, collection tracking, wishlists, play groups and their public page, game venues, events… Joutes brings together everything you need to live your TCG passion, solo or with friends.",
-        "ctaPrimary": "Explore games",
-        "ctaSecondary": "Create an account"
-      },
-      "items": {
-        "games": {
-          "title": "A hub for all your games",
-          "description": "Browse card catalogs across multiple TCGs, search by name, set or type, and find everything you need in one place.",
-          "bullets": [
-            "Instant search within each game",
-            "Game pages with news, rules and tools",
-            "Built to welcome new games over time"
-          ]
-        },
-        "cards": {
-          "title": "Card pages that get straight to the point",
-          "description": "Every card shows its game-specific properties (domains, traits, cost, might…) along with its errata, rulings and clarifications, sorted intelligently.",
-          "bullets": [
-            "Properties tailored to each game",
-            "Community-voted errata and rulings",
-            "Outdated content is automatically pushed to the bottom"
-          ]
-        },
-        "collection": {
-          "title": "Your collection, tracked down to the smallest detail",
-          "description": "Add your cards with language, condition, foil or purchase price, and track your progress toward the master set and game set of each expansion.",
-          "bullets": [
-            "Detailed completion per set and per game",
-            "Foil, language, condition, grading, acquisition price",
-            "Variants (alt-arts) automatically grouped together"
-          ]
-        },
-        "playGroups": {
-          "title": "Your play group gets its Workbench",
-          "description": "One group, one page: upcoming sessions, availability polls, announcements and the group's lists, all readable at a glance — with no chat thread to scroll back through.",
-          "bullets": [
-            "Sessions set on a known date, or opened as an availability poll",
-            "In, maybe, out: everyone answers and the count keeps itself",
-            "Session venue: a Joutes location with its own page, a free-form place, or a member's home",
-            "Group announcements, members-only or carried over to the public page",
-            "Founder, admin and member roles, invitations by username or email",
-            "Shared collection, wishlists and the group's sale list",
-            "Trades matched on their own: who is after a card, who is selling it"
-          ]
-        },
-        "groupShowcase": {
-          "title": "A public page in your group's name",
-          "description": "A group is no longer just a private space: it has a public page, in its own colors, that players can follow. Your sessions and internal announcements stay internal.",
-          "bullets": [
-            "Logo, banner and accent color: the Workbench and the public page take your colors",
-            "Tagline, description, usual rhythm and links to your networks",
-            "Followers who subscribe to the group and see what it publishes",
-            "Tournament record, games and venues, carried over to the public page",
-            "Roll of arms: public groups are found by activity, by distance or by how new they are",
-            "Private group: it leaves the roll of arms, and its page asks not to be indexed"
-          ]
-        },
-        "groupContents": {
-          "title": "Articles, videos and live streams",
-          "description": "What your group produces finally has somewhere to live: articles written in markdown, videos and replays, and your Twitch or YouTube streams announced at the top of the public page.",
-          "bullets": [
-            "Articles written in markdown, with summary, thumbnail and related game",
-            "YouTube or Twitch videos and replays, with their running time",
-            "All, videos, articles and replays filters on the public page",
-            "Up to three simultaneous streams declared by members, viewer counts included",
-            "Streams and posts also surface on the roll of arms"
-          ]
-        },
-        "wishlists": {
-          "title": "Wishlists that do the work for you",
-          "description": "Create as many lists as you like, across every game, with private, unlisted or public visibility. Joutes shows at a glance what you already own.",
-          "bullets": [
-            "Real-time \"already owned\" indicator",
-            "One-click add from your collection or a card page",
-            "Text export to share your list instantly"
-          ]
-        },
-        "lairs": {
-          "title": "Game venues, turned into showcases",
-          "description": "A venue's page is no longer a listing: it is its showcase, with news, an agenda, the games played there and a proper introduction — plus its live stream at the top of the page whenever it is broadcasting.",
-          "bullets": [
-            "Four tabs: news, agenda, games played here, about",
-            "Venue news, one of them pinned, and a featured event",
-            "Agenda filtered on the games you follow, sign-up in seconds",
-            "Event full? Join the waiting list: a freed seat is offered to you by notification, on the website and in the app",
-            "Today's opening hours, directions, photos and amenities",
-            "Follow a venue to receive its announcements",
-            "With Joutes Expert, get up to 5 posters of your choice on Discord every Monday, from the venues you follow or your own"
-          ]
-        },
-        "decks": {
-          "title": "Build and validate your decks",
-          "description": "Build your decks and check their legality against the game's rules, right inside the app.",
-          "bullets": [
-            "Automatic legality checker",
-            "Public or private sharing",
-            "A solid base to prepare for tournaments"
-          ]
-        },
-        "leagues": {
-          "title": "Leagues and matches, no spreadsheet needed",
-          "description": "Track your leagues, log your matches and standings, without needing a shared spreadsheet.",
-          "bullets": [
-            "Automatically calculated standings",
-            "Full match history",
-            "Multiple formats (points, elimination…)"
-          ]
+      "review": {
+        "title": "Quick review",
+        "optional": "optional",
+        "rating": "Rating",
+        "stars": "{count, plural, one {# star} other {# stars}}",
+        "hint": "Your review counts in the average on the product page, without your name.",
+        "tags": {
+          "replay": "Worth replaying",
+          "atmosphere": "Great atmosphere",
+          "beginners": "Good for beginners",
+          "twists": "Twists",
+          "longPrep": "Long prep",
+          "railroaded": "Railroaded",
+          "tooLong": "Too long"
         }
       },
-      "cta": {
-        "title": "Ready to centralize your passion?",
-        "subtitle": "Join Joutes for free and start by exploring your first game.",
-        "ctaPrimary": "Explore games",
-        "ctaSecondary": "Create a free account"
-      },
-      "mockup": {
-        "hero": {
-          "dashboard": "Joutes dashboard"
-        },
-        "games": {
-          "searchPlaceholder": "Search for a card…"
-        },
-        "cards": {
-          "domain": "Domain",
-          "cost": "Cost {value}",
-          "might": "Might {value}",
-          "ruling": "Ruling · {count} upvotes",
-          "outdatedErrata": "Outdated errata"
-        },
-        "collection": {
-          "masterSet": "Master set",
-          "gameSet": "Game set"
-        },
-        "playGroups": {
-          "hub": "Group Workbench",
-          "pollBadge": "Poll open",
-          "slot1": "Thursday 7:30pm",
-          "slot2": "Saturday 2pm",
-          "availability": "{count}/{total} available",
-          "rsvp": "I'm in · {count} coming"
-        },
-        "groupShowcase": {
-          "name": "The Ravens",
-          "tagline": "Play group · Thionville",
-          "follow": "Follow",
-          "followers": "{count} followers",
-          "accent": "Accent"
-        },
-        "groupContents": {
-          "liveBadge": "LIVE",
-          "viewers": "{count} viewers",
-          "article": "Article",
-          "articleTitle": "Looking back at the Metz GP",
-          "video": "Video",
-          "videoTitle": "Commentated draft · 12 min"
-        },
-        "wishlists": {
-          "title": "My wishlist",
-          "visibilityPublic": "Public",
-          "cardName1": "Everlasting Flame",
-          "cardName2": "Mist Sentinel",
-          "owned": "Owned",
-          "wanted": "Wanted ×{count}"
-        },
-        "lairs": {
-          "name": "The Dragon's Lair",
-          "tabNews": "News",
-          "tabAgenda": "Agenda",
-          "tabGames": "Games played here",
-          "tabAbout": "About",
-          "pinned": "PINNED",
-          "newsTitle": "New stock in on Saturday",
-          "event": "Riftbound tournament · Saturday 2pm"
-        },
-        "decks": {
-          "name": "Domination deck",
-          "legal": "Legal",
-          "costAxis": "cost"
-        },
-        "leagues": {
-          "name": "Spring league",
-          "points": "{count} pts"
-        }
-      },
-      "organizersLink": {
-        "eyebrow": "Running events?",
-        "title": "Joutes for event organizers",
-        "subtitle": "Stores, clubs, organizers, publishers: your venue's showcase, calendar, registrations, tournaments, leagues and integrations, on a page of their own.",
-        "cta": "See the organizers page"
+      "playLog": {
+        "title": "Play log",
+        "adventures": "Adventures played",
+        "books": "Books read",
+        "inProgress": "{count, plural, one {# adventure in progress} other {# adventures in progress}}",
+        "gm": "{count, plural, one {# adventure run as GM} other {# adventures run as GM}} ({plays, plural, one {# play} other {# plays}})",
+        "time": "{duration} played ({sessions, plural, =0 {sessions not logged} one {# session} other {# sessions}})"
       }
     },
+    "metadata": {
+      "title": "My collection",
+      "description": "Track your collection across all your games."
+    },
+    "gameMetadata": {
+      "title": "Collection · {game}"
+    },
+    "title": "My collection",
+    "subtitle": "Track your progress across all your games.",
+    "stats": {
+      "copies": "Copies",
+      "items": "Unique cards",
+      "completion": "Completion",
+      "games": "Games"
+    },
+    "value": {
+      "title": "Estimated value",
+      "breakdown": "{priced, plural, =0 {no priced copy} one {# priced copy} other {# priced copies}} out of {copies}",
+      "computedAt": "computed on {date}",
+      "never": "Never computed.",
+      "outdated": "The collection has changed since this computation.",
+      "recompute": "Recompute"
+    },
+    "toggle": {
+      "owned": "My games",
+      "all": "All games"
+    },
+    "empty": {
+      "title": "Your collection is empty",
+      "description": "Add cards from the game pages to start tracking your progress.",
+      "cta": "Browse games",
+      "noGames": "No games to display."
+    },
+    "masterSet": {
+      "label": "Master Set",
+      "hint": "every variant",
+      "short": "Master"
+    },
+    "gameSet": {
+      "label": "Game Set",
+      "hint": "unique cards",
+      "short": "Game"
+    },
+    "productSections": {
+      "cards": "Card games",
+      "miniatures": "Miniatures games",
+      "books": "Roleplaying games",
+      "other": "Other product games",
+      "booksHint": "{count, plural, one {# line} other {# lines}}"
+    },
+    "game": {
+      "copies": "{count, plural, =0 {No copies} one {# copy} other {# copies}}",
+      "sets": "{count, plural, one {# set} other {# sets}}",
+      "open": "Open",
+      "showSets": "Show sets",
+      "hideSets": "Hide sets",
+      "backToCollection": "Back to {game}",
+      "backToOverview": "Back to collection"
+    },
+    "filters": {
+      "searchPlaceholder": "Name, number, set:OGN owned<3…",
+      "allSets": "All sets",
+      "allTypes": "All types",
+      "all": "All",
+      "ownedOnly": "Owned",
+      "notOwned": "Not owned",
+      "results": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
+      "noResults": "No cards match your filters.",
+      "loadError": "Loading the cards failed.",
+      "retry": "Retry",
+      "range": "{start}–{end} of {total}",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {totalPages}"
+    },
+    "card": {
+      "manage": "Manage {name}",
+      "addOne": "Add a copy",
+      "removeOne": "Remove a copy",
+      "viewDetails": "View card details",
+      "variantsBadge": "{count, plural, one {+# variant} other {+# variants}}",
+      "variantsBadgeHint": "You own other printings of this card",
+      "variantsSectionTitle": "Other printings"
+    },
+    "transfer": {
+      "exportAction": "Export",
+      "importAction": "Import",
+      "formatLabel": "Format",
+      "exportTitle": "Export collection",
+      "exportDescription": "Pick the format and what to include; the CSV file downloads right away.",
+      "exportSubmit": "Download CSV",
+      "exportError": "Export failed.",
+      "importTitle": "Import a collection",
+      "importDescription": "Pick the file: it is read first, without saving anything, so you can check what it contains.",
+      "fileLabel": "CSV file",
+      "importSubmit": "Import",
+      "importError": "Import failed.",
+      "importDone": "{count, plural, one {# copy imported} other {# copies imported}}",
+      "action": "Import / export",
+      "undo": "Undo",
+      "undone": "{count, plural, one {# copy removed} other {# copies removed}}",
+      "undoError": "Undo failed.",
+      "export": {
+        "scope": "Content",
+        "all": "The whole collection for this game",
+        "search": "My current search results",
+        "doubles": "My duplicates only",
+        "doublesDetail": "Everything above 3 copies per card, to offer for trade.",
+        "piltoverLoss": "Piltover Archive has no acquisition date or purchase price: those columns are left out. The grade is exported, without the grading company."
+      },
+      "import": {
+        "check": "Check the file",
+        "checkDescription": "Nothing is saved yet: check, then import.",
+        "changeFile": "Change file",
+        "recognized": "{copies, plural, one {recognized lines · # copy} other {recognized lines · # copies}}",
+        "ambiguous": "to clarify (several possible cards)",
+        "missing": "not found, will be skipped",
+        "line": "Line",
+        "problem": "Issue",
+        "chosen": "Chosen card",
+        "chooseFor": "Chosen card for line {line}",
+        "skip": "Skip this line",
+        "ignored": "Skipped",
+        "moreIssues": "{count, plural, one {# more line skipped} other {# more lines skipped}}.",
+        "current": "{count, plural, =0 {My collection for this game is empty} one {My collection for this game (# copy)} other {My collection for this game (# copies)}}",
+        "add": "Add the file",
+        "addDetail": "Copies add up: importing twice doubles the collection.",
+        "replace": "Replace with the file",
+        "replaceDetail": "To keep both sites in sync: the current copies for this game are removed, with no way back.",
+        "addSummary": "{added, plural, one {# copy added} other {# copies added}}",
+        "replaceSummary": "{removed} removed, {added} added",
+        "submit": "{count, plural, one {Import # copy} other {Import # copies}}",
+        "replaceSubmit": "Replace with {count} copies",
+        "replacedDetail": "{removed, plural, one {# previous copy removed.} other {# previous copies removed.}}"
+      }
+    },
+    "quickAdd": {
+      "action": "Add a set",
+      "title": "Add a set",
+      "description": "Every card in the set is added to your collection, in the number of copies you choose.",
+      "loadError": "The sets could not be loaded.",
+      "set": "Set",
+      "setPlaceholder": "Pick a set",
+      "setSize": "{count, plural, one {# card} other {# cards}}",
+      "copies": "Copies",
+      "less": "One copy less",
+      "more": "One copy more",
+      "mode": "If I already have the card",
+      "modeAdd": "Add {count} of each card",
+      "modeAddDetail": "For an opened display or a bought lot.",
+      "modeFill": "Top up to {count}",
+      "modeFillDetail": "Only adds what is missing to reach {count}.",
+      "scope": "Cards included",
+      "scopeGame": "Game set · {count, plural, one {# card} other {# cards}}",
+      "scopeGameDetail": "One version of each card, without variants or showcases.",
+      "scopeMaster": "Master set · {count, plural, one {# printing} other {# printings}}",
+      "scopeMasterDetail": "Every variant, alt arts and showcases included.",
+      "rarities": "Rarities:",
+      "language": "Language of the copies",
+      "noLanguage": "Not specified",
+      "finish": "Finish",
+      "foil": "Foil copies",
+      "previewCopies": "copies added",
+      "previewCards": "cards affected",
+      "previewUnchanged": "already at {count}, unchanged",
+      "cancel": "Cancel",
+      "submit": "{count, plural, =0 {Nothing to add} one {Add # copy} other {Add # copies}}",
+      "done": "{count, plural, one {# copy} other {# copies}} of {set} added",
+      "error": "Adding the set failed.",
+      "undo": "Undo",
+      "undone": "{count, plural, one {# copy removed} other {# copies removed}}",
+      "undoError": "Undo failed."
+    },
+    "sets": {
+      "title": "Sets",
+      "metadataTitle": "Sets · {game}",
+      "subtitle": "Completion for every set of {game}.",
+      "noSets": "No sets to display."
+    },
+    "boosters": {
+      "scanner": {
+        "open": "Scan cards",
+        "openHint": "With the camera, one card after another",
+        "title": "Scan · {setCode}",
+        "subtitle": "Search limited to the booster's set",
+        "close": "Close scanner",
+        "torchOn": "Turn on flashlight",
+        "torchOff": "Turn off flashlight",
+        "loading": "Preparing camera and cards…",
+        "aim": "Frame the whole card, then remove it before the next one",
+        "reading": "Read: “{name}”",
+        "added": "Added: {name}",
+        "addedDetail": "{code} · {count, plural, one {# card this scan} other {# cards this scan}}",
+        "undo": "Undo",
+        "foil": "Foil",
+        "aiShort": "AI",
+        "done": "Done",
+        "count": "{count, plural, =0 {No cards} one {# card} other {# cards}} in the booster",
+        "doubtTitle": "Several possible cards",
+        "doubtDescription": "Read “{name}”, but the collector number doesn't tell its variants apart. Tap the right card.",
+        "addCandidate": "Add {name} ({number})",
+        "aiIdentify": "Identify with AI",
+        "aiProcessing": "Identifying…",
+        "aiNoMatch": "The AI didn't recognize a card from this set.",
+        "resume": "Resume scanning",
+        "searchByName": "Search by name",
+        "noCards": "No known cards for set {setCode}: the scanner can't recognize anything.",
+        "errors": {
+          "cameraUnsupported": "This browser doesn't provide camera access.",
+          "cameraAccess": "Couldn't access the camera. Check the browser permission.",
+          "cards": "Couldn't load the set's cards.",
+          "add": "Adding the card failed, it will be read again.",
+          "undo": "Undo failed: the card is still in the booster.",
+          "generic": "Something went wrong."
+        }
+      },
+      "value": "Booster value",
+      "valueBreakdown": "{priced, plural, =0 {no cards priced} one {# card priced} other {# cards priced}} out of {count}",
+      "valueComputedAt": "computed on {date}",
+      "valueOutdated": "Contents changed since this computation.",
+      "valueNeverComputed": "Never computed.",
+      "recomputeValue": "Recompute price",
+      "title": "Boosters",
+      "metadataTitle": "Boosters · {game}",
+      "subtitle": "The boosters you've created for {game}.",
+      "create": "New booster",
+      "createTitle": "Create a booster",
+      "set": "Set",
+      "setPlaceholder": "Choose a set",
+      "setSearchPlaceholder": "Search or type a code…",
+      "noSet": "No set found",
+      "customSet": "Use code “{code}”",
+      "language": "Language",
+      "languagePlaceholder": "Choose a language",
+      "type": "Booster type",
+      "typePlaceholder": "Choose a type",
+      "types": {
+        "other": "Other",
+        "booster": "Booster",
+        "pre-rift": "Pre-Rift",
+        "carbonite": "Carbonite",
+        "pre-release": "Pre-Release",
+        "play-booster": "Play Booster",
+        "set-booster": "Set Booster",
+        "collector": "Collector"
+      },
+      "cancel": "Cancel",
+      "cardCount": "{count, plural, =0 {No cards} one {# card} other {# cards}}",
+      "emptyTitle": "No boosters yet",
+      "emptyDescription": "Create your first booster to start adding cards to it.",
+      "delete": "Delete booster",
+      "backToList": "Back to boosters",
+      "editorTitle": "Booster",
+      "contents": "{count, plural, =0 {Booster contents} one {Contents · # card} other {Contents · # cards}}",
+      "emptyBooster": "This booster is empty. Search for cards to add.",
+      "addCards": "Add cards",
+      "searchPlaceholder": "Search for a card…",
+      "searchHint": "Tip: “e:OGN” filters the set, “cn:001” the number, and the game's attributes are written “domain:fury”, “energy<=3”. Enter adds the first card, Shift + Enter adds it as foil; in the grid, F adds the selected card as foil.",
+      "noResults": "No cards found.",
+      "addCard": "Add {name}",
+      "foil": "Foil",
+      "addFoil": "Add {name} as foil",
+      "toggleFoil": "Toggle foil status",
+      "bulkPrinting": "Edition for all cards",
+      "bulkPrintingPlaceholder": "Choose an edition…",
+      "bulkPrintingOption": "{name} · {available}/{count}",
+      "bulkPrintingApply": "Apply",
+      "bulkPrintingResult": "{updated, plural, =0 {No card updated} one {# card updated} other {# cards updated}}{unavailable, plural, =0 {} one { · # card wasn't printed in this edition} other { · # cards weren't printed in this edition}}.",
+      "bulkPrintingError": "The edition could not be applied.",
+      "bulkPrintingCollectionHint": "Copies already added to your collection are not changed.",
+      "copiesOwned": "{count, plural, =0 {No copy of this printing} one {# copy of this printing} other {# copies of this printing}}",
+      "variantCopiesOwned": "{count, plural, =0 {no copy across all variants} one {# copy across all variants} other {# copies across all variants}}",
+      "firstCopy": "First",
+      "firstCopyHint": "First copy of this card in your collection, all variants included!",
+      "firstCopyAvailable": "You don't own any copy of this card yet, all variants included.",
+      "addToCollection": "Add to collection",
+      "removeFromCollection": "Remove from collection",
+      "inCollection": "In collection",
+      "removeCard": "Remove card",
+      "filterByType": "Filter by type",
+      "filterByDomain": "Filter by domain",
+      "allTypes": "All types",
+      "allDomains": "All domains",
+      "sortBy": "Sort cards",
+      "sort": {
+        "default": "Booster order",
+        "name": "Name",
+        "collectorNumber": "Collector number",
+        "type": "Type"
+      },
+      "sortAscending": "Ascending order",
+      "sortDescending": "Descending order",
+      "resetFilters": "Reset",
+      "stats": {
+        "link": "Statistics",
+        "title": "Booster statistics",
+        "metadataTitle": "Booster statistics · {game}",
+        "subtitle": "What you've opened on {game}, by booster type and by set.",
+        "boosters": "Boosters",
+        "cards": "Cards",
+        "cardsPerBooster": "Cards per booster",
+        "perBoosterShort": "Cards / booster",
+        "foils": "Foils",
+        "overallTitle": "Rarity distribution",
+        "byTypeTitle": "By booster type",
+        "bySetTitle": "By set",
+        "rarityDistribution": "Rarities",
+        "perBooster": "{rate} / booster",
+        "noKnownRarity": "No known rarity on these cards.",
+        "noCards": "No cards",
+        "cardsWithoutRarity": "{count, plural, one {# card with no known rarity, excluded from the rates} other {# cards with no known rarity, excluded from the rates}}",
+        "emptyTitle": "No statistics yet",
+        "emptyDescription": "Create and fill a booster to see your pull rates."
+      },
+      "sortBoosters": "Sort boosters",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "boosterCount": "{count, plural, =0 {No boosters} one {# booster} other {# boosters}}",
+      "noBoosterMatchesFilters": "No booster matches the filters.",
+      "previousPage": "Previous",
+      "nextPage": "Next",
+      "pageOf": "Page {page} of {totalPages}",
+      "noCardMatchesFilters": "No card matches the filters.",
+      "filteredCount": "{count, plural, =0 {No card shown} one {# card shown} other {# cards shown}}",
+      "note": "Note",
+      "notePlaceholder": "Where and when you opened it, who you were with, anything worth remembering…",
+      "noteHint": "Only visible to you.",
+      "noteError": "The note could not be saved. Please try again.",
+      "saveNote": "Save note",
+      "filterByCards": "Search by card",
+      "filterByCardsTitle": "Find boosters by card",
+      "filterByCardsHint": "Only boosters containing every selected card are shown.",
+      "applyCardFilter": "Apply",
+      "containsCards": "Contains:",
+      "removeCardFilter": "Remove {name} from the filter",
+      "searching": "Searching…",
+      "cardFilterLimit": "At most {count} cards in a filter."
+    }
+  },
+  "Features": {
+    "metadata": {
+      "title": "Features",
+      "description": "Discover everything Joutes offers for your trading card game passion: collection tracking, wishlists, play groups and their public page, game venues, events and more."
+    },
+    "hero": {
+      "eyebrow": "Joutes",
+      "titleHighlight": "One app",
+      "title": "for all your trading card games",
+      "subtitle": "Card catalogs, collection tracking, wishlists, play groups and their public page, game venues, events… Joutes brings together everything you need to live your TCG passion, solo or with friends.",
+      "ctaPrimary": "Explore games",
+      "ctaSecondary": "Create an account"
+    },
+    "items": {
+      "games": {
+        "title": "A hub for all your games",
+        "description": "Browse card catalogs across multiple TCGs, search by name, set or type, and find everything you need in one place.",
+        "bullets": [
+          "Instant search within each game",
+          "Game pages with news, rules and tools",
+          "Built to welcome new games over time"
+        ]
+      },
+      "cards": {
+        "title": "Card pages that get straight to the point",
+        "description": "Every card shows its game-specific properties (domains, traits, cost, might…) along with its errata, rulings and clarifications, sorted intelligently.",
+        "bullets": [
+          "Properties tailored to each game",
+          "Community-voted errata and rulings",
+          "Outdated content is automatically pushed to the bottom"
+        ]
+      },
+      "collection": {
+        "title": "Your collection, tracked down to the smallest detail",
+        "description": "Add your cards with language, condition, foil or purchase price, and track your progress toward the master set and game set of each expansion.",
+        "bullets": [
+          "Detailed completion per set and per game",
+          "Foil, language, condition, grading, acquisition price",
+          "Variants (alt-arts) automatically grouped together"
+        ]
+      },
+      "playGroups": {
+        "title": "Your play group gets its Workbench",
+        "description": "One group, one page: upcoming sessions, availability polls, announcements and the group's lists, all readable at a glance — with no chat thread to scroll back through.",
+        "bullets": [
+          "Sessions set on a known date, or opened as an availability poll",
+          "In, maybe, out: everyone answers and the count keeps itself",
+          "Session venue: a Joutes location with its own page, a free-form place, or a member's home",
+          "Group announcements, members-only or carried over to the public page",
+          "Founder, admin and member roles, invitations by username or email",
+          "Shared collection, wishlists and the group's sale list",
+          "Trades matched on their own: who is after a card, who is selling it"
+        ]
+      },
+      "groupShowcase": {
+        "title": "A public page in your group's name",
+        "description": "A group is no longer just a private space: it has a public page, in its own colors, that players can follow. Your sessions and internal announcements stay internal.",
+        "bullets": [
+          "Logo, banner and accent color: the Workbench and the public page take your colors",
+          "Tagline, description, usual rhythm and links to your networks",
+          "Followers who subscribe to the group and see what it publishes",
+          "Tournament record, games and venues, carried over to the public page",
+          "Roll of arms: public groups are found by activity, by distance or by how new they are",
+          "Private group: it leaves the roll of arms, and its page asks not to be indexed"
+        ]
+      },
+      "groupContents": {
+        "title": "Articles, videos and live streams",
+        "description": "What your group produces finally has somewhere to live: articles written in markdown, videos and replays, and your Twitch or YouTube streams announced at the top of the public page.",
+        "bullets": [
+          "Articles written in markdown, with summary, thumbnail and related game",
+          "YouTube or Twitch videos and replays, with their running time",
+          "All, videos, articles and replays filters on the public page",
+          "Up to three simultaneous streams declared by members, viewer counts included",
+          "Streams and posts also surface on the roll of arms"
+        ]
+      },
+      "wishlists": {
+        "title": "Wishlists that do the work for you",
+        "description": "Create as many lists as you like, across every game, with private, unlisted or public visibility. Joutes shows at a glance what you already own.",
+        "bullets": [
+          "Real-time \"already owned\" indicator",
+          "One-click add from your collection or a card page",
+          "Text export to share your list instantly"
+        ]
+      },
+      "lairs": {
+        "title": "Game venues, turned into showcases",
+        "description": "A venue's page is no longer a listing: it is its showcase, with news, an agenda, the games played there and a proper introduction — plus its live stream at the top of the page whenever it is broadcasting.",
+        "bullets": [
+          "Four tabs: news, agenda, games played here, about",
+          "Venue news, one of them pinned, and a featured event",
+          "Agenda filtered on the games you follow, sign-up in seconds",
+          "Event full? Join the waiting list: a freed seat is offered to you by notification, on the website and in the app",
+          "Today's opening hours, directions, photos and amenities",
+          "Follow a venue to receive its announcements",
+          "With Joutes Expert, get up to 5 posters of your choice on Discord every Monday, from the venues you follow or your own"
+        ]
+      },
+      "decks": {
+        "title": "Build and validate your decks",
+        "description": "Build your decks and check their legality against the game's rules, right inside the app.",
+        "bullets": [
+          "Automatic legality checker",
+          "Public or private sharing",
+          "A solid base to prepare for tournaments"
+        ]
+      },
+      "leagues": {
+        "title": "Leagues and matches, no spreadsheet needed",
+        "description": "Track your leagues, log your matches and standings, without needing a shared spreadsheet.",
+        "bullets": [
+          "Automatically calculated standings",
+          "Full match history",
+          "Multiple formats (points, elimination…)"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Ready to centralize your passion?",
+      "subtitle": "Join Joutes for free and start by exploring your first game.",
+      "ctaPrimary": "Explore games",
+      "ctaSecondary": "Create a free account"
+    },
+    "mockup": {
+      "hero": {
+        "dashboard": "Joutes dashboard"
+      },
+      "games": {
+        "searchPlaceholder": "Search for a card…"
+      },
+      "cards": {
+        "domain": "Domain",
+        "cost": "Cost {value}",
+        "might": "Might {value}",
+        "ruling": "Ruling · {count} upvotes",
+        "outdatedErrata": "Outdated errata"
+      },
+      "collection": {
+        "masterSet": "Master set",
+        "gameSet": "Game set"
+      },
+      "playGroups": {
+        "hub": "Group Workbench",
+        "pollBadge": "Poll open",
+        "slot1": "Thursday 7:30pm",
+        "slot2": "Saturday 2pm",
+        "availability": "{count}/{total} available",
+        "rsvp": "I'm in · {count} coming"
+      },
+      "groupShowcase": {
+        "name": "The Ravens",
+        "tagline": "Play group · Thionville",
+        "follow": "Follow",
+        "followers": "{count} followers",
+        "accent": "Accent"
+      },
+      "groupContents": {
+        "liveBadge": "LIVE",
+        "viewers": "{count} viewers",
+        "article": "Article",
+        "articleTitle": "Looking back at the Metz GP",
+        "video": "Video",
+        "videoTitle": "Commentated draft · 12 min"
+      },
+      "wishlists": {
+        "title": "My wishlist",
+        "visibilityPublic": "Public",
+        "cardName1": "Everlasting Flame",
+        "cardName2": "Mist Sentinel",
+        "owned": "Owned",
+        "wanted": "Wanted ×{count}"
+      },
+      "lairs": {
+        "name": "The Dragon's Lair",
+        "tabNews": "News",
+        "tabAgenda": "Agenda",
+        "tabGames": "Games played here",
+        "tabAbout": "About",
+        "pinned": "PINNED",
+        "newsTitle": "New stock in on Saturday",
+        "event": "Riftbound tournament · Saturday 2pm"
+      },
+      "decks": {
+        "name": "Domination deck",
+        "legal": "Legal",
+        "costAxis": "cost"
+      },
+      "leagues": {
+        "name": "Spring league",
+        "points": "{count} pts"
+      }
+    },
+    "organizersLink": {
+      "eyebrow": "Running events?",
+      "title": "Joutes for event organizers",
+      "subtitle": "Stores, clubs, organizers, publishers: your venue's showcase, calendar, registrations, tournaments, leagues and integrations, on a page of their own.",
+      "cta": "See the organizers page"
+    }
+  },
   "Friends": {
     "page": {
       "addTitle": "Add a friend",
@@ -6825,83 +6864,83 @@
     }
   },
   "Tournaments": {
-                   "puzzleBoard": {
-                     "clearError": "Could not clear the time",
-                     "editError": "Could not edit the time",
-                     "recordError": "Could not record the time",
-                     "editDialogDescription": "The time recorded for this player. It is what the standings use.",
-                     "editDialogTitle": "{name}'s time",
-                     "finishedCount": "{done} / {total} players finished",
-                     "selfReported": "self-reported",
-                     "clearAria": "Clear {name}'s time",
-                     "editTime": "Time",
-                     "markFinished": "Finished",
-                     "columnActions": "Actions",
-                     "noPlayers": "No registered players.",
-                     "noPhase": "No puzzle phase configured for this tournament.",
-                     "pageDescriptionNamed": "Phase “{phase}” · {puzzle}. Start the stopwatch, then tick off each player as they finish.",
-                     "pageDescription": "Phase “{phase}”. Start the stopwatch, then tick off each player as they finish.",
-                     "pageTitle": "Puzzle",
-                     "columnTable": "Table",
-                     "assignSeats": "Assign tables",
-                     "assignMissingSeats": "Seat the {count} without a table",
-                     "reassignSeats": "Reassign all",
-                     "reassignDialogTitle": "Reassign every table?",
-                     "reassignDialogDescription": "Tables are handed out again from the tournament's first table. Every player whose table changes is notified.",
-                     "assignError": "Could not assign tables",
-                     "seatError": "Could not save the table",
-                     "seatAria": "Table of {name}",
-                     "noSeats": "No table assigned yet. Notified players will know where to sit.",
-                     "seatedCount": "{seated} / {total} players have a table"
-                   },
-                   "puzzle": {
-                     "reportError": "Could not record your time",
-                     "finishedCount": "{count} player(s) finished",
-                     "organizerOnlyHint": "The organizers will record your time once you are done.",
-                     "declareFinished": "I finished the puzzle",
-                     "doneHint": "Time recorded. Ask the organizers to correct it.",
-                     "runningHint": "Let us know as soon as you are done.",
-                     "puzzleLabel": "Puzzle",
-                     "yourTime": "Your time",
-                     "elapsed": "Elapsed time",
-                     "yourTable": "Your table"
-                   },
-                   "stopwatch": {
-                     "livePanelHint": "Record times from the “Puzzle” section",
-                     "error": "Stopwatch error",
-                     "notStarted": "Stopwatch not started",
-                     "paused": "Paused",
-                     "running": "Running",
-                     "reset": "Reset",
-                     "resume": "Resume",
-                     "pause": "Pause",
-                     "start": "Start",
-                     "title": "Stopwatch"
-                   },
-                   "matchStats": {
-                     "presets": {
-                       "swpLeague": "Shatterpoint League (struggle cards, wounds)",
-                       "battlePoints": "Battle points (battle, destruction)",
-                       "victoryPoints": "Victory points",
-                       "bloodBowl": "Blood Bowl (touchdowns, casualties)"
-                     },
-                     "stats": {
-                       "struggles": "Struggle cards claimed",
-                       "strugglesShort": "Struggle",
-                       "wounds": "Wounds inflicted",
-                       "woundsShort": "Wounds",
-                       "victoryPoints": "Victory points",
-                       "victoryPointsShort": "VP",
-                       "touchdowns": "Touchdowns",
-                       "touchdownsShort": "TD",
-                       "casualties": "Casualties inflicted",
-                       "casualtiesShort": "Cas.",
-                       "battlePoints": "Battle points",
-                       "battlePointsShort": "Battle",
-                       "pointsDestroyed": "Points destroyed",
-                       "pointsDestroyedShort": "Destroyed"
-                     }
-                   },
+    "puzzleBoard": {
+      "clearError": "Could not clear the time",
+      "editError": "Could not edit the time",
+      "recordError": "Could not record the time",
+      "editDialogDescription": "The time recorded for this player. It is what the standings use.",
+      "editDialogTitle": "{name}'s time",
+      "finishedCount": "{done} / {total} players finished",
+      "selfReported": "self-reported",
+      "clearAria": "Clear {name}'s time",
+      "editTime": "Time",
+      "markFinished": "Finished",
+      "columnActions": "Actions",
+      "noPlayers": "No registered players.",
+      "noPhase": "No puzzle phase configured for this tournament.",
+      "pageDescriptionNamed": "Phase “{phase}” · {puzzle}. Start the stopwatch, then tick off each player as they finish.",
+      "pageDescription": "Phase “{phase}”. Start the stopwatch, then tick off each player as they finish.",
+      "pageTitle": "Puzzle",
+      "columnTable": "Table",
+      "assignSeats": "Assign tables",
+      "assignMissingSeats": "Seat the {count} without a table",
+      "reassignSeats": "Reassign all",
+      "reassignDialogTitle": "Reassign every table?",
+      "reassignDialogDescription": "Tables are handed out again from the tournament's first table. Every player whose table changes is notified.",
+      "assignError": "Could not assign tables",
+      "seatError": "Could not save the table",
+      "seatAria": "Table of {name}",
+      "noSeats": "No table assigned yet. Notified players will know where to sit.",
+      "seatedCount": "{seated} / {total} players have a table"
+    },
+    "puzzle": {
+      "reportError": "Could not record your time",
+      "finishedCount": "{count} player(s) finished",
+      "organizerOnlyHint": "The organizers will record your time once you are done.",
+      "declareFinished": "I finished the puzzle",
+      "doneHint": "Time recorded. Ask the organizers to correct it.",
+      "runningHint": "Let us know as soon as you are done.",
+      "puzzleLabel": "Puzzle",
+      "yourTime": "Your time",
+      "elapsed": "Elapsed time",
+      "yourTable": "Your table"
+    },
+    "stopwatch": {
+      "livePanelHint": "Record times from the “Puzzle” section",
+      "error": "Stopwatch error",
+      "notStarted": "Stopwatch not started",
+      "paused": "Paused",
+      "running": "Running",
+      "reset": "Reset",
+      "resume": "Resume",
+      "pause": "Pause",
+      "start": "Start",
+      "title": "Stopwatch"
+    },
+    "matchStats": {
+      "presets": {
+        "swpLeague": "Shatterpoint League (struggle cards, wounds)",
+        "battlePoints": "Battle points (battle, destruction)",
+        "victoryPoints": "Victory points",
+        "bloodBowl": "Blood Bowl (touchdowns, casualties)"
+      },
+      "stats": {
+        "struggles": "Struggle cards claimed",
+        "strugglesShort": "Struggle",
+        "wounds": "Wounds inflicted",
+        "woundsShort": "Wounds",
+        "victoryPoints": "Victory points",
+        "victoryPointsShort": "VP",
+        "touchdowns": "Touchdowns",
+        "touchdownsShort": "TD",
+        "casualties": "Casualties inflicted",
+        "casualtiesShort": "Cas.",
+        "battlePoints": "Battle points",
+        "battlePointsShort": "Battle",
+        "pointsDestroyed": "Points destroyed",
+        "pointsDestroyedShort": "Destroyed"
+      }
+    },
     "matchExport": {
       "sheetsButton": "Match slips",
       "listButton": "List (print)",
@@ -7024,8 +7063,8 @@
       "bestOfN": "best-of-{count}"
     },
     "player": {
-                "playBefore": "Play before",
-                "scenario": "Scenario",
+      "playBefore": "Play before",
+      "scenario": "Scenario",
       "tableNumber": "Table {number}",
       "myRegistration": "My registration:",
       "statusRegistered": "REGISTERED",
@@ -7071,8 +7110,8 @@
       "myMatchesTitle": "My matches"
     },
     "playerShell": {
-                     "elapsed": "elapsed",
-                     "deadline": "deadline",
+      "elapsed": "elapsed",
+      "deadline": "deadline",
       "notSyncedTitle": "Tournament not synced",
       "notSyncedDescription": "This browser is not synced with this tournament. Scan the QR code provided by the organizer, or sign in if you registered with your account.",
       "myTournaments": "My tournaments",
@@ -7271,10 +7310,10 @@
       "next": "Next"
     },
     "gamesEditor": {
-                     "statAria": "{stat} for {name} in game {number}",
-                     "statsHint": "Recorded after each game: {stats}.",
-                     "statsRequiredHint": "Required after each game: {stats}.",
-                     "statsMissing": "Fill in every statistic for each player in the games you report.",
+      "statAria": "{stat} for {name} in game {number}",
+      "statsHint": "Recorded after each game: {stats}.",
+      "statsRequiredHint": "Required after each game: {stats}.",
+      "statsMissing": "Fill in every statistic for each player in the games you report.",
       "gameN": "Game {number}",
       "gameWinnerAria": "Winner of game {number}",
       "winnerPlaceholder": "Winner…",
@@ -7423,54 +7462,54 @@
       "joinQr": "Registration QR"
     },
     "organizerPhases": {
-                         "puzzleHint": "Shown to players during the phase. After the “|”, the solving instructions.",
-                         "puzzlePlaceholder": "Mate in three | White to play and win",
-                         "puzzleLabel": "Puzzle to solve",
-                         "puzzleTypeHint": "Every player solves the same puzzle at the same time. The countdown gives way to a stopwatch starting at 0, and the fastest player ranks first.",
-                         "swissPairingLabel": "Pairing within the same point total",
-                         "swissPairingRanked": "By standings",
-                         "swissPairingRandom": "Random within the group",
-                         "swissPairingHint": "Random pairing is the official league rule: on equal points, opponents are drawn at random.",
-                         "pacingLabel": "Round pacing",
-                         "pacingLive": "On site (timer and tables)",
-                         "pacingAsync": "By intervals (league)",
-                         "pacingHint": "With intervals, players schedule their own game and report the result before the deadline.",
-                         "intervalLabel": "Interval length (days)",
-                         "intervalHint": "One or two weeks give players time to agree on a date.",
-                         "deadlineResolutionLabel": "Unplayed matches at the deadline",
-                         "deadlineDoubleLoss": "Double loss",
-                         "deadlineManual": "Let the organisation decide",
-                         "statsPresetLabel": "Match statistics",
-                         "statsPresetNone": "None",
-                         "statsPresetHint": "Recorded for each game and used as standings tiebreakers. They never decide the winner.",
-                         "requireStatsLabel": "Mandatory entry",
-                         "requireStatsHint": "A result is only accepted once every statistic is filled in, for every player. Score shortcuts are disabled in that case.",
-                         "tiebreakersLabel": "Tiebreakers",
-                         "tiebreakersHint": "Applied in this order, for as long as two players remain tied. Only criteria the platform can compute are offered.",
-                         "tiebreakersReset": "Restore the game's rules",
-                         "tiebreakersAdd": "Add:",
-                         "tiebreakersEmpty": "No tiebreaker: players on equal points stay tied, in an arbitrary order.",
-                         "tiebreakersSummary": "Tiebreakers: {chain}",
-                         "tiebreakerMatchPoints": "Match points",
-                         "tiebreakerMatchPointsHint": "The standings themselves: wins, draws and losses per the phase's scoring. Always first.",
-                         "tiebreakerStatHint": "Statistic recorded for each game. The highest total comes first.",
-                         "tiebreakerNames": {
-                           "omw": "Resistance (OMW%)",
-                           "gamesDiff": "Game difference",
-                           "gamesWon": "Games won"
-                         },
-                         "tiebreakerDescriptions": {
-                           "omw": "Average win rate of the opponents faced. The tougher run comes first.",
-                           "gamesDiff": "Games won minus games lost, across the whole tournament.",
-                           "gamesWon": "Total number of games won."
-                         },
-                         "tiebreakerMoveUpAria": "Move the {name} criterion up",
-                         "tiebreakerMoveDownAria": "Move the {name} criterion down",
-                         "tiebreakerRemoveAria": "Remove the {name} criterion",
-                         "scenariosLabel": "Scenarios (one per line)",
-                         "scenariosPlaceholder": "Minor Conflict | A single squad\nEscalating Priority | Two squads",
-                         "scenariosHint": "Assigned to rounds in order. After the “|”, the list-building instructions shown to players.",
-                         "scenarioCatalogLabel": "Offered by the game:",
+      "puzzleHint": "Shown to players during the phase. After the “|”, the solving instructions.",
+      "puzzlePlaceholder": "Mate in three | White to play and win",
+      "puzzleLabel": "Puzzle to solve",
+      "puzzleTypeHint": "Every player solves the same puzzle at the same time. The countdown gives way to a stopwatch starting at 0, and the fastest player ranks first.",
+      "swissPairingLabel": "Pairing within the same point total",
+      "swissPairingRanked": "By standings",
+      "swissPairingRandom": "Random within the group",
+      "swissPairingHint": "Random pairing is the official league rule: on equal points, opponents are drawn at random.",
+      "pacingLabel": "Round pacing",
+      "pacingLive": "On site (timer and tables)",
+      "pacingAsync": "By intervals (league)",
+      "pacingHint": "With intervals, players schedule their own game and report the result before the deadline.",
+      "intervalLabel": "Interval length (days)",
+      "intervalHint": "One or two weeks give players time to agree on a date.",
+      "deadlineResolutionLabel": "Unplayed matches at the deadline",
+      "deadlineDoubleLoss": "Double loss",
+      "deadlineManual": "Let the organisation decide",
+      "statsPresetLabel": "Match statistics",
+      "statsPresetNone": "None",
+      "statsPresetHint": "Recorded for each game and used as standings tiebreakers. They never decide the winner.",
+      "requireStatsLabel": "Mandatory entry",
+      "requireStatsHint": "A result is only accepted once every statistic is filled in, for every player. Score shortcuts are disabled in that case.",
+      "tiebreakersLabel": "Tiebreakers",
+      "tiebreakersHint": "Applied in this order, for as long as two players remain tied. Only criteria the platform can compute are offered.",
+      "tiebreakersReset": "Restore the game's rules",
+      "tiebreakersAdd": "Add:",
+      "tiebreakersEmpty": "No tiebreaker: players on equal points stay tied, in an arbitrary order.",
+      "tiebreakersSummary": "Tiebreakers: {chain}",
+      "tiebreakerMatchPoints": "Match points",
+      "tiebreakerMatchPointsHint": "The standings themselves: wins, draws and losses per the phase's scoring. Always first.",
+      "tiebreakerStatHint": "Statistic recorded for each game. The highest total comes first.",
+      "tiebreakerNames": {
+        "omw": "Resistance (OMW%)",
+        "gamesDiff": "Game difference",
+        "gamesWon": "Games won"
+      },
+      "tiebreakerDescriptions": {
+        "omw": "Average win rate of the opponents faced. The tougher run comes first.",
+        "gamesDiff": "Games won minus games lost, across the whole tournament.",
+        "gamesWon": "Total number of games won."
+      },
+      "tiebreakerMoveUpAria": "Move the {name} criterion up",
+      "tiebreakerMoveDownAria": "Move the {name} criterion down",
+      "tiebreakerRemoveAria": "Remove the {name} criterion",
+      "scenariosLabel": "Scenarios (one per line)",
+      "scenariosPlaceholder": "Minor Conflict | A single squad\nEscalating Priority | Two squads",
+      "scenariosHint": "Assigned to rounds in order. After the “|”, the list-building instructions shown to players.",
+      "scenarioCatalogLabel": "Offered by the game:",
       "resetStatusTitle": "Set back to “not started”",
       "resetStatusAria": "Set phase {name} back to not started",
       "currentPhaseLabel": "Current phase",
@@ -7605,11 +7644,11 @@
       "emptyDescription": "No round created yet. Pick a phase to start the first one."
     },
     "roundClient": {
-                     "forfeitTitle": "Match not played",
-                     "forfeitHint": "A win by forfeit is scored as a bye. A double loss is not a draw.",
-                     "forfeitWin": "{name} wins",
-                     "forfeitDoubleLoss": "Double loss",
-                     "forfeitError": "Could not record the forfeit",
+      "forfeitTitle": "Match not played",
+      "forfeitHint": "A win by forfeit is scored as a bye. A double loss is not a draw.",
+      "forfeitWin": "{name} wins",
+      "forfeitDoubleLoss": "Double loss",
+      "forfeitError": "Could not record the forfeit",
       "headerTable": "Table",
       "tableAria": "Table number for match {match}",
       "tableError": "Error while updating the table number",
@@ -7772,11 +7811,11 @@
       "deleteError": "Error while deleting"
     },
     "roundHeader": {
-                     "phaseOnly": "{phase}",
-                     "deadlineIn": "Due {when}",
-                     "deadlinePassed": "Overdue {when}",
-                     "extendOneDay": "+ 1 day",
-                     "closeInterval": "Close the interval",
+      "phaseOnly": "{phase}",
+      "deadlineIn": "Due {when}",
+      "deadlinePassed": "Overdue {when}",
+      "extendOneDay": "+ 1 day",
+      "closeInterval": "Close the interval",
       "ofRounds": "of {total}",
       "phaseAndTables": "{phase} · {count} tables",
       "addTwoMinutes": "+2 min",
@@ -7863,14 +7902,14 @@
       "empty": "No activity yet.",
       "staffActor": "the organisers",
       "types": {
-                 "puzzle-cleared": "{player}'s time cleared",
-                 "puzzle-tables-assigned": "Puzzle tables assigned · {count} player(s) notified",
-                 "puzzle-table-set": "{player} seated at table {table}",
-                 "puzzle-time-edited": "{player}'s time corrected ({time})",
-                 "puzzle-solved": "{player} solved the puzzle in {time}",
-                 "match-forfeited": "{actor} recorded a forfeit at table {table}",
-                 "round-deadline-set": "Deadline for round {round} changed",
-                 "round-closed-on-deadline": "Round {round} closed at the deadline ({matches} match(es) settled)",
+        "puzzle-cleared": "{player}'s time cleared",
+        "puzzle-tables-assigned": "Puzzle tables assigned · {count} player(s) notified",
+        "puzzle-table-set": "{player} seated at table {table}",
+        "puzzle-time-edited": "{player}'s time corrected ({time})",
+        "puzzle-solved": "{player} solved the puzzle in {time}",
+        "match-forfeited": "{actor} recorded a forfeit at table {table}",
+        "round-deadline-set": "Deadline for round {round} changed",
+        "round-closed-on-deadline": "Round {round} closed at the deadline ({matches} match(es) settled)",
         "match-reported": "Table {table} — result reported by {actor}",
         "match-confirmed": "Table {table} — result confirmed",
         "match-disputed": "Table {table} — dispute raised",
@@ -10429,26 +10468,26 @@
       "removeRow": "Remove",
       "emptyTable": "No rows.",
       "addRow": "Add a row",
-        "xp": {
-          "mode": "Experience mode",
-          "modeOn": "Leave experience mode",
-          "intro": "End of scenario: spend each characteristic's experience to raise it or its skills. A skill costs the score to reach; a new skill costs 1 point, but needs a teacher and successful Teaching and Memorise tests.",
-          "pools": "Experience",
-          "gain": "Add an experience point in {stat}",
-          "loss": "Remove an experience point in {stat}",
-          "grace": "Acquire a Grace ({cost} XP)",
-          "graceHelp": "Taken from: {from}",
-          "graceShort": "Not enough experience for a Grace ({cost} XP)",
-          "graceWhat": "Grace no. {n}",
-          "undo": "Undo: {what}",
-          "nothing": "Nothing to undo",
-          "raise": "→ {to} ({cost} XP)",
-          "raiseTitle": "Raise {label} from {from} to {to}: {cost} experience points in {pool} ({available} left)",
-          "short": "Needs {cost} experience points in {pool} ({available} left)",
-          "max": "At the top",
-          "spent": "{what}: −{cost} XP",
-          "undone": "Spending undone"
-        },
+      "xp": {
+        "mode": "Experience mode",
+        "modeOn": "Leave experience mode",
+        "intro": "End of scenario: spend each characteristic's experience to raise it or its skills. A skill costs the score to reach; a new skill costs 1 point, but needs a teacher and successful Teaching and Memorise tests.",
+        "pools": "Experience",
+        "gain": "Add an experience point in {stat}",
+        "loss": "Remove an experience point in {stat}",
+        "grace": "Acquire a Grace ({cost} XP)",
+        "graceHelp": "Taken from: {from}",
+        "graceShort": "Not enough experience for a Grace ({cost} XP)",
+        "graceWhat": "Grace no. {n}",
+        "undo": "Undo: {what}",
+        "nothing": "Nothing to undo",
+        "raise": "→ {to} ({cost} XP)",
+        "raiseTitle": "Raise {label} from {from} to {to}: {cost} experience points in {pool} ({available} left)",
+        "short": "Needs {cost} experience points in {pool} ({available} left)",
+        "max": "At the top",
+        "spent": "{what}: −{cost} XP",
+        "undone": "Spending undone"
+      },
       "pool": "{proficiency} proficiency dice, {ability} ability dice",
       "newSkill": "New skill",
       "addSkill": "Add a skill",

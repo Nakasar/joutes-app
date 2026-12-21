@@ -24,6 +24,7 @@ export async function GameAdminShortcut({ gameSlug }: { gameSlug: string }) {
         banner: game.banner ?? null,
         description: game.description ?? "",
         type: game.type,
+        accentColor: game.accentColor ?? null,
         features: game.features ?? {},
       }}
     />

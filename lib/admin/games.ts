@@ -35,6 +35,7 @@ export type GameFormData = {
   banner?: string;
   description: string;
   type: string;
+  accentColor?: string | null;
   features?: Partial<Record<GameFeatureKey, boolean>>;
 };
 
@@ -45,6 +46,7 @@ export async function createGameAs(data: GameFormData) {
 
     const newGame = await gamesDb.createGame({
       ...validatedData,
+      accentColor: validatedData.accentColor || undefined,
       features: mergeGameFeatures(validatedData.features, undefined),
       metadata: {},
       images: { banner: validatedData.banner },
@@ -89,8 +91,17 @@ export async function updateGameAs(id: string, data: GameFormData) {
       return { success: false, error: "Jeu non trouvé" };
     }
 
+    // Absent = conserver l'accent en place ; chaîne vide ou null = revenir au défaut.
+    const nextAccentColor =
+      validatedData.accentColor === undefined
+        ? game.accentColor
+        : validatedData.accentColor === null
+          ? ""
+          : validatedData.accentColor;
+
     const updated = await gamesDb.updateGame(validatedId, {
       ...validatedData,
+      accentColor: nextAccentColor,
       features: mergeGameFeatures(validatedData.features, game.features),
     });
     

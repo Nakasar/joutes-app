@@ -6,7 +6,7 @@ import { readLinkKind } from "@/lib/users/links.ts";
 import type { Game } from "@/lib/types/Game";
 
 /**
- * Le site de l'éditeur et ses réseaux.
+ * Le site de l'éditeur et ses réseaux, en pied de fiche éditorial discret.
  *
  * Placée en fin de fiche, avec la communauté : ces liens mènent **hors** de
  * Joutes, et les proposer avant les outils du jeu inviterait à partir avant
@@ -29,21 +29,23 @@ export default async function GamePublisherLinks({ game }: { game: Game }) {
   const t = await getTranslations("Games.detail.links");
 
   return (
-    <section className="space-y-6">
-      <h2 className="text-3xl font-bold text-white">{t("title")}</h2>
-      <p className="text-gray-400">{t("description", { gameName: game.name })}</p>
+    <section className="flex flex-col justify-between gap-5 border-t border-white/[0.08] pt-8 md:flex-row md:items-center">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-white">{t("title")}</h2>
+        <p className="text-xs text-white/55">{t("description", { gameName: game.name })}</p>
+      </div>
 
-      <ul className="flex flex-wrap gap-3">
+      <ul className="flex flex-wrap gap-2">
         {links.map((link) => (
           <li key={link.key}>
             <a
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-gray-200 backdrop-blur-sm transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-medium text-white/80 backdrop-blur-sm transition-colors hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
             >
-              <SocialLinkIcon kind={readLinkKind(link.url)} className="size-4 shrink-0" />
-              <span className="text-sm font-medium">{link.label}</span>
+              <SocialLinkIcon kind={readLinkKind(link.url)} className="size-3.5 shrink-0" />
+              <span>{link.label}</span>
             </a>
           </li>
         ))}

@@ -13,11 +13,15 @@ import { DateTime } from "luxon";
 interface FeaturedEventsAgendaProps {
   featuredLairs: Lair[];
   gameName: string;
+  gameId?: string;
+  accentStyle?: React.CSSProperties;
 }
 
 export function FeaturedEventsAgenda({
   featuredLairs,
   gameName,
+  gameId,
+  accentStyle,
 }: FeaturedEventsAgendaProps) {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,10 +88,12 @@ export function FeaturedEventsAgenda({
 
   if (loading) {
     return (
-      <section className="space-y-6">
-        <h2 className="text-3xl font-bold text-white">{t("detail.events.upcoming")}</h2>
-        <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-8">
-          <p className="text-gray-400 text-center">
+      <section className="game-theme space-y-5" style={accentStyle}>
+        <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          {t("detail.events.upcoming")}
+        </h2>
+        <div className="rounded-2xl game-bento-card p-8">
+          <p className="text-center text-sm text-white/55">
             {t("detail.events.loading")}
           </p>
         </div>
@@ -97,10 +103,12 @@ export function FeaturedEventsAgenda({
 
   if (error) {
     return (
-      <section className="space-y-6">
-        <h2 className="text-3xl font-bold text-white">{t("detail.events.upcoming")}</h2>
-        <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-8">
-          <p className="text-red-400 text-center">{error}</p>
+      <section className="game-theme space-y-5" style={accentStyle}>
+        <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          {t("detail.events.upcoming")}
+        </h2>
+        <div className="rounded-2xl game-bento-card p-8">
+          <p className="text-center text-sm text-red-400">{error}</p>
         </div>
       </section>
     );
@@ -108,12 +116,35 @@ export function FeaturedEventsAgenda({
 
   if (events.length === 0) {
     return (
-      <section className="space-y-6">
-        <h2 className="text-3xl font-bold text-white">{t("detail.events.upcoming")}</h2>
-        <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-8">
-          <p className="text-gray-400 text-center">
+      <section className="game-theme space-y-5" style={accentStyle}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {t("detail.events.upcoming")}
+          </h2>
+        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl game-bento-card px-6 py-8 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/55">
+            <Calendar className="size-5" aria-hidden />
+          </div>
+          <p className="text-sm font-medium text-white/85">
             {t("detail.events.none")}
           </p>
+          {gameId && (
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <Link
+                href={`/events?gameId=${gameId}`}
+                className="rounded-lg bg-[var(--game-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--game-accent-foreground)] transition-opacity hover:opacity-90"
+              >
+                {t("detail.viewEvents")}
+              </Link>
+              <Link
+                href={`/lairs?gameId=${gameId}`}
+                className="rounded-lg border border-white/12 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+              >
+                {t("detail.findLair")}
+              </Link>
+            </div>
+          )}
         </div>
       </section>
     );

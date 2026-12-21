@@ -22,6 +22,8 @@ export type Game = {
   };
   longDescription: string;
   color: string;
+  /** Couleur d'accent de la fiche publique (`/games/[slug]`), au format `#rrggbb`. */
+  accentColor?: string;
   note: { [category: string]: number };
   gallery: string[];
   /**

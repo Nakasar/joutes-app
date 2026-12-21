@@ -1,51 +1,57 @@
+import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-
-import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
 import type { GameSocialPost } from "@/lib/types/GameSocialPost";
-
 import SocialPostCard from "./social/SocialPostCard.tsx";
 
+const SOCIAL_HUB_PREVIEW_COUNT = 4;
+
 /**
- * « Sur les réseaux », en fin de fiche du jeu.
+ * « Sur les réseaux », en aperçu compact sur la fiche du jeu.
  *
- * Même patron que `GameNewsSection` — titre, action à droite, grille, et
- * `return null` quand il n'y a rien : le cas courant, pour la plupart des
- * fiches, est de n'avoir aucune publication, et un cadre vide y annoncerait un
- * contenu qui ne viendra pas.
- *
- * La grille diverge d'un cran : quatre colonnes au lieu de trois. Douze
- * vignettes sur trois colonnes feraient quatre rangées et écraseraient tout ce
- * qui suit ; et ces vignettes sont portées par l'image, là où une carte
- * d'actualité est portée par son texte.
- *
- * **Aucun bouton de masquage ici.** Il vit sur la page dédiée : voir
- * `HidePostButton`.
+ * Une seule rangée de quatre publications sur grand écran pour éviter un mur
+ * vertical qui écrase l'agenda et la communauté ; l'ensemble du flux reste à
+ * un clic sur `/games/[slug]/social`.
  */
 export async function GameSocialSection({
   posts,
   gameSlug,
+  accentStyle,
 }: {
   posts: GameSocialPost[];
   gameSlug: string;
+  accentStyle?: React.CSSProperties;
 }) {
   if (posts.length === 0) {
     return null;
   }
 
   const t = await getTranslations("Games.detail.social");
+  const visiblePosts = posts.slice(0, SOCIAL_HUB_PREVIEW_COUNT);
 
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl font-bold text-white">{t("title")}</h2>
-        <Button asChild variant="secondary">
-          <Link href={`/games/${gameSlug}/social`}>{t("viewAll")}</Link>
-        </Button>
+    <section className="game-theme space-y-5" style={accentStyle}>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-white/50">
+            {t("eyebrow")}
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {t("title")}
+          </h2>
+        </div>
+
+        <Link
+          href={`/games/${gameSlug}/social`}
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-white/85 transition-colors hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
+        >
+          {t("viewAll")}
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {posts.map((post) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {visiblePosts.map((post) => (
           <SocialPostCard key={post.id} post={post} />
         ))}
       </div>
