@@ -481,8 +481,12 @@ export const privacyEn: LegalDocumentContent = {
               changed directly from your account;
             </li>
             <li>
-              <strong>Erasure:</strong> request the deletion of your account and your data, subject
-              to the data we are required to keep;
+              <strong>Erasure:</strong> delete your account and your data yourself from{" "}
+              <Link href="/account/delete" className="text-primary hover:underline">
+                the deletion page
+              </Link>
+              , or ask us to do so. Tournament results stay, without your name, as well as the data
+              we are required to keep;
             </li>
             <li>
               <strong>Objection:</strong> object to processing based on our legitimate interest;

@@ -517,8 +517,11 @@ export const cguEn: LegalDocumentContent = {
       content: (
         <>
           <p>
-            You may stop using the Platform at any time and request the deletion of your account
-            through the{" "}
+            You may stop using the Platform at any time and delete your account yourself from{" "}
+            <Link href="/account/delete" className="text-primary hover:underline">
+              the deletion page
+            </Link>
+            , on the website or in the app, or ask us to do so through the{" "}
             <a href="#contact" className="text-primary hover:underline">
               contact channels
             </a>

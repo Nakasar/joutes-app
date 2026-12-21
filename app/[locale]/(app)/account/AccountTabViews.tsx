@@ -10,6 +10,7 @@ import {
   Eye,
   Settings,
   Shield,
+  Trash2,
   User as UserIcon,
 } from "lucide-react";
 
@@ -183,6 +184,12 @@ export async function ProfileTabView({ user }: { user: User }) {
           <Link href="/account/contents">
             <FileText className="mr-2 h-4 w-4" />
             {t("links.contents")}
+          </Link>
+        </Button>
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/account/delete" className="text-destructive">
+            <Trash2 className="mr-2 h-4 w-4" />
+            {t("links.delete")}
           </Link>
         </Button>
       </div>

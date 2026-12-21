@@ -539,8 +539,12 @@ export const cguFr: LegalDocumentContent = {
       content: (
         <>
           <p>
-            Vous pouvez cesser d&apos;utiliser la Plateforme à tout moment et demander la
-            suppression de votre compte via les{" "}
+            Vous pouvez cesser d&apos;utiliser la Plateforme à tout moment et supprimer
+            votre compte vous-même depuis{" "}
+            <Link href="/account/delete" className="text-primary hover:underline">
+              la page de suppression
+            </Link>
+            , sur le site ou dans l&apos;application, ou nous le demander via les{" "}
             <a href="#contact" className="text-primary hover:underline">
               canaux de contact
             </a>

@@ -9233,7 +9233,8 @@
         "security": "Sicherheit",
         "showcase": "Mein Schaufenster",
         "integrations": "Integrationen",
-        "contents": "Meine Beiträge"
+        "contents": "Meine Beiträge",
+        "delete": "Mein Konto löschen"
       }
     },
     "games": {
@@ -11650,6 +11651,42 @@
       "gmPassed": "{name} ist jetzt SL.",
       "back": "Zurück",
       "confirm": "Bestätigen"
+    }
+  },
+  "DeleteAccount": {
+    "title": "Mein Joutes-Konto löschen",
+    "intro": "Die Löschung erfolgt sofort und endgültig. Sie gilt für die Website und die mobile App.",
+    "loading": "Wird geladen",
+    "erased": {
+      "title": "Was gelöscht wird",
+      "identity": "Dein Benutzername, deine E-Mail-Adresse, dein Bild, dein Standort und deine Anmeldemethoden.",
+      "content": "Deine Decks, deine Sammlung, deine Listen, deine Charaktere, deine geteilten Ressourcen und deine Bilder.",
+      "messages": "Deine Bewertungen, Notizen, Abonnements, Benachrichtigungen und Einstellungen.",
+      "events": "Deine Anmeldungen für kommende Events und Turniere sowie deine privaten Orte ohne weiteren Verwalter."
+    },
+    "kept": {
+      "title": "Was ohne deinen Namen bleibt",
+      "tournaments": "Deine Ergebnisse in Ligen und in begonnenen oder beendeten Turnieren, unter dem Namen „Compte supprimé“ (gelöschtes Konto), damit die Ranglisten der anderen stimmen.",
+      "comments": "Deine Kommentare zu Decks und deine Beiträge zum Katalog und zu den Regeln.",
+      "groups": "Deine Gruppen und Kampagnen, die an ein anderes Mitglied übergehen. Ist niemand mehr da, werden sie gelöscht.",
+      "lairs": "Öffentliche Orte, die du verwaltet hast, ohne deinen Namen."
+    },
+    "before": {
+      "title": "Bevor du fortfährst",
+      "patreon": "Ein auf Patreon abgeschlossenes Abo wird weiter abgebucht: Kündige es auf Patreon.",
+      "export": "Exportiere, was du behalten möchtest, zum Beispiel deine Decklisten.",
+      "final": "Wir bewahren keine Kopie für dich auf: Das lässt sich nicht rückgängig machen."
+    },
+    "signedOut": "Melde dich mit dem Konto an, das du löschen möchtest.",
+    "signIn": "Anmelden",
+    "form": {
+      "account": "Angemeldet als {email}",
+      "word": "LÖSCHEN",
+      "label": "Schreibe zur Bestätigung {word}",
+      "submit": "Mein Konto endgültig löschen",
+      "pending": "Wird gelöscht…",
+      "failed": "Die Löschung wurde nicht abgeschlossen. Versuche es gleich noch einmal.",
+      "admin": "Dieses Konto gehört zum Administrationsteam: Entferne zuerst diese Rolle."
     }
   }
 }
