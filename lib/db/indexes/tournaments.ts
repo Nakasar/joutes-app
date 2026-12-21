@@ -42,6 +42,12 @@ export const TOURNAMENT_INDEXES: IndexDefinition[] = [
   },
 
   {
+    collection: "deck-checks",
+    keys: { tournamentId: 1, playerId: 1, createdAt: -1 },
+    why: "Les deck checks d'un joueur sur sa fiche de tournoi, du plus récent au plus ancien",
+  },
+
+  {
     collection: "tournament-players",
     keys: { tournamentId: 1, seed: 1, createdAt: 1 },
     why: "La liste des joueurs, triée, lue par le classement et l'écran de salle",

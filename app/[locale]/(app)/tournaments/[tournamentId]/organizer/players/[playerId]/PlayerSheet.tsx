@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation.ts";
 import { useTranslations } from "next-intl";
 import { DateTime } from "luxon";
-import { ArrowLeft, Table as TableIcon, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, ScanSearch, Table as TableIcon, Trash2, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -70,6 +70,19 @@ export type SheetFeatAward = {
   createdAt: string;
 };
 
+/** Un deck check par photo enregistré sur la fiche (voir `lib/db/deck-checks.ts`). */
+export type SheetDeckCheck = {
+  id: string;
+  createdAt: string;
+  conform: boolean;
+  missing: number;
+  extra: number;
+  doubts: number;
+  photoCount: number;
+  corrections: number;
+  discrepancies: { name: string; listed: number; seen: number; status: "ok" | "missing" | "extra" }[];
+};
+
 export type SheetStanding = { rank: number; matchPoints: number; record: string } | null;
 
 export function PlayerSheet({
@@ -83,6 +96,8 @@ export function PlayerSheet({
   initialNotes,
   feats,
   initialFeatAwards,
+  deckCheckHref,
+  deckChecks = [],
 }: {
   tournamentId: string;
   player: SheetPlayer;
@@ -96,6 +111,9 @@ export function PlayerSheet({
   /** Catalogue de la ligue rattachée. Vide = tournoi autonome, rien à décerner. */
   feats: TournamentFeat[];
   initialFeatAwards: SheetFeatAward[];
+  /** L'entrée du deck check par photo : absente pour qui n'y a pas droit, ou si le jeu ne l'a pas. */
+  deckCheckHref?: string | null;
+  deckChecks?: SheetDeckCheck[];
 }) {
   const t = useTranslations("Tournaments");
   const router = useRouter();
@@ -429,7 +447,56 @@ export function PlayerSheet({
                   ? t("playerSheet.decklistMarkUnchecked")
                   : t("playerSheet.decklistMarkChecked")}
               </Button>
+              {deckCheckHref && (
+                <Button size="sm" asChild>
+                  <Link href={deckCheckHref}>
+                    <ScanSearch className="size-4" aria-hidden />
+                    {t("playerSheet.deckCheck")}
+                  </Link>
+                </Button>
+              )}
             </div>
+
+            {deckChecks.length > 0 && (
+              <div className="mt-4 border-t pt-3">
+                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("playerSheet.deckChecks")}
+                </h3>
+                <ul className="divide-y">
+                  {deckChecks.map((check) => (
+                    <li key={check.id} className="py-2 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>{DateTime.fromISO(check.createdAt).toLocaleString(DateTime.DATETIME_SHORT)}</span>
+                        {check.conform ? (
+                          <Badge className="border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
+                            {t("playerSheet.deckCheckConform")}
+                          </Badge>
+                        ) : (
+                          <Badge variant="destructive">
+                            {t("playerSheet.deckCheckGaps", { count: check.missing + check.extra + check.doubts })}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {t("playerSheet.deckCheckBy", {
+                          photos: check.photoCount,
+                          doubts: check.doubts,
+                          corrections: check.corrections,
+                        })}
+                      </p>
+                      {check.discrepancies.length > 0 && (
+                        <p className="mt-0.5 text-xs">
+                          {check.discrepancies
+                            .map((d) => `${d.name} ${d.listed}→${d.seen}`)
+                            .join(" · ")}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-muted-foreground">{t("playerSheet.deckChecksHint")}</p>
+              </div>
+            )}
           </section>
 
           {/* Réponses au formulaire d'inscription. L'organisation les corrige

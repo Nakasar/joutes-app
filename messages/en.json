@@ -3057,6 +3057,91 @@
         "ruling": "Ruling"
       }
     },
+    "DeckCheck": {
+      "metadata": {
+        "title": "{gameName} deck check"
+      },
+      "title": "Deck check",
+      "description": "Compare the registered list with the cards spread on the table. Only the titles need to be visible.",
+      "unsupported": "Photo deck checks are not available for this game yet.",
+      "adminOnly": "Photo deck checks are restricted to administrators for now.",
+      "context": "Player: {player} · {tournament}",
+      "alreadyChecked": "List already checked",
+      "list": {
+        "title": "The registered list",
+        "hint": "Paste the {gameName} list or take a photo of it. One card per line, quantity first.",
+        "placeholder": "Leader: …\n3 Card name\n2 Other card",
+        "photo": "Photo of the list",
+        "reading": "Reading the list…",
+        "reread": "Check the list before comparing."
+      },
+      "spread": {
+        "title": "The spread cards",
+        "hint": "In columns, titles visible, about twenty cards per photo. Add as many photos as needed, sideboard included.",
+        "add": "Add a photo",
+        "reading": "Reading…",
+        "failed": "Could not read",
+        "read": "{count, plural, one {# card} other {# cards}}",
+        "readMismatch": "{count} cards read out of {total} seen",
+        "remove": "Remove the photo",
+        "photoAlt": "Photo {n} of the spread cards"
+      },
+      "mode": {
+        "legend": "Where the analysis runs",
+        "server": "Joutes server",
+        "serverHint": "Model set in the admin · about twenty seconds per photo",
+        "device": "On the device",
+        "deviceHint": "Coming soon in the Joutes mobile app"
+      },
+      "summary": "{photos, plural, =0 {No photo} one {# photo} other {# photos}} · {cards, plural, =0 {no card read} one {# card read} other {# cards read}}",
+      "reset": "Remove the photos",
+      "compare": "Compare",
+      "back": "List and photos",
+      "result": {
+        "conform": "Matching",
+        "missing": "Missing from the table",
+        "extra": "Extra on the table",
+        "doubts": "To confirm",
+        "allGood": "The table matches the list.",
+        "doubtsTitle": "Titles to confirm",
+        "where": "photo {photo}",
+        "whereColumn": "photo {photo}, column {column}",
+        "pick": "Card read",
+        "discrepancies": "Discrepancies",
+        "noDiscrepancy": "No discrepancy so far.",
+        "card": "Card",
+        "listed": "List",
+        "table": "Table",
+        "gap": "Gap",
+        "missingCount": "{count} missing",
+        "extraCount": "{count} extra",
+        "renamed": "Cards read under another name than the list's",
+        "unknown": "Names unknown to the catalog, compared as written: {names}",
+        "reads": "{count, plural, one {# card read} other {# cards read}}",
+        "readsHint": "Fix a wrong reading here: the chosen card replaces what the AI read.",
+        "correct": "Fix the reading"
+      },
+      "picker": {
+        "auto": "As read",
+        "choose": "Choose…",
+        "suggested": "Suggested",
+        "list": "Cards of the list",
+        "ignore": "Not a card"
+      },
+      "save": {
+        "button": "Save to the player sheet",
+        "saved": "Saved",
+        "markChecked": "Mark the list as checked",
+        "markCheckedDisabled": "Mark the list as checked (once discrepancies are settled)",
+        "backToPlayer": "Back to the player sheet"
+      },
+      "errors": {
+        "listPhoto": "The photo of the list could not be read.",
+        "spreadPhoto": "This photo could not be opened.",
+        "compare": "The comparison failed.",
+        "save": "Saving failed."
+      }
+    },
     "Scanner": {
       "metadata": {
         "title": "{gameName} Scanner",
@@ -8011,6 +8096,12 @@
       }
     },
     "playerSheet": {
+      "deckCheck": "Photo deck check",
+      "deckChecks": "Deck checks",
+      "deckCheckConform": "Matching",
+      "deckCheckGaps": "{count, plural, one {# discrepancy} other {# discrepancies}}",
+      "deckCheckBy": "{photos, plural, one {# photo} other {# photos}} · {doubts, plural, =0 {} one {# unconfirmed title · } other {# unconfirmed titles · }}{corrections, plural, =0 {no correction} one {# correction} other {# corrections}}",
+      "deckChecksHint": "Each check keeps its result and the judge's corrections. Photos are not kept.",
       "backToList": "Back to the player list",
       "summaryWithRank": "#{rank} · {points} pts · {record}",
       "summaryNoRank": "Not ranked yet",

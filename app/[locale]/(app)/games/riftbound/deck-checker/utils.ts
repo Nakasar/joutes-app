@@ -61,7 +61,7 @@ export function parseDeckList(text: string): DeckList {
 
     const existingCard = result[current].find(c => c.name === name);
     if (existingCard) {
-      existingCard.quantity += 1;
+      existingCard.quantity += qty;
     } else {
       result[current].push({name, quantity: qty});
     }

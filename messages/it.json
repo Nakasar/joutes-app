@@ -3025,6 +3025,91 @@
         "ruling": "Decisione"
       }
     },
+    "DeckCheck": {
+      "metadata": {
+        "title": "Deck check {gameName}"
+      },
+      "title": "Deck check",
+      "description": "Confronta la lista registrata con le carte stese sul tavolo. Servono solo i titoli visibili.",
+      "unsupported": "Il deck check con foto non è ancora disponibile per questo gioco.",
+      "adminOnly": "Il deck check con foto è per ora riservato agli amministratori.",
+      "context": "Giocatore: {player} · {tournament}",
+      "alreadyChecked": "Lista già verificata",
+      "list": {
+        "title": "La lista registrata",
+        "hint": "Incolla la lista ({gameName}) o fotografala. Una carta per riga, quantità prima del nome.",
+        "placeholder": "Leader: …\n3 Card name\n2 Other card",
+        "photo": "Foto della lista",
+        "reading": "Lettura della lista…",
+        "reread": "Ricontrolla la lista prima di confrontare."
+      },
+      "spread": {
+        "title": "Le carte stese",
+        "hint": "In colonne, titoli visibili, una ventina di carte per foto. Aggiungi tutte le foto necessarie, sideboard compreso.",
+        "add": "Aggiungi una foto",
+        "reading": "Lettura…",
+        "failed": "Lettura impossibile",
+        "read": "{count, plural, one {# carta} other {# carte}}",
+        "readMismatch": "{count} carte lette su {total} viste",
+        "remove": "Rimuovi la foto",
+        "photoAlt": "Foto {n} delle carte stese"
+      },
+      "mode": {
+        "legend": "Dove gira l'analisi",
+        "server": "Server Joutes",
+        "serverHint": "Modello impostato nell'amministrazione · una ventina di secondi per foto",
+        "device": "Sul dispositivo",
+        "deviceHint": "Presto nell'app Joutes"
+      },
+      "summary": "{photos, plural, =0 {Nessuna foto} one {# foto} other {# foto}} · {cards, plural, =0 {nessuna carta letta} one {# carta letta} other {# carte lette}}",
+      "reset": "Rimuovi le foto",
+      "compare": "Confronta",
+      "back": "Lista e foto",
+      "result": {
+        "conform": "Conformi",
+        "missing": "Mancanti sul tavolo",
+        "extra": "In più sul tavolo",
+        "doubts": "Da confermare",
+        "allGood": "Il tavolo corrisponde alla lista.",
+        "doubtsTitle": "Titoli da confermare",
+        "where": "foto {photo}",
+        "whereColumn": "foto {photo}, colonna {column}",
+        "pick": "Carta letta",
+        "discrepancies": "Differenze",
+        "noDiscrepancy": "Nessuna differenza per ora.",
+        "card": "Carta",
+        "listed": "Lista",
+        "table": "Tavolo",
+        "gap": "Differenza",
+        "missingCount": "{count} mancante",
+        "extraCount": "{count} in più",
+        "renamed": "Carte lette con un nome diverso da quello della lista",
+        "unknown": "Nomi sconosciuti al catalogo, confrontati così come sono: {names}",
+        "reads": "{count, plural, one {# carta letta} other {# carte lette}}",
+        "readsHint": "Correggi qui una lettura sbagliata: la carta scelta sostituisce ciò che l'IA ha letto.",
+        "correct": "Correggi la lettura"
+      },
+      "picker": {
+        "auto": "Come letto",
+        "choose": "Scegli…",
+        "suggested": "Suggerite",
+        "list": "Carte della lista",
+        "ignore": "Non è una carta"
+      },
+      "save": {
+        "button": "Salva sulla scheda",
+        "saved": "Salvato",
+        "markChecked": "Segna la lista come verificata",
+        "markCheckedDisabled": "Segna la lista come verificata (dopo aver risolto le differenze)",
+        "backToPlayer": "Torna alla scheda del giocatore"
+      },
+      "errors": {
+        "listPhoto": "Impossibile leggere la foto della lista.",
+        "spreadPhoto": "Impossibile aprire questa foto.",
+        "compare": "Il confronto non è riuscito.",
+        "save": "Salvataggio non riuscito."
+      }
+    },
     "Scanner": {
       "metadata": {
         "title": "Scanner {gameName}",
@@ -7973,6 +8058,12 @@
       }
     },
     "playerSheet": {
+      "deckCheck": "Deck check con foto",
+      "deckChecks": "Deck check",
+      "deckCheckConform": "Conforme",
+      "deckCheckGaps": "{count, plural, one {# differenza} other {# differenze}}",
+      "deckCheckBy": "{photos, plural, one {# foto} other {# foto}} · {doubts, plural, =0 {} one {# titolo non confermato · } other {# titoli non confermati · }}{corrections, plural, =0 {nessuna correzione} one {# correzione} other {# correzioni}}",
+      "deckChecksHint": "Ogni controllo conserva il risultato e le correzioni dell'arbitro. Le foto non vengono conservate.",
       "backToList": "Torna all'elenco dei giocatori",
       "summaryWithRank": "{rank}° · {points} pt · {record}",
       "summaryNoRank": "Non ancora in classifica",
