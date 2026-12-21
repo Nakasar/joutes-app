@@ -120,19 +120,19 @@ async function QuizArticle({ params }: Props) {
   const locale = (await getLocale()) as Locale;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between mb-6 gap-2">
-        <Button asChild variant="ghost" size="sm">
+    <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
           <BackLink href="/quizz" label="Retour aux quizz">
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="mr-1.5 size-4" aria-hidden />
           </BackLink>
         </Button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canWrite && (
             <>
               <Button asChild variant="outline" size="sm">
                 <Link href={`/quizz/${quizId}/edit`}>
-                  <Pencil className="h-4 w-4 mr-2" />
+                  <Pencil className="mr-1.5 size-3.5" aria-hidden />
                   Modifier
                 </Link>
               </Button>
@@ -152,7 +152,7 @@ async function QuizArticle({ params }: Props) {
         <QuizCoverImage
           cover={resolveQuizCover(quiz)}
           title={quiz.title}
-          className="aspect-[16/7] w-full rounded-lg border sm:aspect-[3/1]"
+          className="aspect-[16/7] w-full rounded-2xl border border-border/80 shadow-sm sm:aspect-[21/8]"
         />
 
         <QuizPlayer
