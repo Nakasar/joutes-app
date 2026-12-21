@@ -9,7 +9,9 @@
  * lui faisaient de même.
  *
  * Ce qui les trahit, c'est l'adresse : un lecteur ne navigue pas depuis une
- * machine louée chez Google Cloud ou AWS. Les plages publiées par ces
+ * machine louée chez Google Cloud, AWS ou Oracle Cloud. Le 18 déc. 2026, un
+ * script hébergé chez Oracle a repris le parcours des fiches (2 000 puis 6 000
+ * requêtes par jour). Les plages publiées par ces
  * fournisseurs sont recopiées dans `cloud-ranges.json` (`npm run
  * net:cloud-ranges`). Les robots qui se nomment — moteurs de recherche, aperçus
  * de liens (Discord, Slack…), robots admis ou refusés par `blocked-bots.ts` —
@@ -72,7 +74,7 @@ function within({ starts, ends }: Table, value: bigint): boolean {
   return high >= 0 && value <= ends[high];
 }
 
-/** Vrai si l'adresse appartient à un centre de données cloud (Google Cloud, AWS EC2). */
+/** Vrai si l'adresse appartient à un centre de données cloud (Google Cloud, AWS EC2, Oracle Cloud). */
 export function isCloudAddress(address: string | null | undefined): boolean {
   if (!address) return false;
   const parsed = addressValue(address);

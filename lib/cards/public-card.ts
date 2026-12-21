@@ -26,8 +26,16 @@ import type { Errata } from "@/lib/types/errata";
  * suite ce qu'il vient de changer (son vote, un errata, un bannissement).
  *
  * `cacheLife("minutes")` : une copie sert cinq minutes, et se refait en
- * arrière-plan au-delà d'une minute. `use cache: remote` : la copie est
- * partagée par toutes les instances de fonction, pas refaite par chacune.
+ * arrière-plan au-delà d'une minute.
+ *
+ * Où vit la copie. Ce qui ne dépend que d'une carte reste dans la mémoire de
+ * l'instance (`use cache`) : il y a des dizaines de milliers de fiches, chacune
+ * vue rarement dans la même heure, et une copie partagée (`use cache: remote`,
+ * le Runtime Cache de Vercel) était écrite à presque chaque affichage pour
+ * n'être presque jamais relue. Une écriture y coûte environ dix fois une
+ * lecture : en décembre 2026 ces écritures pesaient plus que tout le calcul de
+ * la fiche. Seul le glossaire d'un jeu, le même pour toutes ses fiches, reste
+ * partagé.
  */
 
 export type CatalogCard = BoosterCard & { printings?: CardPrinting[] };
@@ -45,7 +53,7 @@ function toPlain<T>(value: T): T {
 
 /** La carte d'un jeu, par son identifiant. */
 export async function readCatalogCard(gameId: string, cardId: string): Promise<CatalogCard | null> {
-  "use cache: remote";
+  "use cache";
   cacheLife("minutes");
 
   const card = await db
@@ -59,7 +67,7 @@ export async function readCardHeadline(
   gameId: string,
   cardId: string,
 ): Promise<{ name: string; image?: string; banned: boolean; erratas: number } | null> {
-  "use cache: remote";
+  "use cache";
   cacheLife("minutes");
 
   const card = await db
@@ -73,7 +81,7 @@ export async function readCardHeadline(
 
 /** Les erratas et rulings de la carte, sans le vote de quiconque. */
 export async function readCardErratas(cardId: string): Promise<Errata[]> {
-  "use cache: remote";
+  "use cache";
   cacheLife("minutes");
 
   return toPlain(await getErratasByCardId(cardId));
@@ -81,6 +89,7 @@ export async function readCardErratas(cardId: string): Promise<Errata[]> {
 
 /** Le glossaire d'un jeu dans une langue. */
 export async function readCardGlossary(gameId: string, lang: string): Promise<CardGlossaryEntry[]> {
+  // Partagé : quelques clés par jeu, relues par toutes ses fiches.
   "use cache: remote";
   cacheLife("hours");
 
@@ -93,7 +102,7 @@ export async function readCardPrices(
   cardId: string,
   sources: readonly CardPriceSource[],
 ): Promise<CardPrice[]> {
-  "use cache: remote";
+  "use cache";
   cacheLife("hours");
 
   return toPlain(await getCardPrices(new ObjectId(gameId), cardId, sources));
@@ -101,7 +110,7 @@ export async function readCardPrices(
 
 /** Les cartes citées par leur nom dans les erratas. */
 export async function readCardsByNames(gameId: string, names: string[]) {
-  "use cache: remote";
+  "use cache";
   cacheLife("hours");
 
   return toPlain(await getCardsByNames(new ObjectId(gameId), names));
@@ -109,7 +118,7 @@ export async function readCardsByNames(gameId: string, names: string[]) {
 
 /** Les autres impressions de la carte (SWU, Riftbound : cf. lib/cards/other-printings.ts). */
 export async function readOtherPrintings(gameId: string, card: PrintedCardKey): Promise<OtherPrinting[]> {
-  "use cache: remote";
+  "use cache";
   cacheLife("hours");
 
   return toPlain(await getOtherPrintings(new ObjectId(gameId), card));

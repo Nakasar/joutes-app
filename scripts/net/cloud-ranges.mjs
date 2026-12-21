@@ -11,6 +11,8 @@
 // - AWS : le seul service EC2 (les machines louées). CloudFront, S3, les
 //   passerelles WorkSpaces (des postes de travail de vraies personnes) et le
 //   reste n'en font pas partie.
+// - Oracle Cloud : les plages marquées `OCI` (les machines louées). Celles du
+//   stockage d'objets et du réseau de services d'Oracle n'en font pas partie.
 //
 // Les plages contiguës sont fusionnées : le fichier reste petit et la recherche
 // rapide.
@@ -21,6 +23,7 @@ import path from "node:path";
 const SOURCES = {
   gcp: "https://www.gstatic.com/ipranges/cloud.json",
   aws: "https://ip-ranges.amazonaws.com/ip-ranges.json",
+  oci: "https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json",
 };
 
 const OUT = path.join(import.meta.dirname, "..", "..", "lib", "net", "cloud-ranges.json");
@@ -67,12 +70,13 @@ function merge(ranges) {
   return out;
 }
 
-const [gcp, aws] = await Promise.all([json(SOURCES.gcp), json(SOURCES.aws)]);
+const [gcp, aws, oci] = await Promise.all([json(SOURCES.gcp), json(SOURCES.aws), json(SOURCES.oci)]);
 
 const cidrs = [
   ...gcp.prefixes.flatMap((p) => [p.ipv4Prefix, p.ipv6Prefix].filter(Boolean)),
   ...aws.prefixes.filter((p) => p.service === "EC2").map((p) => p.ip_prefix),
   ...aws.ipv6_prefixes.filter((p) => p.service === "EC2").map((p) => p.ipv6_prefix),
+  ...oci.regions.flatMap((r) => r.cidrs.filter((c) => c.tags.includes("OCI")).map((c) => c.cidr)),
 ];
 
 const all = cidrs.map(bounds);
