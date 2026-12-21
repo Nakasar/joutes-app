@@ -3,7 +3,7 @@ import { isPushEnabled, pushConfig } from "@/lib/push/config";
 import { sendApns } from "@/lib/push/apns";
 import { sendFcm } from "@/lib/push/fcm";
 import { buildApnsPayload, buildFcmMessage } from "@/lib/push/payload";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Envoi d'essai vers un jeton donné.
@@ -26,11 +26,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 30;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("push-test", async (req) => {
   const url = new URL(req.url);
   const token = url.searchParams.get("token");
   const platform = url.searchParams.get("platform");
@@ -76,4 +72,4 @@ export async function GET(req: Request) {
     console.error("[push] essai d'envoi échoué", error);
     return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
-}
+});

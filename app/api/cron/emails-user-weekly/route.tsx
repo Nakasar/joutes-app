@@ -8,7 +8,7 @@ import UserWeeklyEmail from "@/app/api/cron/emails-user-weekly/user-weekly-email
 import {WEEKLY_DIGEST_COOLDOWN_DAYS, weeklyDigestFilter} from "@/lib/notifications/weekly-digest";
 import {isWeeklyEmailEmpty, readWeeklyEmailSettings, weeklyEmailSubject} from "@/lib/notifications/weekly-email";
 import {loadWeeklyEmailContent} from "@/lib/notifications/weekly-email-service";
-import {isCronAuthorized} from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -72,11 +72,7 @@ async function processUser(user: WeeklyUser, today: DateTime): Promise<Outcome> 
   return "sent";
 }
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({error: 'Unauthorized'}, {status: 401});
-  }
-
+export const GET = cronRoute("emails-user-weekly", async () => {
   const today = DateTime.utc();
   const counts: Record<Outcome, number> = { sent: 0, skipped: 0, failed: 0 };
 
@@ -119,4 +115,4 @@ export async function GET(req: Request) {
       error: 'Erreur lors de l\'envoi des emails hebdomadaires aux utilisateurs.'
     }, { status: 500 });
   }
-}
+});

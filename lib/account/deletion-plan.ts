@@ -160,6 +160,7 @@ export const KEPT_COLLECTIONS: Record<string, string> = {
   dailyQuizDays: "catalogue",
   "discord-boards": "réglage d'un serveur Discord",
   push_jobs: "file technique",
+  "alert-incidents": "compteur technique, sans donnée de compte",
   subscription_events: "journal effacé au bout de 90 jours",
   settings: "réglage du site",
   rateLimit: "compteur technique",

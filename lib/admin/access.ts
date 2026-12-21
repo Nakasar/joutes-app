@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/config/admins";
 
 /**
  * Vrai si ce compte est administrateur, par la même règle que la porte de
- * `/admin` (`requireAdmin`) : son adresse figure dans `lib/config/admins.ts`.
+ * `/admin` (`requireAdmin`) : son adresse figure dans `ADMIN_EMAILS`.
  *
  * `requireAdmin` lit la session du navigateur ; le serveur MCP, lui, ne connaît
  * que l'identifiant porté par le jeton (OAuth ou clé `jts_`). D'où cette

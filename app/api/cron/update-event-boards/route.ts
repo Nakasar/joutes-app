@@ -5,17 +5,13 @@ import {REST} from "@discordjs/rest";
 import {Routes} from "discord-api-types/v10";
 import {makeEventDiscordInfoMessage} from "@/lib/discord/utils";
 import {GameDocument} from "@/lib/db/games";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 const rest = new REST({version: "10"}).setToken(
   process.env.DISCORD_TOKEN ?? "",
 );
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({error: 'Unauthorized'}, {status: 401});
-  }
-
+export const GET = cronRoute("update-event-boards", async () => {
   try {
     const eventsToUpdateCursor = db.collection<EventDocument>('events').find({
       discordBoards: {$exists: true},
@@ -69,4 +65,4 @@ export async function GET(req: Request) {
       error: 'Erreur lors de la mise à jour des boards discord des événements.'
     }, {status: 500});
   }
-}
+}, { threshold: 3 });

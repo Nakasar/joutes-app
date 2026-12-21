@@ -7,17 +7,13 @@ import {getEventsByLairIds} from "@/lib/db/events";
 import {DateTime} from "luxon";
 import {ActionRowBuilder, ButtonBuilder, EmbedBuilder} from "@discordjs/builders";
 import {DiscordEmojis} from "@/app/discord/utils";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 const rest = new REST({version: "10"}).setToken(
   process.env.DISCORD_TOKEN ?? "",
 );
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({error: 'Unauthorized'}, {status: 401});
-  }
-
+export const GET = cronRoute("update-discord-boards", async () => {
   try {
     const boardsToUpdateCursor = db.collection<DiscordBoard>('discord-boards').find({});
 
@@ -81,4 +77,4 @@ export async function GET(req: Request) {
       error: 'Erreur lors de la mise à jour des boards discord.'
     }, {status: 500});
   }
-}
+});

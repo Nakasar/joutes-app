@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { runPosterDigestBatch } from "@/lib/posters/digest-service";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Les affiches de la semaine, en message privé Discord (Joutes Expert).
@@ -10,15 +10,11 @@ import { isCronAuthorized } from "@/lib/api/cron";
  * d'un coup. Un abonné servi est marqué pour la semaine, si bien qu'un passage
  * de trop n'envoie rien deux fois.
  */
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("discord-poster-digest", async () => {
   try {
     return NextResponse.json({ ok: true, ...(await runPosterDigestBatch()) });
   } catch (error) {
     console.error("Cron des affiches hebdomadaires en échec", error);
     return NextResponse.json({ error: "Erreur lors de l'envoi des affiches" }, { status: 500 });
   }
-}
+});

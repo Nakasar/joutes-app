@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { drainPushJobs } from "@/lib/push/dispatch";
 import { getNotificationById } from "@/lib/db/notifications";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Dépilage des fan-outs mis en file.
@@ -19,11 +19,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 300;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("push-dispatch", async () => {
   try {
     const { processed, failed } = await drainPushJobs(getNotificationById);
     return NextResponse.json({ ok: true, processed, failed });
@@ -31,4 +27,4 @@ export async function GET(req: Request) {
     console.error("[push] dépilage échoué", error);
     return NextResponse.json({ ok: false, error: "Dépilage impossible" }, { status: 500 });
   }
-}
+}, { threshold: 3 });

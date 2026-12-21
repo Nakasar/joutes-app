@@ -9630,6 +9630,13 @@
       "findTool": "Vai a uno strumento di {game}…",
       "shortcuts": "Scorciatoie",
       "allTools": "Tutti gli strumenti…"
+    },
+    "error": {
+      "title": "Questa pagina ha avuto un problema",
+      "description": "L'errore dipende da noi. Riprova tra poco.",
+      "retry": "Riprova",
+      "home": "Torna alla home",
+      "reference": "Riferimento: {digest}"
     }
   },
   "EventHighlights": {

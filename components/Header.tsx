@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession, signOut } from "@/lib/auth-client";
 import Image from "next/image";
 import {Menu, Calendar, MapPin, User, UserRound, LogOut, Shield, Trophy, Dices, Library, Heart, Users, ChevronDown, Sparkles, Tag, Gamepad2, Plus, ArrowLeftRight, Boxes, HandHelping, BookOpen, ChartLine, Hammer, Layers, ScrollText, UsersRound, ListChecks, Newspaper, Package, Printer, Scale, Settings2, Store, Swords, HelpCircle, type LucideIcon} from "lucide-react";
-import { isAdmin } from "@/lib/config/admins";
 import { Button } from "@/components/ui/button";
 import { NotificationDropdown } from "@/components/NotificationDropdown";
 import {
@@ -498,7 +497,7 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
               {/* L'administration ne se montre qu'à qui l'administre, et celui-là
                   n'a pas besoin qu'on lui rappelle ce qu'est un bouclier : l'icône
                   seule, avec son libellé en infobulle et pour les lecteurs d'écran. */}
-              {session && isAdmin(session.user.email) && (
+              {session && session.user.isAdmin && (
                 <NavigationMenuItem>
                   <NavigationMenuLink className={navLinkStyle} asChild>
                     <Link
@@ -925,7 +924,7 @@ export default function Header({ defaultGames = DEFAULT_GAMES }: { defaultGames?
                   </Button>
                 </>
               )}
-              {session && isAdmin(session.user.email) && (
+              {session && session.user.isAdmin && (
                 <Button variant="ghost" asChild className="justify-start">
                   <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
                     <Shield className="mr-2 h-4 w-4" />

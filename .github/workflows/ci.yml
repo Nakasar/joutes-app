@@ -35,6 +35,11 @@ jobs:
       - run: npm run build:engine
       - run: npx next typegen
 
+      # Une clé de texte absente d'une langue, ou lue par le navigateur sans lui
+      # être envoyée. La construction du site, elle, est vérifiée par Vercel.
+      - run: node scripts/check-message-parity.mjs
+      - run: npm run check:messages
+
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test

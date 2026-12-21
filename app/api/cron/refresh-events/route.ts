@@ -5,7 +5,7 @@ import { refreshEvents } from '@/lib/services/refresh-events';
 import { proLairIds } from '@/lib/subscriptions/access';
 import { isRefreshDue } from '@/lib/events/connect';
 import { EVENTS_TIMEZONE } from '@/lib/events/source-events';
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Combien de lieux sont moissonnés en même temps.
@@ -32,11 +32,7 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, task: (item: 
     return results;
 }
 
-export async function GET(req: Request) {
-    if (!isCronAuthorized(req)) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const GET = cronRoute("refresh-events", async (req) => {
     try {
         // Seuls les lieux qui ont une source : les autres n'ont rien à
         // rafraîchir, et les compter en échec noyait les vraies pannes.
@@ -101,4 +97,4 @@ export async function GET(req: Request) {
             error: 'Erreur lors du rafraîchissement des événements'
         }, { status: 500 });
     }
-}
+});

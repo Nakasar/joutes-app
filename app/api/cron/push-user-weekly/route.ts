@@ -9,7 +9,7 @@ import {
   weeklyDigestFilter,
   weeklyDigestPush,
 } from "@/lib/notifications/weekly-digest";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Le récapitulatif hebdomadaire, par notification push.
@@ -28,11 +28,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 300;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("push-user-weekly", async () => {
   const today = DateTime.utc();
   const endDate = today.plus({ weeks: 1 }).endOf("day");
 
@@ -89,4 +85,4 @@ export async function GET(req: Request) {
     console.error("[push] récapitulatif hebdomadaire échoué", error);
     return NextResponse.json({ ok: false, error: "Envoi impossible" }, { status: 500 });
   }
-}
+});

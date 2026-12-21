@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { customSession, emailOTP, jwt, oneTimeToken } from "better-auth/plugins";
 import { APP_LOGIN_CODE_TTL_MINUTES, generateAppLoginCode } from "@/lib/users/app-login-code";
 import { genericOAuth, patreon } from "better-auth/plugins/generic-oauth";
@@ -10,6 +11,8 @@ import db from "@/lib/mongodb";
 import { getOwnBadges, NO_BADGES } from "@/lib/db/user-badges";
 import { ensureUserTag, getUserDisplayAvatar, refreshDiscordImage } from "@/lib/db/users";
 import {customAlphabet} from "nanoid";
+import { isAdmin } from "@/lib/config/admins";
+import { lacksPasskey } from "@/lib/admin/second-factor";
 import { queueAchievementCheck } from "@/lib/achievements/queue";
 
 const generateOTP = customAlphabet("0123456789", 6);
@@ -192,6 +195,12 @@ async function accountDecorations(userId: string) {
   return { badges, avatar };
 }
 
+const PASSKEY_CHANGES = new Set([
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/delete-passkey",
+]);
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   emailAndPassword: {
@@ -306,8 +315,9 @@ export const auth = betterAuth({
      * qu'ils y ajoutent.
      */
     customSession(async ({ user, session }) => ({
-      session,
-      user: { ...user, ...(await accountDecorations(user.id)) },
+      // Le type du greffon ignore les champs ajoutés plus bas (`additionalFields`).
+      session: { ...session, withPasskey: (session as { withPasskey?: boolean | null }).withPasskey === true },
+      user: { ...user, ...(await accountDecorations(user.id)), isAdmin: isAdmin(user.email) },
     })),
   ],
   /**
@@ -333,9 +343,25 @@ export const auth = betterAuth({
       "/one-time-token/verify": { window: 60, max: 10 },
     },
   },
+  hooks: {
+    /**
+     * Ajouter ou retirer une clé à un compte d'administration demande d'être
+     * entré avec une clé : sinon un code volé suffirait à s'en fabriquer une.
+     */
+    before: createAuthMiddleware(async (ctx) => {
+      if (!PASSKEY_CHANGES.has(ctx.path)) return;
+      const current = await getSessionFromCtx(ctx);
+      if (current && isAdmin(current.user.email) && (await lacksPasskey({ user: current.user, session: { withPasskey: current.session.withPasskey } }))) {
+        throw new APIError("FORBIDDEN", { message: "Connectez-vous d'abord avec votre clé de connexion" });
+      }
+    }),
+  },
   databaseHooks: {
     session: {
       create: {
+        before: async (session, context) => ({
+          data: { ...session, withPasskey: context?.path === "/passkey/verify-authentication" },
+        }),
         /**
          * Le tag (pseudo#1234) du compte, posé à sa première session s'il n'en
          * a pas : un compte créé par Discord ou par code e-mail n'en recevait
@@ -359,6 +385,11 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7, // 7 jours
     updateAge: 60 * 60 * 24, // 1 jour
     storeSessionInDatabase: true,
+    additionalFields: {
+      // Vrai quand la session s'est ouverte avec une clé de connexion : la
+      // seconde preuve des comptes d'administration (`lib/admin/second-factor.ts`).
+      withPasskey: { type: "boolean", required: false, input: false },
+    },
   },
   account: {
     accountLinking: {

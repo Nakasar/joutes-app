@@ -9636,6 +9636,13 @@
       "findTool": "Go to a {game} tool…",
       "shortcuts": "Shortcuts",
       "allTools": "All tools…"
+    },
+    "error": {
+      "title": "This page ran into a problem",
+      "description": "The error is on our side. Please try again in a moment.",
+      "retry": "Try again",
+      "home": "Back to home",
+      "reference": "Reference: {digest}"
     }
   },
   "EventHighlights": {

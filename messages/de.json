@@ -9630,6 +9630,13 @@
       "findTool": "Zu einem {game}-Werkzeug…",
       "shortcuts": "Schnellzugriffe",
       "allTools": "Alle Werkzeuge…"
+    },
+    "error": {
+      "title": "Auf dieser Seite ist ein Problem aufgetreten",
+      "description": "Der Fehler liegt bei uns. Versuche es gleich noch einmal.",
+      "retry": "Erneut versuchen",
+      "home": "Zur Startseite",
+      "reference": "Referenz: {digest}"
     }
   },
   "EventHighlights": {

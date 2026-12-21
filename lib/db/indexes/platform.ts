@@ -8,4 +8,10 @@ export const PLATFORM_INDEXES: IndexDefinition[] = [
     options: { expireAfterSeconds: 0 },
     why: "Efface seuls les compteurs de limite de débit périmés (`lib/net/rate-limit.ts`)",
   },
+  {
+    collection: "alert-incidents",
+    keys: { lastAt: 1 },
+    options: { expireAfterSeconds: 30 * 24 * 60 * 60 },
+    why: "Oublie une panne un mois après sa dernière occurrence (`lib/alerts/report.ts`)",
+  },
 ];
