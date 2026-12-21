@@ -29,6 +29,8 @@ import GamePublisherLinks from "./GamePublisherLinks.tsx";
 import { GameSocialSection } from "./GameSocialSection.tsx";
 import { GameNewsSection } from "./GameNewsSection.tsx";
 import { GameToolsBento, type GameToolBentoItem } from "./GameToolsBento.tsx";
+import { isDeckCheckGame } from "@/lib/deck-check/games";
+import { canAnalyzeDeckListImages } from "@/lib/games/deck-image-access";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localizedAlternates } from "@/lib/seo/alternates.ts";
 import { Suspense, cache } from "react";
@@ -631,6 +633,13 @@ async function GameTable({ params }: GameDetailPageProps) {
   );
 }
 
+/** Le visiteur peut-il lancer un deck check par photo (admins) ? */
+async function canDeckCheck(): Promise<boolean> {
+  await connection();
+  const session = await auth.api.getSession({ headers: await headers() });
+  return canAnalyzeDeckListImages(session?.user?.email);
+}
+
 async function GameTools({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
@@ -700,6 +709,20 @@ async function GameTools({ params }: GameDetailPageProps) {
       category: "build",
       tone: "cyan",
       spotlight: spotlights.has("deckChecker"),
+    });
+  }
+
+  // Le deck check par photo n'a pas de fanion : il vaut pour les jeux qu'il
+  // sait lire, et seuls les admins le voient (la session n'est lue que là).
+  if (isDeckCheckGame(game.slug) && (await canDeckCheck())) {
+    items.push({
+      key: "deckCheck",
+      href: `/games/${slug}/deck-check`,
+      title: t("DeckCheck.title"),
+      description: t("DeckCheck.description"),
+      category: "compete",
+      tone: "amber",
+      badge: t("detail.toolsBento.badges.admin"),
     });
   }
 

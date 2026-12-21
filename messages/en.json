@@ -2298,7 +2298,8 @@
         "eyebrow": "Player workshop",
         "badges": {
           "database": "Database",
-          "competitive": "Tournament trends"
+          "competitive": "Tournament trends",
+          "admin": "Admins"
         },
         "filters": {
           "all": "All",
