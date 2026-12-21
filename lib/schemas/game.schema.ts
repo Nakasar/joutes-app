@@ -5,6 +5,12 @@ import { externalUrl } from "@/lib/lairs/urls";
 import { DECK_ZONE_KEYS } from "@/lib/decks/zones";
 import { CARD_LANGUAGES } from "@/lib/constants/card-languages";
 import {
+  GAME_BENTO_TOOL_KEYS,
+  GAME_PORTAL_TOOL_KEYS,
+  MAX_BENTO_SPOTLIGHTS,
+  MAX_QUICK_DOCK_SHORTCUTS,
+} from "@/lib/games/portal-config";
+import {
   BOOSTER_TYPE_KEY_PATTERN,
   RESERVED_BOOSTER_TYPE_KEYS,
 } from "@/lib/constants/booster-types";
@@ -65,6 +71,25 @@ export const gameLinksSchema = z.object(
   ),
 ) as z.ZodType<Partial<Record<(typeof GAME_LINK_KEYS)[number], string | undefined>>>;
 
+export const gameAccentColorSchema = z
+  .string()
+  .trim()
+  .refine((value) => value.length === 0 || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value), {
+    message: "La couleur d'accent doit être un code hexadécimal (#RRGGBB)",
+  })
+  .transform((value) => (value.length > 0 ? value.toLowerCase() : ""))
+  .nullable()
+  .optional();
+
+export const gamePortalConfigSchema = z
+  .object({
+    quickDockPrimary: z.enum(GAME_PORTAL_TOOL_KEYS).optional(),
+    quickDockShortcuts: z.array(z.enum(GAME_PORTAL_TOOL_KEYS)).max(MAX_QUICK_DOCK_SHORTCUTS).optional(),
+    bentoSpotlights: z.array(z.enum(GAME_BENTO_TOOL_KEYS)).max(MAX_BENTO_SPOTLIGHTS).optional(),
+  })
+  .nullable()
+  .optional();
+
 export const gameSchema = z.object({
   name: z.string().min(1, "Le nom du jeu est requis").max(100, "Le nom est trop long"),
   slug: z.string().min(1, "Le slug doit contenir au moins 3 caractères").max(20, "Le slug est trop long").optional(),
@@ -72,6 +97,8 @@ export const gameSchema = z.object({
   banner: z.url("L'URL de la bannière doit être valide").optional(),
   description: z.string().min(10, "La description doit contenir au moins 10 caractères").max(500, "La description est trop longue"),
   type: gameTypeSchema,
+  accentColor: gameAccentColorSchema,
+  portalConfig: gamePortalConfigSchema,
   features: gameFeaturesSchema.optional(),
 });
 

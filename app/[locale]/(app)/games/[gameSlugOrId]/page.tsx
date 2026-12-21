@@ -9,7 +9,15 @@ import { GAME_TYPES } from "@/lib/constants/game-types.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
-import { Calendar, Users, MapPin, UserRound, UsersRound } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  MapPin,
+  Play,
+  UserRound,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
 import { getUserById } from "@/lib/db/users.ts";
@@ -20,6 +28,7 @@ import GameLiveSection from "./GameLiveSection.tsx";
 import GamePublisherLinks from "./GamePublisherLinks.tsx";
 import { GameSocialSection } from "./GameSocialSection.tsx";
 import { GameNewsSection } from "./GameNewsSection.tsx";
+import { GameToolsBento, type GameToolBentoItem } from "./GameToolsBento.tsx";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localizedAlternates } from "@/lib/seo/alternates.ts";
 import { Suspense, cache } from "react";
@@ -30,7 +39,15 @@ import {
   GameSectionSkeleton,
 } from "./GamePortalSkeletons.tsx";
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
+import { TOOL_ICONS } from "@/components/games/tool-icons";
 import { isCompanionGame } from "@/lib/companion/state";
+import { readGameAccent } from "@/lib/games/theme";
+import {
+  resolveBentoSpotlights,
+  resolveQuickDock,
+  type GamePortalToolKey,
+} from "@/lib/games/portal-config";
+import type { Game } from "@/lib/types/Game";
 import RichText from "@/components/rich-text/RichText";
 import { markdownToText } from "@/lib/rich-text/markdown";
 import { GameLibrary, GameMyTable, GameSheets } from "./GameTableSections.tsx";
@@ -115,21 +132,21 @@ export default function GameDetailPage({ params }: GameDetailPageProps) {
   // « Configurer le jeu », rendus en portail hors de ce bloc, gardent le thème
   // choisi.
   return (
-    <div className="dark min-h-screen bg-gradient-to-b from-black via-gray-900 to-black text-foreground">
+    <div className="dark min-h-screen bg-[#07090e] text-foreground">
       <Suspense fallback={<GameHeroSkeleton />}>
         <GameHero params={params} />
       </Suspense>
 
-      <div className="relative z-20 max-w-7xl mx-auto px-8 py-16 space-y-16">
+      <div className="relative z-20 mx-auto max-w-7xl space-y-16 px-5 py-12 sm:px-8 sm:py-16">
         {/* Pas de silhouette : le cas courant est qu'aucun direct ne tourne, et
             lui réserver sa place laisserait un trou sur toutes les fiches. */}
         <Suspense fallback={null}>
           <GameLive params={params} />
         </Suspense>
 
-        {/* Ce qui est à moi sur ce jeu d'abord, puis ce que le jeu propose :
-            chaque section suit son fanion (personnages, campagnes,
-            librairie) et disparaît sans lui. */}
+        {/* Ce qui est à moi sur ce jeu d'abord (JDR : Ma table, Fiches,
+            Librairie), avant l'atelier Bento : chaque section suit son fanion
+            et disparaît sans lui. */}
         <Suspense fallback={null}>
           <GameTable params={params} />
         </Suspense>
@@ -178,99 +195,349 @@ export default function GameDetailPage({ params }: GameDetailPageProps) {
   );
 }
 
+type PortalToolDescriptor = {
+  href: string;
+  title: string;
+  subtitle: string;
+  shortLabel: string;
+};
+
+function describePortalTool(
+  key: GamePortalToolKey,
+  game: Pick<Game, "id" | "slug">,
+  t: Awaited<ReturnType<typeof getTranslations<"Games">>>,
+): PortalToolDescriptor {
+  const slug = game.slug ?? game.id;
+  switch (key) {
+    case "characters":
+      return {
+        href: `/games/${slug}/characters?new=1`,
+        title: t("detail.createCharacter"),
+        subtitle: t("detail.quickDock.characterSubtitle"),
+        shortLabel: t("detail.myTable.characters"),
+      };
+    case "campaigns":
+      return {
+        href: `/games/${slug}/campaigns`,
+        title: t("detail.quickDock.campaigns"),
+        subtitle: t("detail.myTable.campaigns"),
+        shortLabel: t("detail.quickDock.campaigns"),
+      };
+    case "library":
+      return {
+        href: `/games/${slug}/library`,
+        title: t("detail.quickDock.library"),
+        subtitle: t("detail.library.everything"),
+        shortLabel: t("detail.quickDock.library"),
+      };
+    case "play":
+      return {
+        href: `/games/${slug}/play`,
+        title: t("detail.quickDock.playTitle"),
+        subtitle: t("detail.toolsPlay.description"),
+        shortLabel: t("detail.toolsPlay.title"),
+      };
+    case "cards":
+      return {
+        href: `/games/${slug}/cards`,
+        title: t("detail.toolsCards.title"),
+        subtitle: t("detail.toolsCards.description"),
+        shortLabel: t("detail.quickDock.cards"),
+      };
+    case "decks":
+      return {
+        href: `/games/${slug}/decks`,
+        title: t("detail.toolsDecks.title"),
+        subtitle: t("detail.toolsDecks.description"),
+        shortLabel: t("detail.toolsDecks.title"),
+      };
+    case "meta":
+      return {
+        href: `/games/${slug}/meta`,
+        title: t("detail.toolsMeta.title"),
+        subtitle: t("detail.toolsMeta.description"),
+        shortLabel: t("detail.toolsMeta.title"),
+      };
+    case "collection":
+      return {
+        href: `/collection/${slug}`,
+        title: t("detail.toolsCollection.title"),
+        subtitle: t("detail.toolsCollection.description"),
+        shortLabel: t("detail.toolsCollection.title"),
+      };
+    case "deckChecker":
+      return {
+        href: `/games/${slug}/deck-checker`,
+        title: t("detail.toolsDeckChecker.title"),
+        subtitle: t("detail.toolsDeckChecker.description"),
+        shortLabel: t("detail.toolsDeckChecker.title"),
+      };
+    case "companion":
+      return {
+        href: `/games/${slug}/companion`,
+        title: t("detail.toolsTracker.title"),
+        subtitle: t("detail.toolsTracker.description"),
+        shortLabel: t("detail.quickDock.companion"),
+      };
+    case "cubes":
+      return {
+        href: `/games/${slug}/cubes`,
+        title: t("detail.toolsCubes.title"),
+        subtitle: t("detail.toolsCubes.description"),
+        shortLabel: t("detail.toolsCubes.title"),
+      };
+    case "battleReports":
+      return {
+        href: `/game-matches/new?gameId=${game.id}`,
+        title: t("detail.toolsBattleReports.title"),
+        subtitle: t("detail.toolsBattleReports.description"),
+        shortLabel: t("detail.toolsBattleReports.title"),
+      };
+    case "products":
+      return {
+        href: `/games/${slug}/products`,
+        title: t("detail.toolsProducts.title"),
+        subtitle: t("detail.toolsProducts.description"),
+        shortLabel: t("detail.toolsProducts.title"),
+      };
+    case "tournaments":
+      return {
+        href: "/tournaments",
+        title: t("detail.toolsTournaments.title"),
+        subtitle: t("detail.toolsTournaments.description"),
+        shortLabel: t("detail.toolsTournaments.title"),
+      };
+    case "rules":
+      return {
+        href: `/games/${slug}/rules`,
+        title: t("detail.toolsRules.title"),
+        subtitle: t("detail.toolsRules.description"),
+        shortLabel: t("detail.quickDock.rules"),
+      };
+    case "policies":
+      return {
+        href: `/games/${slug}/policies`,
+        title: t("detail.toolsPolicies.title"),
+        subtitle: t("detail.toolsPolicies.description"),
+        shortLabel: t("detail.toolsPolicies.title"),
+      };
+    case "quizz":
+      return {
+        href: `/games/${slug}/quizz`,
+        title: t("detail.toolsQuizz.title"),
+        subtitle: t("detail.toolsQuizz.description"),
+        shortLabel: t("detail.toolsQuizz.title"),
+      };
+  }
+}
+
 /**
- * Le héros du jeu : sa bannière, son icône, son nom, et de quoi agir.
+ * Le héros du jeu : bannière atmosphérique, identité à gauche et dock
+ * d'accès rapide à droite.
  *
- * La hauteur est un plancher, pas une mesure : sur un écran bas, une longue
- * description pousse la colonne au-delà des 70 % de la fenêtre, et une hauteur
- * fixe la faisait alors sortir par le haut — l'icône coupée sous l'en-tête.
- * Le contenu reste donc dans le flux, aligné en bas d'un conteneur qui grandit
- * avec lui ; `overflow-hidden` ne recadre plus que la bannière.
+ * La hauteur reste un plancher, pas une mesure fixe, afin qu'une description
+ * plus longue ou un écran bas ne rogne jamais l'icône ni la barre d'outils.
  */
 async function GameHero({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
+  const accent = readGameAccent(game);
+  const slug = game.slug ?? game.id;
 
-  // Sans bannière, 70 % d'écran de dégradé vide repoussaient tout le reste
-  // sous la ligne de flottaison : le héros se resserre sur son texte.
+  const { primary: primaryKey, shortcuts: shortcutKeys } = resolveQuickDock(game);
+  const primaryCta = primaryKey
+    ? { key: primaryKey, ...describePortalTool(primaryKey, game, t) }
+    : null;
+  const quickShortcuts = shortcutKeys.map((key) => ({
+    key,
+    ...describePortalTool(key, game, t),
+  }));
+  const showQuickDock = primaryCta !== null;
+  const PrimaryIcon = primaryCta
+    ? primaryCta.key === "play"
+      ? Play
+      : primaryCta.key === "characters"
+        ? UserRound
+        : TOOL_ICONS[primaryCta.key]
+    : null;
+
   return (
-    <div className={`relative flex items-end overflow-hidden ${game.banner ? "min-h-[max(70vh,500px)]" : ""}`}>
+    <header
+      className={`game-theme relative flex items-end overflow-hidden border-b border-white/[0.08] ${
+        game.banner ? "min-h-[max(56vh,460px)]" : ""
+      }`}
+      style={accent.style}
+    >
       {game.banner ? (
-        <div className="absolute inset-0">
+        <div className="pointer-events-none absolute inset-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- bannière du jeu, servie telle quelle */}
           <img
             src={game.banner}
             alt={game.name}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-transparent to-transparent" />
+          {/* Voile supérieur : garantit le contraste du fil d'Ariane sur les bannières claires */}
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 via-black/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07090e] via-[#07090e]/65 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#07090e]/90 via-[#07090e]/40 to-transparent" />
         </div>
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-900 to-black" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--game-accent-14),transparent_55%),linear-gradient(180deg,#0c111b_0%,#07090e_100%)]"
+        />
       )}
 
-      {/* Le fil d'Ariane du jeu, le même que sur ses pages d'outil : il tient
-          lieu de bouton retour et ouvre tous les outils sans descendre jusqu'à
-          la section « Outils ». */}
-      <div className="absolute inset-x-0 top-4 z-20 mx-auto w-full max-w-7xl px-8">
-        <GameToolsNavBar gameSlug={game.slug ?? game.id} />
+      {/* Le fil d'Ariane du jeu, le même que sur ses pages d'outil */}
+      <div className="absolute inset-x-0 top-4 z-20 mx-auto w-full max-w-7xl px-5 sm:px-8">
+        <GameToolsNavBar gameSlug={slug} />
       </div>
 
-      <div className={`relative z-10 w-full max-w-7xl mx-auto px-8 space-y-6 ${game.banner ? "pt-24 pb-16" : "pt-28 pb-4"}`}>
-        {game.icon && (
-          <div className="w-32 h-32 rounded-lg overflow-hidden shadow-2xl border-4 border-white/20">
-            <img
-              src={game.icon}
-              alt={game.name}
-              className="w-full h-full object-cover"
-            />
+      <div
+        className={`relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 ${
+          game.banner ? "pt-28 pb-12 sm:pt-32 sm:pb-14" : "pt-28 pb-8"
+        }`}
+      >
+        <div className="grid items-end gap-8 lg:grid-cols-12">
+          {/* Colonne gauche : identité du jeu */}
+          <div className={`min-w-0 space-y-5 ${showQuickDock ? "lg:col-span-7" : "lg:col-span-10"}`}>
+            <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
+              {game.icon && (
+                <div className="size-20 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--game-accent-36)] bg-[#0e1420] shadow-[0_0_36px_-6px_var(--game-accent-28)] sm:size-24">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- icône du jeu, servie telle quelle */}
+                  <img
+                    src={game.icon}
+                    alt={game.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant="secondary"
+                    className="border border-[var(--game-accent-36)] bg-[var(--game-accent-14)] px-3 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--game-accent-text)]"
+                  >
+                    {GAME_TYPES[game.type]}
+                  </Badge>
+                </div>
+
+                <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">
+                  {game.name}
+                </h1>
+              </div>
+            </div>
+
+            {game.description && (
+              <p className="line-clamp-3 max-w-2xl text-base leading-relaxed text-white/80 drop-shadow sm:text-lg">
+                {markdownToText(game.description)}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {/* Les boutons de suivi demandent la session, et le compte derrière
+                  elle. Leur frontière est ici plutôt qu'autour du héros : le nom
+                  du jeu n'a aucune raison d'attendre l'identité du visiteur. */}
+              <Suspense fallback={<GameActionsSkeleton />}>
+                <GameActions gameId={game.id} />
+              </Suspense>
+              <Link href={`/events?gameId=${game.id}`}>
+                <Button
+                  size="default"
+                  variant="secondary"
+                  className="border border-white/15 bg-black/50 text-white backdrop-blur-md hover:bg-black/70"
+                >
+                  <Calendar className="mr-2 size-4" aria-hidden />
+                  {t("detail.viewEvents")}
+                </Button>
+              </Link>
+              <Link href={`/lairs?gameId=${game.id}`}>
+                <Button
+                  size="default"
+                  variant="secondary"
+                  className="border border-white/15 bg-black/50 text-white backdrop-blur-md hover:bg-black/70"
+                >
+                  <MapPin className="mr-2 size-4" aria-hidden />
+                  {t("detail.findLair")}
+                </Button>
+              </Link>
+            </div>
           </div>
-        )}
 
-        <h1 className="text-5xl md:text-7xl font-bold text-white drop-shadow-2xl animate-fade-in">
-          {game.name}
-        </h1>
+          {/* Colonne droite : Dock d'accès rapide */}
+          {showQuickDock && primaryCta && (
+            <div className="min-w-0 lg:col-span-5">
+              <div className="space-y-3 rounded-2xl border border-white/12 bg-black/55 p-4 shadow-2xl backdrop-blur-xl sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/55">
+                  <span className="font-semibold uppercase tracking-wider">
+                    {t("detail.quickDock.title")}
+                  </span>
+                  <a
+                    href="#outils"
+                    className="font-mono text-[11px] text-[var(--game-accent-text)] hover:underline"
+                  >
+                    {t("detail.quickDock.allTools")}
+                  </a>
+                </div>
 
-        <div className="flex gap-3 items-center animate-fade-in animate-delay-100">
-          <Badge variant="secondary" className="text-base px-4 py-2 bg-white/20 backdrop-blur-sm text-white border-white/30">
-            {GAME_TYPES[game.type]}
-          </Badge>
-        </div>
+                <Link
+                  href={primaryCta.href}
+                  className="group flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[var(--game-accent)] px-4 py-3.5 text-[var(--game-accent-foreground)] shadow-lg transition-transform hover:scale-[1.01]"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/15">
+                      {PrimaryIcon && (
+                        <PrimaryIcon
+                          className={`size-4 ${primaryCta.key === "play" ? "fill-current" : ""}`}
+                          aria-hidden
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-extrabold leading-tight">{primaryCta.title}</div>
+                      <div className="truncate text-xs opacity-80">{primaryCta.subtitle}</div>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                </Link>
 
-        <p className="text-xl text-gray-200 max-w-3xl leading-relaxed drop-shadow-lg animate-fade-in animate-delay-200 line-clamp-4">
-          {markdownToText(game.description)}
-        </p>
-
-        <div className="flex flex-wrap gap-4 pt-4 animate-fade-in animate-delay-300">
-          {/* Les boutons de suivi demandent la session, et le compte derrière
-              elle. Leur frontière est ici plutôt qu'autour du héros : le nom
-              du jeu n'a aucune raison d'attendre l'identité du visiteur. */}
-          {game.features?.characters && (
-            <Link href={`/games/${game.slug ?? game.id}/characters?new=1`}>
-              <Button size="lg" className="px-8">
-                <UserRound className="h-5 w-5 mr-2" />
-                {t("detail.createCharacter")}
-              </Button>
-            </Link>
+                {quickShortcuts.length > 0 && (
+                  <div
+                    className={`grid gap-2 ${
+                      quickShortcuts.length === 1
+                        ? "grid-cols-1"
+                        : quickShortcuts.length === 2
+                          ? "grid-cols-2"
+                          : "grid-cols-3"
+                    }`}
+                  >
+                    {quickShortcuts.map((shortcut) => {
+                      const Icon = TOOL_ICONS[shortcut.key];
+                      return (
+                        <Link
+                          key={shortcut.key}
+                          href={shortcut.href}
+                          className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-2 py-2.5 text-center transition-colors hover:border-[var(--game-accent-36)] hover:bg-white/[0.1]"
+                        >
+                          <Icon className="size-4 text-[var(--game-accent-text)]" aria-hidden />
+                          <span className="max-w-full truncate text-xs font-medium text-white/90">
+                            {shortcut.shortLabel}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
-          <Suspense fallback={<GameActionsSkeleton />}>
-            <GameActions gameId={game.id} />
-          </Suspense>
-          <Link href={`/events?gameId=${game.id}`}>
-            <Button size="lg" variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-black/70 px-8">
-              <Calendar className="h-5 w-5 mr-2" />
-              {t("detail.viewEvents")}
-            </Button>
-          </Link>
-          <Link href={`/lairs?gameId=${game.id}`}>
-            <Button size="lg" variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-black/70 px-8">
-              <MapPin className="h-5 w-5 mr-2" />
-              {t("detail.findLair")}
-            </Button>
-          </Link>
         </div>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -311,16 +578,27 @@ async function GameAbout({ params }: GameDetailPageProps) {
     return null;
   }
 
-  return (
-    <section className="space-y-6">
-      <h2 className="text-3xl font-bold text-white">{t("detail.about")}</h2>
-      <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-8">
-        <RichText markdown={game.description} size="base" inheritColor className="text-gray-300 text-lg leading-relaxed" />
+  const accent = readGameAccent(game);
 
-        <div className="grid md:grid-cols-3 gap-6 mt-8 pt-8 border-t border-white/10">
+  return (
+    <section className="game-theme space-y-5" style={accent.style}>
+      <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        {t("detail.about")}
+      </h2>
+      <div className="rounded-2xl game-bento-card p-6 sm:p-8">
+        <RichText
+          markdown={game.description}
+          size="base"
+          inheritColor
+          className="text-base leading-relaxed text-white/80 sm:text-lg"
+        />
+
+        <div className="mt-6 grid gap-6 border-t border-white/10 pt-6 md:grid-cols-3">
           <div>
-            <h3 className="text-sm text-gray-400 uppercase tracking-wider mb-2">{t("detail.gameType")}</h3>
-            <p className="text-white text-lg font-semibold">{GAME_TYPES[game.type]}</p>
+            <h3 className="mb-1 text-xs uppercase tracking-wider text-white/50">
+              {t("detail.gameType")}
+            </h3>
+            <p className="text-base font-semibold text-white">{GAME_TYPES[game.type]}</p>
           </div>
         </div>
       </div>
@@ -356,147 +634,210 @@ async function GameTable({ params }: GameDetailPageProps) {
 async function GameTools({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
+  const accent = readGameAccent(game);
+  const slug = game.slug ?? game.id;
+  const f = game.features ?? {};
+  const spotlights = resolveBentoSpotlights(game);
+
+  const items: GameToolBentoItem[] = [];
+
+  if (f.cards) {
+    items.push({
+      key: "cards",
+      href: `/games/${slug}/cards`,
+      title: t("detail.toolsCards.title"),
+      description: t("detail.toolsCards.description"),
+      category: "build",
+      tone: "accent",
+      spotlight: spotlights.has("cards"),
+      badge: t("detail.toolsBento.badges.database"),
+    });
+  }
+
+  if (f.meta) {
+    items.push({
+      key: "meta",
+      href: `/games/${slug}/meta`,
+      title: t("detail.toolsMeta.title"),
+      description: t("detail.toolsMeta.description"),
+      category: "compete",
+      tone: "sky",
+      spotlight: spotlights.has("meta"),
+      badge: t("detail.toolsBento.badges.competitive"),
+    });
+  }
+
+  if (f.decks) {
+    items.push({
+      key: "decks",
+      href: `/games/${slug}/decks`,
+      title: t("detail.toolsDecks.title"),
+      description: t("detail.toolsDecks.description"),
+      category: "build",
+      tone: "indigo",
+      spotlight: spotlights.has("decks"),
+    });
+  }
+
+  if (f.collection) {
+    items.push({
+      key: "collection",
+      href: `/collection/${slug}`,
+      title: t("detail.toolsCollection.title"),
+      description: t("detail.toolsCollection.description"),
+      category: "build",
+      tone: "blue",
+      spotlight: spotlights.has("collection"),
+    });
+  }
+
+  if (f.deckChecker) {
+    items.push({
+      key: "deckChecker",
+      href: `/games/${slug}/deck-checker`,
+      title: t("detail.toolsDeckChecker.title"),
+      description: t("detail.toolsDeckChecker.description"),
+      category: "build",
+      tone: "cyan",
+      spotlight: spotlights.has("deckChecker"),
+    });
+  }
+
+  if (f.products) {
+    items.push({
+      key: "products",
+      href: `/games/${slug}/products`,
+      title: t("detail.toolsProducts.title"),
+      description: t("detail.toolsProducts.description"),
+      category: "build",
+      tone: "teal",
+      spotlight: spotlights.has("products"),
+    });
+  }
+
+  if (f.play) {
+    items.push({
+      key: "play",
+      href: `/games/${slug}/play`,
+      title: t("detail.toolsPlay.title"),
+      description: t("detail.toolsPlay.description"),
+      category: "play",
+      tone: "accent",
+      spotlight: spotlights.has("play"),
+    });
+  }
+
+  if (isCompanionGame(game.slug)) {
+    items.push({
+      key: "companion",
+      href: `/games/${slug}/companion`,
+      title: t("detail.toolsTracker.title"),
+      description: t("detail.toolsTracker.description"),
+      category: "play",
+      tone: "orange",
+      spotlight: spotlights.has("companion"),
+    });
+  }
+
+  if (f.cubes) {
+    items.push({
+      key: "cubes",
+      href: `/games/${slug}/cubes`,
+      title: t("detail.toolsCubes.title"),
+      description: t("detail.toolsCubes.description"),
+      category: "play",
+      tone: "teal",
+      spotlight: spotlights.has("cubes"),
+    });
+  }
+
+  if (f.battleReports) {
+    items.push({
+      key: "battleReports",
+      href: `/game-matches/new?gameId=${game.id}`,
+      title: t("detail.toolsBattleReports.title"),
+      description: t("detail.toolsBattleReports.description"),
+      category: "play",
+      tone: "amber",
+      spotlight: spotlights.has("battleReports"),
+    });
+  }
+
+  if (f.tournaments) {
+    items.push({
+      key: "tournaments",
+      href: "/tournaments",
+      title: t("detail.toolsTournaments.title"),
+      description: t("detail.toolsTournaments.description"),
+      category: "compete",
+      tone: "emerald",
+      spotlight: spotlights.has("tournaments"),
+    });
+  }
+
+  if (f.rules) {
+    items.push({
+      key: "rules",
+      href: `/games/${slug}/rules`,
+      title: t("detail.toolsRules.title"),
+      description: t("detail.toolsRules.description"),
+      category: "learn",
+      tone: "amber",
+      spotlight: spotlights.has("rules"),
+    });
+  }
+
+  if (f.policies) {
+    items.push({
+      key: "policies",
+      href: `/games/${slug}/policies`,
+      title: t("detail.toolsPolicies.title"),
+      description: t("detail.toolsPolicies.description"),
+      category: "learn",
+      tone: "purple",
+      spotlight: spotlights.has("policies"),
+    });
+  }
+
+  if (f.quizz) {
+    items.push({
+      key: "quizz",
+      href: `/games/${slug}/quizz`,
+      title: t("detail.toolsQuizz.title"),
+      description: t("detail.toolsQuizz.description"),
+      category: "learn",
+      tone: "pink",
+      spotlight: spotlights.has("quizz"),
+    });
+  }
+
+  const developersLink =
+    game.slug === "riftbound"
+      ? {
+          href: `/games/${game.slug}/developers`,
+          badge: "DEV",
+          title: t("detail.toolsBento.developersTitle"),
+          description: t("detail.toolsBento.developersDescription"),
+          cta: t("detail.toolsBento.developersCta"),
+        }
+      : undefined;
 
   return (
-    <section>
-      <h2 id="outils" className="scroll-mt-24 text-3xl font-bold text-white">{t("detail.tools")}</h2>
-        <div className="grid md:grid-cols-2 gap-6 mt-4">
-          {game.features?.cards && (
-            <Link href={`/games/${game.slug}/cards`} className="group">
-              <div className="bg-gradient-to-br from-red-900/30 to-red-800/20 backdrop-blur-sm rounded-xl border border-red-500/20 p-8 hover:border-red-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsCards.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsCards.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.tournaments && (
-            <Link href="/tournaments" className="group">
-              <div className="bg-gradient-to-br from-green-900/30 to-green-800/20 backdrop-blur-sm rounded-xl border border-green-500/20 p-8 hover:border-green-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsTournaments.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsTournaments.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.products && (
-            <Link href={`/games/${game.slug ?? game.id}/products`} className="group">
-              <div className="bg-gradient-to-br from-teal-900/30 to-teal-800/20 backdrop-blur-sm rounded-xl border border-teal-500/20 p-8 hover:border-teal-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsProducts.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsProducts.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.battleReports && (
-            <Link href={`/game-matches/new?gameId=${game.id}`} className="group">
-              <div className="bg-gradient-to-br from-amber-900/30 to-amber-800/20 backdrop-blur-sm rounded-xl border border-amber-500/20 p-8 hover:border-amber-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsBattleReports.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsBattleReports.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.collection && (
-            <Link href={`/collection/${game.slug}`} className="group">
-              <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/20 backdrop-blur-sm rounded-xl border border-blue-500/20 p-8 hover:border-blue-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsCollection.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsCollection.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.rules && (
-            <Link href={`/games/${game.slug}/rules`} className="group">
-              <div className="bg-gradient-to-br from-yellow-900/30 to-yellow-800/20 backdrop-blur-sm rounded-xl border border-yellow-500/20 p-8 hover:border-yellow-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsRules.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsRules.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.policies && (
-            <Link href={`/games/${game.slug}/policies`} className="group">
-              <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/20 backdrop-blur-sm rounded-xl border border-purple-500/20 p-8 hover:border-purple-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsPolicies.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsPolicies.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.cubes && (
-            <Link href={`/games/${game.slug}/cubes`} className="group">
-              <div className="bg-gradient-to-br from-teal-900/30 to-teal-800/20 backdrop-blur-sm rounded-xl border border-teal-500/20 p-8 hover:border-teal-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsCubes.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsCubes.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.decks && (
-            <Link href={`/games/${game.slug ?? game.id}/decks`} className="group">
-              <div className="bg-gradient-to-br from-indigo-900/30 to-indigo-800/20 backdrop-blur-sm rounded-xl border border-indigo-500/20 p-8 hover:border-indigo-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsDecks.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsDecks.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.meta && (
-            <Link href={`/games/${game.slug ?? game.id}/meta`} className="group">
-              <div className="bg-gradient-to-br from-sky-900/30 to-sky-800/20 backdrop-blur-sm rounded-xl border border-sky-500/20 p-8 hover:border-sky-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsMeta.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsMeta.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.quizz && (
-            <Link href={`/games/${game.slug ?? game.id}/quizz`} className="group">
-              <div className="bg-gradient-to-br from-pink-900/30 to-pink-800/20 backdrop-blur-sm rounded-xl border border-pink-500/20 p-8 hover:border-pink-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsQuizz.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsQuizz.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.deckChecker && (
-            <Link href={`/games/${game.slug}/deck-checker`} className="group">
-              <div className="bg-gradient-to-br from-cyan-900/30 to-cyan-800/20 backdrop-blur-sm rounded-xl border border-cyan-500/20 p-8 hover:border-cyan-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsDeckChecker.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsDeckChecker.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.features?.play && (
-            <Link href={`/games/${game.slug}/play`} className="group">
-              <div className="bg-gradient-to-br from-cyan-900/30 to-sky-800/20 backdrop-blur-sm rounded-xl border border-cyan-500/20 p-8 hover:border-cyan-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsPlay.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsPlay.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {isCompanionGame(game.slug) && (
-            <Link href={`/games/${game.slug}/companion`} className="group">
-              <div className="bg-gradient-to-br from-orange-900/30 to-orange-800/20 backdrop-blur-sm rounded-xl border border-orange-500/20 p-8 hover:border-orange-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">{t("detail.toolsTracker.title")}</h3>
-                <p className="text-gray-300">{t("detail.toolsTracker.description")}</p>
-              </div>
-            </Link>
-          )}
-
-          {game.slug === "riftbound" && (
-            <Link href={`/games/${game.slug}/developers`} className="group">
-              <div className="bg-gradient-to-br from-violet-900/30 to-fuchsia-800/20 backdrop-blur-sm rounded-xl border border-violet-500/20 p-8 hover:border-violet-500/50 transition-all hover:scale-105">
-                <h3 className="text-xl font-bold text-white mb-2">Développeurs</h3>
-                <p className="text-gray-300">Découvrez le MCP, le bot Discord et l&apos;API de Joutes pour Riftbound.</p>
-              </div>
-            </Link>
-          )}
-        </div>
-    </section>
+    <div className="game-theme" style={accent.style}>
+      <GameToolsBento
+        eyebrow={t("detail.toolsBento.eyebrow")}
+        heading={t("detail.tools")}
+        items={items}
+        categoryLabels={{
+          all: t("detail.toolsBento.filters.all"),
+          play: t("detail.toolsBento.filters.play"),
+          build: t("detail.toolsBento.filters.build"),
+          compete: t("detail.toolsBento.filters.compete"),
+          learn: t("detail.toolsBento.filters.learn"),
+        }}
+        developersLink={developersLink}
+      />
+    </div>
   );
 }
 
@@ -553,8 +894,15 @@ async function GameSocial({ params }: GameDetailPageProps) {
   await connection();
 
   const posts = await listGameSocialPosts(game.id, SOCIAL_SECTION_LIMIT);
+  const accent = readGameAccent(game);
 
-  return <GameSocialSection posts={posts} gameSlug={game.slug ?? gameSlugOrId} />;
+  return (
+    <GameSocialSection
+      posts={posts}
+      gameSlug={game.slug ?? gameSlugOrId}
+      accentStyle={accent.style}
+    />
+  );
 }
 
 async function GamePublisher({ params }: GameDetailPageProps) {
@@ -588,11 +936,14 @@ async function GameNews({ params }: GameDetailPageProps) {
     userId: session?.user?.id,
   });
 
+  const accent = readGameAccent(game);
+
   return (
     <GameNewsSection
       news={latestNews}
       gameSlug={game.slug ?? gameSlugOrId}
       isLoggedIn={!!session?.user?.id}
+      accentStyle={accent.style}
     />
   );
 }
@@ -614,10 +965,14 @@ async function GameAgenda({ params }: GameDetailPageProps) {
     return null;
   }
 
+  const accent = readGameAccent(game);
+
   return (
     <FeaturedEventsAgenda
       featuredLairs={featuredLairs}
       gameName={game.name}
+      gameId={game.id}
+      accentStyle={accent.style}
     />
   );
 }
@@ -625,45 +980,90 @@ async function GameAgenda({ params }: GameDetailPageProps) {
 async function GameCommunity({ params }: GameDetailPageProps) {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([requireGame(gameSlugOrId), getTranslations("Games")]);
+  const accent = readGameAccent(game);
 
   return (
-    <section className="space-y-6">
-      <h2 className="text-3xl font-bold text-white">{t("detail.communityTitle")}</h2>
-      <div className="grid md:grid-cols-3 gap-6">
+    <section className="game-theme space-y-5" style={accent.style}>
+      <div className="space-y-1">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--game-accent-text)]">
+          {t("detail.communityEyebrow")}
+        </p>
+        <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          {t("detail.communityTitle")}
+        </h2>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Les parties en cours sont des rapports de bataille : sans eux, la
             tuile mènerait à une liste toujours vide. */}
         {game.features?.battleReports && (
-        <Link href={`/game-matches?gameId=${game.id}`} className="group">
-          <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/20 backdrop-blur-sm rounded-xl border border-blue-500/20 p-8 hover:border-blue-500/50 transition-all hover:scale-105">
-            <Users className="h-12 w-12 text-blue-400 mb-4" />
-            <h3 className="text-xl font-bold text-white mb-2">{t("detail.communityMatches.title")}</h3>
-            <p className="text-gray-300">{t("detail.communityMatches.description")}</p>
-          </div>
-        </Link>
+          <Link
+            href={`/game-matches?gameId=${game.id}`}
+            className="group flex items-center gap-4 rounded-2xl game-bento-card p-5"
+          >
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-400/25 bg-blue-500/15 text-blue-300">
+              <Users className="size-5" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white transition-colors group-hover:text-blue-200">
+                {t("detail.communityMatches.title")}
+              </h3>
+              <p className="mt-0.5 text-xs leading-relaxed text-white/60">
+                {t("detail.communityMatches.description")}
+              </p>
+            </div>
+          </Link>
         )}
 
-        <Link href={`/events?gameId=${game.id}`} className="group">
-          <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/20 backdrop-blur-sm rounded-xl border border-purple-500/20 p-8 hover:border-purple-500/50 transition-all hover:scale-105">
-            <Calendar className="h-12 w-12 text-purple-400 mb-4" />
-            <h3 className="text-xl font-bold text-white mb-2">{t("detail.communityEvents.title")}</h3>
-            <p className="text-gray-300">{t("detail.communityEvents.description")}</p>
+        <Link
+          href={`/events?gameId=${game.id}`}
+          className="group flex items-center gap-4 rounded-2xl game-bento-card p-5"
+        >
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-purple-400/25 bg-purple-500/15 text-purple-300">
+            <Calendar className="size-5" aria-hidden />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-white transition-colors group-hover:text-purple-200">
+              {t("detail.communityEvents.title")}
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-white/60">
+              {t("detail.communityEvents.description")}
+            </p>
           </div>
         </Link>
 
-        <Link href={`/lairs?gameId=${game.id}`} className="group">
-          <div className="bg-gradient-to-br from-green-900/30 to-green-800/20 backdrop-blur-sm rounded-xl border border-green-500/20 p-8 hover:border-green-500/50 transition-all hover:scale-105">
-            <MapPin className="h-12 w-12 text-green-400 mb-4" />
-            <h3 className="text-xl font-bold text-white mb-2">{t("detail.communityLairs.title")}</h3>
-            <p className="text-gray-300">{t("detail.communityLairs.description")}</p>
+        <Link
+          href={`/lairs?gameId=${game.id}`}
+          className="group flex items-center gap-4 rounded-2xl game-bento-card p-5"
+        >
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/15 text-emerald-300">
+            <MapPin className="size-5" aria-hidden />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-white transition-colors group-hover:text-emerald-200">
+              {t("detail.communityLairs.title")}
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-white/60">
+              {t("detail.communityLairs.description")}
+            </p>
           </div>
         </Link>
 
         {game.features?.campaigns && (
-          <Link href="/play-groups" className="group">
-            <div className="bg-gradient-to-br from-cyan-900/30 to-cyan-800/20 backdrop-blur-sm rounded-xl border border-cyan-500/20 p-8 hover:border-cyan-500/50 transition-all hover:scale-105">
-              <UsersRound className="h-12 w-12 text-cyan-400 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2">{t("detail.communityGroups.title")}</h3>
-              <p className="text-gray-300">{t("detail.communityGroups.description")}</p>
+          <Link
+            href="/play-groups"
+            className="group flex items-center gap-4 rounded-2xl game-bento-card p-5"
+          >
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-500/15 text-cyan-300">
+              <UsersRound className="size-5" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white transition-colors group-hover:text-cyan-200">
+                {t("detail.communityGroups.title")}
+              </h3>
+              <p className="mt-0.5 text-xs leading-relaxed text-white/60">
+                {t("detail.communityGroups.description")}
+              </p>
             </div>
           </Link>
         )}

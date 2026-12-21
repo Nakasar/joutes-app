@@ -16,6 +16,9 @@ import { Button } from "@/components/ui/button";
 import RichTextEditor from "@/components/rich-text/RichTextEditor";
 import { useRouter } from "@/i18n/navigation";
 import { updateGame, updateGameFeatures } from "@/app/[locale]/(app)/admin/games/actions";
+import { GameAccentPicker } from "@/components/games/admin/GameAccentPicker";
+import { GamePortalConfigPicker } from "@/components/games/admin/GamePortalConfigPicker";
+import type { GamePortalConfig } from "@/lib/games/portal-config";
 
 export type ConfigurableGame = {
   id: string;
@@ -25,6 +28,8 @@ export type ConfigurableGame = {
   banner: string | null;
   description: string;
   type: GameType;
+  accentColor?: string | null;
+  portalConfig?: GamePortalConfig | null;
   features: GameFeatureFlags;
 };
 
@@ -49,6 +54,8 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
     banner: game.banner ?? "",
     description: game.description,
     type: game.type,
+    accentColor: game.accentColor ?? "",
+    portalConfig: game.portalConfig ?? ({} as GamePortalConfig),
   });
 
   const upload = async (file: File, kind: "icon" | "banner") => {
@@ -70,6 +77,11 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     startTransition(async () => {
+      const hasPortalConfig = Boolean(
+        form.portalConfig.quickDockPrimary ||
+          form.portalConfig.quickDockShortcuts?.length ||
+          form.portalConfig.bentoSpotlights?.length,
+      );
       const result = await updateGame(game.id, {
         name: form.name,
         slug: game.slug ?? undefined,
@@ -77,6 +89,8 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
         banner: form.banner || undefined,
         description: form.description,
         type: form.type,
+        accentColor: form.accentColor,
+        portalConfig: hasPortalConfig ? form.portalConfig : null,
       });
       if (!result.success) {
         toast.error(result.error ?? "L'apparence n'a pas pu être enregistrée.");
@@ -178,6 +192,30 @@ export function GameAppearanceForm({ game }: { game: ConfigurableGame }) {
           rows={4}
           value={form.description}
           onChange={(description) => setForm({ ...form, description })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="config-game-accent" className="text-sm font-medium text-foreground">
+          Couleur d&apos;accent
+        </label>
+        <GameAccentPicker
+          id="config-game-accent"
+          value={form.accentColor}
+          onChange={(accentColor) => setForm({ ...form, accentColor })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <span className="text-sm font-medium text-foreground">
+          Accès rapide &amp; Atelier Bento
+        </span>
+        <GamePortalConfigPicker
+          idPrefix="config-game-portal"
+          slug={game.slug}
+          features={game.features}
+          value={form.portalConfig}
+          onChange={(portalConfig) => setForm({ ...form, portalConfig })}
         />
       </div>
 

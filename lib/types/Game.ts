@@ -4,6 +4,7 @@ import { Lair } from "@/lib/types/Lair";
 import type { GameTournamentDefaults } from "@/lib/tournaments/game-defaults";
 import type { GameDeckBuilder } from "@/lib/decks/zones";
 import type { GameMetaSettings } from "@/lib/meta/settings";
+import type { GamePortalConfig } from "@/lib/games/portal-config";
 
 export type Game = {
   id: string;
@@ -22,6 +23,10 @@ export type Game = {
   };
   longDescription: string;
   color: string;
+  /** Couleur d'accent de la fiche publique (`/games/[slug]`), au format `#rrggbb`. */
+  accentColor?: string;
+  /** Choix d'outils mis en avant sur la fiche publique (accès rapide & vedettes Bento). */
+  portalConfig?: GamePortalConfig;
   note: { [category: string]: number };
   gallery: string[];
   /**
