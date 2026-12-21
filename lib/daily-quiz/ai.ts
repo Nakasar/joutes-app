@@ -7,7 +7,12 @@ import { generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { locales, localeLabels, type Locale } from "@/i18n/config";
 import { getAllCardNamesById } from "@/lib/db/cards";
+import { getCardGlossary } from "@/lib/db/card-translations";
+import { getGameById } from "@/lib/db/games";
+import { extractBracketedMentions } from "@/lib/errata-markdown";
 import { createCardMentionBracketer } from "@/lib/loop-markdown";
+import { getRulesTermTranslations } from "@/lib/rules/riftbound";
+import { vocabularyInstructions, vocabularyPairs, type VocabularySeed } from "@/lib/translation/vocabulary";
 import type { DailyPart, DailyQuestion, DailyTranslation } from "./types";
 
 /**
@@ -108,12 +113,39 @@ const translateSchema = z.object({
 });
 
 /**
- * Traduit une question dans une langue. Les noms de cartes entre crochets
- * restent tels quels : ils renvoient au catalogue, qui a ses propres
- * traductions.
+ * Le vocabulaire officiel du jeu entre les deux langues : le glossaire de
+ * traduction des cartes (/admin/translations/glossary : mots-clés, types,
+ * domaines, termes de règles) et, pour Riftbound en français, les termes des
+ * règles officielles importées.
+ */
+async function gameVocabulary(gameId: string, source: Locale, target: Locale): Promise<string> {
+  if (!ObjectId.isValid(gameId)) return "";
+  const id = new ObjectId(gameId);
+  const game = await getGameById(gameId);
+  const langs = [source, target].filter((lang) => lang !== "en");
+  const glossaries = Object.fromEntries(await Promise.all(langs.map(async (lang) => [lang, await getCardGlossary(id, lang)] as const)));
+  const seeds: Record<string, VocabularySeed[]> =
+    game?.slug === "riftbound" ? Object.fromEntries(langs.filter((lang) => lang === "fr").map((lang) => [lang, getRulesTermTranslations(lang)])) : {};
+  const pairs = vocabularyPairs(source, target, glossaries, seeds);
+  return vocabularyInstructions(pairs, { source: localeLabels[source], target: localeLabels[target] });
+}
+
+/** Les noms de cartes cités entre crochets dans les textes : eux ne se traduisent pas. */
+async function citedCardNames(gameId: string, texts: string[]): Promise<string[]> {
+  const mentions = [...new Set(texts.flatMap((text) => extractBracketedMentions(text)))];
+  if (mentions.length === 0 || !ObjectId.isValid(gameId)) return [];
+  const names = new Set((await getAllCardNamesById(new ObjectId(gameId))).map((card) => card.name.toLowerCase()));
+  return mentions.filter((mention) => names.has(mention.toLowerCase()));
+}
+
+/**
+ * Traduit une question dans une langue. Les noms de cartes restent tels
+ * quels, entre crochets ou non : ils renvoient au catalogue, qui a ses propres
+ * traductions. Les mots-clés, types et termes de règles suivent le vocabulaire
+ * officiel du jeu (`gameVocabulary`).
  */
 export async function translateQuestion(
-  question: Pick<DailyQuestion, "title" | "situation" | "explanation" | "parts" | "originalLang">,
+  question: Pick<DailyQuestion, "gameId" | "title" | "situation" | "explanation" | "parts" | "originalLang">,
   lang: Locale
 ): Promise<DailyTranslation> {
   const source = {
@@ -126,14 +158,22 @@ export async function translateQuestion(
       correctText: part.type === "text" ? part.correctText ?? null : null,
     })),
   };
+  const texts = [source.title, source.situation, source.explanation, ...source.parts.flatMap((part) => [part.prompt, ...(part.options ?? [])])];
+  const [vocabulary, cardNames] = await Promise.all([
+    gameVocabulary(question.gameId, question.originalLang, lang),
+    citedCardNames(question.gameId, texts),
+  ]);
+  const system = [
+    `Translate this trading card game rules question from ${localeLabels[question.originalLang]} to ${localeLabels[lang]}. Keep the Markdown and keep the same number of parts and options in the same order. For correctText, keep the "|" separators between accepted answers. Return null where the source has null.`,
+    `Card names are never translated: keep them exactly as written, with their square brackets when they have some, and also where they appear without brackets (in the title for instance).${cardNames.length > 0 ? ` The card names in this question: ${cardNames.join("; ")}.` : ""} Other bracketed texts are keywords: translate their name with the official vocabulary below and keep the brackets and their value.`,
+    vocabulary ||
+      "Use the official rules vocabulary of the game in the target language when you know it, and keep a term in the source language rather than inventing a translation.",
+  ].join("\n\n");
   const { object } = await generateObject({
     model: openai(MODEL),
     schema: translateSchema,
     messages: [
-      {
-        role: "system",
-        content: `Translate this trading card game rules question from ${localeLabels[question.originalLang]} to ${localeLabels[lang]}. Keep the Markdown, keep the same number of parts and options in the same order, and keep every text between square brackets (card names) exactly as it is. Use the official rules vocabulary of the game in the target language when you know it. For correctText, keep the "|" separators between accepted answers. Return null where the source has null.`,
-      },
+      { role: "system", content: system },
       { role: "user", content: JSON.stringify(source) },
     ],
   });

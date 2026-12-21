@@ -132,7 +132,7 @@ export default function QuestionEditor({
     setTranslating(lang);
     start(async () => {
       const result = await translateAction(
-        { title: value.title, situation: value.situation, explanation: value.explanation, parts: value.parts, originalLang: value.originalLang },
+        { gameId: value.gameId, title: value.title, situation: value.situation, explanation: value.explanation, parts: value.parts, originalLang: value.originalLang },
         lang
       );
       setTranslating(null);

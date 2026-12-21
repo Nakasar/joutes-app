@@ -6,8 +6,8 @@ import {
   getCardGlossary,
   getKeywordGlossaryTerms,
 } from "@/lib/db/card-translations.ts";
-import { KEYWORD_GLOSSARY_FIELD } from "@/lib/cards/translations.ts";
-import { getKeywordTranslations } from "@/lib/rules/riftbound.ts";
+import { KEYWORD_GLOSSARY_FIELD, RULES_TERM_GLOSSARY_FIELD } from "@/lib/cards/translations.ts";
+import { getKeywordTranslations, getRulesTermTranslations } from "@/lib/rules/riftbound.ts";
 import { cn } from "@/lib/utils.ts";
 import { AdminPage, AdminPanel } from "../../_components/AdminPage.tsx";
 import { languageLabel, resolveTranslationContext, TranslationContextNav } from "../context.tsx";
@@ -29,7 +29,7 @@ export default async function AdminGlossaryPage({
   const { game, lang } = context;
 
   const description =
-    "Un terme traduit une fois vaut pour toutes les cartes : les propriétés s'affichent traduites, et les mots-clés pré-remplissent le texte à traduire avec leur rappel.";
+    "Un terme traduit une fois vaut pour toutes les cartes : les propriétés s'affichent traduites, et les mots-clés pré-remplissent le texte à traduire avec leur rappel. Les traductions par IA (quiz du jour, rulings convertis) emploient tout ce vocabulaire.";
 
   if (!game) {
     return (
@@ -45,22 +45,32 @@ export default async function AdminGlossaryPage({
 
   const fields = [
     { key: KEYWORD_GLOSSARY_FIELD, label: "Mots-clés" },
+    { key: RULES_TERM_GLOSSARY_FIELD, label: "Termes de règles" },
     ...attributeFields
       .filter((field) => (field.type === "string" || field.type === "list") && !UNTRANSLATED_FIELDS.has(field.key))
       .map((field) => ({ key: field.key, label: field.key })),
   ];
   const field = fields.find((candidate) => candidate.key === params.field) ?? fields[0];
   const isKeyword = field.key === KEYWORD_GLOSSARY_FIELD;
+  const isRulesTerm = field.key === RULES_TERM_GLOSSARY_FIELD;
 
-  const terms = isKeyword ? await getKeywordGlossaryTerms(gameId) : await getAttributeGlossaryTerms(gameId, field.key);
+  // Les termes de règles ne sont relevés sur aucune carte : la liste part de
+  // ce qui est enregistré (et des règles officielles), un admin y ajoute.
+  const terms = isKeyword
+    ? await getKeywordGlossaryTerms(gameId)
+    : isRulesTerm
+      ? []
+      : await getAttributeGlossaryTerms(gameId, field.key);
 
   // Les règles de Riftbound existent en français : le nom officiel de chaque
-  // mot-clé est proposé plutôt que ressaisi.
+  // mot-clé est proposé plutôt que ressaisi. Les termes de règles en sont
+  // tirés aussi, mais l'IA les reçoit déjà sans qu'on les enregistre : ils ne
+  // sont listés que pour être corrigés.
+  const riftboundFr = game.slug === "riftbound" && lang === "fr";
   const suggestions = new Map<string, string>(
-    isKeyword && game.slug === "riftbound" && lang === "fr"
-      ? getKeywordTranslations("fr").map((keyword) => [keyword.en, keyword.translated])
-      : []
+    isKeyword && riftboundFr ? getKeywordTranslations("fr").map((keyword) => [keyword.en, keyword.translated]) : []
   );
+  const rulesTerms = isRulesTerm && riftboundFr ? getRulesTermTranslations("fr") : [];
 
   const saved = new Map(glossary.filter((entry) => entry.field === field.key).map((entry) => [entry.en, entry]));
   const rows: GlossaryRow[] = terms.map((term) => {
@@ -80,6 +90,9 @@ export default async function AdminGlossaryPage({
     if (!terms.some((term) => term.en === entry.en)) {
       rows.push({ en: entry.en, count: 0, value: entry.value, reminder: entry.reminder ?? "", origin: "saved" });
     }
+  }
+  for (const term of rulesTerms) {
+    if (!saved.has(term.en)) rows.push({ en: term.en, count: 0, value: term.value, reminder: "", origin: "official", official: term.value });
   }
 
   const savedCount = (key: string) => glossary.filter((entry) => entry.field === key).length;
@@ -118,6 +131,7 @@ export default async function AdminGlossaryPage({
           field={field.key}
           title={field.label}
           isKeyword={isKeyword}
+          freeTerms={isRulesTerm}
           rows={rows}
         />
       </div>
