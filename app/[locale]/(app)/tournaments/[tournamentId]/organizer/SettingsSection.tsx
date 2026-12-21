@@ -340,7 +340,7 @@ export function SettingsSection({
                     </SelectContent>
                   </Select>
                   {gameId === NO_GAME && (
-                    <Input
+                    <Input aria-label={t("organizerSettings.customGamePlaceholder")}
                       id="setting-custom-game"
                       value={customGameName}
                       onChange={(e) => setCustomGameName(e.target.value)}
@@ -368,7 +368,7 @@ export function SettingsSection({
               <div className="space-y-1.5">
                 <Label>{t("organizerSettings.statusLabel")}</Label>
                 <Select value={status} onValueChange={(v) => changeStatus(v as Tournament["status"])}>
-                  <SelectTrigger className="w-[200px]" disabled={busy}>
+                  <SelectTrigger aria-label={t("organizerSettings.statusLabel")} className="w-[200px]" disabled={busy}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -479,7 +479,7 @@ export function SettingsSection({
               ) : (
                 <div className="flex flex-col gap-2">
                   <Select value={leagueId} onValueChange={changeLeague} disabled={busy}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t("leagueLink.selectPlaceholder")}>
                       <SelectValue placeholder={t("leagueLink.selectPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>

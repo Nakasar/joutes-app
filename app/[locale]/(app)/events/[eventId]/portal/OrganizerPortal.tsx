@@ -621,7 +621,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                     <div className="border rounded-lg p-4 space-y-4">
                       <div>
                         <label className="text-sm font-medium">Nom de la phase</label>
-                        <Input
+                        <Input aria-label="Nom de la phase"
                           value={phaseForm.name}
                           onChange={(e) => setPhaseForm({ ...phaseForm, name: e.target.value })}
                           placeholder="Ex: Rondes suisses"
@@ -629,7 +629,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                       </div>
                       <div>
                         <label className="text-sm font-medium">Type</label>
-                        <select
+                        <select aria-label="Type"
                           className="w-full border rounded-md p-2"
                           value={phaseForm.type}
                           onChange={(e) => setPhaseForm({ ...phaseForm, type: e.target.value as "swiss" | "bracket" })}
@@ -640,7 +640,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                       </div>
                       <div>
                         <label className="text-sm font-medium">Format de match</label>
-                        <select
+                        <select aria-label="Format de match"
                           className="w-full border rounded-md p-2"
                           value={phaseForm.matchType}
                           onChange={(e) => setPhaseForm({ ...phaseForm, matchType: e.target.value as MatchType })}
@@ -654,7 +654,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                       {phaseForm.type === "swiss" && (
                         <div>
                           <label className="text-sm font-medium">Nombre de rondes</label>
-                          <Input
+                          <Input aria-label="Nombre de rondes"
                             type="number"
                             min="1"
                             value={phaseForm.rounds}
@@ -665,7 +665,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                       {phaseForm.type === "bracket" && (
                         <div>
                           <label className="text-sm font-medium">Nombre de joueurs (Top Cut)</label>
-                          <Input
+                          <Input aria-label="Nombre de joueurs (Top Cut)"
                             type="number"
                             min="2"
                             step="1"
@@ -926,7 +926,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                           <label className="text-sm font-medium">
                             Score {getParticipantName(editingMatch.player1Id)}
                           </label>
-                          <Input
+                          <Input aria-label={`Score ${getParticipantName(editingMatch.player1Id)}`}
                             type="number"
                             min="0"
                             value={editingMatch.player1Score}
@@ -940,7 +940,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                           <label className="text-sm font-medium">
                             Score {getParticipantName(editingMatch.player2Id)}
                           </label>
-                          <Input
+                          <Input aria-label={`Score ${getParticipantName(editingMatch.player2Id)}`}
                             type="number"
                             min="0"
                             value={editingMatch.player2Score}
@@ -977,7 +977,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                 <div className="border rounded-lg p-4 space-y-4">
                   <div>
                     <label className="text-sm font-medium">Phase</label>
-                    <select
+                    <select aria-label="Phase"
                       className="w-full border rounded-md p-2"
                       value={matchForm.phaseId}
                       onChange={(e) => setMatchForm({ ...matchForm, phaseId: e.target.value })}
@@ -992,7 +992,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                   </div>
                   <div>
                     <label className="text-sm font-medium">Joueur 1</label>
-                    <select
+                    <select aria-label="Joueur 1"
                       className="w-full border rounded-md p-2"
                       value={matchForm.player1Id}
                       onChange={(e) => setMatchForm({ ...matchForm, player1Id: e.target.value })}
@@ -1007,7 +1007,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                   </div>
                   <div>
                     <label className="text-sm font-medium">Joueur 2</label>
-                    <select
+                    <select aria-label="Joueur 2"
                       className="w-full border rounded-md p-2"
                       value={matchForm.player2Id}
                       onChange={(e) => setMatchForm({ ...matchForm, player2Id: e.target.value })}
@@ -1023,7 +1023,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium">Score Joueur 1</label>
-                      <Input
+                      <Input aria-label="Score Joueur 1"
                         type="number"
                         min="0"
                         value={matchForm.player1Score}
@@ -1032,7 +1032,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                     </div>
                     <div>
                       <label className="text-sm font-medium">Score Joueur 2</label>
-                      <Input
+                      <Input aria-label="Score Joueur 2"
                         type="number"
                         min="0"
                         value={matchForm.player2Score}
@@ -1042,7 +1042,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                   </div>
                   <div>
                     <label className="text-sm font-medium">Ronde</label>
-                    <Input
+                    <Input aria-label="Ronde"
                       type="number"
                       min="1"
                       value={matchForm.round}
@@ -1129,7 +1129,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                                       <label className="text-sm font-medium">
                                         Score {getParticipantName(match.player1Id)}
                                       </label>
-                                      <Input
+                                      <Input aria-label={`Score ${getParticipantName(match.player1Id)}`}
                                         type="number"
                                         min="0"
                                         value={editingMatch.player1Score}
@@ -1143,7 +1143,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                                       <label className="text-sm font-medium">
                                         Score {getParticipantName(match.player2Id)}
                                       </label>
-                                      <Input
+                                      <Input aria-label={`Score ${getParticipantName(match.player2Id)}`}
                                         type="number"
                                         min="0"
                                         value={editingMatch.player2Score}
@@ -1270,7 +1270,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                 <div className="border rounded-lg p-4 space-y-4">
                   <div>
                     <label className="text-sm font-medium">Message</label>
-                    <textarea
+                    <textarea aria-label="Message"
                       className="w-full border rounded-md p-2 min-h-[100px]"
                       value={announcementForm.message}
                       onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
@@ -1280,7 +1280,7 @@ export default function OrganizerPortal({ event, settings: initialSettings, user
                   </div>
                   <div>
                     <label className="text-sm font-medium">Priorité</label>
-                    <select
+                    <select aria-label="Priorité"
                       className="w-full border rounded-md p-2"
                       value={announcementForm.priority}
                       onChange={(e) => setAnnouncementForm({ ...announcementForm, priority: e.target.value as "normal" | "important" | "urgent" })}

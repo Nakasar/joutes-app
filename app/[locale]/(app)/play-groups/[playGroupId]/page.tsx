@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -84,6 +85,7 @@ export async function generateMetadata({
     }
 
     return {
+      alternates: await pageAlternates(`/play-groups/${playGroupId}`),
       title: group.name,
       description: group.options?.theme?.tagline ?? (group.description ? markdownToText(group.description) : group.description),
       robots,

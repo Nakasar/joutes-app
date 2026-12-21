@@ -131,7 +131,7 @@ export default function LairDetailsForm({
 
       <div>
         <label className="block text-sm font-medium mb-2">{t("fields.name")}</label>
-        <Input
+        <Input aria-label={t("fields.name")}
           type="text"
           required
           value={formData.name}
@@ -141,7 +141,7 @@ export default function LairDetailsForm({
 
       <div>
         <label className="block text-sm font-medium mb-2">{t("fields.banner")}</label>
-        <Input
+        <Input aria-label={t("fields.banner")}
           type="url"
           value={formData.banner}
           onChange={(e) => setFormData({ ...formData, banner: e.target.value })}
@@ -151,7 +151,7 @@ export default function LairDetailsForm({
 
       <div>
         <label className="block text-sm font-medium mb-2">{t("fields.address")}</label>
-        <Input
+        <Input aria-label={t("fields.address")}
           type="text"
           value={formData.address}
           onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -161,7 +161,7 @@ export default function LairDetailsForm({
 
       <div>
         <label className="block text-sm font-medium mb-2">{t("fields.website")}</label>
-        <Input
+        <Input aria-label={t("fields.website")}
           type="url"
           value={formData.website}
           onChange={(e) => setFormData({ ...formData, website: e.target.value })}
@@ -171,7 +171,7 @@ export default function LairDetailsForm({
 
       <div>
         <label className="block text-sm font-medium mb-2">{t("fields.location")}</label>
-        <Input
+        <Input aria-label={t("fields.location")}
           type="text"
           value={formData.coordinates}
           onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}

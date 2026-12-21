@@ -1,4 +1,5 @@
 import { searchLeagues } from "@/lib/db/leagues.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { readAllGames } from "@/lib/db/games-cached.ts";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -8,16 +9,20 @@ import { Suspense } from "react";
 import { Trophy } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import LeaguesClient from "./LeaguesClient.tsx";
 import { ContentListSkeleton } from "@/components/ContentListSkeleton.tsx";
 import {isAdmin} from "@/lib/config/admins.ts";
 
-export const metadata: Metadata = {
-  title: "Ligues",
-  description: "Découvrez les ligues et tournois de jeux de cartes à collectionner et de jeux de plateau près de chez vous.",
-  keywords: ["ligues", "tournois", "compétition", "classement", "jeux de cartes à collectionner", "organized play"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.leagues");
+  return {
+    alternates: await pageAlternates("/leagues"),
+    title: t("title"),
+    description: t("description"),
+    keywords: ["ligues", "tournois", "compétition", "classement", "jeux de cartes à collectionner", "organized play"],
+  };
+}
 
 /**
  * Le titre et l'accroche ne dépendent de rien : ils restent dans la coquille.

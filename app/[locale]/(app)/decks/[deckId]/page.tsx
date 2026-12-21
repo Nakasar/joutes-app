@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { after, connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
 
   return {
+    alternates: await pageAlternates(`/decks/${deckId}`),
     title: deck.name,
     description: markdownToText(deck.description ?? "") || `Deck ${deck.name}`,
   };

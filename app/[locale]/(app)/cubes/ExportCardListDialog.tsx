@@ -99,7 +99,7 @@ export default function ExportCardListDialog({ title, getText, triggerLabel, fil
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <Textarea
+          <Textarea aria-label={t("export.trigger")}
             readOnly
             value={text}
             rows={14}

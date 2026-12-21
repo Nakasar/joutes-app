@@ -96,7 +96,7 @@ export default function QuizQuestionEditor({
       <div className="space-y-2">
         <Label>Type de réponse</Label>
         <Select value={question.type} onValueChange={(value) => changeType(value as QuizQuestionType)}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Type de réponse">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -115,11 +115,11 @@ export default function QuizQuestionEditor({
           <div className="space-y-2">
             {(question.options ?? []).map((option) => (
               <div key={option.id} className="flex items-center gap-2">
-                <Checkbox
+                <Checkbox aria-label="Bonne réponse"
                   checked={(question.correctOptionIds ?? []).includes(option.id)}
                   onCheckedChange={() => toggleCorrectOption(option.id)}
                 />
-                <Input
+                <Input aria-label="Texte de la réponse"
                   value={option.text}
                   onChange={(e) => updateOptionText(option.id, e.target.value)}
                   placeholder="Texte de la réponse"
@@ -141,7 +141,7 @@ export default function QuizQuestionEditor({
       {question.type === "text" && (
         <div className="space-y-2">
           <Label>Bonne réponse (texte)</Label>
-          <Input
+          <Input aria-label="Bonne réponse (texte)"
             value={question.correctText ?? ""}
             onChange={(e) => onChange({ ...question, correctText: e.target.value })}
             placeholder="Réponse attendue (comparaison insensible à la casse)"
@@ -152,7 +152,7 @@ export default function QuizQuestionEditor({
       {question.type === "number" && (
         <div className="space-y-2">
           <Label>Bonne réponse (nombre)</Label>
-          <Input
+          <Input aria-label="Bonne réponse (nombre)"
             type="number"
             value={question.correctNumber ?? ""}
             onChange={(e) =>

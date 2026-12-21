@@ -59,7 +59,7 @@ export default function LeaguesFilters({
       {/* Search input */}
       <div className="relative flex-1">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
+        <Input aria-label="Rechercher une ligue..."
           placeholder="Rechercher une ligue..."
           value={localSearch}
           onChange={(e) => setLocalSearch(e.target.value)}
@@ -70,7 +70,7 @@ export default function LeaguesFilters({
 
       {/* Format filter */}
       <Select value={filters.format} onValueChange={handleFormatChange}>
-        <SelectTrigger className="w-full sm:w-[180px]">
+        <SelectTrigger aria-label="Format" className="w-full sm:w-[180px]">
           <SelectValue placeholder="Format" />
         </SelectTrigger>
         <SelectContent>
@@ -82,7 +82,7 @@ export default function LeaguesFilters({
 
       {/* Status filter */}
       <Select value={filters.status} onValueChange={handleStatusChange}>
-        <SelectTrigger className="w-full sm:w-[180px]">
+        <SelectTrigger aria-label="Statut" className="w-full sm:w-[180px]">
           <SelectValue placeholder="Statut" />
         </SelectTrigger>
         <SelectContent>
@@ -95,7 +95,7 @@ export default function LeaguesFilters({
 
       {/* Game filter */}
       <Select value={filters.gameId} onValueChange={handleGameChange}>
-        <SelectTrigger className="w-full sm:w-[200px]">
+        <SelectTrigger aria-label="Jeu" className="w-full sm:w-[200px]">
           <SelectValue placeholder="Jeu" />
         </SelectTrigger>
         <SelectContent>

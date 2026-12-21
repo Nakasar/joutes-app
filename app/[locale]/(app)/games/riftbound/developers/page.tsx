@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { Link } from "@/i18n/navigation.ts";
 import { ArrowLeft, Bot, Code2, Globe2, MessageSquareMore, KeyRound } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("metadata.title"),
     description: t("metadata.description"),
     keywords: ["riftbound", "développeurs", "api", "mcp", "discord", "intégration"],
-    alternates: { canonical: "/games/riftbound/developers" },
+    alternates: await pageAlternates("/games/riftbound/developers"),
   };
 }
 

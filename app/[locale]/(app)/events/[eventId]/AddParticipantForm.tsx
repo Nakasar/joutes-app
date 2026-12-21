@@ -259,7 +259,7 @@ export default function AddParticipantForm({
                       onValueChange={(value) => handleStatusChange(participant, value as RegistrationStatus)}
                       disabled={isPending}
                     >
-                      <SelectTrigger className="w-[140px] h-8 text-xs">
+                      <SelectTrigger aria-label="Statut de l'inscription" className="w-[140px] h-8 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -352,7 +352,7 @@ export default function AddParticipantForm({
             {addType === "userTag" && (
               <div className="space-y-2">
                 <label className="text-sm font-medium">User Tag</label>
-                <Input
+                <Input aria-label="User Tag"
                   value={userTag}
                   onChange={(e) => setUserTag(e.target.value)}
                   placeholder="username#1234"
@@ -368,7 +368,7 @@ export default function AddParticipantForm({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Email</label>
-                  <Input
+                  <Input aria-label="Email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -378,7 +378,7 @@ export default function AddParticipantForm({
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Nom d&apos;utilisateur</label>
-                  <Input
+                  <Input aria-label="Nom d&apos;utilisateur"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Nom d&apos;utilisateur"
@@ -394,7 +394,7 @@ export default function AddParticipantForm({
             {addType === "guest" && (
               <div className="space-y-2">
                 <label className="text-sm font-medium">Nom d&apos;utilisateur</label>
-                <Input
+                <Input aria-label="Nom d&apos;utilisateur"
                   value={guestUsername}
                   onChange={(e) => setGuestUsername(e.target.value)}
                   placeholder="Nom d&apos;utilisateur"

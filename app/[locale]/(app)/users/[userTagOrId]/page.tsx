@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
@@ -58,6 +59,7 @@ export async function generateMetadata({ params }: { params: ProfileParams }): P
   const description = subject.user.description?.slice(0, 160) || t("description", { tag: subject.tag });
 
   return {
+    alternates: await pageAlternates(`/users/${encodeURIComponent(subject.tag)}`),
     title: subject.tag,
     description,
     ...ogImage(subject.user.showcase?.banner),

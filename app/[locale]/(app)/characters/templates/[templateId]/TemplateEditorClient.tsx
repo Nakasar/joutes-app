@@ -272,7 +272,7 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
           </div>
           {preview === "json" ? (
             <div className="space-y-2">
-              <textarea value={json} onChange={(event) => setJson(event.target.value)} spellCheck={false} className="min-h-[60vh] w-full rounded-lg border bg-card p-3 font-mono text-xs" />
+              <textarea aria-label="JSON" value={json} onChange={(event) => setJson(event.target.value)} spellCheck={false} className="min-h-[60vh] w-full rounded-lg border bg-card p-3 font-mono text-xs" />
               <Button
                 type="button"
                 size="sm"

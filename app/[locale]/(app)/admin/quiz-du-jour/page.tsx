@@ -148,7 +148,7 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
       <form className="flex flex-wrap items-center gap-2" action="/admin/quiz-du-jour">
         <input type="hidden" name="jeu" value={game.slug ?? game.id} />
         <input type="hidden" name="vue" value={view} />
-        <input
+        <input aria-label={view === "rulings" ? "Chercher dans les rulings" : "Chercher un titre ou une situation"}
           name="q"
           defaultValue={params.q}
           placeholder={view === "rulings" ? "Chercher dans les rulings" : "Chercher un titre ou une situation"}

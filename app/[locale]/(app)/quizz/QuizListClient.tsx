@@ -93,7 +93,7 @@ export default function QuizListClient({
             Jeu
           </Label>
           <Select value={gameId} onValueChange={handleGameChange}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Jeu">
               <SelectValue placeholder="Tous les jeux" />
             </SelectTrigger>
             <SelectContent>

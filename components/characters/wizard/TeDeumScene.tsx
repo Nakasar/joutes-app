@@ -996,7 +996,7 @@ function JobScene({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: S
         <h2 className="text-2xl" style={SERIF}>
           {s("jobTitle")}
         </h2>
-        <Input className="mt-2 border-white/25 bg-black/40" placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Input aria-label={t("search")} className="mt-2 border-white/25 bg-black/40" placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
           {open.map(({ job: name }) => {
             const item = DATA.jobs[name];

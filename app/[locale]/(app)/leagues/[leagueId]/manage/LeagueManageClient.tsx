@@ -1689,7 +1689,7 @@ export default function LeagueManageClient({
                     setPointsForm({ ...pointsForm, userId: value })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Participant">
                     <SelectValue placeholder="Sélectionner un participant" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1704,7 +1704,7 @@ export default function LeagueManageClient({
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Points</label>
-                <Input
+                <Input aria-label="Points"
                   type="number"
                   value={pointsForm.points}
                   onChange={(e) =>
@@ -1716,7 +1716,7 @@ export default function LeagueManageClient({
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Raison</label>
-                <Input
+                <Input aria-label="Raison"
                   value={pointsForm.reason}
                   onChange={(e) =>
                     setPointsForm({ ...pointsForm, reason: e.target.value })
@@ -1751,7 +1751,7 @@ export default function LeagueManageClient({
                       setFeatForm({ ...featForm, userId: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Participant">
                       <SelectValue placeholder="Sélectionner un participant" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1772,7 +1772,7 @@ export default function LeagueManageClient({
                       setFeatForm({ ...featForm, featId: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Haut fait">
                       <SelectValue placeholder="Sélectionner un haut fait" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1808,7 +1808,7 @@ export default function LeagueManageClient({
                   <label className="text-sm font-medium">
                     Points de participation
                   </label>
-                  <Input
+                  <Input aria-label="Points de participation"
                     type="number"
                     value={pointsRulesForm.participation}
                     onChange={(e) =>
@@ -1828,7 +1828,7 @@ export default function LeagueManageClient({
                   <label className="text-sm font-medium">
                     Points de victoire
                   </label>
-                  <Input
+                  <Input aria-label="Points de victoire"
                     type="number"
                     value={pointsRulesForm.victory}
                     onChange={(e) =>
@@ -1848,7 +1848,7 @@ export default function LeagueManageClient({
                   <label className="text-sm font-medium">
                     Points de défaite
                   </label>
-                  <Input
+                  <Input aria-label="Points de défaite"
                     type="number"
                     value={pointsRulesForm.defeat}
                     onChange={(e) =>
@@ -1867,7 +1867,7 @@ export default function LeagueManageClient({
                   <label className="text-sm font-medium">
                     Points de match nul
                   </label>
-                  <Input
+                  <Input aria-label="Points de match nul"
                     type="number"
                     value={pointsRulesForm.draw}
                     onChange={(e) =>
@@ -1901,7 +1901,7 @@ export default function LeagueManageClient({
                         <span className="w-24 text-sm text-muted-foreground">
                           {index === 0 ? "1re place" : `${index + 1}e place`}
                         </span>
-                        <Input
+                        <Input aria-label={`Points de la place ${index + 1}`}
                           type="number"
                           className="w-28"
                           value={points}
@@ -1940,7 +1940,7 @@ export default function LeagueManageClient({
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Rangs suivants</label>
-                  <Input
+                  <Input aria-label="Rangs suivants"
                     type="number"
                     className="w-28"
                     value={pointsRulesForm.rankPointsBeyond}
@@ -2006,7 +2006,7 @@ export default function LeagueManageClient({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Titre *</label>
-                      <Input
+                      <Input aria-label="Titre"
                         value={newFeat.title}
                         onChange={(e) =>
                           setNewFeat({ ...newFeat, title: e.target.value })
@@ -2016,7 +2016,7 @@ export default function LeagueManageClient({
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Points</label>
-                      <Input
+                      <Input aria-label="Points"
                         type="number"
                         value={newFeat.points}
                         onChange={(e) =>
@@ -2031,7 +2031,7 @@ export default function LeagueManageClient({
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Description</label>
-                    <Input
+                    <Input aria-label="Description"
                       value={newFeat.description || ""}
                       onChange={(e) =>
                         setNewFeat({ ...newFeat, description: e.target.value })
@@ -2044,7 +2044,7 @@ export default function LeagueManageClient({
                       <label className="text-sm font-medium">
                         Max par match <span className="text-muted-foreground">(optionnel)</span>
                       </label>
-                      <Input
+                      <Input aria-label="Max par match"
                         type="number"
                         value={newFeat.maxPerEvent || ""}
                         onChange={(e) =>
@@ -2063,7 +2063,7 @@ export default function LeagueManageClient({
                       <label className="text-sm font-medium">
                         Max par ligue <span className="text-muted-foreground">(optionnel)</span>
                       </label>
-                      <Input
+                      <Input aria-label="Max par ligue"
                         type="number"
                         value={newFeat.maxPerLeague || ""}
                         onChange={(e) =>
@@ -2122,7 +2122,7 @@ export default function LeagueManageClient({
                       setMatchForm({ ...matchForm, gameId: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Jeu">
                       <SelectValue placeholder="Sélectionner un jeu" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2263,7 +2263,7 @@ export default function LeagueManageClient({
                             <label className="text-xs text-muted-foreground">
                               Parties gagnées
                             </label>
-                            <Input
+                            <Input aria-label="Parties gagnées"
                               type="number"
                               min={0}
                               className="h-8 w-20"
@@ -2823,7 +2823,7 @@ export default function LeagueManageClient({
                       value={tournamentToAttach}
                       onValueChange={setTournamentToAttach}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Tournoi">
                         <SelectValue placeholder="Choisir un tournoi" />
                       </SelectTrigger>
                       <SelectContent>

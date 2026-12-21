@@ -212,7 +212,7 @@ export default function SellListDetailClient({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label={t("detail.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("detail.searchPlaceholder")}
@@ -242,7 +242,7 @@ export default function SellListDetailClient({
           )}
           {conditionsFacet.length > 0 && (
             <Select value={conditionFilter} onValueChange={setConditionFilter}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger aria-label={t("detail.allConditions")} className="w-[150px]">
                 <SelectValue placeholder={t("detail.allConditions")} />
               </SelectTrigger>
               <SelectContent>
@@ -256,7 +256,7 @@ export default function SellListDetailClient({
             </Select>
           )}
           <div className="flex items-center gap-1.5">
-            <Input
+            <Input aria-label={t("detail.priceMin")}
               type="number"
               min={0}
               step="0.01"
@@ -266,7 +266,7 @@ export default function SellListDetailClient({
               className="w-24"
             />
             <span className="text-muted-foreground">–</span>
-            <Input
+            <Input aria-label={t("detail.priceMax")}
               type="number"
               min={0}
               step="0.01"
@@ -516,7 +516,7 @@ function EditSellListItemDialog({
             <div className="w-[110px] space-y-1">
               <Label>{t("form.currency")}</Label>
               <Select value={currency} onValueChange={(v) => setCurrency(v as CurrencyCode)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label={t("form.currency")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

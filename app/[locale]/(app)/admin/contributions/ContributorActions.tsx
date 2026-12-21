@@ -79,7 +79,7 @@ export default function ContributorActions({
             <Input type="number" min={1} max={365} value={days} onChange={(event) => setDays(event.target.value)} className="w-20" />
             jours
           </label>
-          <Input placeholder="Motif (facultatif)" value={note} onChange={(event) => setNote(event.target.value)} />
+          <Input aria-label="Motif (facultatif)" placeholder="Motif (facultatif)" value={note} onChange={(event) => setNote(event.target.value)} />
           <Button
             variant="destructive"
             size="sm"

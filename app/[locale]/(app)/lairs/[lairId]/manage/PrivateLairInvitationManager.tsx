@@ -129,7 +129,7 @@ export default function PrivateLairInvitationManager({
 
         <div className="space-y-4">
           <div className="flex gap-2">
-            <Input
+            <Input aria-label="Lien d'invitation"
               value={getInvitationUrl()}
               readOnly
               className="font-mono text-sm"

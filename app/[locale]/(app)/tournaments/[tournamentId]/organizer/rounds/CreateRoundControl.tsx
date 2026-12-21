@@ -53,7 +53,7 @@ export function CreateRoundControl({
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-2">
         <Select value={phaseId} onValueChange={setPhaseId}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger aria-label={t("rounds.choosePhase")} className="w-[200px]">
             <SelectValue placeholder={t("rounds.choosePhase")} />
           </SelectTrigger>
           <SelectContent>

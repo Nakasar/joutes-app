@@ -421,7 +421,7 @@ export function PlayerSheet({
                 <Badge variant="outline">{t("playerSheet.decklistUnchecked")}</Badge>
               )}
             </div>
-            <Textarea
+            <Textarea aria-label={t("playerSheet.decklistPlaceholder")}
               value={decklistDraft}
               onChange={(e) => setDecklistDraft(e.target.value)}
               placeholder={t("playerSheet.decklistPlaceholder")}
@@ -546,7 +546,7 @@ export function PlayerSheet({
                     </button>
                   ))}
                 </div>
-                <Input
+                <Input aria-label={t("playerSheet.penaltyReasonPlaceholder")}
                   value={penaltyReason}
                   onChange={(e) => setPenaltyReason(e.target.value)}
                   placeholder={t("playerSheet.penaltyReasonPlaceholder")}
@@ -667,7 +667,7 @@ export function PlayerSheet({
               {t("playerSheet.notes", { count: notes.length })}
             </h2>
             <p className="mb-2.5 mt-0.5 text-xs text-muted-foreground">{t("playerSheet.notesHint")}</p>
-            <Textarea
+            <Textarea aria-label={t("playerSheet.notePlaceholder")}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               placeholder={t("playerSheet.notePlaceholder")}

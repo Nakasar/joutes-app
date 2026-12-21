@@ -167,18 +167,18 @@ export function FieldInspector({
           <p className="text-xs text-muted-foreground">{t("zones")}</p>
           {field.zones.map((zone, index) => (
             <div key={index} className="flex items-center gap-1">
-              <Input
+              <Input aria-label={t("zoneRange")}
                 value={zone.range ?? ""}
                 placeholder={t("zoneRange")}
                 onChange={(event) => set("zones", field.zones.map((item, at) => (at === index ? { ...item, range: event.target.value || undefined } : item)))}
                 className="h-8 w-16 text-xs"
               />
-              <Input
+              <Input aria-label={t("label")}
                 value={zone.label}
                 onChange={(event) => set("zones", field.zones.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.zones.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
                 className="h-8 min-w-0 flex-1"
               />
-              <Input
+              <Input aria-label={t("zoneMod")}
                 type="number"
                 value={zone.mod ?? ""}
                 placeholder={t("zoneMod")}
@@ -283,12 +283,12 @@ export function FieldInspector({
           )}
           {field.columns.map((column, index) => column.hidden ? null : (
             <div key={index} className="flex flex-wrap items-center gap-1">
-              <Input
+              <Input aria-label={t("label")}
                 value={column.label}
                 onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.columns.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
                 className="h-8 min-w-0 flex-1"
               />
-              <select
+              <select aria-label={t("newColumn")}
                 value={column.type}
                 onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number], multiline: undefined, suggest: undefined } : item)))}
                 className="h-8 rounded-md border bg-background px-1 text-xs"
@@ -373,19 +373,19 @@ export function FieldInspector({
           <p className="text-xs text-muted-foreground">{t("skillRows")}</p>
           {field.rows.map((row, index) => (
             <div key={index} className="flex flex-wrap items-center gap-1">
-              <Input
+              <Input aria-label={t("label")}
                 value={row.label}
                 onChange={(event) => set("rows", field.rows.map((item, at) => (at === index ? { ...item, label: event.target.value, key: keyFromLabel(event.target.value, field.rows.filter((_, other) => other !== index).map((other) => other.key)) } : item)))}
                 className="h-8 min-w-0 flex-1"
               />
-              <Input
+              <Input aria-label={t("skillStat")}
                 value={row.stat ?? ""}
                 placeholder={t("skillStat")}
                 onChange={(event) => set("rows", field.rows.map((item, at) => (at === index ? { ...item, stat: event.target.value || undefined } : item)))}
                 className="h-8 w-20 font-mono text-xs"
               />
               {field.mode === "percent" && (
-                <Input
+                <Input aria-label="%"
                   type="number"
                   value={row.base ?? ""}
                   placeholder="%"

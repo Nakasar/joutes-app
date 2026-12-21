@@ -109,7 +109,7 @@ export default function QuizImportDialog({ gameId, onImported }: Props) {
             quatorze lignes au lieu de grandir avec ce qu'on y colle, et se
             réduit sur un écran bas. C'est elle qui défile, pas la fenêtre.
           */}
-          <Textarea
+          <Textarea aria-label="Collez ici le texte à transformer en quizz…"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Collez ici le texte à transformer en quizz…"

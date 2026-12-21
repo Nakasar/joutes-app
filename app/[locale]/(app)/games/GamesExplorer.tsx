@@ -67,7 +67,7 @@ export default function GamesExplorer({ games }: GamesExplorerProps) {
 
           <div className="relative max-w-2xl mx-auto animate-fade-in animate-delay-200">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-            <Input
+            <Input aria-label={t("explorer.searchPlaceholder")}
               type="text"
               placeholder={t("explorer.searchPlaceholder")}
               value={searchQuery}

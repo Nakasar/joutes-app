@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
@@ -49,6 +50,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!resource) return { title: "Librairie" };
   const listed = resource.visibility === "public" && resource.status === "published";
   return {
+    alternates: await pageAlternates(`/library/${resourceId}`),
     title: resource.title,
     description: resource.summary ?? undefined,
     robots: listed ? undefined : { index: false },

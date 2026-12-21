@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { History } from "lucide-react";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await readGameBySlugOrId(gameSlugOrId);
   const t = await getTranslations("DailyQuiz");
   if (!game?.features?.quizz) return { title: t("title", { gameName: "" }) };
-  return { title: t("title", { gameName: game.name }), description: t("shareDescription", { gameName: game.name }) };
+  return { alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/quizz/du-jour`), title: t("title", { gameName: game.name }), description: t("shareDescription", { gameName: game.name }) };
 }
 
 /** Le quiz du jour d'un jeu : une situation de règles, la même pour tous, chaque jour à minuit (Paris). */

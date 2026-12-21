@@ -190,7 +190,7 @@ export default function GamesManager({ userGames, allGames, favoriteGameIds }: G
           </h3>
           <div className="flex gap-3">
             <Select value={selectedGame} onValueChange={setSelectedGame} disabled={isPending}>
-              <SelectTrigger className="flex-1">
+              <SelectTrigger aria-label="Ajouter un jeu" className="flex-1">
                 <SelectValue placeholder="Sélectionnez un jeu..." />
               </SelectTrigger>
               <SelectContent>

@@ -343,7 +343,7 @@ export function RoundHistoryBrowser({ tournamentId, canManage, syncKey }: Props)
       <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
         <span className="text-sm font-medium">{t("history.manageRounds")}</span>
         <Select value={createPhaseId} onValueChange={setCreatePhaseId}>
-          <SelectTrigger className="w-[220px]">
+          <SelectTrigger aria-label={t("history.manageRounds")} className="w-[220px]">
             <SelectValue placeholder={t("history.choosePhase")} />
           </SelectTrigger>
           <SelectContent>
@@ -566,7 +566,7 @@ export function RoundHistoryBrowser({ tournamentId, canManage, syncKey }: Props)
               </p>
             ) : (
               <>
-                <Input
+                <Input aria-label={t("history.searchPlayer")}
                   value={standingsSearch.query}
                   onChange={(e) => standingsSearch.setQuery(e.target.value)}
                   placeholder={t("history.searchPlayer")}

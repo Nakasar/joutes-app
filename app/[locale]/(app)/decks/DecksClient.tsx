@@ -163,7 +163,7 @@ export default function DecksClient({ initialData, games, currentUserId, initial
           />
         </div>
         <Select value={gameId} onValueChange={setGameId}>
-          <SelectTrigger className="h-10 w-52">
+          <SelectTrigger aria-label="Tous les jeux" className="h-10 w-52">
             <SelectValue placeholder="Tous les jeux" />
           </SelectTrigger>
           <SelectContent>

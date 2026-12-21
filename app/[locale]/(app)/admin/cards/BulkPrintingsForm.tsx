@@ -134,7 +134,7 @@ export default function BulkPrintingsForm({ gameId, gameName }: Props) {
         <div className="space-y-4 border-t p-6">
           <div>
             <label className="mb-1 block text-sm font-medium text-foreground">Identifiants des cartes</label>
-            <textarea
+            <textarea aria-label="Identifiants des cartes"
               value={cardIds}
               onChange={(e) => setCardIds(e.target.value)}
               rows={6}
@@ -154,7 +154,7 @@ export default function BulkPrintingsForm({ gameId, gameName }: Props) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-foreground">Nom de la variante</label>
-              <input
+              <input aria-label="Nom de la variante"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -169,7 +169,7 @@ export default function BulkPrintingsForm({ gameId, gameName }: Props) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-foreground">Image (facultatif)</label>
-              <input
+              <input aria-label="Image (facultatif)"
                 type="url"
                 value={image}
                 onChange={(e) => setImage(e.target.value)}

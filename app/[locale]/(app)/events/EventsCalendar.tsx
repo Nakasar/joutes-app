@@ -841,7 +841,7 @@ export default function EventsCalendar({
                     {/* Sélecteur de filtre par jeu */}
                     <div className="w-full sm:w-auto sm:min-w-[220px]">
                       <Select value={gameId} onValueChange={handleGameIdChange}>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger aria-label={t('filters.filterByGame')} className="w-full">
                           <SelectValue placeholder={t('filters.filterByGame')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -988,7 +988,7 @@ export default function EventsCalendar({
                           {t('filters.geolocCoordinates')}
                         </label>
                         <div className="flex gap-2">
-                          <Input
+                          <Input aria-label={t('filters.geolocCoordinates')}
                             type="text"
                             value={coordinates}
                             onChange={(e) => handleCoordinatesChange(e.target.value)}
@@ -1023,7 +1023,7 @@ export default function EventsCalendar({
                           {t('filters.geolocMaxDistance')}
                         </label>
                         <Select value={distance} onValueChange={setDistance}>
-                          <SelectTrigger>
+                          <SelectTrigger aria-label={t('filters.geolocMaxDistance')}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

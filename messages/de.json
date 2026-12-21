@@ -3756,7 +3756,9 @@
     "codeSent": "Ein Bestätigungscode wurde an <strong>{email}</strong> gesendet",
     "OTP": "Bestätigungscode",
     "verifyPending": "Wird überprüft...",
-    "verifyCode": "Code überprüfen"
+    "verifyCode": "Code überprüfen",
+    "sendError": "Der Code konnte nicht gesendet werden. Bitte versuche es erneut.",
+    "codeError": "Ungültiger Code. Bitte versuche es erneut."
   },
   "EventCreate": {
     "page": {
@@ -4844,7 +4846,8 @@
             "banner": "Bild",
             "bannerLabel": "16:9-Bild ablegen"
           }
-        }
+        },
+        "linkType": "Art des Links"
       },
       "backToLair": "Zurück zum Ort",
       "title": "{name} verwalten",
@@ -7066,7 +7069,8 @@
       "addHint": "Organisatoren haben alle Rechte am Turnier; Schiedsrichter können es nicht löschen und den Staff nicht verwalten. Der Benutzer muss bereits ein Konto haben.",
       "addError": "Fehler beim Hinzufügen zum Staff",
       "removeError": "Fehler beim Entfernen aus dem Staff",
-      "removeAria": "{name} aus dem Staff entfernen"
+      "removeAria": "{name} aus dem Staff entfernen",
+      "role": "Rolle"
     },
     "eventLink": {
       "title": "Turnier",
@@ -9637,6 +9641,15 @@
       "retry": "Erneut versuchen",
       "home": "Zur Startseite",
       "reference": "Referenz: {digest}"
+    },
+    "footer": {
+      "about": "Über uns",
+      "organizers": "Veranstalter",
+      "support": "Unterstützen",
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutz",
+      "developers": "Entwickler",
+      "tagline": "Ligen und Spieletreffs"
     }
   },
   "EventHighlights": {
@@ -11694,6 +11707,36 @@
       "pending": "Wird gelöscht…",
       "failed": "Die Löschung wurde nicht abgeschlossen. Versuche es gleich noch einmal.",
       "admin": "Dieses Konto gehört zum Administrationsteam: Entferne zuerst diese Rolle."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Ligen und Spieletreffs in deiner Nähe",
+      "description": "Ligen und Spieletreffs in deiner Nähe für Fans von Sammelkartenspielen und Brettspielen. Finde organisierte Events und lies Regeln und Rulings der Community."
+    },
+    "events": {
+      "title": "Events",
+      "description": "Finde und organisiere Sammelkarten- und Brettspiel-Events in deiner Nähe: Turniere, Organized Play und lokale Treffen."
+    },
+    "leagues": {
+      "title": "Ligen",
+      "description": "Entdecke Ligen und Turniere für Sammelkarten- und Brettspiele in deiner Nähe."
+    },
+    "news": {
+      "title": "Neuigkeiten",
+      "description": "Alle Neuigkeiten der Joutes-Community: Ankündigungen, Erweiterungen, Events und Updates zu den Spielen."
+    },
+    "library": {
+      "title": "Bibliothek",
+      "description": "Eigene Szenarien, Spielhilfen, Anleitungen, Karten und vorgefertigte Charaktere der Joutes-Community für Rollenspiele und Tabletop-Spiele."
+    },
+    "deckLibrary": {
+      "title": "Deck-Bibliothek",
+      "description": "Stöbere in den Decks der Community: Filtere nach Spiel, Format, Legende und Domänen und kopiere die Liste in deine Decks."
+    },
+    "games": {
+      "title": "Spiele",
+      "description": "Entdecke die Sammelkarten- und Brettspiele auf Joutes: Regeln, Karten, Rulings und Community."
     }
   }
 }

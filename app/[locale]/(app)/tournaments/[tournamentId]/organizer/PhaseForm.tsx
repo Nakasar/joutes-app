@@ -329,7 +329,7 @@ export function PhaseForm({
         <div className="space-y-2">
           <Label>{t("organizerPhases.typeLabel")}</Label>
           <Select value={type} onValueChange={(v) => setType(v as TournamentPhaseType)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("organizerPhases.typeLabel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -364,7 +364,7 @@ export function PhaseForm({
               value={resultMode}
               onValueChange={(v) => setResultMode(v as TournamentResultMode)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("organizerPhases.resultModeLabel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -381,7 +381,7 @@ export function PhaseForm({
               value={scoringMethod}
               onValueChange={(v) => setScoringMethod(v as TournamentScoringMethod)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("organizerPhases.scoringMethodLabel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -438,7 +438,7 @@ export function PhaseForm({
               value={seeding}
               onValueChange={(v) => setSeeding(v as TournamentEliminationSeeding)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("organizerPhases.eliminationSeedingLabel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -455,7 +455,7 @@ export function PhaseForm({
               value={bracketSeeding}
               onValueChange={(v) => setBracketSeeding(v as TournamentBracketSeeding)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("organizerPhases.bracketSeedingLabel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -485,7 +485,7 @@ export function PhaseForm({
               value={swissPairing}
               onValueChange={(v) => setSwissPairing(v as TournamentSwissPairing)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("organizerPhases.swissPairingLabel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -566,7 +566,7 @@ export function PhaseForm({
             <div className="space-y-2">
               <Label>{t("organizerPhases.pacingLabel")}</Label>
               <Select value={pacing} onValueChange={(v) => setPacing(v as TournamentPhasePacing)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label={t("organizerPhases.pacingLabel")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -597,7 +597,7 @@ export function PhaseForm({
                   value={deadlineResolution}
                   onValueChange={(v) => setDeadlineResolution(v as TournamentDeadlineResolution)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("organizerPhases.deadlineResolutionLabel")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -619,7 +619,7 @@ export function PhaseForm({
         <div className="space-y-2 border-t pt-4">
           <Label>{t("organizerPhases.statsPresetLabel")}</Label>
           <Select value={statsPresetKey} onValueChange={pickPreset}>
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("organizerPhases.statsPresetLabel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

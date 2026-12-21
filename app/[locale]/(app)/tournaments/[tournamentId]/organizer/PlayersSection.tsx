@@ -151,7 +151,7 @@ export function PlayersSection({
         })}
         actions={
           <>
-            <Input
+            <Input aria-label={t("organizerPlayers.searchPlaceholder")}
               value={playersSearch.query}
               onChange={(e) => playersSearch.setQuery(e.target.value)}
               placeholder={t("organizerPlayers.searchPlaceholder")}
@@ -180,7 +180,7 @@ export function PlayersSection({
 
       <div className="mb-4 space-y-1">
         <div className="flex gap-2">
-          <Input
+          <Input aria-label={t("organizerPlayers.addPlaceholder")}
             value={newPlayerIdentifier}
             onChange={(e) => setNewPlayerIdentifier(e.target.value)}
             onKeyDown={(e) => {

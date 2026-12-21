@@ -1,4 +1,5 @@
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getQuizzes } from "@/lib/db/quizzes.ts";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: GameQuizzPageProps): Promise<
   const description = t("metadata.description", { gameName: game.name });
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/quizz`),
     title,
     description,
     // Ce qu'on cherche avant de trouver un quizz : le jeu, et ce sur quoi on

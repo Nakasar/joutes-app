@@ -7,6 +7,8 @@ import { setRequestLocale } from "next-intl/server";
 
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/integrations" },
     title: "Documentation pour intégrations",
     description: "Intégration Discord, API REST et serveur MCP pour agents IA de la plateforme Joutes.",
     keywords: ["intégrations", "api", "discord bot", "mcp", "model context protocol", "développeurs", "documentation"],

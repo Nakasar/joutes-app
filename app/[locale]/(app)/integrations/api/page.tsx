@@ -7,6 +7,8 @@ import type {Metadata} from "next";
 
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/integrations/api" },
     title: "Documentation développeurs et API",
     description: "Intégrer Joutes dans vos propres applications avec notre API ouverte.",
     keywords: ["api", "développeurs", "intégration", "openapi", "données ouvertes"],

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type SitemapGame, gameSitemapUrls, gamesSitemapUrls } from "./sitemap";
+import { META_PAUSED } from "@/lib/meta/paused";
 
 /**
  * Tests des pages de jeu déclarées au sitemap. Ce qui compte ici tient en une
@@ -75,10 +76,10 @@ describe("gameSitemapUrls", () => {
     ]);
   });
 
-  it("annonce la méta sur son propre fanion, pas sur celui des decks", () => {
+  it("annonce la méta sur son propre fanion, et seulement si elle est ouverte", () => {
     assert.deepEqual(paths({ id: "1", slug: "riftbound", features: { meta: true } }), [
       "/games/riftbound",
-      "/games/riftbound/meta",
+      ...(META_PAUSED ? [] : ["/games/riftbound/meta"]),
     ]);
   });
 

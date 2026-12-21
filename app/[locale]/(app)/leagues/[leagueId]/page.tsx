@@ -1,4 +1,5 @@
 import { LeagueDetailSkeleton } from "./LeagueDetailSkeleton.tsx";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { Suspense } from "react";
 import { getLeagueById, isLeagueOrganizer, getLeagueRanking, getLeagueParticipant } from "@/lib/db/leagues.ts";
 import { getLairsByIds } from "@/lib/db/lairs.ts";
@@ -80,6 +81,7 @@ export async function generateMetadata({
   const description = markdownToText(league.description ?? "") || `Ligue ${FORMAT_LABELS[league.format]}`;
 
   return {
+    alternates: await pageAlternates(`/leagues/${leagueId}`),
     title,
     description,
   };

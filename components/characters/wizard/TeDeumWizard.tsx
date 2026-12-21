@@ -607,7 +607,7 @@ function JobStep({ draft, setDraft, result }: { draft: TeDeumDraft; setDraft: Se
         <h2 className="text-xl font-semibold">{t("heading")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t("intro")}</p>
       </div>
-      <Input placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <Input aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="grid gap-3 sm:grid-cols-2">
         {open.map(({ job: name }) => {
           const info = DATA.jobs[name];

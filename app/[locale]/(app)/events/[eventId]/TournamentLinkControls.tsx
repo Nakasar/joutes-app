@@ -213,7 +213,7 @@ export function TournamentLinkControls({
               onValueChange={setSelectedId}
               onOpenChange={(open) => open && loadMyTournaments()}
             >
-              <SelectTrigger className="w-full sm:w-64">
+              <SelectTrigger aria-label={t("eventLink.selectPlaceholder")} className="w-full sm:w-64">
                 <SelectValue placeholder={t("eventLink.selectPlaceholder")} />
               </SelectTrigger>
               <SelectContent>

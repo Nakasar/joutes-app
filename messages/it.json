@@ -3756,7 +3756,9 @@
     "codeSent": "Un codice di verifica è stato inviato a <strong>{email}</strong>",
     "OTP": "Codice di verifica",
     "verifyPending": "Verifica in corso...",
-    "verifyCode": "Verifica codice"
+    "verifyCode": "Verifica codice",
+    "sendError": "Impossibile inviare il codice. Riprova.",
+    "codeError": "Codice non valido. Riprova."
   },
   "EventCreate": {
     "page": {
@@ -4844,7 +4846,8 @@
             "banner": "Immagine",
             "bannerLabel": "trascina un'immagine 16:9"
           }
-        }
+        },
+        "linkType": "Tipo di link"
       },
       "backToLair": "Torna al luogo",
       "title": "Gestisci {name}",
@@ -7066,7 +7069,8 @@
       "addHint": "Gli organizzatori hanno tutti i diritti sul torneo; gli arbitri non possono eliminarlo né gestire lo staff. L'utente deve già avere un account.",
       "addError": "Errore durante l'aggiunta allo staff",
       "removeError": "Errore durante la rimozione dallo staff",
-      "removeAria": "Rimuovi {name} dallo staff"
+      "removeAria": "Rimuovi {name} dallo staff",
+      "role": "Ruolo"
     },
     "eventLink": {
       "title": "Torneo",
@@ -9637,6 +9641,15 @@
       "retry": "Riprova",
       "home": "Torna alla home",
       "reference": "Riferimento: {digest}"
+    },
+    "footer": {
+      "about": "Chi siamo",
+      "organizers": "Organizzatori",
+      "support": "Sostienici",
+      "terms": "Condizioni d'uso",
+      "privacy": "Privacy",
+      "developers": "Sviluppatori",
+      "tagline": "Leghe e incontri multigioco"
     }
   },
   "EventHighlights": {
@@ -11694,6 +11707,36 @@
       "pending": "Eliminazione in corso…",
       "failed": "L'eliminazione non è andata a buon fine. Riprova tra poco.",
       "admin": "Questo account fa parte del team di amministrazione: rimuovi prima quel ruolo."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Leghe e incontri multigioco vicino a te",
+      "description": "Leghe e incontri multigioco vicino a te per gli appassionati di giochi di carte collezionabili e giochi da tavolo. Trova eventi organizzati e consulta regole e ruling della community."
+    },
+    "events": {
+      "title": "Eventi",
+      "description": "Trova e organizza eventi di giochi di carte collezionabili e giochi da tavolo vicino a te: tornei, organized play e incontri locali."
+    },
+    "leagues": {
+      "title": "Leghe",
+      "description": "Scopri le leghe e i tornei di giochi di carte collezionabili e giochi da tavolo vicino a te."
+    },
+    "news": {
+      "title": "Notizie",
+      "description": "Tutte le notizie della community Joutes: annunci, espansioni, eventi e aggiornamenti dei giochi."
+    },
+    "library": {
+      "title": "Biblioteca",
+      "description": "Scenari originali, aiuti di gioco, guide, mappe e personaggi pregenerati condivisi dalla community Joutes, per giochi di ruolo e giochi di miniature."
+    },
+    "deckLibrary": {
+      "title": "Libreria di mazzi",
+      "description": "Sfoglia i mazzi pubblicati dalla community: filtra per gioco, formato, leggenda e domini, poi copia la lista nei tuoi mazzi."
+    },
+    "games": {
+      "title": "Giochi",
+      "description": "Esplora i giochi di carte collezionabili e i giochi da tavolo disponibili su Joutes: regole, carte, ruling e community."
     }
   }
 }

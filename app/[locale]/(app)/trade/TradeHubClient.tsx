@@ -121,7 +121,7 @@ export default function TradeHubClient({
         <h2 className="text-lg font-semibold tracking-tight">{t("join.title")}</h2>
         <p className="mb-3 text-sm text-muted-foreground">{t("join.description")}</p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
+          <Input aria-label={t("join.title")}
             value={code}
             onChange={(event) => setCode(event.target.value.toUpperCase())}
             placeholder={t("join.placeholder")}

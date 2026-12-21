@@ -126,7 +126,7 @@ export function DeckPanels({
         open={panels.notes}
         onToggleAction={() => toggle("notes")}
       >
-        <Textarea
+        <Textarea aria-label="Aide-mémoire, essais en cours, cartes à tester…"
           value={notes}
           onChange={(event) => onNotesChangeAction(event.target.value)}
           rows={5}

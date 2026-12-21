@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -31,6 +32,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const { collection } = await load((await params).collectionId, shareKeyFrom(await searchParams));
   if (!collection) return { title: "Collection" };
   return {
+    alternates: await pageAlternates(`/library/collections/${collection.id}`),
     title: collection.title,
     description: collection.description ? markdownToText(collection.description) : undefined,
     robots: collection.visibility === "public" ? undefined : { index: false },

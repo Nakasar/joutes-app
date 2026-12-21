@@ -6,6 +6,8 @@ import type {Metadata} from "next";
 
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/integrations/mcp" },
     title: "Documentation server MCP",
     description: "Un serveur MCP pour intégrer la plateforme Joutes avec vos agents IA.",
     keywords: ["mcp", "model context protocol", "agents ia", "intégration", "intelligence artificielle"],

@@ -85,7 +85,7 @@ export function DeckTextTab({
           <h3 className="text-sm font-semibold">Liste collée</h3>
           <span className="text-xs text-muted-foreground">Les en-têtes de section sont reconnus</span>
         </header>
-        <Textarea
+        <Textarea aria-label="Liste collée"
           value={value}
           onChange={(event) => onValueChangeAction(event.target.value)}
           rows={20}

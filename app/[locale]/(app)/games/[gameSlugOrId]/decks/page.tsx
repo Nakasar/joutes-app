@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -55,6 +56,7 @@ export async function generateMetadata({ params }: GameDecksPageProps): Promise<
   const description = t("metadata.description", { gameName: game.name });
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/decks`),
     title,
     description,
   };

@@ -111,7 +111,7 @@ export default function GameCubesClient({ gameSlug, cubes, canCreate }: Props) {
                 <div className="space-y-1">
                   <Label>{tCubes("form.visibility")}</Label>
                   <Select value={visibility} onValueChange={(value) => setVisibility(value as CubeVisibility)}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger aria-label={tCubes("form.visibility")} className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

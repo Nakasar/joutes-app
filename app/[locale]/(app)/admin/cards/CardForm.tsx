@@ -304,7 +304,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Code d&apos;extension</label>
-          <input
+          <input aria-label="Code d&apos;extension"
             type="text"
             required
             value={setCode}
@@ -315,7 +315,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
         </div>
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Numéro de collection</label>
-          <input
+          <input aria-label="Numéro de collection"
             type="text"
             required
             value={collectorNumber}
@@ -326,7 +326,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
         </div>
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Langue</label>
-          <input
+          <input aria-label="Langue"
             type="text"
             required
             value={lang}
@@ -339,7 +339,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
 
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">Identifiant de la carte</label>
-        <input
+        <input aria-label="Identifiant de la carte"
           type="text"
           required
           value={effectiveId}
@@ -377,7 +377,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
 
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">Nom</label>
-        <input
+        <input aria-label="Nom"
           type="text"
           required
           value={name}
@@ -389,14 +389,14 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">Image</label>
         <div className="space-y-2">
-          <input
+          <input aria-label="Image"
             type="url"
             value={image}
             onChange={(e) => setImage(e.target.value)}
             placeholder="https://…"
             className={inputClass}
           />
-          <input
+          <input aria-label="Envoyer une image"
             type="file"
             accept="image/*"
             disabled={uploading}
@@ -416,7 +416,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
 
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">Texte de la carte</label>
-        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
+        <textarea aria-label="Texte de la carte" rows={4} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
       </div>
 
       <div>
@@ -442,7 +442,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
           {printings.map((printing, index) => (
             <div key={index} className="rounded-lg border p-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <input aria-label="Nom de la variante (Promo Pack Nexus…)"
                   type="text"
                   value={printing.name}
                   placeholder="Nom de la variante (Promo Pack Nexus…)"
@@ -467,14 +467,14 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <input aria-label="Image de la variante (facultative)"
                   type="url"
                   value={printing.image ?? ""}
                   placeholder="Image de la variante (facultative)"
                   onChange={(e) => updatePrinting(index, { image: e.target.value })}
                   className={`${inputClass} flex-1 min-w-[14rem]`}
                 />
-                <input
+                <input aria-label="Envoyer une image de la variante"
                   type="file"
                   accept="image/*"
                   disabled={uploading}
@@ -486,14 +486,14 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <input aria-label="Extension du tirage (facultative)"
                   type="text"
                   value={printing.setCode ?? ""}
                   placeholder="Extension du tirage (facultative)"
                   onChange={(e) => updatePrinting(index, { setCode: e.target.value })}
                   className={`${inputClass} w-56`}
                 />
-                <input
+                <input aria-label="Numéro du tirage (facultatif)"
                   type="text"
                   value={printing.collectorNumber ?? ""}
                   placeholder="Numéro du tirage (facultatif)"
@@ -556,7 +556,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
                   </label>
                 ) : (
                   <>
-                    <input
+                    <input aria-label={field.key}
                       type={field.type === "number" ? "number" : "text"}
                       value={String(attributes[field.key] ?? "")}
                       list={field.suggestions ? `attribute-${field.key}` : undefined}
@@ -581,7 +581,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
         <div className="space-y-2">
           {customAttributes.map((attribute, index) => (
             <div key={index} className="flex flex-wrap items-center gap-2">
-              <input
+              <input aria-label="Nom de l'attribut"
                 type="text"
                 value={attribute.key}
                 placeholder="Nom de l'attribut"
@@ -592,7 +592,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
                 }
                 className={`${inputClass} w-48`}
               />
-              <select
+              <select aria-label="Type de l'attribut"
                 value={attribute.type}
                 onChange={(e) =>
                   setCustomAttributes((prev) =>
@@ -623,7 +623,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
                   Oui
                 </label>
               ) : (
-                <input
+                <input aria-label={attribute.type === "list" ? "Valeurs séparées par des virgules" : "Valeur"}
                   type={attribute.type === "number" ? "number" : "text"}
                   value={String(attribute.value)}
                   placeholder={attribute.type === "list" ? "Valeurs séparées par des virgules" : "Valeur"}

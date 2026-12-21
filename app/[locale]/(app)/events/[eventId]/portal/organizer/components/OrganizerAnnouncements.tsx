@@ -87,7 +87,7 @@ export default function OrganizerAnnouncements({
               </div>
               <div>
                 <label className="text-sm font-medium">Priorité</label>
-                <select
+                <select aria-label="Priorité"
                   className="w-full border rounded-md p-2"
                   value={announcementForm.priority}
                   onChange={(e) => setAnnouncementForm({ ...announcementForm, priority: e.target.value as "normal" | "important" | "urgent" })}

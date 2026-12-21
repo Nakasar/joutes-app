@@ -424,7 +424,7 @@ export function CreateTournamentWizard({
           stepRefs.current.name = node;
         }}
       >
-        <Input
+        <Input aria-label={t("new.namePlaceholder")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
@@ -458,7 +458,7 @@ export function CreateTournamentWizard({
         >
           <div className="relative mb-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <Input aria-label={t("wizard.game.searchPlaceholder")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("wizard.game.searchPlaceholder")}
@@ -504,7 +504,7 @@ export function CreateTournamentWizard({
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Input
+            <Input aria-label={t("wizard.game.customPlaceholder")}
               value={customGame}
               onChange={(e) => {
                 setCustomGame(e.target.value);

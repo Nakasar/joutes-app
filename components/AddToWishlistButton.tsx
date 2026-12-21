@@ -412,7 +412,7 @@ export default function AddToWishlistButton({
                 ))}
                 <CommandGroup>
                   <div className="flex items-center gap-1.5 p-1.5">
-                    <Input
+                    <Input aria-label={t("addToWishlist.newPlaceholder")}
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder={t("addToWishlist.newPlaceholder")}

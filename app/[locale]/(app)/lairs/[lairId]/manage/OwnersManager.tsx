@@ -98,7 +98,7 @@ export default function OwnersManager({
 
       {/* Formulaire d'ajout */}
       <form onSubmit={handleAddOwner} className="flex gap-2">
-        <Input
+        <Input aria-label={t("emailPlaceholder")}
           type="email"
           placeholder={t("emailPlaceholder")}
           value={email}

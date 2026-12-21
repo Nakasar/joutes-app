@@ -140,7 +140,7 @@ export default function DrawSettingsDialog({ cubeId, config, attributeOptions }:
           <div className="space-y-1">
             <Label>{t("draw.mode")}</Label>
             <Select value={mode} onValueChange={(value) => setMode(value as CubeDrawMode)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label={t("draw.mode")} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

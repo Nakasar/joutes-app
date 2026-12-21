@@ -203,7 +203,7 @@ export default function QuizCoverPicker({
 
       {gameSlug ? (
         <div className="space-y-2">
-          <Input
+          <Input aria-label="… ou chercher une carte par son nom"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

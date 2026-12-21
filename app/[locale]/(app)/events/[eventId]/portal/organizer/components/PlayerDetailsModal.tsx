@@ -307,7 +307,7 @@ export default function PlayerDetailsModal({
                 </Alert>
               )}
 
-              <Textarea
+              <Textarea aria-label="Ajoutez des notes sur ce joueur..."
                 value={notes}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNotes(e.target.value)}
                 placeholder="Ajoutez des notes sur ce joueur..."

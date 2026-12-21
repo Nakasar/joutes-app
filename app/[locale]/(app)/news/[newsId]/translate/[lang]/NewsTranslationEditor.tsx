@@ -185,7 +185,7 @@ export default function NewsTranslationEditor({
             qu'on traduit, crochets de cartes et syntaxe compris, et c'est en le
             voyant tel quel qu'on les reporte.
           */}
-          <Textarea
+          <Textarea aria-label={`Contenu — ${localeLabels[originalLang]}`}
             value={original.content}
             readOnly
             rows={20}

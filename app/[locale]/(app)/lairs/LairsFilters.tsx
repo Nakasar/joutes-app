@@ -146,7 +146,7 @@ export default function LairsFilters({
         {/* Search by name */}
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+          <Input aria-label={t("filters.searchPlaceholder")}
             type="text"
             placeholder={t("filters.searchPlaceholder")}
             value={localSearch}
@@ -159,7 +159,7 @@ export default function LairsFilters({
         {/* Filter by game */}
         <div className="w-full sm:w-64">
           <Select value={filters.gameId} onValueChange={handleGameChange} disabled={isLoading}>
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("filters.gamePlaceholder")}>
               <SelectValue placeholder={t("filters.gamePlaceholder")} />
             </SelectTrigger>
             <SelectContent>
@@ -218,7 +218,7 @@ export default function LairsFilters({
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground whitespace-nowrap">{t("filters.radius")}</span>
             <Select value={distance} onValueChange={handleDistanceChange} disabled={isLoading}>
-              <SelectTrigger className="w-24">
+              <SelectTrigger aria-label={t("filters.radius")} className="w-24">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -241,7 +241,7 @@ export default function LairsFilters({
       {/* Manual coordinates input */}
       {showManualCoords && (
         <div className="flex flex-col sm:flex-row gap-2 p-4 bg-muted rounded-lg">
-          <Input
+          <Input aria-label={t("filters.manualLatPlaceholder")}
             type="number"
             step="any"
             placeholder={t("filters.manualLatPlaceholder")}
@@ -249,7 +249,7 @@ export default function LairsFilters({
             onChange={(e) => setManualCoords({ ...manualCoords, lat: e.target.value })}
             className="flex-1"
           />
-          <Input
+          <Input aria-label={t("filters.manualLngPlaceholder")}
             type="number"
             step="any"
             placeholder={t("filters.manualLngPlaceholder")}

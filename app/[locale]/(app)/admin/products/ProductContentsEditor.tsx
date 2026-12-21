@@ -185,7 +185,7 @@ export default function ProductContentsEditor({
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
+        <input aria-label="Rechercher une figurine à ajouter…"
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

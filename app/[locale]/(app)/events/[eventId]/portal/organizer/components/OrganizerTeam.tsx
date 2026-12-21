@@ -141,7 +141,7 @@ export default function OrganizerTeam({ eventId, initialStaff, isCreator }: Orga
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-3">
-              <Input
+              <Input aria-label="Tag (Pseudo#1234) ou email"
                 placeholder="Tag (Pseudo#1234) ou email"
                 value={userIdentifier}
                 onChange={(e) => setUserIdentifier(e.target.value)}
@@ -158,7 +158,7 @@ export default function OrganizerTeam({ eventId, initialStaff, isCreator }: Orga
                 value={role}
                 onValueChange={(value) => setRole(value as "organizer" | "judge")}
               >
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger aria-label="Rôle" className="w-[180px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -248,7 +248,7 @@ export default function OrganizerTeam({ eventId, initialStaff, isCreator }: Orga
                             handleUpdateRole(member.userId, value as "organizer" | "judge")
                           }
                         >
-                          <SelectTrigger className="w-[160px]">
+                          <SelectTrigger aria-label="Rôle" className="w-[160px]">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

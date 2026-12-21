@@ -103,7 +103,7 @@ function WishlistFormFields({
       <div className="space-y-1">
         <Label>{t("form.visibility")}</Label>
         <Select value={visibility} onValueChange={(v) => setVisibility(v as WishlistVisibility)}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={t("form.visibility")} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

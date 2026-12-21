@@ -189,7 +189,7 @@ export default function NewsListClient({ games, tags, userId, canWrite }: NewsLi
               value={filters.gameId}
               onValueChange={(v) => handleFilterChange("gameId", v)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Jeu">
                 <SelectValue placeholder="Tous les jeux" />
               </SelectTrigger>
               <SelectContent>
@@ -212,7 +212,7 @@ export default function NewsListClient({ games, tags, userId, canWrite }: NewsLi
               value={filters.tag}
               onValueChange={(v) => handleFilterChange("tag", v)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Tag">
                 <SelectValue placeholder="Tous les tags" />
               </SelectTrigger>
               <SelectContent>
@@ -231,7 +231,7 @@ export default function NewsListClient({ games, tags, userId, canWrite }: NewsLi
               <Calendar className="size-3.5" aria-hidden />
               Depuis le
             </Label>
-            <Input
+            <Input aria-label="Depuis le"
               type="date"
               value={filters.dateFrom}
               onChange={(e) => handleFilterChange("dateFrom", e.target.value)}
@@ -243,7 +243,7 @@ export default function NewsListClient({ games, tags, userId, canWrite }: NewsLi
               <Calendar className="size-3.5" aria-hidden />
               Jusqu&apos;au
             </Label>
-            <Input
+            <Input aria-label="Jusqu&apos;au"
               type="date"
               value={filters.dateTo}
               onChange={(e) => handleFilterChange("dateTo", e.target.value)}

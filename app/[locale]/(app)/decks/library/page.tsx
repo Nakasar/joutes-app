@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { Metadata } from "next";
 import { Library, Plus } from "lucide-react";
@@ -16,12 +18,15 @@ import { DeckLibraryClient } from "@/components/decks/DeckLibraryClient.tsx";
 import { LibraryTabs } from "@/components/library/LibraryTabs.tsx";
 import { FeaturedDecks } from "./FeaturedDecks.tsx";
 
-export const metadata: Metadata = {
-  title: "Librairie de decks",
-  description:
-    "Parcourez les decks publiés par la communauté : filtrez par jeu, format, légende et domaines, puis copiez la liste dans vos decks.",
-  keywords: ["decks", "librairie", "listes publiées", "jeux de cartes à collectionner", "archétypes"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.deckLibrary");
+  return {
+    alternates: await pageAlternates("/decks/library"),
+    title: t("title"),
+    description: t("description"),
+    keywords: ["decks", "librairie", "listes publiées", "jeux de cartes à collectionner", "archétypes"],
+  };
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

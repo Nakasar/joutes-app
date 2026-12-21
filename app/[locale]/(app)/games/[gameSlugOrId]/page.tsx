@@ -477,7 +477,7 @@ async function GameHero({ params }: GameDetailPageProps) {
                   </span>
                   <a
                     href="#outils"
-                    className="font-mono text-[11px] text-[var(--game-accent-text)] hover:underline"
+                    className="inline-flex min-h-6 items-center font-mono text-[11px] text-[var(--game-accent-text)] hover:underline"
                   >
                     {t("detail.quickDock.allTools")}
                   </a>

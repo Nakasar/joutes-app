@@ -443,7 +443,7 @@ export function GameTournamentDefaultsForm({
             là.
           </p>
         </div>
-        <textarea
+        <textarea aria-label="Scénarios disponibles"
           rows={8}
           value={scenariosText}
           onChange={(e) => setScenariosText(e.target.value)}

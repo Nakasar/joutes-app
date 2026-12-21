@@ -143,7 +143,7 @@ export default function ImportPackDialog({ cubeId, packId, onImported }: Props) 
           <div className="space-y-1">
             <Label>{t("import.mode")}</Label>
             <Select value={mode} onValueChange={(value) => setMode(value as ImportMode)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label={t("import.mode")} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

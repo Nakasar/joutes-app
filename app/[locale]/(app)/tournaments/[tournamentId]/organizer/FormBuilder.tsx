@@ -355,7 +355,7 @@ export function FormBuilder({
                 <div className="mt-1 flex flex-col gap-1.5">
                   {field.options.map((option, optionIndex) => (
                     <div key={optionIndex} className="flex items-center gap-1.5">
-                      <Input
+                      <Input aria-label={`${t("form.fieldOptions")} ${optionIndex + 1}`}
                         value={option}
                         onChange={(e) =>
                           patchField(index, {
@@ -419,7 +419,7 @@ export function FormBuilder({
 
       <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed p-3">
         <Select value={newType} onValueChange={(value) => setNewType(value as TournamentFormFieldType)}>
-          <SelectTrigger className="w-56">
+          <SelectTrigger aria-label={t("form.addField")} className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

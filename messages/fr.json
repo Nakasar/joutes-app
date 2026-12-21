@@ -3756,7 +3756,9 @@
     "codeSent": "Un code de vérification a été envoyé à <strong>{email}</strong>",
     "OTP": "Code de vérification",
     "verifyPending": "Vérification…",
-    "verifyCode": "Valider le code"
+    "verifyCode": "Valider le code",
+    "sendError": "Erreur lors de l'envoi du code. Veuillez réessayer.",
+    "codeError": "Code invalide. Veuillez réessayer."
   },
   "EventCreate": {
     "page": {
@@ -4850,7 +4852,8 @@
             "banner": "Visuel",
             "bannerLabel": "déposer un visuel 16:9"
           }
-        }
+        },
+        "linkType": "Type de lien"
       },
       "backToLair": "Retour au lieu",
       "title": "Gérer {name}",
@@ -7072,7 +7075,8 @@
       "addHint": "Les organisateurs ont tous les droits sur le tournoi ; les arbitres ne peuvent pas le supprimer ni gérer le staff. L'utilisateur doit déjà avoir un compte.",
       "addError": "Erreur lors de l'ajout au staff",
       "removeError": "Erreur lors du retrait du staff",
-      "removeAria": "Retirer {name} du staff"
+      "removeAria": "Retirer {name} du staff",
+      "role": "Rôle"
     },
     "eventLink": {
       "title": "Tournoi",
@@ -9643,6 +9647,15 @@
       "retry": "Réessayer",
       "home": "Retour à l'accueil",
       "reference": "Référence : {digest}"
+    },
+    "footer": {
+      "about": "À propos",
+      "organizers": "Organisateurs",
+      "support": "Soutenir",
+      "terms": "CGU",
+      "privacy": "Confidentialité",
+      "developers": "Développeurs",
+      "tagline": "Ligues et rencontres multi-jeux"
     }
   },
   "EventHighlights": {
@@ -11700,6 +11713,36 @@
       "pending": "Suppression en cours…",
       "failed": "La suppression n'est pas allée au bout. Réessayez dans un instant.",
       "admin": "Ce compte fait partie de l'équipe d'administration : retirez-lui d'abord ce rôle."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Ligues et rencontres multi-jeux à proximité",
+      "description": "Ligues et rencontres multi-jeux à proximité pour les passionnés de jeux de cartes à collectionner et de jeux de société. Trouvez des événements organisés et consultez les règles et rulings communautaires."
+    },
+    "events": {
+      "title": "Événements",
+      "description": "Trouvez et organisez des évènements de jeux de cartes à collectionner et jeux de plateau près de chez vous : tournois, organized play et rencontres locales."
+    },
+    "leagues": {
+      "title": "Ligues",
+      "description": "Découvrez les ligues et tournois de jeux de cartes à collectionner et de jeux de plateau près de chez vous."
+    },
+    "news": {
+      "title": "Actualités",
+      "description": "Toutes les actualités de la communauté Joutes : annonces, extensions, événements et mises à jour des jeux."
+    },
+    "library": {
+      "title": "Librairie",
+      "description": "Scénarios maison, aides de jeu, guides, plans et prétirés partagés par la communauté Joutes, pour le jeu de rôle et les jeux de figurines."
+    },
+    "deckLibrary": {
+      "title": "Librairie de decks",
+      "description": "Parcourez les decks publiés par la communauté : filtrez par jeu, format, légende et domaines, puis copiez la liste dans vos decks."
+    },
+    "games": {
+      "title": "Jeux",
+      "description": "Explorez les jeux de cartes à collectionner et jeux de plateau disponibles sur Joutes : règles, cartes, rulings et communauté."
     }
   }
 }

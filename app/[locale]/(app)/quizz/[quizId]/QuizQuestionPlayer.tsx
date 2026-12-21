@@ -129,7 +129,7 @@ export default function QuizQuestionPlayer({
       )}
 
       {question.type === "text" && (
-        <Input
+        <Input aria-label="Votre réponse"
           value={typeof answer === "string" ? answer : ""}
           onChange={(e) => onAnswerChange(e.target.value)}
           placeholder="Votre réponse"
@@ -138,7 +138,7 @@ export default function QuizQuestionPlayer({
       )}
 
       {question.type === "number" && (
-        <Input
+        <Input aria-label="Votre réponse"
           type="number"
           value={typeof answer === "number" ? answer : ""}
           onChange={(e) => onAnswerChange(e.target.value === "" ? undefined : Number(e.target.value))}

@@ -804,7 +804,7 @@ export function CardsComponent({ gameSlug, defaultLanguage }: { gameSlug: string
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <Link2 className="h-3.5 w-3.5" />
             {linkCopied ? t("cards.search.linkCopied") : t("cards.search.copyLink")}

@@ -210,7 +210,7 @@ export default function BoostersList({
                 <div className="space-y-1.5">
                   <Label>{t("boosters.type")}</Label>
                   <Select value={type} onValueChange={setType}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger aria-label={t("boosters.type")} className="w-full">
                       <SelectValue placeholder={t("boosters.typePlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -225,7 +225,7 @@ export default function BoostersList({
                 <div className="space-y-1.5">
                   <Label>{t("boosters.language")}</Label>
                   <Select value={lang} onValueChange={setLang}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger aria-label={t("boosters.language")} className="w-full">
                       <SelectValue placeholder={t("boosters.languagePlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>

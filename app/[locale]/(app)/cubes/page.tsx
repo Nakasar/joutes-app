@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { CollectionSkeleton } from "@/components/CollectionSkeleton.tsx";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -13,6 +14,7 @@ import CubesClient from "./CubesClient.tsx";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Cubes");
   return {
+    alternates: await pageAlternates("/cubes"),
     title: t("metadata.title"),
     description: t("metadata.description"),
   };

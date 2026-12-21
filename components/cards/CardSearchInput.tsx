@@ -104,7 +104,7 @@ export function CardSearchInput({
       <Input
         ref={inputRef}
         type="text"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? placeholder ?? t("cards.search.placeholder")}
         placeholder={placeholder ?? t("cards.search.placeholder")}
         value={value}
         onChange={(e) => {

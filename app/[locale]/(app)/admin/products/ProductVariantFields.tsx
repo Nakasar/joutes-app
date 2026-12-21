@@ -116,7 +116,7 @@ export default function ProductVariantFields({
             ) : (
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
+                <input aria-label="Livre de base, ESOR202FR…"
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -152,7 +152,7 @@ export default function ProductVariantFields({
 
         <div>
           <label className="mb-1 block text-sm text-foreground">Variante</label>
-          <input
+          <input aria-label="Variante"
             type="text"
             list="product-variant-suggestions"
             value={variant}

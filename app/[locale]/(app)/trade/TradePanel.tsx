@@ -682,7 +682,7 @@ export default function TradePanel({
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+              <Input aria-label={t("panel.searchPlaceholder")}
                 value={query}
                 onChange={(event) => updateQuery(event.target.value)}
                 placeholder={t("panel.searchPlaceholder")}
@@ -691,7 +691,7 @@ export default function TradePanel({
             </div>
             {games.length > 0 ? (
               <Select value={gameId} onValueChange={updateGame}>
-                <SelectTrigger className="sm:w-[170px]">
+                <SelectTrigger aria-label={t("panel.allGames")} className="sm:w-[170px]">
                   <SelectValue placeholder={t("panel.allGames")} />
                 </SelectTrigger>
                 <SelectContent>

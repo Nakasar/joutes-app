@@ -121,7 +121,7 @@ export function UnlockAchievementButton({
           )}
 
           <Select value={selectedAchievementId} onValueChange={setSelectedAchievementId}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Sélectionnez un succès">
               <SelectValue placeholder="Sélectionnez un succès" />
             </SelectTrigger>
             <SelectContent>

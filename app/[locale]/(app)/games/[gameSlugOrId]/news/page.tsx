@@ -1,4 +1,5 @@
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getNews } from "@/lib/db/news.ts";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -55,6 +56,7 @@ export async function generateMetadata({ params }: GameNewsPageProps): Promise<M
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/news`),
     title: t("metadata.title", { gameName: game.name }),
     description: t("metadata.description", { gameName: game.name }),
   };

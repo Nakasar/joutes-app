@@ -280,7 +280,7 @@ function GuideSectionEditor({
 }) {
   return (
     <div className="flex flex-col gap-2 border-t pt-3.5 first:border-t-0 first:pt-0">
-      <Input
+      <Input aria-label="Titre de la section"
         value={draft.title}
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
         placeholder="Titre de la section"
@@ -373,7 +373,7 @@ export function MatchupsSection({
         <div className="flex flex-col gap-2">
           {draft.map((matchup, index) => (
             <div key={index} className="flex flex-wrap items-center gap-2">
-              <Input
+              <Input aria-label="Archétype adverse"
                 value={matchup.name}
                 onChange={(event) => {
                   const next = [...draft];
@@ -394,7 +394,7 @@ export function MatchupsSection({
                 }}
                 disabled={saving}
               >
-                <SelectTrigger className="w-40">
+                <SelectTrigger aria-label="Appréciation du matchup" className="w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

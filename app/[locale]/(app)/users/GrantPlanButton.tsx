@@ -116,7 +116,7 @@ export default function GrantPlanButton({
           <div className="space-y-2">
             <p className="text-sm font-medium">Palier à offrir</p>
             <Select value={plan} onValueChange={(value) => setPlan(value as SubscriptionPlanKey)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Palier à offrir">
                 <SelectValue placeholder="Choisir un palier" />
               </SelectTrigger>
               <SelectContent>
@@ -137,7 +137,7 @@ export default function GrantPlanButton({
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Motif</p>
-            <Input
+            <Input aria-label="Motif"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Boutique partenaire, bêta-testeur…"

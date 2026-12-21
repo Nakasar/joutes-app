@@ -1,12 +1,18 @@
 import { readAllGames } from "@/lib/db/games-cached.ts";
+import { getTranslations } from "next-intl/server";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import GamesExplorer from "./GamesExplorer.tsx";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Jeux",
-  description: "Explorez les jeux de cartes à collectionner et jeux de plateau disponibles sur Joutes : règles, cartes, rulings et communauté.",
-  keywords: ["jeux de cartes à collectionner", "tcg", "jeux de plateau", "règles du jeu", "rulings", "riftbound", "lorcana", "altered"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.games");
+  return {
+    alternates: await pageAlternates("/games"),
+    title: t("title"),
+    description: t("description"),
+    keywords: ["jeux de cartes à collectionner", "tcg", "jeux de plateau", "règles du jeu", "rulings", "riftbound", "lorcana", "altered"],
+  };
+}
 
 /**
  * Le catalogue ne dépend ni de la session ni de l'URL : lu en cache, il prérend

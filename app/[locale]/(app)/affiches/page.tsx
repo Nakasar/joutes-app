@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { cache, Suspense } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -22,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Posters");
 
   return {
+    alternates: await pageAlternates("/affiches"),
     title: t("metadata.title"),
     description: t("metadata.description"),
   };

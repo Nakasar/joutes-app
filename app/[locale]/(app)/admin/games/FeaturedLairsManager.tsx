@@ -122,7 +122,7 @@ export function FeaturedLairsManager({ game }: { game: Game }) {
             )}
 
             <div className="space-y-4">
-              <input
+              <input aria-label="Rechercher un lieu..."
                 type="text"
                 placeholder="Rechercher un lieu..."
                 value={search}
@@ -150,7 +150,7 @@ export function FeaturedLairsManager({ game }: { game: Game }) {
                           : "bg-card border-border hover:border-input"
                       }`}
                     >
-                      <input
+                      <input aria-label={lair.name}
                         type="checkbox"
                         checked={selectedLairs.includes(lair.id)}
                         onChange={() => {}}

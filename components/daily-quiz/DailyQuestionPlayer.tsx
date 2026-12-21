@@ -392,7 +392,7 @@ function PartPlayer({
 
       {(part.type === "number" || part.type === "text") && (
         <div className="flex flex-wrap items-center gap-3">
-          <Input
+          <Input aria-label={part.type === "number" ? t("numberPlaceholder") : t("textPlaceholder")}
             className="w-48"
             inputMode={part.type === "number" ? "decimal" : undefined}
             disabled={locked}
@@ -515,8 +515,8 @@ function ContestDialog({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
-          <Textarea rows={5} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("reasonPlaceholder")} maxLength={2000} />
-          <Input value={proposed} onChange={(event) => setProposed(event.target.value)} placeholder={t("proposedPlaceholder")} maxLength={500} />
+          <Textarea aria-label={t("reasonPlaceholder")} rows={5} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("reasonPlaceholder")} maxLength={2000} />
+          <Input aria-label={t("proposedPlaceholder")} value={proposed} onChange={(event) => setProposed(event.target.value)} placeholder={t("proposedPlaceholder")} maxLength={500} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

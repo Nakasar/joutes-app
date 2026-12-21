@@ -1,4 +1,5 @@
 import {CardsComponent} from "@/app/[locale]/(app)/games/[gameSlugOrId]/cards/components.tsx";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import {Metadata} from "next";
 import {readGameBySlugOrId} from "@/lib/db/games-cached.ts";
 import {notFound} from "next/navigation";
@@ -30,6 +31,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/cards`),
     title: t("cards.metadata.title", { gameName: game.name }),
     description: t("cards.metadata.description", { gameName: game.name }),
   };

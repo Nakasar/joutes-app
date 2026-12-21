@@ -723,7 +723,7 @@ export default function GameMatchDetails({
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 pt-4">
-                        <Input
+                        <Input aria-label="Nom de l&apos;invité"
                           type="text"
                           placeholder="Nom de l&apos;invité"
                           maxLength={MAX_GUEST_NAME_LENGTH}
@@ -774,7 +774,7 @@ export default function GameMatchDetails({
                       </DialogHeader>
                       <div className="space-y-4 pt-4">
                         <div className="space-y-2">
-                          <Input
+                          <Input aria-label="Tag du joueur"
                             type="text"
                             placeholder="username#1234"
                             value={newPlayerTag}
