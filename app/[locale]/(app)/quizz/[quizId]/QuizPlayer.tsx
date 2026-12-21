@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Quiz, QuizQuestion } from "@/lib/types/Quiz.ts";
+import { Quiz } from "@/lib/types/Quiz.ts";
 import type { CardNameMatch } from "@/lib/db/cards.ts";
-import { Gamepad2 } from "lucide-react";
+import { CheckCircle2, Gamepad2, ListChecks, Trophy } from "lucide-react";
 import AnnotatedMarkdown from "@/components/AnnotatedMarkdown.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import LanguagePicker from "@/components/LanguagePicker.tsx";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { availableQuizLangs, isTranslationStale, localizeQuiz } from "@/lib/quizzes/translate.ts";
 import { isCorrect, questionsValidatedBy, toAnswerPayload } from "@/lib/quizzes/grade.ts";
 import type { Locale } from "@/i18n/config.ts";
+import { cn } from "@/lib/utils.ts";
 import QuizQuestionPlayer, { type QuizAnswerValue } from "./QuizQuestionPlayer.tsx";
 
 /** Score d'une section, tel qu'affiché à côté de son bouton de validation. */
@@ -47,6 +48,11 @@ export default function QuizPlayer({
   const blocks = localized.blocks;
   const translation = quiz.translations?.find((tr) => tr.lang === selectedLang);
   const isStale = !!translation && isTranslationStale(translation, quiz.updatedAt);
+
+  const totalQuestions = useMemo(
+    () => blocks.reduce((sum, block) => (block.type === "form" ? sum + block.questions.length : sum), 0),
+    [blocks],
+  );
 
   const [answers, setAnswers] = useState<Record<string, QuizAnswerValue>>({});
   const [results, setResults] = useState<Record<string, boolean>>({});
@@ -92,82 +98,121 @@ export default function QuizPlayer({
     }
   };
 
+  let runningQuestionIndex = 0;
+
   return (
     <div className="space-y-6">
-      <header className="space-y-4">
-        <h1 className="text-4xl font-bold tracking-tight">{localized.title}</h1>
-        {gameName && (
-          <Badge variant="secondary" className="gap-1">
-            <Gamepad2 className="h-3 w-3" />
-            {gameName}
-          </Badge>
-        )}
-      </header>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {gameName && (
+              <Badge variant="secondary" className="gap-1.5 border border-primary/20 bg-primary/10 text-primary">
+                <Gamepad2 className="size-3.5" aria-hidden />
+                {gameName}
+              </Badge>
+            )}
+            {totalQuestions > 0 && (
+              <Badge variant="outline" className="gap-1.5 text-muted-foreground">
+                <ListChecks className="size-3.5" aria-hidden />
+                {totalQuestions} {totalQuestions > 1 ? "questions" : "question"}
+              </Badge>
+            )}
+          </div>
 
-      {availableLangs.length > 1 && (
-        <div className="flex items-center justify-end">
-          <LanguagePicker
-            availableLangs={availableLangs}
-            originalLang={quiz.originalLang}
-            value={selectedLang}
-            onChange={setSelectedLang}
-            originalLabel="VO"
-            ariaLabel="Langue du quizz"
-          />
+          {availableLangs.length > 1 && (
+            <LanguagePicker
+              availableLangs={availableLangs}
+              originalLang={quiz.originalLang}
+              value={selectedLang}
+              onChange={setSelectedLang}
+              originalLabel="VO"
+              ariaLabel="Langue du quizz"
+            />
+          )}
         </div>
-      )}
+
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          {localized.title}
+        </h1>
+      </header>
 
       {isStale && (
         <StaleTranslationWarning message="Le quizz a été modifié depuis cette traduction : certains textes peuvent être en version originale ou dépassés." />
       )}
 
-      {blocks.map((block, index) =>
-        block.type === "markdown" ? (
-          <div key={block.id} className="prose prose-neutral dark:prose-invert max-w-none">
-            <AnnotatedMarkdown
-              content={block.content}
-              cardIdByName={cardIdByName}
-              cardsById={cardsById}
-              gameSlug={gameSlug}
-              ruleLang="fr"
-            />
-          </div>
-        ) : (
-          <div key={block.id} className="space-y-4">
-            {block.questions.map((question) => (
-              <QuizQuestionPlayer
-                key={question.id}
-                question={question}
-                answer={answers[question.id]}
-                onAnswerChange={(value) => setAnswers((prev) => ({ ...prev, [question.id]: value }))}
-                result={results[question.id]}
+      {blocks.map((block, index) => {
+        if (block.type === "markdown") {
+          return (
+            <div
+              key={block.id}
+              className="rounded-2xl border border-border/70 bg-muted/25 px-5 py-4 prose prose-neutral dark:prose-invert max-w-none"
+            >
+              <AnnotatedMarkdown
+                content={block.content}
                 cardIdByName={cardIdByName}
                 cardsById={cardsById}
                 gameSlug={gameSlug}
+                ruleLang="fr"
               />
-            ))}
+            </div>
+          );
+        }
+
+        const sectionScore = scores[block.id];
+        const ratio = sectionScore && sectionScore.total > 0 ? sectionScore.correct / sectionScore.total : null;
+
+        return (
+          <div key={block.id} className="space-y-4">
+            {block.questions.map((question) => {
+              runningQuestionIndex += 1;
+              return (
+                <QuizQuestionPlayer
+                  key={question.id}
+                  number={runningQuestionIndex}
+                  question={question}
+                  answer={answers[question.id]}
+                  onAnswerChange={(value) => setAnswers((prev) => ({ ...prev, [question.id]: value }))}
+                  result={results[question.id]}
+                  cardIdByName={cardIdByName}
+                  cardsById={cardsById}
+                  gameSlug={gameSlug}
+                />
+              );
+            })}
+
             {block.showSubmitButton && (
-              <div className="flex items-center gap-3">
-                <Button type="button" onClick={() => validateBlock(index)}>
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-card/80 p-4 shadow-sm">
+                <Button type="button" size="lg" onClick={() => validateBlock(index)}>
+                  <CheckCircle2 className="mr-2 size-4" aria-hidden />
                   Valider
                 </Button>
-                {scores[block.id] && (
-                  <p className="text-sm font-medium" aria-live="polite">
-                    {scores[block.id].correct} / {scores[block.id].total}{" "}
-                    <span className="font-normal text-muted-foreground">
-                      {/* Le français met au singulier après zéro comme après
-                          un — c'est aussi la règle CLDR. Un bloc formulaire
-                          exigeant au moins une question, le cas ne se
-                          présente de toute façon pas. */}
-                      {scores[block.id].total > 1 ? "bonnes réponses" : "bonne réponse"}
+
+                {sectionScore && (
+                  <div
+                    aria-live="polite"
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold",
+                      ratio === 1
+                        ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                        : ratio !== null && ratio >= 0.5
+                          ? "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-400"
+                          : "border-border bg-muted/60 text-foreground",
+                    )}
+                  >
+                    <Trophy className="size-4 shrink-0" aria-hidden />
+                    <span>
+                      {sectionScore.correct} / {sectionScore.total}{" "}
+                      <span className="font-normal opacity-80">
+                        {sectionScore.total > 1 ? "bonnes réponses" : "bonne réponse"}
+                      </span>
                     </span>
-                  </p>
+                  </div>
                 )}
               </div>
             )}
           </div>
-        )
-      )}
+        );
+      })}
     </div>
   );
 }

@@ -27,24 +27,31 @@ export const metadata: Metadata = {
  */
 export default function NewsPage() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="container mx-auto max-w-7xl px-4 py-8">
       <div className="space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight flex items-center gap-2">
-              <Newspaper className="h-8 w-8 text-primary" />
-              Actualités
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              Restez informé des dernières nouvelles de la communauté
-            </p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-3.5">
+            <div className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/12 text-primary shadow-sm">
+              <Newspaper className="size-6" aria-hidden />
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                Éditorial Joutes
+              </p>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Actualités
+              </h1>
+              <p className="text-sm text-muted-foreground sm:text-base">
+                Restez informé des dernières nouvelles de la communauté
+              </p>
+            </div>
           </div>
           {/* Pas de silhouette : ce bouton ne s'affiche qu'à la rédaction, et
               lui réserver sa place la ferait sauter pour tous les autres. */}
           <Suspense fallback={null}>
             <WriteNewsButton />
           </Suspense>
-        </div>
+        </header>
 
         <Suspense fallback={<ContentListSkeleton />}>
           <NewsList />

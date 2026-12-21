@@ -9,7 +9,7 @@ import { hasPermission } from "@/lib/db/permissions.ts";
 import { Metadata } from "next";
 import { DateTime } from "luxon";
 import { Link } from "@/i18n/navigation.ts";
-import { ArrowLeft, ExternalLink, Pencil, Tag, Gamepad2 } from "lucide-react";
+import { ArrowLeft, Calendar, ExternalLink, Pencil, Tag, Gamepad2 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import Image from "next/image";
@@ -144,12 +144,12 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
   const translatedLangs = availableLangs.filter((lang) => lang !== originalLang);
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="container mx-auto max-w-4xl px-4 py-8">
       {/* Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <Button asChild variant="ghost" size="sm">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
           <BackLink href="/news" label="Retour aux actualités">
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="mr-1.5 size-4" aria-hidden />
           </BackLink>
         </Button>
         {canWrite && (
@@ -162,7 +162,7 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
             />
             <Button asChild variant="outline" size="sm">
               <Link href={`/news/${newsId}/edit`}>
-                <Pencil className="h-4 w-4 mr-2" />
+                <Pencil className="mr-1.5 size-3.5" aria-hidden />
                 Modifier
               </Link>
             </Button>
@@ -177,10 +177,10 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
         une étiquette unique en mentirait sur au moins un — la synthèse vocale
         lirait alors du français avec une prononciation anglaise.
       */}
-      <article className="space-y-6">
+      <article className="space-y-7">
         {/* Bannière */}
         {news.banner && (
-          <div className="relative w-full rounded-xl overflow-hidden aspect-[3/1] max-h-64">
+          <div className="relative aspect-[16/7] w-full overflow-hidden rounded-2xl border border-border/80 shadow-sm sm:aspect-[21/8]">
             <Image
               src={news.banner}
               alt={`Bannière : ${localized.title.text}`}
@@ -189,37 +189,67 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
               unoptimized
               priority
             />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"
+            />
           </div>
         )}
 
         <header className="space-y-4">
-          <h1 className="text-4xl font-bold tracking-tight" lang={localized.title.lang}>
+          {/* Jeux et tags */}
+          {(news.games?.length || news.tags.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {news.games?.map((g) => (
+                <Badge key={g.id} variant="secondary" className="gap-1.5 border border-primary/20 bg-primary/10 text-primary">
+                  <Gamepad2 className="size-3.5" aria-hidden />
+                  {g.name}
+                </Badge>
+              ))}
+              {news.tags.map((t) => (
+                <Badge key={t} variant="outline" className="gap-1 text-muted-foreground">
+                  <Tag className="size-3" aria-hidden />
+                  {t}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          <h1
+            className="text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl"
+            lang={localized.title.lang}
+          >
             {localized.title.text}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{date}</span>
-            <span>·</span>
-            <span className="inline-flex flex-wrap items-center gap-1.5">
-              Par {authorName}
-              <UserBadges badges={news.author?.badges} />
-            </span>
-          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="size-3.5" aria-hidden />
+                {date}
+              </span>
+              <span aria-hidden>·</span>
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                Par <strong className="font-medium text-foreground">{authorName}</strong>
+                <UserBadges badges={news.author?.badges} />
+              </span>
+            </div>
 
-          <NewsLanguageLinks
-            newsId={newsId}
-            availableLangs={availableLangs}
-            originalLang={originalLang}
-            current={localized.lang}
-          />
+            <NewsLanguageLinks
+              newsId={newsId}
+              availableLangs={availableLangs}
+              originalLang={originalLang}
+              current={localized.lang}
+            />
+          </div>
 
           {localized.isStale && (
             <StaleTranslationWarning message="Cette traduction est antérieure à la dernière modification du texte d'origine : certains passages peuvent être dépassés." />
           )}
 
-          {/* Résumé */}
+          {/* Résumé / chapeau */}
           <p
-            className="text-lg text-muted-foreground border-l-4 border-primary pl-4"
+            className="rounded-r-xl border-l-4 border-primary bg-muted/35 px-4 py-3 text-base leading-relaxed text-foreground/85 sm:text-lg"
             lang={localized.summary.lang}
           >
             {localized.summary.text}
@@ -231,41 +261,26 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
             lecteur doit savoir qui parle avant de lire, pas après.
           */}
           {news.source && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-2.5 text-sm">
               <span className="text-muted-foreground">Article publié à l&apos;origine sur</span>
               <a
                 href={news.source.url}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
               >
                 {news.source.name}
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="size-3.5" aria-hidden />
               </a>
-            </div>
-          )}
-
-          {/* Jeux et tags */}
-          {(news.games?.length || news.tags.length > 0) && (
-            <div className="flex flex-wrap gap-2">
-              {news.games?.map((g) => (
-                <Badge key={g.id} variant="secondary" className="gap-1">
-                  <Gamepad2 className="h-3 w-3" />
-                  {g.name}
-                </Badge>
-              ))}
-              {news.tags.map((t) => (
-                <Badge key={t} variant="outline" className="gap-1">
-                  <Tag className="h-3 w-3" />
-                  {t}
-                </Badge>
-              ))}
             </div>
           )}
         </header>
 
         {/* Contenu markdown */}
-        <div lang={localized.content.lang}>
+        <div
+          lang={localized.content.lang}
+          className="rounded-2xl border border-border/70 bg-card/60 p-5 shadow-sm sm:p-8"
+        >
           <NewsContent
             content={localized.content.text}
             cardIdByName={cardIdByName}
@@ -274,8 +289,8 @@ export default async function NewsArticleView({ newsId, requestedLang }: Props) 
           />
         </div>
 
-        {/* Like */}
-        <footer className="pt-6 border-t flex flex-wrap items-center justify-between gap-2">
+        {/* Pied d'article */}
+        <footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 px-5 py-4 shadow-sm">
           <LikeButton
             newsId={news.id}
             initialLiked={news.userHasLiked ?? false}

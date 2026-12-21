@@ -2,12 +2,11 @@ import { Link } from "@/i18n/navigation.ts";
 import Image from "next/image";
 import { DateTime } from "luxon";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowRight, Newspaper } from "lucide-react";
 import { News } from "@/lib/types/News.ts";
 import { localizeNews, newsOriginalLang, newsPath, resolveNewsLang } from "@/lib/news/localize.ts";
 import type { Locale } from "@/i18n/config.ts";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Button } from "@/components/ui/button.tsx";
 import LikeButton from "@/app/[locale]/(app)/news/[newsId]/LikeButton.tsx";
 
 type NewsCardProps = {
@@ -34,65 +33,92 @@ export default async function NewsCard({ news, isLoggedIn, compact = false }: Ne
       : t("unknownAuthor");
 
   return (
-    <Card className="hover:shadow-md transition-shadow overflow-hidden">
-      {news.banner && (
-        <div className="relative w-full aspect-[3/1] max-h-48">
-          <Image
-            src={news.banner}
-            alt={localized.title.text}
-            fill
-            className="object-cover"
-            unoptimized
-          />
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-lg">
+      <Link
+        href={href}
+        className="relative block aspect-[16/9] w-full overflow-hidden border-b border-border/50 bg-muted/30"
+      >
+        {news.banner ? (
+          <>
+            <Image
+              src={news.banner}
+              alt={localized.title.text}
+              fill
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              unoptimized
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+            />
+          </>
+        ) : (
+          <div
+            aria-hidden
+            className="flex size-full items-center justify-center bg-gradient-to-br from-primary/12 via-muted/40 to-card"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--foreground) 10%, transparent) 1px, transparent 0)",
+              backgroundSize: "18px 18px",
+            }}
+          >
+            <div className="flex size-12 items-center justify-center rounded-2xl border border-primary/25 bg-card/85 text-primary shadow-sm backdrop-blur-sm">
+              <Newspaper className="size-6" />
+            </div>
+          </div>
+        )}
+      </Link>
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span>{date}</span>
+          <span aria-hidden>·</span>
+          <span className="truncate">{authorName}</span>
         </div>
-      )}
-      <CardHeader className="pb-2">
-        <Link href={href} className="group">
-          <CardTitle
-            className="text-xl group-hover:text-primary transition-colors"
+
+        <Link href={href} className="mt-2 block">
+          <h3
+            className="line-clamp-2 text-lg font-bold leading-snug text-foreground transition-colors group-hover:text-primary"
             lang={localized.title.lang}
           >
             {localized.title.text}
-          </CardTitle>
+          </h3>
         </Link>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{date}</span>
-          <span>·</span>
-          <span>{authorName}</span>
-        </div>
-      </CardHeader>
 
-      <CardContent className="pb-3">
         <p
-          className={`text-muted-foreground ${compact ? "line-clamp-2" : "line-clamp-3"}`}
+          className={`mt-2 text-sm leading-relaxed text-muted-foreground ${compact ? "line-clamp-2" : "line-clamp-3"}`}
           lang={localized.summary.lang}
         >
           {localized.summary.text}
         </p>
 
         {!compact && news.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-3">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {news.tags.map((tag) => (
-              <Badge key={tag} variant="outline">
+              <Badge key={tag} variant="outline" className="text-xs font-normal">
                 {tag}
               </Badge>
             ))}
           </div>
         )}
-      </CardContent>
 
-      <CardFooter className="flex items-center justify-between pt-0">
-        <Button asChild variant="link" className="p-0 h-auto">
-          <Link href={href}>{t("readMore")}</Link>
-        </Button>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4">
+          <Link
+            href={href}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:underline"
+          >
+            <span>{t("readMore")}</span>
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </Link>
 
-        <LikeButton
-          newsId={news.id}
-          initialLiked={news.userHasLiked ?? false}
-          initialCount={news.likesCount}
-          isLoggedIn={isLoggedIn}
-        />
-      </CardFooter>
-    </Card>
+          <LikeButton
+            newsId={news.id}
+            initialLiked={news.userHasLiked ?? false}
+            initialCount={news.likesCount}
+            isLoggedIn={isLoggedIn}
+          />
+        </div>
+      </div>
+    </article>
   );
 }
