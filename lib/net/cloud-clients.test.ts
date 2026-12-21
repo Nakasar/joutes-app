@@ -7,7 +7,7 @@ import { addressValue, isCloudAddress, isCloudScraper, requestAddress } from "./
  * Faux navigateurs hébergés dans le cloud (`cloud-clients.ts`).
  *
  * Exécution : `npm run test`. Les adresses viennent des listes publiées par
- * Google Cloud et AWS (décembre 2026) ; si une mise à jour de
+ * Google Cloud, AWS et Oracle Cloud (décembre 2026) ; si une mise à jour de
  * `cloud-ranges.json` en retire une, la remplacer par une adresse encore listée.
  */
 
@@ -16,11 +16,13 @@ const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebK
 
 const GCP = ["34.34.1.1", "35.204.10.10"];
 const AWS_EC2 = ["3.120.0.5", "2600:1f18::1"];
+/** Oracle Cloud : Monterrey, Francfort. */
+const OCI = ["40.233.0.5", "130.61.10.10"];
 /** Googlebot, un FAI français (IPv4, IPv6), le DNS de Google, CloudFront. */
 const OUTSIDE = ["66.249.66.1", "90.12.34.56", "2a01:cb00::1", "8.8.8.8", "13.32.0.1"];
 
 test("les adresses des centres de données sont reconnues", () => {
-  for (const address of [...GCP, ...AWS_EC2]) assert.equal(isCloudAddress(address), true, address);
+  for (const address of [...GCP, ...AWS_EC2, ...OCI]) assert.equal(isCloudAddress(address), true, address);
   for (const address of OUTSIDE) assert.equal(isCloudAddress(address), false, address);
 });
 

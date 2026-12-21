@@ -318,9 +318,9 @@ export async function readHomeHighlights(
 const MAX_CANDIDATS_MIS_EN_AVANT = 400;
 
 /** Le pas de temps qui sert de clé au cache de l'agenda public. */
-const PAS_AGENDA_PUBLIC_MINUTES = 10;
+const PAS_AGENDA_PUBLIC_MINUTES = 30;
 
-/** Le début du pas courant : dix minutes de visiteurs partagent une lecture. */
+/** Le début du pas courant : une demi-heure de visiteurs partagent une lecture. */
 function agendaSlot(now: DateTime): string {
   const utc = now.toUTC();
   const slot = utc.set({ minute: utc.minute - (utc.minute % PAS_AGENDA_PUBLIC_MINUTES), second: 0, millisecond: 0 });
@@ -330,8 +330,13 @@ function agendaSlot(now: DateTime): string {
 /**
  * L'agenda d'un visiteur sans compte ni position : tout ce qui se passe, chez
  * tous les lieux publics. C'est le même pour chacun d'eux, donc il est lu une
- * fois par pas de dix minutes et gardé en cache — c'était la lecture la plus
+ * fois par pas d'une demi-heure et gardé en cache — c'était la lecture la plus
  * coûteuse du site, refaite à chaque affichage de l'accueil.
+ *
+ * Une demi-heure, pas dix minutes : chaque pas réécrit tout l'agenda du mois
+ * dans le Runtime Cache, et une écriture y coûte environ dix fois une lecture
+ * (déc. 2026). Un évènement créé apparaît chez un visiteur sans compte au plus
+ * une demi-heure après ; un compte connecté le voit tout de suite.
  *
  * `use cache: remote` : le cache par défaut vit dans la mémoire d'une
  * instance de fonction, et chaque instance referait la lecture pour elle.
@@ -341,7 +346,7 @@ function agendaSlot(now: DateTime): string {
  */
 async function readPublicAgenda(slot: string, days: number): Promise<Event[]> {
   "use cache: remote";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 1800, expire: 3600 });
 
   const start = DateTime.fromISO(slot, { zone: "utc" });
   const end = start.plus({ days, minutes: PAS_AGENDA_PUBLIC_MINUTES });
