@@ -477,6 +477,7 @@ export function PlayLobby() {
                       const engine = await loadEngine();
                       return JSON.parse(engine.auto_deck(pickRandom(lobby.legends), randomSeed())) as EngineDeckList | null;
                     },
+                    forged: async () => drawForgedDeck<EngineDeckList>((await loadEngine()).forged_decks()),
                     resolve: resolveDeckAction,
                     needDeck: t("host.needDeck"),
                   }}

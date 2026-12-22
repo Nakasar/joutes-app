@@ -1154,6 +1154,7 @@
           "mine": "I miei mazzi",
           "shared": "Condivisi nei miei gruppi",
           "public": "Pubblici più apprezzati",
+          "forged": "Mazzi ottimizzati",
           "auto": "Mazzi automatici"
         },
         "sourceHint": {
@@ -1161,6 +1162,7 @@
           "mine": "Quelli che il motore sa giocare",
           "shared": "I mazzi dei miei gruppi di gioco",
           "public": "I 50 mazzi pubblici con più stelle",
+          "forged": "Collaudati dalle IA giocando",
           "auto": "Un mazzo costruito a caso attorno a ogni leggenda"
         },
         "sourceShort": {
@@ -1168,6 +1170,7 @@
           "mine": "i miei mazzi",
           "shared": "i miei gruppi",
           "public": "i pubblici",
+          "forged": "i mazzi ottimizzati",
           "auto": "i mazzi automatici"
         },
         "weighted": "Estrai i mazzi del meta secondo la loro presenza nei tornei (una leggenda giocata il doppio esce il doppio delle volte)",
@@ -1196,6 +1199,7 @@
         "about2": "Favorisce i mazzi diretti e aggressivi e sottovaluta controllo e combo. Confronta piuttosto due versioni dello stesso mazzo tra loro che con i winrate del meta.",
         "back": "Simula un mazzo",
         "autoDeck": "{legend} (mazzo automatico)",
+        "forgedDeck": "{name} (mazzo ottimizzato)",
         "resultTitle": "{deck} contro {against}",
         "resultHint": "{target} partite · IA {level} · {pool, plural, one {# mazzo avversario possibile} other {# mazzi avversari possibili}}",
         "pause": "Metti in pausa",

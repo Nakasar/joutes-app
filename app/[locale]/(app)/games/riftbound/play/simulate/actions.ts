@@ -10,7 +10,7 @@ import {
   toLobbyDeck,
   type LobbyDeck,
 } from "@/lib/engine/lobby-decks.ts";
-import { autoEngineDeck, engineCards, validateEngineDeck } from "@/lib/engine/server.ts";
+import { autoEngineDeck, engineCards, forgedEngineDecks, validateEngineDeck } from "@/lib/engine/server.ts";
 import {
   createSimulationFor,
   deleteSimulationFor,
@@ -60,6 +60,7 @@ const RIFTBOUND: SimulatorGame<LobbyDeck> = {
   metaDecks,
   autoLegends: autoDeckLegends,
   autoList: autoEngineDeck,
+  forgedDecks: () => forgedEngineDecks().map((forged) => ({ ...forged, legend: forged.deck.legend })),
   cardName: (legend) => engineCards().get(legend)?.name ?? legend,
   resolve: async (deckId, userId, gameId) => {
     const { deck, deckName } = await resolveDeck({ kind: "deck", deckId }, userId, gameId);

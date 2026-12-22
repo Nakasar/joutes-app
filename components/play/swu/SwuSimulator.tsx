@@ -35,8 +35,8 @@ const KIT: SimulatorKit<SwuLobbyDeck> = {
   home: "/games/swu/play",
   engine: SWU_ENGINE_VERSION,
   words: "Games.PlaySwu",
-  sources: ["mine", "shared", "public", "auto"],
-  defaultSources: ["auto"],
+  sources: ["mine", "shared", "public", "forged", "auto"],
+  defaultSources: ["forged"],
   colors: ASPECT_HEX,
   secondsPerGame: SWU_SECONDS_PER_GAME,
   actions: {

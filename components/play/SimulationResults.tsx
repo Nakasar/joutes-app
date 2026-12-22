@@ -59,7 +59,11 @@ export function SimulationResults<D extends SimulatorPickerDeck>({ kit, cards }:
 
   const legendName = useCallback((code: string) => cards[code]?.name ?? code, [cards]);
   const deckName = useCallback(
-    (deck: SimulationDeck) => (deck.key.startsWith("auto:") ? t("sim.autoDeck", { legend: legendName(deck.legend) }) : deck.name),
+    (deck: SimulationDeck) => {
+      if (deck.key.startsWith("auto:")) return t("sim.autoDeck", { legend: legendName(deck.legend) });
+      if (deck.key.startsWith("forged:")) return t("sim.forgedDeck", { name: deck.name });
+      return deck.name;
+    },
     [t, legendName],
   );
   const names = useCallback(

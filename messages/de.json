@@ -1154,6 +1154,7 @@
           "mine": "Meine Decks",
           "shared": "In meinen Gruppen geteilt",
           "public": "Beliebteste öffentliche Decks",
+          "forged": "Optimierte Decks",
           "auto": "Automatische Decks"
         },
         "sourceHint": {
@@ -1161,6 +1162,7 @@
           "mine": "Die, die die Engine spielen kann",
           "shared": "Decks aus meinen Spielgruppen",
           "public": "Die 50 öffentlichen Decks mit den meisten Sternen",
+          "forged": "Von den KIs im Spiel erprobt",
           "auto": "Ein zufällig gebautes Deck um jede Legende"
         },
         "sourceShort": {
@@ -1168,6 +1170,7 @@
           "mine": "meine Decks",
           "shared": "meine Gruppen",
           "public": "öffentliche Decks",
+          "forged": "optimierte Decks",
           "auto": "automatische Decks"
         },
         "weighted": "Meta-Decks nach ihrer Turnierpräsenz ziehen (eine doppelt so oft gespielte Legende kommt doppelt so oft)",
@@ -1196,6 +1199,7 @@
         "about2": "Sie bevorzugt direkte, aggressive Decks und unterschätzt Kontrolle und Kombos. Vergleiche lieber zwei Versionen desselben Decks miteinander als mit den Winrates der Meta.",
         "back": "Deck simulieren",
         "autoDeck": "{legend} (automatisches Deck)",
+        "forgedDeck": "{name} (optimiertes Deck)",
         "resultTitle": "{deck} gegen {against}",
         "resultHint": "{target} Partien · KI {level} · {pool, plural, one {# mögliches gegnerisches Deck} other {# mögliche gegnerische Decks}}",
         "pause": "Pausieren",

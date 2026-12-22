@@ -4,6 +4,7 @@ import {
   auto_deck,
   booster_sets,
   catalog,
+  forged_decks,
   initSync,
   judge_review,
   judge_simulate,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/engine/pkg/joutes.js";
 import { ENGINE_WASM_BASE64 } from "@/lib/engine/wasm.generated";
 import { EngineError } from "@/lib/engine/errors";
+import type { ForgedDeck } from "@/lib/engine/forged";
 import type { EngineCard, EngineDeckList, EngineRecord, JudgeReport } from "@/lib/engine/types";
 
 /**
@@ -61,6 +63,12 @@ export function validateEngineDeck(list: EngineDeckList): string[] {
 export function autoEngineDeck(legend: string, seed: number): EngineDeckList | null {
   engine();
   return JSON.parse(auto_deck(legend, seed)) as EngineDeckList | null;
+}
+
+/** Les decks optimisés que les robots du moteur ont éprouvés en les jouant. */
+export function forgedEngineDecks(): ForgedDeck<EngineDeckList>[] {
+  engine();
+  return JSON.parse(forged_decks()) as ForgedDeck<EngineDeckList>[];
 }
 
 let sets: string[] | undefined;

@@ -1,5 +1,5 @@
 /** Un deck forgé, tel que le moteur le livre (`forged_decks`, `swu_forged_decks`…). */
-type ForgedDeck<L> = { name: string; deck: L };
+export type ForgedDeck<L> = { name: string; deck: L };
 
 /**
  * Un deck optimisé tiré au sort parmi ceux que les robots du moteur ont mis au

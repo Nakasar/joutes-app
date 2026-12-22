@@ -15,13 +15,13 @@ import type { BotLevel, EngineConfig, EngineDeckList } from "@/lib/engine/types"
 export type SimulationList = EngineDeckList | SwuDeckList;
 
 /** D'où vient un deck adverse possible. */
-export type SimulationSource = "meta" | "mine" | "shared" | "public" | "auto";
+export type SimulationSource = "meta" | "mine" | "shared" | "public" | "forged" | "auto";
 
-export const SIMULATION_SOURCES: SimulationSource[] = ["meta", "mine", "shared", "public", "auto"];
+export const SIMULATION_SOURCES: SimulationSource[] = ["meta", "mine", "shared", "public", "forged", "auto"];
 
 /** Un deck que la série peut jouer, figé à la création : la revoir rejoue ce deck-là. */
 export type SimulationDeck = {
-  /** `deck:<id>` pour un deck Joutes, `auto:<légende>` pour un deck automatique. */
+  /** `deck:<id>` pour un deck Joutes, `forged:<nom>` pour un deck optimisé, `auto:<légende>` pour un deck automatique. */
   key: string;
   name: string;
   source: SimulationSource | "fixed";

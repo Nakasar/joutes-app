@@ -1154,6 +1154,7 @@
           "mine": "Mes decks",
           "shared": "Partagés dans mes groupes",
           "public": "Publics les plus aimés",
+          "forged": "Decks optimisés",
           "auto": "Decks automatiques"
         },
         "sourceHint": {
@@ -1161,6 +1162,7 @@
           "mine": "Ceux que le moteur sait jouer",
           "shared": "Les decks de mes groupes de jeu",
           "public": "Les 50 decks publics avec le plus d'étoiles",
+          "forged": "Éprouvés par les IA en jouant",
           "auto": "Un deck construit au hasard autour de chaque légende"
         },
         "sourceShort": {
@@ -1168,6 +1170,7 @@
           "mine": "mes decks",
           "shared": "mes groupes",
           "public": "les publics",
+          "forged": "les decks optimisés",
           "auto": "les decks automatiques"
         },
         "weighted": "Tirer les decks méta selon leur présence en tournoi (une légende jouée deux fois plus sort deux fois plus souvent)",
@@ -1196,6 +1199,7 @@
         "about2": "Elle avantage les decks directs et agressifs, et sous-estime le contrôle et les combos. Comparez plutôt deux versions d'un même deck entre elles qu'avec les winrates de la méta.",
         "back": "Simuler un deck",
         "autoDeck": "{legend} (deck automatique)",
+        "forgedDeck": "{name} (deck optimisé)",
         "resultTitle": "{deck} contre {against}",
         "resultHint": "{target} parties · IA {level} · {pool, plural, one {# deck adverse possible} other {# decks adverses possibles}}",
         "pause": "Mettre en pause",

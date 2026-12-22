@@ -13,7 +13,16 @@ import { Label } from "@/components/ui/label";
 import type { PlayResult } from "@/lib/engine/table-actions";
 import { BOT_LEVELS, type BotLevel } from "@/lib/engine/types";
 
-type GuestSeat = { kind: "guest" | "bot"; name: string; deck: string; level: BotLevel };
+/** Le deck d'une IA hébergée : optimisé, ou automatique au hasard. */
+const BOT_DECKS = ["forged", "random"] as const;
+
+type GuestSeat = {
+  kind: "guest" | "bot";
+  name: string;
+  deck: string;
+  level: BotLevel;
+  botDeck: (typeof BOT_DECKS)[number];
+};
 
 type Invitation = { name: string; link: string; own: boolean };
 
@@ -27,6 +36,8 @@ export type HostKit<D extends object> = {
   config: (players: { name: string; deck: D }[]) => unknown;
   /** Un deck automatique pour un siège sans deck. */
   auto: () => Promise<D | null>;
+  /** Un deck optimisé tiré au sort, pour une IA. */
+  forged: () => Promise<D | null>;
   /** Le deck d'un invité, par son lien ou son identifiant Joutes. */
   resolve: (reference: string) => Promise<PlayResult<{ name: string; list: D }>>;
   /** Ce qui est dit à l'hôte qui n'a pas encore choisi son deck. */
@@ -58,7 +69,7 @@ export function HostPanel<D extends object>({ hostName, hostDeck, kit }: HostPan
   // Le nombre de sièges suit le mode choisi plus haut.
   const rows: GuestSeat[] = Array.from(
     { length: seats },
-    (_, index) => guests[index] ?? { kind: "guest", name: "", deck: "", level: "normal" },
+    (_, index) => guests[index] ?? { kind: "guest", name: "", deck: "", level: "normal", botDeck: "forged" },
   );
   const setRow = (index: number, patch: Partial<GuestSeat>) =>
     setGuests(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)));
@@ -67,8 +78,8 @@ export function HostPanel<D extends object>({ hostName, hostDeck, kit }: HostPan
     setBusy(true);
     try {
       const base = server.trim().replace(/\/+$/, "");
-      const auto = async (): Promise<D> => {
-        const deck: D | null = await kit.auto();
+      const drawn = async (draw: () => Promise<D | null>): Promise<D> => {
+        const deck = await draw();
         if (!deck) throw new Error(t("error.SERVER"));
         return deck;
       };
@@ -89,7 +100,7 @@ export function HostPanel<D extends object>({ hostName, hostDeck, kit }: HostPan
           }
           deck = resolved.list;
         } else {
-          deck = await auto();
+          deck = await drawn(row.kind === "bot" && row.botDeck === "forged" ? kit.forged : kit.auto);
         }
         players.push({ name, deck });
         bots.push(row.kind === "bot" ? row.level : null);
@@ -235,20 +246,36 @@ export function HostPanel<D extends object>({ hostName, hostDeck, kit }: HostPan
                 />
               </div>
             ) : (
-              <div className="flex flex-row flex-wrap items-center gap-2">
-                <span className="text-sm text-muted-foreground">{t("lobby.level")}</span>
-                {BOT_LEVELS.map((value) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={row.level === value ? "secondary" : "outline"}
-                    aria-pressed={row.level === value}
-                    onClick={() => setRow(index, { level: value })}
-                  >
-                    {t(`level.${value}`)}
-                  </Button>
-                ))}
-              </div>
+              <>
+                <div className="flex flex-row flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted-foreground">{t("lobby.level")}</span>
+                  {BOT_LEVELS.map((value) => (
+                    <Button
+                      key={value}
+                      size="sm"
+                      variant={row.level === value ? "secondary" : "outline"}
+                      aria-pressed={row.level === value}
+                      onClick={() => setRow(index, { level: value })}
+                    >
+                      {t(`level.${value}`)}
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex flex-row flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted-foreground">{t("deck.label")}</span>
+                  {BOT_DECKS.map((value) => (
+                    <Button
+                      key={value}
+                      size="sm"
+                      variant={row.botDeck === value ? "secondary" : "outline"}
+                      aria-pressed={row.botDeck === value}
+                      onClick={() => setRow(index, { botDeck: value })}
+                    >
+                      {t(`deck.${value}`)}
+                    </Button>
+                  ))}
+                </div>
+              </>
             )}
           </li>
         ))}

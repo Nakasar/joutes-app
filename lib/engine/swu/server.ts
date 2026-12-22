@@ -1,11 +1,13 @@
 import "server-only";
 
 import { EngineError } from "@/lib/engine/errors";
+import type { ForgedDeck } from "@/lib/engine/forged";
 import {
   initSync,
   swu_auto_deck,
   swu_booster_sets,
   swu_catalog,
+  swu_forged_decks,
   swu_judge_review,
   swu_judge_simulate,
   swu_validate_deck,
@@ -77,6 +79,12 @@ export function autoSwuDeck(leader: string, seed: number): SwuDeckList | null {
   const pool = fitting.length > 0 ? fitting : bases;
   if (pool.length === 0) return null;
   return JSON.parse(swu_auto_deck(leader, pool[seed % pool.length].code, seed)) as SwuDeckList | null;
+}
+
+/** Les decks optimisés que les robots du moteur ont éprouvés en les jouant. */
+export function forgedSwuDecks(): ForgedDeck<SwuDeckList>[] {
+  engine();
+  return JSON.parse(swu_forged_decks()) as ForgedDeck<SwuDeckList>[];
 }
 
 function guarded<T>(run: () => string): T {
