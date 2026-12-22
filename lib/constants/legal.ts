@@ -6,5 +6,5 @@
  * quelle, pour que le `lastmod` publié corresponde à la dernière révision réelle
  * du texte plutôt qu'à l'instant de la requête.
  */
-export const CGU_LAST_UPDATED = "2026-08-04";
-export const PRIVACY_LAST_UPDATED = "2026-10-27";
+export const CGU_LAST_UPDATED = "2026-12-21";
+export const PRIVACY_LAST_UPDATED = "2026-12-21";

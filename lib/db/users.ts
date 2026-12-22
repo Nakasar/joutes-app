@@ -40,7 +40,9 @@ export async function getUsersByIds(userIds: string[]): Promise<User[]> {
     return [];
   }
 
-  const objectIds = validIds.map((id) => ObjectId.createFromHexString(id));
+  // `isValid` accepte aussi toute chaîne de douze caractères, que
+  // `createFromHexString` refuse en levant.
+  const objectIds = validIds.map((id) => new ObjectId(id));
   const users = await db
     .collection(COLLECTION_NAME)
     .find({ _id: { $in: objectIds } })
@@ -210,11 +212,6 @@ export async function getOrCreateFriendCode(userId: string): Promise<string> {
   }
 
   throw new Error("Impossible de générer un code ami unique");
-}
-
-/** Doit être appelée au moins une fois (ex. script de setup) pour garantir l'unicité des codes ami. */
-export async function createUserFriendCodeIndex() {
-  await db.collection(COLLECTION_NAME).createIndex({ friendCode: 1 }, { unique: true, sparse: true });
 }
 
 export type PublicUser = Pick<User, "id" | "username" | "displayName" | "discriminator" | "avatar"> & {

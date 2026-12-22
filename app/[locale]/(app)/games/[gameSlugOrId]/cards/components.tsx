@@ -88,7 +88,11 @@ function withDefaultSort(criteria: CardSearchCriteria | URLSearchParams): [strin
   return serializeCardSearchCriteria(criteria.sort ? criteria : { ...criteria, sort: { ...DEFAULT_SORT } });
 }
 
-export function CardsComponent({ gameSlug }: { gameSlug: string }) {
+/**
+ * `defaultLanguage` est la langue sur laquelle la galerie s'ouvre tant que le
+ * visiteur n'en a pas choisi une (`defaultGalleryLanguage`).
+ */
+export function CardsComponent({ gameSlug, defaultLanguage }: { gameSlug: string; defaultLanguage: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -99,7 +103,9 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [selectedSetCode, setSelectedSetCode] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
-  const [selectedLanguage, setSelectedLanguage] = useState("all");
+  // `null` tant que rien n'est choisi : c'est ce qui distingue « toutes les
+  // langues », demandé, de la langue par défaut.
+  const [chosenLanguage, setChosenLanguage] = useState<string | null>(null);
   // Les facettes arrivent avec la première réponse : elles décrivent les
   // attributs du jeu et bornent ce que les critères peuvent demander.
   const [facets, setFacets] = useState<CardFilterFacet[]>([]);
@@ -178,12 +184,22 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
     };
   }, [session, gameSlug]);
 
+  /**
+   * La langue réellement cherchée. Une extension choisie passe devant la langue
+   * par défaut : une extension chinoise s'ouvrirait sinon sur une page vide.
+   */
+  const effectiveLanguage = useCallback(
+    (language: string | null, setCode: string) => language ?? (setCode === "all" ? defaultLanguage : "all"),
+    [defaultLanguage]
+  );
+  const selectedLanguage = effectiveLanguage(chosenLanguage, selectedSetCode);
+
   const fetchCards = useCallback(
     async (
       query: string,
       setCode: string,
       type: string,
-      language: string,
+      language: string | null,
       pageNumber: number,
       searchCriteria: CardSearchCriteria | URLSearchParams = EMPTY_CRITERIA
     ) => {
@@ -191,7 +207,7 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
       lastSearchedQueryRef.current = trimmedQuery;
       const normalizedSetCode = setCode && setCode !== "all" ? setCode : "all";
       const normalizedType = type && type !== "all" ? type : "all";
-      const normalizedLanguage = language && language !== "all" ? language : "all";
+      const normalizedLanguage = effectiveLanguage(language, normalizedSetCode);
       const criteriaEntries = withDefaultSort(searchCriteria);
       const requestKey = `${trimmedQuery}|${normalizedSetCode}|${normalizedType}|${normalizedLanguage}|${pageNumber}|${new URLSearchParams(criteriaEntries).toString()}`;
 
@@ -300,10 +316,10 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
         setIsLoading(false);
       }
     },
-    [gameSlug]
+    [gameSlug, effectiveLanguage]
   );
 
-  const updateURL = useCallback((query: string, setCode: string, type: string, language: string, page: number, searchCriteria: CardSearchCriteria = EMPTY_CRITERIA) => {
+  const updateURL = useCallback((query: string, setCode: string, type: string, language: string | null, page: number, searchCriteria: CardSearchCriteria = EMPTY_CRITERIA) => {
     const params = new URLSearchParams();
 
     if (query.trim()) {
@@ -318,7 +334,7 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
       params.set("type", type);
     }
 
-    if (language && language !== "all") {
+    if (language) {
       params.set("lang", language);
     }
 
@@ -345,13 +361,13 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
     const urlPage = Number.parseInt(searchParams.get("page") ?? "1", 10) || 1;
     const urlSetCode = searchParams.get("setCode") ?? "all";
     const urlType = searchParams.get("type") ?? "all";
-    const urlLanguage = searchParams.get("lang") ?? "all";
+    const urlLanguage = searchParams.get("lang");
 
     setSearchQuery(urlQuery);
     setCurrentPage(urlPage);
     setSelectedSetCode(urlSetCode);
     setSelectedType(urlType);
-    setSelectedLanguage(urlLanguage);
+    setChosenLanguage(urlLanguage);
 
     const urlCriteria = new URLSearchParams(searchParams.toString());
     pendingCriteriaRef.current = urlCriteria;
@@ -377,9 +393,9 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
     // les éditeurs de booster.
     if (trimmedQuery.length === 0 || trimmedQuery.length > 2 || bareCollectorNumber(trimmedQuery)) {
       const timer = window.setTimeout(() => {
-        void fetchCards(trimmedQuery, selectedSetCode, selectedType, selectedLanguage, 1, criteria);
+        void fetchCards(trimmedQuery, selectedSetCode, selectedType, chosenLanguage, 1, criteria);
         setCurrentPage(1);
-        updateURL(trimmedQuery, selectedSetCode, selectedType, selectedLanguage, 1, criteria);
+        updateURL(trimmedQuery, selectedSetCode, selectedType, chosenLanguage, 1, criteria);
       }, trimmedQuery.length === 0 ? 0 : 300);
 
       return () => window.clearTimeout(timer);
@@ -394,13 +410,13 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
     setLanguages([]);
     setPagination({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
     return undefined;
-  }, [searchQuery, selectedSetCode, selectedType, selectedLanguage, criteria, fetchCards, updateURL]);
+  }, [searchQuery, selectedSetCode, selectedType, chosenLanguage, criteria, fetchCards, updateURL]);
 
   const handleSearch = () => {
     const newPage = 1;
     setCurrentPage(newPage);
-    void fetchCards(searchQuery, selectedSetCode, selectedType, selectedLanguage, newPage, criteria);
-    updateURL(searchQuery, selectedSetCode, selectedType, selectedLanguage, newPage, criteria);
+    void fetchCards(searchQuery, selectedSetCode, selectedType, chosenLanguage, newPage, criteria);
+    updateURL(searchQuery, selectedSetCode, selectedType, chosenLanguage, newPage, criteria);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -416,29 +432,29 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
     }
 
     setCurrentPage(nextPage);
-    void fetchCards(searchQuery, selectedSetCode, selectedType, selectedLanguage, nextPage, criteria);
-    updateURL(searchQuery, selectedSetCode, selectedType, selectedLanguage, nextPage, criteria);
+    void fetchCards(searchQuery, selectedSetCode, selectedType, chosenLanguage, nextPage, criteria);
+    updateURL(searchQuery, selectedSetCode, selectedType, chosenLanguage, nextPage, criteria);
   };
 
   const handleSetCodeChange = (value: string) => {
     const newPage = 1;
     setSelectedSetCode(value);
     setCurrentPage(newPage);
-    void fetchCards(searchQuery, value, selectedType, selectedLanguage, newPage, criteria);
-    updateURL(searchQuery, value, selectedType, selectedLanguage, newPage, criteria);
+    void fetchCards(searchQuery, value, selectedType, chosenLanguage, newPage, criteria);
+    updateURL(searchQuery, value, selectedType, chosenLanguage, newPage, criteria);
   };
 
   const handleTypeChange = (value: string) => {
     const newPage = 1;
     setSelectedType(value);
     setCurrentPage(newPage);
-    void fetchCards(searchQuery, selectedSetCode, value, selectedLanguage, newPage, criteria);
-    updateURL(searchQuery, selectedSetCode, value, selectedLanguage, newPage, criteria);
+    void fetchCards(searchQuery, selectedSetCode, value, chosenLanguage, newPage, criteria);
+    updateURL(searchQuery, selectedSetCode, value, chosenLanguage, newPage, criteria);
   };
 
   const handleLanguageChange = (value: string) => {
     const newPage = 1;
-    setSelectedLanguage(value);
+    setChosenLanguage(value);
     setCurrentPage(newPage);
     void fetchCards(searchQuery, selectedSetCode, selectedType, value, newPage, criteria);
     updateURL(searchQuery, selectedSetCode, selectedType, value, newPage, criteria);
@@ -447,8 +463,8 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
   const applyCriteria = (next: CardSearchCriteria) => {
     setCriteria(next);
     setCurrentPage(1);
-    void fetchCards(searchQuery, selectedSetCode, selectedType, selectedLanguage, 1, next);
-    updateURL(searchQuery, selectedSetCode, selectedType, selectedLanguage, 1, next);
+    void fetchCards(searchQuery, selectedSetCode, selectedType, chosenLanguage, 1, next);
+    updateURL(searchQuery, selectedSetCode, selectedType, chosenLanguage, 1, next);
   };
 
   const toggleValue = (key: string, value: string) => applyCriteria(withToggledValue(criteria, key, value));
@@ -468,14 +484,14 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
   const resetAll = () => {
     setSelectedSetCode("all");
     setSelectedType("all");
-    setSelectedLanguage("all");
+    setChosenLanguage(null);
     setSearchQuery("");
     setCurrentPage(1);
     // Le tri part avec le reste : « tout réinitialiser » le laisserait sinon en
     // place, alors que rien à l'écran ne dirait plus qu'il est actif.
     setCriteria(EMPTY_CRITERIA);
-    void fetchCards("", "all", "all", "all", 1, EMPTY_CRITERIA);
-    updateURL("", "all", "all", "all", 1, EMPTY_CRITERIA);
+    void fetchCards("", "all", "all", null, 1, EMPTY_CRITERIA);
+    updateURL("", "all", "all", null, 1, EMPTY_CRITERIA);
   };
 
   const copyLink = async () => {
@@ -788,7 +804,7 @@ export function CardsComponent({ gameSlug }: { gameSlug: string }) {
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <Link2 className="h-3.5 w-3.5" />
             {linkCopied ? t("cards.search.linkCopied") : t("cards.search.copyLink")}

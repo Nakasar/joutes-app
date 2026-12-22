@@ -152,6 +152,13 @@ export async function ensureCardIndex(indexName: string): Promise<void> {
 }
 
 /**
+ * Combien de résultats une recherche peut parcourir. Meilisearch s'arrête à
+ * 1 000 sans ce réglage : la galerie de Magic ou de Riftbound n'en montrait pas
+ * davantage, et annonçait « 1 000 cartes » quelle que soit la taille du jeu.
+ */
+export const CARD_INDEX_MAX_HITS = 50_000;
+
+/**
  * Réglages d'index nécessaires aux filtres et au tri de l'exploration des
  * cartes.
  *
@@ -166,12 +173,13 @@ export async function ensureCardIndex(indexName: string): Promise<void> {
 export function cardIndexSettings(
   indexConfig: CardIndexConfig,
   { facetKeys, numericKeys }: { facetKeys: string[]; numericKeys: string[] }
-): { filterableAttributes: string[]; sortableAttributes: string[] } {
+): { filterableAttributes: string[]; sortableAttributes: string[]; pagination: { maxTotalHits: number } } {
   const core = [indexConfig.keys.set, indexConfig.keys.collectorNumber, "lang", "type"];
 
   return {
     filterableAttributes: [...new Set([...core, ...facetKeys])],
     sortableAttributes: [...new Set(["name", indexConfig.keys.set, indexConfig.keys.collectorNumber, ...numericKeys])],
+    pagination: { maxTotalHits: CARD_INDEX_MAX_HITS },
   };
 }
 

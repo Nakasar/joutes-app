@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getEventById, addStaffToEvent, removeStaffFromEvent, updateStaffRole } from "@/lib/db/events.ts";
-import { getUserByEmail, getUserByUsernameAndDiscriminator, getUserById } from "@/lib/db/users.ts";
+import { getUserByEmail, getUserByUsernameAndDiscriminator, getUsersByIds } from "@/lib/db/users.ts";
 import { isUserOrganizer } from "@/lib/utils/permissions.ts";
 
 /**
@@ -190,19 +190,20 @@ export async function getStaffMembersAction(eventId: string) {
     const staffMembers = event.staff || [];
 
     // Enrichir avec les infos utilisateur
-    const enrichedStaff = await Promise.all(
-      staffMembers.map(async (member) => {
-        const user = await getUserById(member.userId);
-        return {
-          userId: member.userId,
-          role: member.role,
-          displayName: user?.displayName || "Utilisateur inconnu",
-          discriminator: user?.discriminator || "0000",
-          email: user?.email || "",
-          profileImage: user?.profileImage,
-        };
-      })
+    const usersById = new Map(
+      (await getUsersByIds(staffMembers.map((member) => member.userId))).map((user) => [user.id, user])
     );
+    const enrichedStaff = staffMembers.map((member) => {
+      const user = usersById.get(member.userId);
+      return {
+        userId: member.userId,
+        role: member.role,
+        displayName: user?.displayName || "Utilisateur inconnu",
+        discriminator: user?.discriminator || "0000",
+        email: user?.email || "",
+        profileImage: user?.profileImage,
+      };
+    });
 
     return { success: true, data: enrichedStaff };
   } catch (error) {

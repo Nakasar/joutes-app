@@ -181,9 +181,3 @@ export async function readMostFollowedUserIds(limit: number): Promise<string[]> 
 
   return rows.map((row) => row._id);
 }
-
-export async function createUserFollowerIndexes(): Promise<void> {
-  // Unique : deux clics rapides sur « Suivre » ne doivent pas compter deux fois.
-  await userFollowersCollection.createIndex({ userId: 1, followerId: 1 }, { unique: true });
-  await userFollowersCollection.createIndex({ followerId: 1 });
-}

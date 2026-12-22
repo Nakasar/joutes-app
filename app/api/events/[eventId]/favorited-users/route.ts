@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getEventById } from "@/lib/db/events";
-import { getUserById } from "@/lib/db/users";
+import { getUsersByIds } from "@/lib/db/users";
 import { getLairById } from "@/lib/db/lairs";
 
 export async function GET(
@@ -52,27 +52,11 @@ export async function GET(
     }
 
     // Récupérer les informations des utilisateurs qui ont mis en favori
-    const favoritedUsers = event.favoritedBy
-      ? await Promise.all(
-          event.favoritedBy.map(async (userId) => {
-            const user = await getUserById(userId);
-            if (user) {
-              return {
-                id: user.id,
-                username: user.username,
-                displayName: user.displayName,
-                discriminator: user.discriminator,
-              };
-            }
-            return null;
-          })
-        )
-      : [];
+    const users = await getUsersByIds(event.favoritedBy ?? []);
 
-    // Filtrer les null values
-    const validUsers = favoritedUsers.filter((user) => user !== null);
-
-    return NextResponse.json({ users: validUsers ?? [] });
+    return NextResponse.json({
+      users: users.map(({ id, username, displayName, discriminator }) => ({ id, username, displayName, discriminator })),
+    });
   } catch (error) {
     console.error("Erreur lors de la récupération des favoris:", error);
     return NextResponse.json(

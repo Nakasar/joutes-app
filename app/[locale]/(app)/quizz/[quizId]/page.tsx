@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { Suspense } from "react";
 import { ArticleSkeleton } from "@/components/ArticleSkeleton.tsx";
 import { getQuizById } from "@/lib/db/quizzes.ts";
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : t("quizDescriptionWithoutGame"));
 
   return {
+    alternates: await pageAlternates(`/quizz/${quizId}`),
     title,
     description,
     keywords: [

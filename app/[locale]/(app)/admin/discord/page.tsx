@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button.tsx";
 import { registerDiscordCommands } from "./actions.ts";
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminDiscordPage() {
+export default async function AdminDiscordPage() {
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
   return (
     <AdminPage
       title="Discord"

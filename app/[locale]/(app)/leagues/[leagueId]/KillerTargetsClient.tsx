@@ -458,7 +458,7 @@ export default function KillerTargetsClient({
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-2">
                               <label className="text-sm font-medium">Score Vous</label>
-                              <Input
+                              <Input aria-label="Score Vous"
                                 type="number"
                                 min="0"
                                 value={
@@ -498,7 +498,7 @@ export default function KillerTargetsClient({
                               <label className="text-sm font-medium">
                                 Score {targetName}
                               </label>
-                              <Input
+                              <Input aria-label={`Score ${targetName}`}
                                 type="number"
                                 min="0"
                                 value={
@@ -557,7 +557,7 @@ export default function KillerTargetsClient({
                           })()}
                           <div className="space-y-2">
                             <label className="text-sm font-medium">Date du match</label>
-                            <Input
+                            <Input aria-label="Date du match"
                               type="datetime-local"
                               value={
                                 reportForm?.targetId === target.targetId

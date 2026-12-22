@@ -1,7 +1,8 @@
 import { LeagueDetailSkeleton } from "./LeagueDetailSkeleton.tsx";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { Suspense } from "react";
 import { getLeagueById, isLeagueOrganizer, getLeagueRanking, getLeagueParticipant } from "@/lib/db/leagues.ts";
-import { getLairById } from "@/lib/db/lairs.ts";
+import { getLairsByIds } from "@/lib/db/lairs.ts";
 import { listTournamentsByLeagueId } from "@/lib/db/tournaments.ts";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -80,6 +81,7 @@ export async function generateMetadata({
   const description = markdownToText(league.description ?? "") || `Ligue ${FORMAT_LABELS[league.format]}`;
 
   return {
+    alternates: await pageAlternates(`/leagues/${leagueId}`),
     title,
     description,
   };
@@ -128,12 +130,12 @@ async function LeagueDetailContent({
   );
 
   const lairDetails = session?.user?.id
-    ? await Promise.all(league.lairIds.map((lairId) => getLairById(lairId)))
+    ? await getLairsByIds(league.lairIds)
     : [];
   const ownedLairIds = session?.user?.id
     ? lairDetails
-        .filter((lair) => lair && lair.owners.includes(session.user.id))
-        .map((lair) => lair!.id)
+        .filter((lair) => lair.owners.includes(session.user.id))
+        .map((lair) => lair.id)
     : [];
 
   // Récupérer les infos du créateur

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { httpUrl } from "@/lib/schemas/http-url";
 
 // Schéma pour le nom d'utilisateur (displayName)
 // Le nom d'utilisateur doit contenir uniquement des lettres, chiffres, underscores et tirets
@@ -38,16 +39,12 @@ export const descriptionSchema = z
   .optional();
 
 // Schéma pour le site web
-export const websiteSchema = z
-  .string()
-  .url("L'URL du site web n'est pas valide")
+export const websiteSchema = httpUrl("L'URL du site web n'est pas valide")
   .optional()
   .or(z.literal(""));
 
 // Schéma pour un lien de réseau social
-export const socialLinkSchema = z
-  .string()
-  .url("L'URL n'est pas valide");
+export const socialLinkSchema = httpUrl("L'URL n'est pas valide");
 
 // Schéma pour la mise à jour des informations du profil
 export const updateProfileInfoSchema = z.object({

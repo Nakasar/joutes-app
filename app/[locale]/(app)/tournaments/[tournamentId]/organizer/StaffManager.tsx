@@ -146,7 +146,7 @@ export function StaffManager({
         {canEdit && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Input
+              <Input aria-label={t("staff.identifierPlaceholder")}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder={t("staff.identifierPlaceholder")}
@@ -159,7 +159,7 @@ export function StaffManager({
                 }}
               />
               <Select value={role} onValueChange={(v) => setRole(v as StaffRole)}>
-                <SelectTrigger className="w-[160px]">
+                <SelectTrigger aria-label={t("staff.role")} className="w-[160px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

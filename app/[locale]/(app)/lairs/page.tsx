@@ -1,4 +1,5 @@
 import { searchLairs } from "@/lib/db/lairs.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { readAllGames } from "@/lib/db/games-cached.ts";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -17,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Lairs");
 
   return {
+    alternates: await pageAlternates("/lairs"),
     title: t("page.title"),
     description: t("page.description"),
     keywords: ["lairs", "boutiques de jeux", "magasins de jeux", "local game stores", "événements locaux", "jeux de cartes à collectionner"],

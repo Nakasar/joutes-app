@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { AccountPanelSkeleton } from "@/components/AccountPanelSkeleton.tsx";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
+    alternates: await pageAlternates(`/policies/${policyId}`),
     title: policy.title,
     description: policy.content.slice(0, 160),
   };

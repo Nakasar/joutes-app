@@ -239,7 +239,7 @@ export function PhasesSection({
             <div className="space-y-2">
               <Label>{t("organizerPhases.currentPhaseLabel")}</Label>
               <Select value={currentPhaseId} onValueChange={changeCurrentPhase}>
-                <SelectTrigger className="w-[280px]" disabled={busy}>
+                <SelectTrigger aria-label={t("organizerPhases.currentPhaseLabel")} className="w-[280px]" disabled={busy}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

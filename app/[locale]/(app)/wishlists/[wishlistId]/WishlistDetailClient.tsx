@@ -666,7 +666,7 @@ function ExportWishlistDialog({ wishlistId }: { wishlistId: string }) {
             </div>
           ) : (
             <>
-              <Textarea
+              <Textarea aria-label={t("export.title")}
                 readOnly
                 value={text}
                 rows={12}
@@ -752,7 +752,7 @@ function EditWishlistDialog({ wishlist, onSaved }: { wishlist: Wishlist; onSaved
           <div className="space-y-1">
             <Label>{t("form.visibility")}</Label>
             <Select value={visibility} onValueChange={(v) => setVisibility(v as WishlistVisibility)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label={t("form.visibility")} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -906,7 +906,7 @@ function AddItemDialog({
         <div className="space-y-4 pt-2">
           <div className="flex flex-col gap-2 sm:flex-row">
             <Select value={gameSlug} onValueChange={setGameSlug}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectTrigger aria-label={t("addItem.selectGame")} className="w-full sm:w-[180px]">
                 <SelectValue placeholder={t("addItem.selectGame")} />
               </SelectTrigger>
               <SelectContent>
@@ -918,7 +918,7 @@ function AddItemDialog({
               </SelectContent>
             </Select>
             <div className="relative flex-1">
-              <Input
+              <Input aria-label={t("addItem.searchPlaceholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}

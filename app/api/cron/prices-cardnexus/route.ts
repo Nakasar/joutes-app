@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { importAllPrices } from "@/lib/services/price-imports";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * L'import quotidien des prix CardNexus, pour chaque jeu qu'il sait coter.
@@ -12,11 +12,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 300;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("prices-cardnexus", async (req) => {
   const game = new URL(req.url).searchParams.get("game");
   const runs = await importAllPrices("cardnexus", game ? [game] : undefined);
 
@@ -25,4 +21,4 @@ export async function GET(req: Request) {
   const ok = runs.every((run) => run.status !== "failed" && run.status !== "rejected");
 
   return NextResponse.json({ ok, runs }, { status: ok ? 200 : 500 });
-}
+});

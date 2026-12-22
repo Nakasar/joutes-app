@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import EventsCalendarWrapper from "@/components/EventsCalendarWrapper.tsx";
 import EventsCalendarSkeleton from "@/components/EventsCalendarSkeleton.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -7,11 +8,15 @@ import { Link } from "@/i18n/navigation.ts";
 import {getTranslations, setRequestLocale} from "next-intl/server";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Événements",
-  description: "Trouvez et organisez des évènements de jeux de cartes à collectionner et jeux de plateau près de chez vous : tournois, organized play et rencontres locales.",
-  keywords: ["événements", "tournois", "jeux de cartes à collectionner", "organized play", "communauté locale"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.events");
+  return {
+    alternates: await pageAlternates("/events"),
+    title: t("title"),
+    description: t("description"),
+    keywords: ["événements", "tournois", "jeux de cartes à collectionner", "organized play", "communauté locale"],
+  };
+}
 
 type EventsPageProps = {
   params: Promise<{ locale: string }>;

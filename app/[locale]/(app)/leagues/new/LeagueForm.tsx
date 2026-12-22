@@ -370,7 +370,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                   setFormData({ ...formData, format: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Type de ligue">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -595,7 +595,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                         <div className="grid grid-cols-2 gap-3">
                           <div className="space-y-1">
                             <label className="text-xs font-medium">Titre</label>
-                            <Input
+                            <Input aria-label="Titre"
                               placeholder="Nom du haut fait"
                               value={newFeat.title}
                               onChange={(e) =>
@@ -608,7 +608,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                           </div>
                           <div className="space-y-1">
                             <label className="text-xs font-medium">Points</label>
-                            <Input
+                            <Input aria-label="Points"
                               type="number"
                               min="0"
                               value={newFeat.points}
@@ -625,7 +625,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                           <label className="text-xs font-medium">
                             Description (optionnel)
                           </label>
-                          <Input
+                          <Input aria-label="Description (optionnel)"
                             placeholder="Description du haut fait"
                             value={newFeat.description}
                             onChange={(e) =>
@@ -641,7 +641,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                             <label className="text-xs font-medium">
                               Max par événement
                             </label>
-                            <Input
+                            <Input aria-label="Max par événement"
                               type="number"
                               min="1"
                               placeholder="Illimité"
@@ -658,7 +658,7 @@ export default function LeagueForm({ games, lairs }: LeagueFormProps) {
                             <label className="text-xs font-medium">
                               Max par ligue
                             </label>
-                            <Input
+                            <Input aria-label="Max par ligue"
                               type="number"
                               min="1"
                               placeholder="Illimité"

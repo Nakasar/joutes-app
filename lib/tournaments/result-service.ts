@@ -10,6 +10,7 @@ import { anyUserHasPermission } from "@/lib/db/permissions";
 import {
   deleteTournamentResult,
   findUserResultForTournament,
+  listUserTournamentRefs,
   getTournamentResult,
   insertTournamentResult,
   isDuplicateKeyError,
@@ -223,16 +224,17 @@ export async function searchResultTournaments(
     readUserNames(userId),
   ]);
 
-  const mine = await Promise.all(
-    rows.map((row) => findUserResultForTournament(userId, joutesSourceRef(row._id.toString()))),
+  const mine = await listUserTournamentRefs(
+    userId,
+    rows.map((row) => joutesSourceRef(row._id.toString())),
   );
-  const joutes = rows.map((row, index) => ({
+  const joutes = rows.map((row) => ({
     id: row._id.toString(),
     name: row.name,
     date: (row.startsAt ?? row.createdAt ?? new Date()).toISOString(),
     ...(row.gameId ? { gameId: row.gameId } : {}),
     ...(row.location ? { place: row.location } : {}),
-    mine: Boolean(mine[index]),
+    mine: mine.has(joutesSourceRef(row._id.toString())),
   }));
 
   const locator = await Promise.all(

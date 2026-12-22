@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import {Suspense} from 'react';
 import RuleDocumentViewer from './RuleDocumentViewer.tsx';
 import {readGameBySlugOrId} from '@/lib/db/games-cached.ts';
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: { params: DocumentParams }): 
     documentId === 'cr' ? t('rules.documents.coreRules') : documentId === 'tr' ? t('rules.documents.tournamentRegulation') : null;
 
   return {
+    alternates: await pageAlternates(`/games/${game?.slug ?? gameSlugOrId}/rules/${documentId}`),
     // Les titres de `rules.metadata` nomment Riftbound en dur : on part du nom du jeu.
     title: documentName ? `${documentName} · ${gameName}` : t('rules.title', { gameName }),
     description: t('rules.description', { gameName }),

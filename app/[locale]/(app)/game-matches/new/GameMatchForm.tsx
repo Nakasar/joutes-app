@@ -398,7 +398,7 @@ export default function GameMatchForm({
         {/* Ajouter un joueur */}
         <div className="space-y-2 pt-2">
           <div className="flex gap-2">
-            <Input
+            <Input aria-label="Tag du joueur"
               type="text"
               placeholder="username#1234"
               value={newPlayerTag}
@@ -456,7 +456,7 @@ export default function GameMatchForm({
           ))}
 
           <div className="flex gap-2">
-            <Input
+            <Input aria-label="Nom de l'invité"
               type="text"
               placeholder="Nom de l&apos;invité"
               maxLength={MAX_GUEST_NAME_LENGTH}

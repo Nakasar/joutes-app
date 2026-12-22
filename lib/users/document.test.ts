@@ -119,6 +119,7 @@ describe("toUser", () => {
       },
       location: { latitude: 45.75, longitude: 4.85, label: "Lyon", city: "Lyon", postalCode: "69000" },
       notifications: { emails: { weekly: { enabled: true } } },
+      deletedAt: new Date("2026-12-21T10:00:00.000Z"),
     };
 
     const user = toUser({ ...full, _id: objectId } as never);

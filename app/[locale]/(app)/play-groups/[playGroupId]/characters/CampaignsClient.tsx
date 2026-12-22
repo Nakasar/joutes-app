@@ -275,7 +275,7 @@ export default function CampaignsClient({
             <DialogDescription>{t("newCampaignHelp")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={t("campaignName")} maxLength={80} />
+            <Input aria-label={t("campaignName")} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={t("campaignName")} maxLength={80} />
             <select value={form.gameId} onChange={(event) => setForm({ ...form, gameId: event.target.value })} className="h-9 w-full rounded-md border bg-background px-2 text-sm" aria-label={t("game")}>
               <option value="">{t("noGame")}</option>
               {games.map((game) => (
@@ -310,8 +310,8 @@ export default function CampaignsClient({
             <DialogDescription>{t("closeSessionHelp", { count: table.length })}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Input value={session.label} onChange={(event) => setSession({ ...session, label: event.target.value })} placeholder={t("sessionLabel", { session: (open?.sessionCount ?? 0) + 1 })} maxLength={80} />
-            <Input type="number" min={0} value={session.xp} onChange={(event) => setSession({ ...session, xp: event.target.value })} placeholder={t("xp")} />
+            <Input aria-label={t("sessionLabel", { session: (open?.sessionCount ?? 0) + 1 })} value={session.label} onChange={(event) => setSession({ ...session, label: event.target.value })} placeholder={t("sessionLabel", { session: (open?.sessionCount ?? 0) + 1 })} maxLength={80} />
+            <Input aria-label={t("xp")} type="number" min={0} value={session.xp} onChange={(event) => setSession({ ...session, xp: event.target.value })} placeholder={t("xp")} />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setClosing(false)}>

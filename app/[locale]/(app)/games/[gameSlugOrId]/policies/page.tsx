@@ -1,4 +1,5 @@
 import {auth} from "@/lib/auth.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import {getAllPolicies, countAllPolicies} from "@/lib/db/policies.ts";
 import {readGameBySlugOrId} from "@/lib/db/games-cached.ts";
 import {headers} from "next/headers";
@@ -34,6 +35,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/policies`),
     title: t("policies.metadata.title", { gameName: game.name }),
     description: t("policies.metadata.description", { gameName: game.name }),
   };

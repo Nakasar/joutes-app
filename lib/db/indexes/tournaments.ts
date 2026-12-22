@@ -4,8 +4,7 @@ import type { IndexDefinition } from "./ensure";
  * Tournois, matchs et ligues.
  *
  * Les index uniques des tournois — rondes, puzzles, codes de participation et
- * d'écran de salle — sont posés au chargement de `lib/db/tournaments.ts` et
- * ne sont pas repris ici. Ceux-ci les complètent : l'index unique partiel de
+ * d'écran de salle — sont dans `guarantees.ts`. Ceux-ci les complètent : l'index unique partiel de
  * `joinCode` ne sert pas la recherche `{ joinCode, status: { $ne } }`, dont le
  * filtre n'implique pas le sien.
  */

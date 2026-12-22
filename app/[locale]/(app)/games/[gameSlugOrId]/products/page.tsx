@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -30,6 +31,7 @@ export async function generateMetadata({
   const t = await getTranslations("Collection.products");
   const game = await readGameBySlugOrId(gameSlugOrId);
   return {
+    alternates: await pageAlternates(`/games/${game?.slug ?? gameSlugOrId}/products`),
     title: game ? t("metadataTitle", { game: game.name }) : t("title"),
   };
 }

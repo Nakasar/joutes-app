@@ -66,6 +66,7 @@ export function toUser(doc: WithId<Document>): User {
         : typeof doc.createdAt === "string"
           ? doc.createdAt
           : undefined,
+    deletedAt: doc.deletedAt instanceof Date ? doc.deletedAt.toISOString() : undefined,
     lairs: doc.lairs || [],
     lairNotificationPrefs: doc.lairNotificationPrefs || [],
     games: doc.games || [],

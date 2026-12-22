@@ -318,8 +318,6 @@ export const CARD_INDEXES: IndexDefinition[] = [
     why: "Les impressions d'un même titre (VF, VO, variantes) et le filtre « Mon suivi » du catalogue",
   },
 
-  // `createDeckIndexes` (lib/db/decks.ts) n'est appelé nulle part : ces index
-  // n'existent que s'ils ont été posés à la main.
   {
     collection: "decks",
     keys: { playerId: 1, name: 1 },

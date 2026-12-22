@@ -835,22 +835,24 @@ export default function EventsCalendar({
                   </button>
                 </div>
 
-                {/* Boutons spécifiques aux utilisateurs connectés */}
-                {!session.isPending && session.data?.user && (
+                {/* Le filtre par jeu sert à tous ; « Mes jeux » et « Mes lieux », aux comptes. */}
+                {!session.isPending && (
                   <>
                     {/* Sélecteur de filtre par jeu */}
                     <div className="w-full sm:w-auto sm:min-w-[220px]">
                       <Select value={gameId} onValueChange={handleGameIdChange}>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger aria-label={t('filters.filterByGame')} className="w-full">
                           <SelectValue placeholder={t('filters.filterByGame')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="followed">
-                            <div className="flex items-center gap-2">
-                              <Star className="h-4 w-4" />
-                              {t('filters.myGames')}
-                            </div>
-                          </SelectItem>
+                          {session.data?.user && (
+                            <SelectItem value="followed">
+                              <div className="flex items-center gap-2">
+                                <Star className="h-4 w-4" />
+                                {t('filters.myGames')}
+                              </div>
+                            </SelectItem>
+                          )}
                           <SelectItem value="all">
                             <div className="flex items-center gap-2">
                               <Gamepad2 className="h-4 w-4" />
@@ -888,7 +890,7 @@ export default function EventsCalendar({
                         className="w-full sm:w-auto"
                       >
                         <MapPin className="mr-2 h-4 w-4" />
-                        {t('filters.myLairs')}
+                        {session.data?.user ? t('filters.myLairs') : t('filters.allLairs')}
                       </Button>
                     )}
                   </>
@@ -986,7 +988,7 @@ export default function EventsCalendar({
                           {t('filters.geolocCoordinates')}
                         </label>
                         <div className="flex gap-2">
-                          <Input
+                          <Input aria-label={t('filters.geolocCoordinates')}
                             type="text"
                             value={coordinates}
                             onChange={(e) => handleCoordinatesChange(e.target.value)}
@@ -1021,7 +1023,7 @@ export default function EventsCalendar({
                           {t('filters.geolocMaxDistance')}
                         </label>
                         <Select value={distance} onValueChange={setDistance}>
-                          <SelectTrigger>
+                          <SelectTrigger aria-label={t('filters.geolocMaxDistance')}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1529,8 +1531,8 @@ function ListView({
                             <Star className={cn("h-4 w-4", isFavorited && "fill-amber-400 text-amber-400")} />
                             <span>
                               {isFavorited ? t('event.inFavorite') : t('event.favorite')}
-                              {event.favoritedBy && event.favoritedBy.length > 0 && (
-                                <span className="ml-1 font-semibold">({event.favoritedBy.length})</span>
+                              {(event.favoritesCount ?? 0) > 0 && (
+                                <span className="ml-1 font-semibold">({event.favoritesCount})</span>
                               )}
                             </span>
                           </button>

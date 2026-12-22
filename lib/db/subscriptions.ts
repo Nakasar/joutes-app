@@ -25,30 +25,10 @@ export type SubscriptionDocument = Omit<Subscription, "id"> & { _id: ObjectId };
  * Ce module ne décide rien : le calcul des droits vit dans
  * `lib/subscriptions/entitlements.ts`, qui est pur et testé. Ici, on lit et on
  * écrit des documents.
- */
-
-/**
- * Les index, créés une fois par instance.
  *
- * Il n'y a **aucun système de migration** dans ce dépôt : sans cette promesse,
- * rien ne créerait ces index, et l'unicité du siège — l'invariant qui garantit
- * qu'un lieu n'est parrainé que par un seul abonnement — n'existerait tout
- * simplement pas. `createIndex` est idempotent. Même motif que
- * `lib/db/trades.ts`.
+ * L'unicité du siège, l'invariant qui garantit qu'un lieu n'est parrainé que par
+ * un seul abonnement, vient d'un index déclaré dans `lib/db/indexes/guarantees.ts`.
  */
-const indexesReady = Promise.all([
-  db.collection(COLLECTION_NAME).createIndex({ userId: 1 }, { unique: true }),
-  db.collection(COLLECTION_NAME).createIndex(
-    { providerUserId: 1 },
-    { unique: true, partialFilterExpression: { providerUserId: { $type: "string" } } }
-  ),
-  db.collection(COLLECTION_NAME).createIndex(
-    { "seats.lairId": 1 },
-    { unique: true, partialFilterExpression: { "seats.lairId": { $exists: true } } }
-  ),
-]).catch((error) => {
-  console.error("Impossible de créer les index des abonnements:", error);
-});
 
 function collection() {
   return db.collection<SubscriptionDocument>(COLLECTION_NAME);
@@ -82,7 +62,6 @@ function toSubscription(doc: WithId<Document>): Subscription {
 }
 
 export async function getSubscriptionByUserId(userId: User['id']): Promise<Subscription | null> {
-  await indexesReady;
   const doc = await collection().findOne({ userId });
   return doc ? toSubscription(doc) : null;
 }
@@ -129,7 +108,6 @@ export async function getPlansByUserIds(
 export async function getSubscriptionByProviderUserId(
   providerUserId: string
 ): Promise<Subscription | null> {
-  await indexesReady;
   const doc = await collection().findOne({ providerUserId });
   return doc ? toSubscription(doc) : null;
 }
@@ -143,7 +121,6 @@ export async function getSubscriptionByProviderUserId(
  * rien, et le lieu perd Pro sans qu'aucune révocation n'ait tourné.
  */
 export async function getSubscriptionForLair(lairId: Lair['id']): Promise<Subscription | null> {
-  await indexesReady;
   const doc = await collection().findOne({ "seats.lairId": lairId });
   return doc ? toSubscription(doc) : null;
 }
@@ -164,8 +141,6 @@ export async function getLairIdsWithPlan(
   if (lairIds.length === 0) {
     return new Set();
   }
-
-  await indexesReady;
 
   const docs = await collection()
     .find(
@@ -215,8 +190,6 @@ export async function upsertFromSnapshot({
   plans: SubscriptionPlanKey[];
   source: SubscriptionSyncSource;
 }): Promise<Subscription> {
-  await indexesReady;
-
   const now = new Date();
 
   const doc = await collection().findOneAndUpdate(
@@ -274,8 +247,6 @@ export async function attachLairSeat({
     return false;
   }
 
-  await indexesReady;
-
   try {
     const result = await collection().updateOne(
       {
@@ -311,8 +282,6 @@ export async function attachLairSeat({
  * qui l'a rattaché : sinon un gérant parti garderait le lieu en otage.
  */
 export async function detachLairSeat(lairId: Lair['id']): Promise<boolean> {
-  await indexesReady;
-
   const result = await collection().updateOne(
     { "seats.lairId": lairId },
     { $pull: { seats: { lairId } }, $set: { updatedAt: new Date() } }
@@ -333,8 +302,6 @@ export async function detachLairSeat(lairId: Lair['id']): Promise<boolean> {
  * cas du bêta-testeur qui n'a jamais eu de compte Patreon.
  */
 export async function clearProviderLink(userId: User['id']): Promise<void> {
-  await indexesReady;
-
   await collection().updateOne(
     { userId },
     {
@@ -377,8 +344,6 @@ export async function grantPlan({
   grantedBy: User['id'];
   reason: string;
 }): Promise<boolean> {
-  await indexesReady;
-
   const now = new Date();
 
   try {
@@ -423,8 +388,6 @@ export async function revokeGrantedPlan({
   userId: User['id'];
   plan: SubscriptionPlanKey;
 }): Promise<boolean> {
-  await indexesReady;
-
   const result = await collection().updateOne(
     { userId },
     { $pull: { grantedPlans: { plan } }, $set: { updatedAt: new Date() } }
@@ -435,8 +398,6 @@ export async function revokeGrantedPlan({
 
 /** Les abonnements dont le compte lié n'existe plus. Rattrapage du cron. */
 export async function getLinkedProviderUserIds(): Promise<{ userId: string; providerUserId: string }[]> {
-  await indexesReady;
-
   const docs = await collection()
     .find({ providerUserId: { $type: "string" } }, { projection: { userId: 1, providerUserId: 1 } })
     .toArray();

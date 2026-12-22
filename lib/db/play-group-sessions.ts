@@ -366,8 +366,3 @@ export async function readPlayGroupPlaces(
 
   return [...byKey.values()].sort((a, b) => b.count - a.count);
 }
-
-export async function createPlayGroupSessionIndexes() {
-  await sessionsCollection.createIndex({ playGroupId: 1, status: 1, startsAt: 1 });
-  await sessionsCollection.createIndex({ id: 1 }, { unique: true });
-}

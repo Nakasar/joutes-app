@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -18,11 +19,15 @@ import { listPublicCollections } from "@/lib/db/library-collections";
 import { searchResources } from "@/lib/db/library-resources";
 import { readPage, toURLSearchParams, type RawSearchParams } from "@/lib/navigation/url-query";
 
-export const metadata: Metadata = {
-  title: "Librairie",
-  description:
-    "Scénarios maison, aides de jeu, guides, plans et prétirés partagés par la communauté Joutes, pour le jeu de rôle et les jeux de figurines.",
-};
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const { vue } = await searchParams;
+  const t = await getTranslations("PageMetadata.library");
+  return {
+    alternates: await pageAlternates(vue === "collections" ? "/library?vue=collections" : "/library"),
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 type SearchParams = Promise<RawSearchParams>;
 
@@ -78,7 +83,7 @@ async function LibraryContent({ searchParams }: { searchParams: SearchParams }) 
           <form action="/library" className="relative min-w-56 flex-1 sm:max-w-sm">
             <input type="hidden" name="vue" value="collections" />
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder={t("collections.search")} className="h-10 pl-9" />
+            <Input aria-label={t("collections.search")} name="q" defaultValue={q} placeholder={t("collections.search")} className="h-10 pl-9" />
           </form>
         </div>
         {collections.length === 0 ? (

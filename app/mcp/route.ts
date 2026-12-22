@@ -30,7 +30,7 @@ import { registerCharacterTools } from "./tools-characters";
 import { registerLibraryTools } from "./tools-library";
 import { registerJoutesTool, requiresAccount, userIdFrom } from "./tool-policy";
 import { registerAdminTools } from "./tools-admin";
-import { isAdminUserId } from "@/lib/admin/access";
+import { readTokenAccount } from "@/lib/admin/access";
 import { linkLine, mcpLinks } from "@/lib/mcp/links";
 import { nanoid } from "nanoid";
 import { httpUrl } from "@/lib/schemas/http-url";
@@ -860,16 +860,22 @@ async function authHandler(req: Request) {
 
     console.log(`[MCP] Requête ${req.method} reçue`);
 
+    // Seul un administrateur reçoit le serveur qui porte les outils `admin_*`.
+    let serve = handler;
+    const userId = req.auth?.extra?.userId as string | undefined;
+    if (userId) {
+        // Base injoignable : le compte est gardé, sans les outils d'administration.
+        const account = await readTokenAccount(userId).catch(() => ({ exists: true, admin: false }));
+        if (!account.exists) req.auth = undefined;
+        else if (account.admin) serve = adminHandler;
+    }
+
     if (!req.auth) {
         const toolNames = await calledToolNames(req);
         if (toolNames.some(requiresAccount)) {
             return authenticationChallenge(req, Boolean(accessToken));
         }
     }
-
-    // Seul un administrateur reçoit le serveur qui porte les outils `admin_*`.
-    const userId = req.auth?.extra?.userId as string | undefined;
-    const serve = userId && (await isAdminUserId(userId).catch(() => false)) ? adminHandler : handler;
 
     try {
         return await withTimeout(serve(req));

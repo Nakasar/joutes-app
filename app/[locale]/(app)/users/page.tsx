@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SearchX } from "lucide-react";
@@ -34,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Users.registry.metadata");
 
   return {
+    alternates: await pageAlternates("/users"),
     title: t("title"),
     description: t("description"),
   };

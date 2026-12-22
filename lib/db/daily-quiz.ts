@@ -286,9 +286,23 @@ export async function listBank(
 }
 
 export async function countBank(gameId?: string): Promise<Record<BankView, number> & { contestsOpen: number }> {
-  const entries = await Promise.all(BANK_VIEWS.map(async (view) => [view, await questions().countDocuments(bankFilter(view, gameId))] as const));
-  const contestsOpen = await questions().countDocuments({ ...(gameId ? { gameId } : {}), "contests.open": { $gt: 0 } });
-  return { ...(Object.fromEntries(entries) as Record<BankView, number>), contestsOpen };
+  // Tous les compteurs en un seul parcours des questions du jeu, plutôt qu'une
+  // requête par onglet.
+  const count = (filter: Filter<QuestionDoc>) => [{ $match: filter }, { $count: "n" }];
+  const [row] = await questions()
+    .aggregate<Record<string, { n: number }[]>>([
+      { $match: gameId ? { gameId } : {} },
+      {
+        $facet: {
+          ...Object.fromEntries(BANK_VIEWS.map((view) => [view, count(bankFilter(view))])),
+          contestsOpen: count({ "contests.open": { $gt: 0 } }),
+        },
+      },
+    ])
+    .toArray();
+  const read = (key: string) => row?.[key]?.[0]?.n ?? 0;
+  const views = Object.fromEntries(BANK_VIEWS.map((view) => [view, read(view)])) as Record<BankView, number>;
+  return { ...views, contestsOpen: read("contestsOpen") };
 }
 
 /** Le compteur du menu de l'admin : questions à relire et questions aux contestations ouvertes. */

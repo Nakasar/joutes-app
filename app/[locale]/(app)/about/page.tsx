@@ -3,6 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Swords, Users, MapPin, Calendar, Heart } from "lucide-react";
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/about" },
   title: "À propos",
   description: "Découvrez Joutes, la plateforme qui connecte les passionnés de jeux de cartes à collectionner et de jeux de société avec leur communauté locale.",
   keywords: ["à propos", "joutes", "communauté locale", "jeux de cartes à collectionner", "jeux de société"],

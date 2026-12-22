@@ -10,15 +10,18 @@ import { defaultLocale, locales } from "@/i18n/config";
  *
  * Les adresses sont relatives : `metadataBase` (layout racine) y met le domaine.
  * Le français, langue par défaut, n'a pas de préfixe, et sert de `x-default`.
+ *
+ * `translated` : les langues où le texte existe vraiment. Ailleurs, la page montre
+ * le français, et c'est lui qu'elle désigne.
  */
-export function localizedAlternates(path: string, locale: string) {
+export function localizedAlternates(path: string, locale: string, translated: readonly string[] = locales) {
   const clean = path === "/" ? "" : path;
   const href = (target: string) => (target === defaultLocale ? clean || "/" : `/${target}${clean}`);
 
   return {
-    canonical: href(locale),
+    canonical: href(translated.includes(locale) ? locale : defaultLocale),
     languages: {
-      ...Object.fromEntries(locales.map((target) => [target, href(target)])),
+      ...Object.fromEntries(translated.map((target) => [target, href(target)])),
       "x-default": href(defaultLocale),
     } as Record<string, string>,
   };

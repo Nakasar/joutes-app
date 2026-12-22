@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { listEventIdsWithWaitlist } from "@/lib/db/event-waitlist";
 import { advanceEventWaitlist } from "@/lib/events/waitlist-service";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Relève des listes d'attente.
@@ -11,11 +11,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  * réponse. Ce passage sort ces joueurs de la file et offre leur place au
  * suivant, et vide les files des événements commencés, annulés ou passés.
  */
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("event-waitlists", async () => {
   try {
     const eventIds = await listEventIdsWithWaitlist();
     let offered = 0;
@@ -32,4 +28,4 @@ export async function GET(req: Request) {
     console.error("Cron des listes d'attente en échec", error);
     return NextResponse.json({ error: "Erreur lors du traitement des listes d'attente" }, { status: 500 });
   }
-}
+}, { threshold: 2 });

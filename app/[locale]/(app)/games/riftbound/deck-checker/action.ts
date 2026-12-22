@@ -262,7 +262,7 @@ async function requireDeckListImageAnalyst() {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  if (!canAnalyzeDeckListImages(session?.user.email)) {
+  if (!(await canAnalyzeDeckListImages(session))) {
     throw new Error('Unauthorized');
   }
 }
@@ -277,7 +277,7 @@ export async function canAnalyzeDeckListImagesAction(): Promise<boolean> {
     headers: await headers(),
   });
 
-  return canAnalyzeDeckListImages(session?.user.email);
+  return canAnalyzeDeckListImages(session);
 }
 
 export async function analyzeDeckListImageBase64Action(imageBase64: string): Promise<{ raw: string; deckList: DeckList }> {

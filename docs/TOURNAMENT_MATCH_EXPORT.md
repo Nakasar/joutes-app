@@ -98,7 +98,7 @@ supplémentaire.
 | `app/tournaments/[tournamentId]/organizer/PrintShell.tsx` | Cadre commun des pages d'impression |
 | `app/tournaments/[tournamentId]/organizer/rounds/[roundId]/matches/print/**` | Feuilles de match |
 | `app/tournaments/[tournamentId]/organizer/matches/print/page.tsx` | Liste imprimable |
-| `lib/db/tournaments.ts` | `listMatchesByTournament` (tous les matchs du tournoi) |
+| `lib/db/tournaments/rounds.ts` | `listMatchesByTournament` (tous les matchs du tournoi) |
 
 ## Traductions
 

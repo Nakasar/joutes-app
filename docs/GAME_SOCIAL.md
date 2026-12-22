@@ -190,7 +190,7 @@ vers la vidéo est le sens qui ne surprend personne.
 ## La rétention, et la pierre tombale
 
 Un jeu garde **cent publications**, toutes plateformes mêlées. La purge est le
-calque de `recordActivity` (`lib/db/tournaments.ts`) : un `find` projeté, trié,
+calque de `recordActivity` (`lib/db/tournaments/follow-up.ts`) : un `find` projeté, trié,
 sauté de cent, puis un `deleteMany`.
 
 > **Contrainte à respecter en changeant une limite de collecte :** la somme de

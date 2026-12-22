@@ -1,3 +1,4 @@
+import { checkAdmin } from "@/lib/middleware/admin.ts";
 import { ObjectId } from "mongodb";
 import { Link } from "@/i18n/navigation.ts";
 import { getAllGames } from "@/lib/db/games.ts";
@@ -21,6 +22,8 @@ export default async function AdminCardsPage({
   searchParams: Promise<{ gameId?: string; cardId?: string }>;
 }) {
   const { gameId, cardId } = await searchParams;
+  // Next rend la page même quand le layout redirige : chacune vérifie elle-même.
+  if (!(await checkAdmin())) return null;
 
   const games = (await getAllGames()).sort((a, b) => a.name.localeCompare(b.name));
   const selectedGame = games.find((game) => game.id === gameId);

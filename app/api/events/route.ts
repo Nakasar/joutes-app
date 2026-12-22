@@ -7,6 +7,9 @@ import { getLairIdsNearLocation } from "@/lib/db/lairs";
 import { findVisibleLair } from "@/lib/api/lairs";
 import { getUserById } from "@/lib/db/users";
 import { hasHighlight } from "@/lib/events/highlights";
+import { eventForViewer } from "@/lib/events/viewer";
+import { visitorWindow } from "@/lib/events/agenda-window";
+import { readPublicEvents } from "@/lib/events/public-agenda";
 import { withHighlights } from "@/lib/events/highlights-service";
 import { listCampaignSessionsFor } from "@/lib/db/campaigns";
 import type { CampaignSessionItem } from "@/lib/types/Character";
@@ -196,8 +199,23 @@ export async function GET(request: NextRequest) {
           beforeDate,
         );
       } else if (!session?.user) {
-        // Si pas d'utilisateur et pas de localisation, retourner un tableau vide
-        return NextResponse.json({ events: [] });
+        // Un visiteur sans position voit l'agenda des lieux publics — la même
+        // lecture que l'accueil. « Jeux suivis » n'a pas de sens sans compte :
+        // il vaut tous les jeux. Sans mois ni bornes, le mois en cours ; une
+        // borne seule ouvre deux mois : jamais l'agenda entier.
+        const now = DateTime.now().setZone("Europe/Paris");
+        const inMonth = Boolean(monthNum && yearNum);
+        const range = inMonth ? null : visitorWindow(afterDate, beforeDate);
+        events = withinBounds(
+          await readPublicEvents({
+            ...(range
+              ? { afterDate: widened(range.afterDate, -1), beforeDate: widened(range.beforeDate, 1) }
+              : { year: inMonth ? yearNum : now.year, month: inMonth ? monthNum : now.month }),
+            gameId: gameId !== "followed" && gameId !== "all" ? gameId : undefined,
+          }),
+          range?.afterDate ?? afterDate,
+          range?.beforeDate ?? beforeDate,
+        );
       } else {
         // Utilisateur connecté, utiliser la fonction normale
         events = withinBounds(
@@ -230,7 +248,10 @@ export async function GET(request: NextRequest) {
       campaignSessions = [];
     }
 
-    return NextResponse.json({ events, campaignSessions });
+    return NextResponse.json({
+      events: events.map((event) => eventForViewer(event, session?.user?.id)),
+      campaignSessions,
+    });
   } catch (error) {
     console.error("Error fetching events:", error);
     return NextResponse.json(

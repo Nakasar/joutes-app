@@ -1,4 +1,5 @@
 import { readAllGames } from "@/lib/db/games-cached.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { hasPermission } from "@/lib/db/permissions.ts";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -25,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = t("listDescription");
 
   return {
+    alternates: await pageAlternates("/quizz"),
     title,
     description,
     keywords: t("keywords").split(",").map((keyword) => keyword.trim()),

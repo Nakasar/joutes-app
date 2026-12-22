@@ -369,7 +369,8 @@
       "geolocMaxDistance": "Distanza massima",
       "geolocSearch": "Cerca",
       "geolocSaving": "Salvataggio...",
-      "geolocSave": "Salva sul mio account"
+      "geolocSave": "Salva sul mio account",
+      "allLairs": "Tutti i luoghi"
     },
     "views": {
       "list": "Vista elenco",
@@ -2172,7 +2173,8 @@
       },
       "social": {
         "title": "Sui social",
-        "viewAll": "Vedi tutti i post"
+        "viewAll": "Vedi tutti i post",
+        "eyebrow": "Feed dell'editore"
       },
       "links": {
         "title": "Segui l'editore",
@@ -2257,7 +2259,9 @@
       },
       "news": {
         "title": "Notizie",
-        "viewAll": "Vedi tutte le notizie"
+        "viewAll": "Vedi tutte le notizie",
+        "eyebrow": "Redazione Joutes",
+        "featuredBadge": "In evidenza"
       },
       "metadata": {
         "notFoundTitle": "Gioco non trovato",
@@ -2279,7 +2283,37 @@
       "toolsCubes": {
         "title": "Cubi",
         "description": "Sfoglia i cubi pubblici della community e componi il tuo"
-      }
+      },
+      "quickDock": {
+        "title": "Accesso rapido",
+        "allTools": "Tutti gli strumenti ↓",
+        "playTitle": "Gioca una partita",
+        "characterSubtitle": "Crea la tua scheda del personaggio e unisciti a un tavolo",
+        "cards": "Carte",
+        "companion": "Compagno",
+        "campaigns": "Campagne",
+        "library": "Libreria",
+        "rules": "Regole"
+      },
+      "toolsBento": {
+        "eyebrow": "Officina del giocatore",
+        "badges": {
+          "database": "Banca dati",
+          "competitive": "Tendenze dei tornei",
+          "admin": "Admin"
+        },
+        "filters": {
+          "all": "Tutti",
+          "play": "Gioca e tavolo",
+          "build": "Costruire",
+          "compete": "Competizione",
+          "learn": "Padroneggiare"
+        },
+        "developersTitle": "Sviluppatori",
+        "developersDescription": "Scopri il server MCP, il bot Discord e l'API di Joutes per Riftbound.",
+        "developersCta": "Documentazione"
+      },
+      "communityEyebrow": "Comunità locale"
     },
     "cards": {
       "metadata": {
@@ -3722,7 +3756,9 @@
     "codeSent": "Un codice di verifica è stato inviato a <strong>{email}</strong>",
     "OTP": "Codice di verifica",
     "verifyPending": "Verifica in corso...",
-    "verifyCode": "Verifica codice"
+    "verifyCode": "Verifica codice",
+    "sendError": "Impossibile inviare il codice. Riprova.",
+    "codeError": "Codice non valido. Riprova."
   },
   "EventCreate": {
     "page": {
@@ -4810,7 +4846,8 @@
             "banner": "Immagine",
             "bannerLabel": "trascina un'immagine 16:9"
           }
-        }
+        },
+        "linkType": "Tipo di link"
       },
       "backToLair": "Torna al luogo",
       "title": "Gestisci {name}",
@@ -7032,7 +7069,8 @@
       "addHint": "Gli organizzatori hanno tutti i diritti sul torneo; gli arbitri non possono eliminarlo né gestire lo staff. L'utente deve già avere un account.",
       "addError": "Errore durante l'aggiunta allo staff",
       "removeError": "Errore durante la rimozione dallo staff",
-      "removeAria": "Rimuovi {name} dallo staff"
+      "removeAria": "Rimuovi {name} dallo staff",
+      "role": "Ruolo"
     },
     "eventLink": {
       "title": "Torneo",
@@ -8884,10 +8922,9 @@
           "Gestione avanzata della collezione",
           "Funzionalità avanzate per i tuoi gruppi di gioco",
           "Le tue locandine della settimana in messaggio diretto su Discord, ogni lunedì",
-          "Simulare i tuoi mazzi: decine di partite giocate dall'IA contro un mazzo preciso o il meta",
+          "Simulare i tuoi mazzi: decine di partite giocate dall'IA contro un mazzo preciso",
           "Ospitare partite online e sul tuo server",
-          "Arbitrare una partita reale filmata: carte riconosciute, scostamenti dalle regole segnalati",
-          "Il meta di ogni gioco e dei tuoi gruppi: carte giocate, staple, winrate e tornei"
+          "Arbitrare una partita reale filmata: carte riconosciute, scostamenti dalle regole segnalati"
         ]
       },
       "pro": {
@@ -9200,7 +9237,8 @@
         "security": "Sicurezza",
         "showcase": "La mia vetrina",
         "integrations": "Integrazioni",
-        "contents": "Le mie pubblicazioni"
+        "contents": "Le mie pubblicazioni",
+        "delete": "Elimina il mio account"
       }
     },
     "games": {
@@ -9596,6 +9634,22 @@
       "findTool": "Vai a uno strumento di {game}…",
       "shortcuts": "Scorciatoie",
       "allTools": "Tutti gli strumenti…"
+    },
+    "error": {
+      "title": "Questa pagina ha avuto un problema",
+      "description": "L'errore dipende da noi. Riprova tra poco.",
+      "retry": "Riprova",
+      "home": "Torna alla home",
+      "reference": "Riferimento: {digest}"
+    },
+    "footer": {
+      "about": "Chi siamo",
+      "organizers": "Organizzatori",
+      "support": "Sostienici",
+      "terms": "Condizioni d'uso",
+      "privacy": "Privacy",
+      "developers": "Sviluppatori",
+      "tagline": "Leghe e incontri multigioco"
     }
   },
   "EventHighlights": {
@@ -10815,6 +10869,7 @@
         "tableColumns": "Colonne",
         "hiddenColumns": "{count, plural, one {# colonna nascosta} other {# colonne nascoste}}: servono ad annullare le spese di esperienza.",
         "remove": "Rimuovi",
+        "columnType": "Tipo di colonna",
         "newColumn": "Colonna",
         "addColumn": "Aggiungi una colonna",
         "columnSuggest": "Suggerimenti della colonna",
@@ -11617,6 +11672,73 @@
       "gmPassed": "{name} ora è il master.",
       "back": "Indietro",
       "confirm": "Conferma"
+    }
+  },
+  "DeleteAccount": {
+    "title": "Eliminare il mio account Joutes",
+    "intro": "L'eliminazione è immediata e definitiva. Vale sia per il sito sia per l'app mobile.",
+    "loading": "Caricamento",
+    "erased": {
+      "title": "Cosa viene cancellato",
+      "identity": "Il tuo nome utente, l'indirizzo e-mail, la foto, la località e i metodi di accesso.",
+      "content": "I tuoi mazzi, la collezione, le liste, i personaggi, le risorse condivise e le immagini.",
+      "messages": "Le tue recensioni, note, iscrizioni, notifiche e impostazioni.",
+      "events": "Le tue iscrizioni a eventi e tornei futuri e i tuoi luoghi privati senza altri gestori."
+    },
+    "kept": {
+      "title": "Cosa resta, senza il tuo nome",
+      "tournaments": "I tuoi risultati nelle leghe e nei tornei iniziati o conclusi, con il nome « Compte supprimé » (account eliminato), per non falsare le classifiche degli altri.",
+      "comments": "I tuoi commenti ai mazzi e i tuoi contributi al catalogo e alle regole. Le notifiche già ricevute da altri possono ancora citare il tuo nome utente.",
+      "groups": "I tuoi gruppi e le tue campagne, affidati a un altro membro. Se non resta nessuno, vengono eliminati.",
+      "lairs": "I luoghi pubblici che gestivi, senza il tuo nome."
+    },
+    "before": {
+      "title": "Prima di continuare",
+      "patreon": "Un abbonamento sottoscritto su Patreon continua a essere addebitato: disdicilo su Patreon.",
+      "export": "Esporta ciò che vuoi conservare, come le liste dei tuoi mazzi.",
+      "tournaments": "I tuoi tornei in corso: se non hanno un altro organizzatore, un arbitro prende il tuo posto. Senza arbitro, e per le tue leghe, nomina prima qualcuno.",
+      "final": "Non conserviamo alcuna copia per te: l'operazione non si può annullare."
+    },
+    "signedOut": "Accedi all'account da eliminare per continuare.",
+    "signIn": "Accedi",
+    "form": {
+      "account": "Accesso effettuato come {email}",
+      "word": "ELIMINA",
+      "label": "Per confermare, scrivi {word}",
+      "submit": "Elimina definitivamente il mio account",
+      "pending": "Eliminazione in corso…",
+      "failed": "L'eliminazione non è andata a buon fine. Riprova tra poco.",
+      "admin": "Questo account fa parte del team di amministrazione: rimuovi prima quel ruolo."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Leghe e incontri multigioco vicino a te",
+      "description": "Leghe e incontri multigioco vicino a te per gli appassionati di giochi di carte collezionabili e giochi da tavolo. Trova eventi organizzati e consulta regole e ruling della community."
+    },
+    "events": {
+      "title": "Eventi",
+      "description": "Trova e organizza eventi di giochi di carte collezionabili e giochi da tavolo vicino a te: tornei, organized play e incontri locali."
+    },
+    "leagues": {
+      "title": "Leghe",
+      "description": "Scopri le leghe e i tornei di giochi di carte collezionabili e giochi da tavolo vicino a te."
+    },
+    "news": {
+      "title": "Notizie",
+      "description": "Tutte le notizie della community Joutes: annunci, espansioni, eventi e aggiornamenti dei giochi."
+    },
+    "library": {
+      "title": "Biblioteca",
+      "description": "Scenari originali, aiuti di gioco, guide, mappe e personaggi pregenerati condivisi dalla community Joutes, per giochi di ruolo e giochi di miniature."
+    },
+    "deckLibrary": {
+      "title": "Libreria di mazzi",
+      "description": "Sfoglia i mazzi pubblicati dalla community: filtra per gioco, formato, leggenda e domini, poi copia la lista nei tuoi mazzi."
+    },
+    "games": {
+      "title": "Giochi",
+      "description": "Esplora i giochi di carte collezionabili e i giochi da tavolo disponibili su Joutes: regole, carte, ruling e community."
     }
   }
 }

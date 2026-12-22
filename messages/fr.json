@@ -354,6 +354,7 @@
       "filterByGame": "Filtrer par jeu",
       "myGames": "Mes jeux suivis",
       "allGames": "Tous les jeux",
+      "allLairs": "Tous les lieux",
       "myLairs": "Mes lieux",
       "nearMe": "Proches de moi",
       "ctaLoginCustomize": "Se connecter pour personnaliser",
@@ -3747,15 +3748,17 @@
     }
   },
   "Login": {
-    "title": "Login Joutes",
-    "emailAddress": "Email address",
-    "codeSending": "Sending...",
-    "sendCode": "Send code",
-    "resendCode": "Resend code",
-    "codeSent": "A verification code has been sent to <strong>{email}</strong>",
-    "OTP": "Verification code",
-    "verifyPending": "Verifying..",
-    "verifyCode": "Verify code"
+    "title": "Connexion à Joutes",
+    "emailAddress": "Adresse e-mail",
+    "codeSending": "Envoi…",
+    "sendCode": "Recevoir un code",
+    "resendCode": "Renvoyer le code",
+    "codeSent": "Un code de vérification a été envoyé à <strong>{email}</strong>",
+    "OTP": "Code de vérification",
+    "verifyPending": "Vérification…",
+    "verifyCode": "Valider le code",
+    "sendError": "Erreur lors de l'envoi du code. Veuillez réessayer.",
+    "codeError": "Code invalide. Veuillez réessayer."
   },
   "EventCreate": {
     "page": {
@@ -4849,7 +4852,8 @@
             "banner": "Visuel",
             "bannerLabel": "déposer un visuel 16:9"
           }
-        }
+        },
+        "linkType": "Type de lien"
       },
       "backToLair": "Retour au lieu",
       "title": "Gérer {name}",
@@ -7071,7 +7075,8 @@
       "addHint": "Les organisateurs ont tous les droits sur le tournoi ; les arbitres ne peuvent pas le supprimer ni gérer le staff. L'utilisateur doit déjà avoir un compte.",
       "addError": "Erreur lors de l'ajout au staff",
       "removeError": "Erreur lors du retrait du staff",
-      "removeAria": "Retirer {name} du staff"
+      "removeAria": "Retirer {name} du staff",
+      "role": "Rôle"
     },
     "eventLink": {
       "title": "Tournoi",
@@ -8923,10 +8928,9 @@
           "Gestion avancée de collection",
           "Des fonctionnalités avancées pour vos groupes de jeu",
           "Vos affiches de la semaine en message privé Discord, chaque lundi",
-          "Simuler vos decks : des dizaines de parties jouées par l'IA, contre un deck précis ou la méta",
+          "Simuler vos decks : des dizaines de parties jouées par l'IA, contre un deck précis",
           "Héberger des parties en ligne et sur votre propre serveur",
-          "Arbitrer une partie réelle filmée à la caméra : cartes reconnues, écarts aux règles signalés",
-          "La méta de chaque jeu et de vos groupes : cartes jouées, staples, winrates et tournois"
+          "Arbitrer une partie réelle filmée à la caméra : cartes reconnues, écarts aux règles signalés"
         ]
       },
       "pro": {
@@ -9239,7 +9243,8 @@
         "security": "Sécurité",
         "showcase": "Ma vitrine",
         "integrations": "Intégrations",
-        "contents": "Mes publications"
+        "contents": "Mes publications",
+        "delete": "Supprimer mon compte"
       }
     },
     "games": {
@@ -9635,6 +9640,22 @@
       "findTool": "Aller à un outil de {game}…",
       "shortcuts": "Raccourcis",
       "allTools": "Tous les outils…"
+    },
+    "error": {
+      "title": "Cette page a rencontré un problème",
+      "description": "L'erreur vient de chez nous. Réessayez dans un instant.",
+      "retry": "Réessayer",
+      "home": "Retour à l'accueil",
+      "reference": "Référence : {digest}"
+    },
+    "footer": {
+      "about": "À propos",
+      "organizers": "Organisateurs",
+      "support": "Soutenir",
+      "terms": "CGU",
+      "privacy": "Confidentialité",
+      "developers": "Développeurs",
+      "tagline": "Ligues et rencontres multi-jeux"
     }
   },
   "EventHighlights": {
@@ -10854,6 +10875,7 @@
         "tableColumns": "Colonnes",
         "hiddenColumns": "{count, plural, one {# colonne cachée} other {# colonnes cachées}} : elles servent à annuler les dépenses d'expérience.",
         "remove": "Retirer",
+        "columnType": "Type de colonne",
         "newColumn": "Colonne",
         "addColumn": "Ajouter une colonne",
         "columnSuggest": "Suggestions de la colonne",
@@ -11656,6 +11678,73 @@
       "gmPassed": "{name} est maintenant MJ.",
       "back": "Retour",
       "confirm": "Confirmer"
+    }
+  },
+  "DeleteAccount": {
+    "title": "Supprimer mon compte Joutes",
+    "intro": "La suppression est immédiate et définitive. Elle vaut pour le site et pour l'application mobile.",
+    "loading": "Chargement",
+    "erased": {
+      "title": "Ce qui est effacé",
+      "identity": "Votre pseudo, votre adresse e-mail, votre photo, votre localité et vos moyens de connexion.",
+      "content": "Vos decks, votre collection, vos listes, vos personnages, vos ressources partagées et vos images.",
+      "messages": "Vos avis, notes, abonnements, notifications et réglages.",
+      "events": "Vos inscriptions aux évènements et tournois à venir, et vos lieux privés sans autre gérant."
+    },
+    "kept": {
+      "title": "Ce qui reste, sans votre nom",
+      "tournaments": "Vos résultats de ligues et de tournois commencés ou terminés, sous le nom « Compte supprimé », pour ne pas fausser les classements des autres.",
+      "comments": "Vos commentaires sous les decks et vos contributions au catalogue et aux règles. Les notifications déjà reçues par d'autres peuvent encore citer votre pseudo.",
+      "groups": "Vos groupes et campagnes, confiés à un autre membre. S'il n'y a plus personne, ils sont supprimés.",
+      "lairs": "Les lieux publics que vous gériez, sans votre nom."
+    },
+    "before": {
+      "title": "Avant de continuer",
+      "patreon": "Un abonnement pris sur Patreon continue d'être prélevé : résiliez-le sur Patreon.",
+      "export": "Exportez ce que vous voulez garder, comme vos listes de decks.",
+      "tournaments": "Vos tournois en cours : s'ils n'ont pas d'autre organisateur, un arbitre prend votre place. Sans arbitre, et pour vos ligues, nommez d'abord quelqu'un.",
+      "final": "Aucune copie n'est conservée pour vous : nous ne pourrons pas revenir en arrière."
+    },
+    "signedOut": "Connectez-vous au compte à supprimer pour continuer.",
+    "signIn": "Se connecter",
+    "form": {
+      "account": "Compte connecté : {email}",
+      "word": "SUPPRIMER",
+      "label": "Pour confirmer, écrivez {word}",
+      "submit": "Supprimer définitivement mon compte",
+      "pending": "Suppression en cours…",
+      "failed": "La suppression n'est pas allée au bout. Réessayez dans un instant.",
+      "admin": "Ce compte fait partie de l'équipe d'administration : retirez-lui d'abord ce rôle."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Ligues et rencontres multi-jeux à proximité",
+      "description": "Ligues et rencontres multi-jeux à proximité pour les passionnés de jeux de cartes à collectionner et de jeux de société. Trouvez des événements organisés et consultez les règles et rulings communautaires."
+    },
+    "events": {
+      "title": "Événements",
+      "description": "Trouvez et organisez des évènements de jeux de cartes à collectionner et jeux de plateau près de chez vous : tournois, organized play et rencontres locales."
+    },
+    "leagues": {
+      "title": "Ligues",
+      "description": "Découvrez les ligues et tournois de jeux de cartes à collectionner et de jeux de plateau près de chez vous."
+    },
+    "news": {
+      "title": "Actualités",
+      "description": "Toutes les actualités de la communauté Joutes : annonces, extensions, événements et mises à jour des jeux."
+    },
+    "library": {
+      "title": "Librairie",
+      "description": "Scénarios maison, aides de jeu, guides, plans et prétirés partagés par la communauté Joutes, pour le jeu de rôle et les jeux de figurines."
+    },
+    "deckLibrary": {
+      "title": "Librairie de decks",
+      "description": "Parcourez les decks publiés par la communauté : filtrez par jeu, format, légende et domaines, puis copiez la liste dans vos decks."
+    },
+    "games": {
+      "title": "Jeux",
+      "description": "Explorez les jeux de cartes à collectionner et jeux de plateau disponibles sur Joutes : règles, cartes, rulings et communauté."
     }
   }
 }

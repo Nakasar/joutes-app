@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { ExternalLink, Heart } from "lucide-react";
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/open-source" },
   title: "Open Source",
   description: "Librairies et projets open source utilisés par Joutes.",
   keywords: ["open source", "librairies", "dépendances", "joutes"],

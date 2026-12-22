@@ -531,7 +531,7 @@ function ErrataResubmitForm({
         <div className="flex flex-col gap-1.5">
           <Label>{label("errataType")}</Label>
           <Select value={type} onValueChange={(value) => setType(value as ErrataKind)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label={label("errataType")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -546,7 +546,7 @@ function ErrataResubmitForm({
         <div className="flex flex-col gap-1.5">
           <Label>{label("originalLang")}</Label>
           <Select value={originalLang} onValueChange={setOriginalLang}>
-            <SelectTrigger>
+            <SelectTrigger aria-label={label("originalLang")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

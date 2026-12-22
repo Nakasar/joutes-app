@@ -344,7 +344,7 @@ export default function LairCustomizationForm({
                   )
                 }
               >
-                <SelectTrigger className="w-36">
+                <SelectTrigger aria-label={t("linkType")} className="w-36">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

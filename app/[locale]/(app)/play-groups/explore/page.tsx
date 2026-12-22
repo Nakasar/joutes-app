@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -29,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("PlayGroups.explore");
 
   return {
+    alternates: await pageAlternates("/play-groups/explore"),
     title: t("metaTitle"),
     description: t("metaDescription"),
   };

@@ -23,9 +23,25 @@ export type RulingToConvert = {
 
 type RulingDoc = ErrataDb & { _id: ObjectId; cardId?: string };
 
-async function gameCardIds(gameId: string): Promise<string[]> {
+/** Un ruling qui peut encore devenir une question. */
+const OPEN_RULING: Filter<RulingDoc> = { type: "ruling", deprecatedAt: { $exists: false } };
+
+/**
+ * Les cartes de ce jeu sur lesquelles porte au moins un ruling.
+ *
+ * On part des rulings, quelques milliers au plus, et non du catalogue : lister
+ * toutes les cartes d'un jeu leur ferait faire l'aller-retour entre la base et
+ * la fonction.
+ */
+async function ruledCardIds(gameId: string): Promise<string[]> {
   if (!ObjectId.isValid(gameId)) return [];
-  return db.collection<{ id: string }>("cards").distinct("id", { gameId: new ObjectId(gameId) });
+  const docs = await db
+    .collection<RulingDoc>("erratas")
+    .find(OPEN_RULING, { projection: { _id: 0, cardIds: 1, cardId: 1 } })
+    .toArray();
+  const ids = [...new Set(docs.flatMap((doc) => [...(doc.cardIds ?? []), ...(doc.cardId ? [doc.cardId] : [])]))];
+  if (!ids.length) return [];
+  return db.collection<{ id: string }>("cards").distinct("id", { id: { $in: ids }, gameId: new ObjectId(gameId) });
 }
 
 export async function listRulingsToConvert(
@@ -33,15 +49,14 @@ export async function listRulingsToConvert(
   { search }: { search?: string },
   { limit, after, before }: { limit: number; after?: PageCursor | null; before?: PageCursor | null }
 ): Promise<Page<RulingToConvert>> {
-  const cardIds = await gameCardIds(gameId);
+  const cardIds = await ruledCardIds(gameId);
   if (!cardIds.length) return { items: [], next: null, prev: null, total: 0 };
   const converted = (await db.collection("dailyQuestions").distinct("source.errataId", { gameId, "source.kind": "ruling" })).filter(
     (id): id is string => typeof id === "string" && ObjectId.isValid(id)
   );
 
   const base: Filter<RulingDoc> = {
-    type: "ruling",
-    deprecatedAt: { $exists: false },
+    ...OPEN_RULING,
     $or: [{ cardIds: { $in: cardIds } }, { cardId: { $in: cardIds } }],
     ...(converted.length ? { _id: { $nin: converted.map((id) => new ObjectId(id)) } } : {}),
     ...(search ? { details: new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") } : {}),

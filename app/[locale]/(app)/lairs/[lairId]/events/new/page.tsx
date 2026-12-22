@@ -1,3 +1,4 @@
+import { visibleLairsAmong } from "@/lib/lairs/visible.ts";
 import { getLairById } from "@/lib/db/lairs.ts";
 import { getGameById } from "@/lib/db/games.ts";
 import { auth } from "@/lib/auth.ts";
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // métadonnées s'exécutent hors de la frontière de la page.
   await connection();
 
-  const lair = await getLairById(lairId);
+  // Le titre ne dit pas le nom d'un lieu privé à qui la page le cache.
+  const [lair] = await visibleLairsAmong(lairId);
 
   if (!lair) {
     return {

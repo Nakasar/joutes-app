@@ -95,6 +95,14 @@ export async function getPlayGroupById(playGroupId: string): Promise<PlayGroup |
   return group ? toPlayGroup(group) : null;
 }
 
+/** Plusieurs groupes en une lecture, dans l'ordre demandé ; les introuvables sont omis. */
+export async function getPlayGroupsByIds(playGroupIds: string[]): Promise<PlayGroup[]> {
+  if (playGroupIds.length === 0) return [];
+  const groups = await playGroupsCollection.find({ id: { $in: playGroupIds } }).toArray();
+  const byId = new Map(groups.map((group) => [group.id, toPlayGroup(group)]));
+  return playGroupIds.flatMap((id) => byId.get(id) ?? []);
+}
+
 export async function getPlayGroupByIdAndUser(playGroupId: string, userId: string): Promise<PlayGroup | null> {
   const group = await playGroupsCollection.findOne({ id: playGroupId, "members.userId": userId });
   return group ? toPlayGroup(group) : null;

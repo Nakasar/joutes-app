@@ -428,6 +428,7 @@ async function CardDetail({
           alt={card.name}
           orientation={card.orientation}
           className="w-full"
+          fullSize
         />
       </div>
 

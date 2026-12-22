@@ -76,7 +76,7 @@ export function FormResponsesTable({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label={t("form.responses.searchPlaceholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("form.responses.searchPlaceholder")}

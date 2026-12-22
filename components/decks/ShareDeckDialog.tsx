@@ -136,7 +136,7 @@ export function ShareDeckDialog({
           <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold">Lien</span>
             <div className="flex flex-wrap items-center gap-2">
-              <Input
+              <Input aria-label="Lien"
                 readOnly
                 value={selected === "private" ? "lien désactivé tant que le deck est privé" : link}
                 disabled={selected === "private"}
@@ -160,7 +160,7 @@ export function ShareDeckDialog({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold">Code d&apos;export</span>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
+                <Input aria-label="Code d&apos;export"
                   readOnly
                   value={exportCode}
                   className="min-w-0 flex-1 font-mono text-[13px]"

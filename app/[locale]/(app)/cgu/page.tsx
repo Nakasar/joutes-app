@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getLocale, setRequestLocale } from "next-intl/server";
 import { LegalDocumentView, formatLegalDate, resolveLegalLocale } from "@/components/legal/LegalDocument.tsx";
 import { CGU_LAST_UPDATED } from "@/lib/constants/legal.ts";
@@ -24,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { content } = await getDocument();
 
   return {
+    alternates: await pageAlternates("/cgu", ["fr", "en"]),
     title: content.meta.title,
     description: content.meta.description,
     keywords: content.meta.keywords,

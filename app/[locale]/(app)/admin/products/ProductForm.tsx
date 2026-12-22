@@ -364,7 +364,7 @@ export default function ProductForm({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-foreground mb-1">Nom</label>
-          <input
+          <input aria-label="Nom"
             type="text"
             required
             value={name}
@@ -375,7 +375,7 @@ export default function ProductForm({
         </div>
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Gamme</label>
-          <input
+          <input aria-label="Gamme"
             type="text"
             value={setCode}
             onChange={(e) => setSetCode(e.target.value.toUpperCase())}
@@ -388,7 +388,7 @@ export default function ProductForm({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Type</label>
-          <select
+          <select aria-label="Type"
             value={kind}
             onChange={(e) => setKind(e.target.value as typeof kind)}
             className={inputClass}
@@ -402,7 +402,7 @@ export default function ProductForm({
         </div>
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-foreground mb-1">Identifiant</label>
-          <input
+          <input aria-label="Identifiant"
             type="text"
             required
             value={effectiveId}
@@ -435,7 +435,7 @@ export default function ProductForm({
 
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">Image</label>
-        <input
+        <input aria-label="Image"
           type="file"
           accept="image/*"
           disabled={uploading}
@@ -493,7 +493,7 @@ export default function ProductForm({
                   <span className="ml-1 text-xs text-muted-foreground">({ATTRIBUTE_TYPE_LABELS[field.type]})</span>
                 </label>
                 {field.type === "boolean" ? (
-                  <input
+                  <input aria-label={field.key}
                     type="checkbox"
                     checked={attributes[field.key] === true}
                     onChange={(e) =>
@@ -503,7 +503,7 @@ export default function ProductForm({
                   />
                 ) : (
                   <>
-                    <input
+                    <input aria-label={field.key}
                       type={field.type === "number" ? "number" : "text"}
                       list={field.suggestions ? `product-attr-${field.key}` : undefined}
                       value={String(attributes[field.key] ?? "")}
@@ -546,7 +546,7 @@ export default function ProductForm({
         )}
         {customAttributes.map((custom, index) => (
           <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_10rem_1fr_auto] gap-2">
-            <input
+            <input aria-label="Nom de l'attribut"
               type="text"
               value={custom.key}
               onChange={(e) =>
@@ -557,7 +557,7 @@ export default function ProductForm({
               placeholder="faction"
               className={inputClass}
             />
-            <select
+            <select aria-label="Type de l'attribut"
               value={custom.type}
               onChange={(e) =>
                 setCustomAttributes((prev) =>
@@ -575,7 +575,7 @@ export default function ProductForm({
               ))}
             </select>
             {custom.type === "boolean" ? (
-              <input
+              <input aria-label={custom.key || "Valeur"}
                 type="checkbox"
                 checked={custom.value === true}
                 onChange={(e) =>
@@ -586,7 +586,7 @@ export default function ProductForm({
                 className="size-4 self-center"
               />
             ) : (
-              <input
+              <input aria-label={custom.key || "Valeur"}
                 type={custom.type === "number" ? "number" : "text"}
                 value={String(custom.value)}
                 onChange={(e) =>

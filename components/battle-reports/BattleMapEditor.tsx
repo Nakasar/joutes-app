@@ -702,7 +702,7 @@ export default function BattleMapEditor({
 
               {selectedTerrain && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input
+                  <Input aria-label="Nom du décor"
                     type="text"
                     className="w-44"
                     placeholder="Nom du décor"

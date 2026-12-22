@@ -145,7 +145,7 @@ export default function TradeInviteDialog({
           <div className="flex flex-col gap-2 border-t pt-4">
             <p className="text-sm font-medium">{t("invite.directTitle")}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
+              <Input aria-label={t("invite.directTitle")}
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
                 placeholder={t("invite.identifierPlaceholder")}

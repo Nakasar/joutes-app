@@ -462,7 +462,7 @@ function CardPicker({
     <div className="flex flex-col gap-1.5">
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
+        <Input aria-label={t("form.cardSearchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("form.cardSearchPlaceholder")}

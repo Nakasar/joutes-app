@@ -71,3 +71,7 @@ next-env.d.ts
 /lib/engine/dnp/wasm.generated.ts
 /lib/engine/neuro/wasm.generated.ts
 /public/vendor/zxing_reader.wasm
+
+# tests de bout en bout
+/test-results/
+/playwright-report/

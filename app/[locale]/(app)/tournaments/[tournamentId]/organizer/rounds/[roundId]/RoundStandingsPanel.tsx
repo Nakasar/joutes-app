@@ -83,7 +83,7 @@ export function RoundStandingsPanel({
           </p>
         ) : (
           <>
-            <Input
+            <Input aria-label={t("roundStandings.searchPlayer")}
               value={search.query}
               onChange={(e) => search.setQuery(e.target.value)}
               placeholder={t("roundStandings.searchPlayer")}

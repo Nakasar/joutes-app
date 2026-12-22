@@ -176,7 +176,7 @@ export default function PlayerCurrentMatch({
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="text-sm">Score {getPlayerName(currentMatch, true)}</label>
-                        <Input
+                        <Input aria-label={`Score ${getPlayerName(currentMatch, true)}`}
                           type="number"
                           min="0"
                           value={reportForm.player1Score}
@@ -185,7 +185,7 @@ export default function PlayerCurrentMatch({
                       </div>
                       <div>
                         <label className="text-sm">Score {getPlayerName(currentMatch, false)}</label>
-                        <Input
+                        <Input aria-label={`Score ${getPlayerName(currentMatch, false)}`}
                           type="number"
                           min="0"
                           value={reportForm.player2Score}

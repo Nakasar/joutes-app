@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CardnexusExpansion, CardnexusProduct } from "./cardnexus";
-import { CARDNEXUS_GAME_PROFILES, matchCardnexusProducts, normalizePrintNumber, normalizeSetCode } from "./cardnexus-matching";
+import { CARDNEXUS_GAME_PROFILES, matchCardnexusProducts, normalizePrintNumber, normalizeSetCode, splitPrintNumber } from "./cardnexus-matching";
 import type { PriceableCard } from "@/lib/types/card-price";
 
 /**
@@ -345,5 +345,36 @@ describe("matchCardnexusProducts", () => {
     assert.equal(read, 2);
     assert.equal(matches.get("OGN027")?.[0].id, 1);
     assert.equal(matches.get("OGN028")?.[0].id, 2);
+  });
+});
+
+describe("splitPrintNumber", () => {
+  it("sépare l'extension du numéro imprimé", () => {
+    assert.deepEqual(splitPrintNumber("1HB001"), { setCode: "1HB", printNumber: "001" });
+    assert.deepEqual(splitPrintNumber("WTR-020"), { setCode: "WTR", printNumber: "020" });
+  });
+
+  it("laisse un numéro qui ne porte pas d'extension", () => {
+    assert.equal(splitPrintNumber("020"), null);
+    assert.equal(splitPrintNumber("123456"), null);
+  });
+});
+
+describe("matchCardnexusProducts en Flesh and Blood", () => {
+  const cards = [card("1HB001", "1HB", "001"), card("WTR020", "WTR", "020")];
+
+  it("lit l'extension dans le numéro, et accepte un numéro écrit sans elle", async () => {
+    const { matches } = await matchCardnexusProducts(
+      [product(1, 1, "1HB001"), product(2, 2, "020")],
+      [expansion(1, "HERO1"), expansion(2, "WTR")],
+      cards,
+      CARDNEXUS_GAME_PROFILES.fab
+    );
+    assert.deepEqual([...matches.keys()], ["1HB001", "WTR020"]);
+  });
+
+  it("donne en exemple les produits restés sans carte", async () => {
+    const { unknownSamples } = await matchCardnexusProducts([product(1, 2, "WTR999")], [expansion(2, "WTR")], cards, CARDNEXUS_GAME_PROFILES.fab);
+    assert.deepEqual(unknownSamples, ["WTR|WTR999"]);
   });
 });

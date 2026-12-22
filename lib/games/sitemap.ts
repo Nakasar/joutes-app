@@ -1,4 +1,5 @@
 import type { GameFeatureKey } from "@/lib/constants/game-features";
+import { META_PAUSED } from "@/lib/meta/paused";
 
 /**
  * Pages d'un jeu à déclarer au sitemap.
@@ -86,6 +87,8 @@ export function gameSitemapUrls(game: SitemapGame): SitemapUrl[] {
   ];
 
   for (const tool of GAME_TOOLS) {
+    // La méta fermée répond « Bientôt de retour... » en `noindex` : rien à annoncer.
+    if (tool.feature === "meta" && META_PAUSED) continue;
     if (features[tool.feature]) {
       urls.push({ path: `${base}/${tool.segment}`, changeFrequency: "weekly", priority: tool.priority });
     }

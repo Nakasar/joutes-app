@@ -1,4 +1,5 @@
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { hasPermission } from "@/lib/db/permissions.ts";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
@@ -23,6 +24,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/scanner`),
     title: t("metadata.title", { gameName: game.name }),
     description: t("metadata.description", { gameName: game.name }),
   };

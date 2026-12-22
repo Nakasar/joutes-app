@@ -21,6 +21,15 @@ npm run indexes -- --dry-run # liste ce qui serait créé, sans rien écrire
 ```
 Les index sont déclarés dans `lib/db/indexes/`, chacun avec la requête qu'il sert.
 
+### Tests de bout en bout
+
+Un vrai navigateur parcourt le site construit : connexion, inscription à un événement, tournoi suisse, droits d'accès, suppression de compte. Il faut une base Mongo locale ; la base `joutes-e2e` est **effacée** à chaque lancement (toute autre adresse est refusée).
+```bash
+npm run build
+npm run e2e
+```
+`E2E_MONGODB_URI` change l'adresse de la base, `E2E_CHROMIUM` le navigateur utilisé.
+
 ### Thème Hivernal 🎄❄️
 
 L'application supporte un thème hivernal festif avec décorations de Noël et d'hiver.

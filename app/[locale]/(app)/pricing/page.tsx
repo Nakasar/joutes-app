@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation.ts";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button.tsx";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils.ts";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pricing");
   return {
+    alternates: await pageAlternates("/pricing"),
     title: t("metadata.title"),
     description: t("metadata.description"),
     keywords: ["abonnement", "soutenir", "patreon", "supporter", "joutes expert", "joutes pro"],

@@ -20,14 +20,6 @@ function computePairKey(userId: string, otherUserId: string): string {
   return [userId, otherUserId].sort().join(":");
 }
 
-/** Doit être appelée au moins une fois (ex. script de setup) pour garantir l'unicité des demandes en attente entre deux utilisateurs. */
-export async function createFriendRequestIndexes() {
-  await friendRequestsCollection.createIndex(
-    { pairKey: 1 },
-    { unique: true, partialFilterExpression: { status: "pending" } }
-  );
-}
-
 function toFriendRequest(doc: WithId<FriendRequestDocument>): FriendRequest {
   return {
     id: doc.id || doc._id.toString(),

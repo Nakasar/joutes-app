@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
-import { isAdmin } from "@/lib/config/admins";
+import { isAdminSession } from "@/lib/admin/second-factor";
 import { LibraryError, viewerFor } from "@/lib/db/library-resources";
 import type { ResourceViewer } from "@/lib/library/model";
 
@@ -16,7 +16,7 @@ export async function librarySession(shareKey?: string | null): Promise<{
 }> {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
-  const moderator = isAdmin(session?.user?.email);
+  const moderator = await isAdminSession(session);
   const viewer = await viewerFor(userId, moderator);
   return { ...(userId ? { userId } : {}), moderator, viewer: { ...viewer, ...(shareKey ? { shareKey } : {}) } };
 }

@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth.ts";
 import { checkAdminOrOwner } from "@/lib/middleware/admin.ts";
 import { getLairById } from "@/lib/db/lairs.ts";
 import { getEventsByLairId } from "@/lib/db/events.ts";
+import { eventForViewer } from "@/lib/events/viewer";
 import { withHighlights } from "@/lib/events/highlights-service.ts";
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
 import { countUsersFollowingLair, getUserById } from "@/lib/db/users.ts";
@@ -165,7 +166,10 @@ async function readEventsWithHighlights(
     gameId: "all",
   });
 
-  return withHighlights(events, userId ? { id: userId, friends } : null);
+  // Ces événements partent vers des composants client : sans les inscrits que
+  // l'organisation a masqués.
+  const highlighted = await withHighlights(events, userId ? { id: userId, friends } : null);
+  return highlighted.map((event) => eventForViewer(event, userId));
 }
 
 function endOf(event: Event): DateTime {

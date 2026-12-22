@@ -59,7 +59,7 @@ export default async function ANePasManquer({
         action={
           <Link
             href={tout}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm font-medium"
+            className="text-muted-foreground hover:text-foreground inline-flex min-h-6 items-center gap-1 text-sm font-medium"
           >
             {t("tout")}
             <ChevronRight className="size-3.5" aria-hidden />

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
-import { setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import HalloweenSeasonBanner from "@/components/HalloweenSeasonBanner.tsx";
 
 import Accueil, { type ParamsAccueil } from "./_accueil/Accueil.tsx";
@@ -10,6 +12,16 @@ type HomeProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<ParamsAccueil>;
 };
+
+/** L'accueil porte le nom du site, sans le suffixe des autres pages. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.home");
+  return {
+    alternates: await pageAlternates("/"),
+    title: { absolute: t("title") },
+    description: t("description"),
+  };
+}
 
 /**
  * L'accueil.

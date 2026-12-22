@@ -197,8 +197,8 @@ export function CampaignClient({ data, userId, initialPane }: { data: Member; us
             <DialogDescription>{tg("closeSessionHelp", { count: table.length })}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Input value={session.label} onChange={(event) => setSession({ ...session, label: event.target.value })} placeholder={tg("sessionLabel", { session: campaign.sessionCount + 1 })} maxLength={80} />
-            <Input type="number" min={0} value={session.xp} onChange={(event) => setSession({ ...session, xp: event.target.value })} placeholder={tg("xp")} />
+            <Input aria-label={tg("sessionLabel", { session: campaign.sessionCount + 1 })} value={session.label} onChange={(event) => setSession({ ...session, label: event.target.value })} placeholder={tg("sessionLabel", { session: campaign.sessionCount + 1 })} maxLength={80} />
+            <Input aria-label={tg("xp")} type="number" min={0} value={session.xp} onChange={(event) => setSession({ ...session, xp: event.target.value })} placeholder={tg("xp")} />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setClosing(false)}>

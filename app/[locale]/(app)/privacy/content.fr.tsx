@@ -510,8 +510,12 @@ export const privacyFr: LegalDocumentContent = {
               informations sont modifiables directement depuis votre compte ;
             </li>
             <li>
-              <strong>Effacement :</strong> demander la suppression de votre compte et de vos
-              données, sous réserve des données que nous devons conserver ;
+              <strong>Effacement :</strong> supprimer vous-même votre compte et vos données depuis{" "}
+              <Link href="/account/delete" className="text-primary hover:underline">
+                la page de suppression
+              </Link>
+              , ou nous le demander. Les résultats de tournois restent, sans votre nom, ainsi que
+              les données que nous devons conserver ;
             </li>
             <li>
               <strong>Opposition :</strong> vous opposer à un traitement fondé sur notre intérêt

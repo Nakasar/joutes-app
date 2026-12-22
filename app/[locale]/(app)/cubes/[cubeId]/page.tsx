@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { CollectionSkeleton } from "@/components/CollectionSkeleton.tsx";
 import { auth } from "@/lib/auth.ts";
 import { headers } from "next/headers";
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ cubeId: s
   }
 
   return {
+    alternates: await pageAlternates(`/cubes/${cubeId}`),
     title: cube.name,
     description: cube.description,
     // Un cube non référencé se partage par son lien mais n'a rien à faire dans

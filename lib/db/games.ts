@@ -38,7 +38,8 @@ function toGame(doc: WithId<Document>): Game {
     metaSettings: doc.metaSettings,
     currentProductEdition: doc.currentProductEdition,
     boosterTypes: doc.boosterTypes,
-    languages: doc.languages,
+    // `null` pour un jeu créé sans langues : le pilote écrit ainsi un champ vide.
+    languages: doc.languages ?? undefined,
   };
 }
 
@@ -69,7 +70,7 @@ function toDocument(game: Omit<Game, "id">): Omit<GameDocument, "_id"> {
     metaSettings: game.metaSettings,
     currentProductEdition: game.currentProductEdition,
     boosterTypes: game.boosterTypes,
-    languages: game.languages,
+    ...(game.languages ? { languages: game.languages } : {}),
   };
 }
 

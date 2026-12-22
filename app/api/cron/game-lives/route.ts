@@ -1,7 +1,8 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from "next/server";
 
 import { refreshGameLives } from "@/lib/streams/game-lives";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Les directs des éditeurs, toutes les heures.
@@ -21,12 +22,8 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 300;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("game-lives", async () => {
   const report = await refreshGameLives();
 
-  return NextResponse.json({ ok: true, ...report });
-}
+  return NextResponse.json({ ok: batchOk({ done: report.channels - report.failed, failed: report.failed }), ...report });
+});

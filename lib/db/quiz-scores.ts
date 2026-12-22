@@ -13,20 +13,6 @@ import { ObjectId } from "mongodb";
 
 const COLLECTION_NAME = "quiz-scores";
 
-/**
- * Index unique (utilisateur, quizz, section) : un joueur n'a qu'un score par
- * section, celui de sa dernière validation. Deux validations concurrentes ne
- * peuvent donc pas laisser deux lignes derrière elles — l'upsert retombe sur le
- * document existant. Best-effort, comme ailleurs dans le projet : un échec au
- * chargement (base indisponible) ne doit pas empêcher d'enregistrer un score.
- */
-const indexReady = db
-  .collection(COLLECTION_NAME)
-  .createIndex({ userId: 1, quizId: 1, blockId: 1 }, { unique: true })
-  .catch((error) => {
-    console.error("Impossible de créer l'index unique des scores de quizz:", error);
-  });
-
 export type QuizScoreEntry = {
   quizId: string;
   quizTitle: string;
@@ -59,8 +45,6 @@ export async function recordQuizScore({
   correct: number;
   total: number;
 }): Promise<void> {
-  await indexReady;
-
   await db.collection(COLLECTION_NAME).updateOne(
     {
       userId: ObjectId.createFromHexString(userId),

@@ -258,7 +258,7 @@ export default function StreamAccountCard({
             {available.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Select value={selected} onValueChange={setSelected}>
-                  <SelectTrigger className="w-full sm:w-80">
+                  <SelectTrigger aria-label="Ajouter un lieu ou un groupe…" className="w-full sm:w-80">
                     <SelectValue placeholder="Ajouter un lieu ou un groupe…" />
                   </SelectTrigger>
                   <SelectContent>

@@ -166,7 +166,7 @@ export default function TournamentPlayerInfoPage({
           <h2 className="mb-2.5 text-[15px] font-semibold">{t("player.playersTitle")}</h2>
           {players.length > 0 ? (
             <div className="space-y-3">
-              <Input
+              <Input aria-label={t("player.searchPlaceholder")}
                 value={search.query}
                 onChange={(e) => search.setQuery(e.target.value)}
                 placeholder={t("player.searchPlaceholder")}

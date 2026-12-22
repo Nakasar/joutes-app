@@ -49,32 +49,14 @@ function toSavedPoster(doc: WithId<Document>): SavedPoster {
   };
 }
 
-/**
- * Les index, créés à l'import comme ailleurs dans ce dépôt.
- *
- * L'unicité du nom par compte n'est pas cosmétique : deux affiches du même nom
- * ne se distinguent pas dans une liste, et c'est par le nom qu'on retrouve la
- * sienne. `createIndex` est idempotent — même motif que `lib/db/wishlists.ts`.
- */
-const indexesReady = Promise.all([
-  db.collection(COLLECTION).createIndex({ userId: 1, name: 1 }, { unique: true }),
-  db.collection(COLLECTION).createIndex({ userId: 1, updatedAt: -1 }),
-]).catch((error) => {
-  console.error("Impossible de créer les index des affiches:", error);
-});
-
 /** Les affiches d'un compte, la dernière touchée en tête. */
 export async function getPostersByUser(userId: string): Promise<SavedPoster[]> {
-  await indexesReady;
-
   const docs = await db.collection(COLLECTION).find({ userId }).sort({ updatedAt: -1 }).toArray();
 
   return docs.map(toSavedPoster);
 }
 
 export async function countPostersByUser(userId: string): Promise<number> {
-  await indexesReady;
-
   return db.collection(COLLECTION).countDocuments({ userId });
 }
 
@@ -87,8 +69,6 @@ export async function countPostersByUser(userId: string): Promise<number> {
  * lève, et une adresse bricolée ne mérite pas une erreur 500.
  */
 export async function getPosterForUser(posterId: string, userId: string): Promise<SavedPoster | null> {
-  await indexesReady;
-
   if (!ObjectId.isValid(posterId)) {
     return null;
   }
@@ -109,8 +89,6 @@ export async function createPoster(
   input: SavedPosterInput,
   { unlimited }: { unlimited: boolean },
 ): Promise<SavedPoster> {
-  await indexesReady;
-
   const existing = await db.collection(COLLECTION).countDocuments({ userId });
 
   if (!canSavePoster({ existing, unlimited })) {
@@ -141,8 +119,6 @@ export async function updatePoster(
   userId: string,
   input: SavedPosterInput,
 ): Promise<SavedPoster | null> {
-  await indexesReady;
-
   if (!ObjectId.isValid(posterId)) {
     return null;
   }
@@ -163,8 +139,6 @@ export async function updatePoster(
 }
 
 export async function deletePoster(posterId: string, userId: string): Promise<boolean> {
-  await indexesReady;
-
   if (!ObjectId.isValid(posterId)) {
     return false;
   }

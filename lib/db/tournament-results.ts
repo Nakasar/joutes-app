@@ -218,6 +218,15 @@ export async function findUserResultForTournament(userId: string, tournamentRef:
   return doc ? toResult(doc) : null;
 }
 
+/** Ceux de ces tournois où le joueur a déjà un résultat. */
+export async function listUserTournamentRefs(userId: string, tournamentRefs: string[]): Promise<Set<string>> {
+  if (tournamentRefs.length === 0) return new Set();
+  const docs = await results()
+    .find({ userId, tournamentRef: { $in: tournamentRefs } }, { projection: { tournamentRef: 1 } })
+    .toArray();
+  return new Set(docs.flatMap((doc) => doc.tournamentRef ?? []));
+}
+
 /** Les inscriptions du locator déjà reconnues, parmi celles demandées. */
 export async function listClaimedSourceRefs(sourceRefs: string[]): Promise<Map<string, string>> {
   if (sourceRefs.length === 0) return new Map();

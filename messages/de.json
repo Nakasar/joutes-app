@@ -369,7 +369,8 @@
       "geolocMaxDistance": "Maximale Entfernung",
       "geolocSearch": "Suchen",
       "geolocSaving": "Speichern...",
-      "geolocSave": "In meinem Konto speichern"
+      "geolocSave": "In meinem Konto speichern",
+      "allLairs": "Alle Orte"
     },
     "views": {
       "list": "Listenansicht",
@@ -2172,7 +2173,8 @@
       },
       "social": {
         "title": "In den sozialen Netzwerken",
-        "viewAll": "Alle Beiträge ansehen"
+        "viewAll": "Alle Beiträge ansehen",
+        "eyebrow": "Publisher-Feed"
       },
       "links": {
         "title": "Dem Publisher folgen",
@@ -2257,7 +2259,9 @@
       },
       "news": {
         "title": "Neuigkeiten",
-        "viewAll": "Alle Neuigkeiten ansehen"
+        "viewAll": "Alle Neuigkeiten ansehen",
+        "eyebrow": "Joutes-Redaktion",
+        "featuredBadge": "Im Fokus"
       },
       "metadata": {
         "notFoundTitle": "Spiel nicht gefunden",
@@ -2279,7 +2283,37 @@
       "toolsCubes": {
         "title": "Cubes",
         "description": "Durchstöbere die öffentlichen Cubes der Community und baue deinen eigenen"
-      }
+      },
+      "quickDock": {
+        "title": "Schnellzugriff",
+        "allTools": "Alle Tools ↓",
+        "playTitle": "Eine Partie spielen",
+        "characterSubtitle": "Erstelle deinen Charakterbogen und schließ dich einem Tisch an",
+        "cards": "Karten",
+        "companion": "Begleiter",
+        "campaigns": "Kampagnen",
+        "library": "Bibliothek",
+        "rules": "Regeln"
+      },
+      "toolsBento": {
+        "eyebrow": "Spielerwerkstatt",
+        "badges": {
+          "database": "Datenbank",
+          "competitive": "Turniertrends",
+          "admin": "Admins"
+        },
+        "filters": {
+          "all": "Alle",
+          "play": "Spielen & Tisch",
+          "build": "Bauen",
+          "compete": "Wettkampf",
+          "learn": "Meistern"
+        },
+        "developersTitle": "Entwickler",
+        "developersDescription": "Entdecke den MCP-Server, den Discord-Bot und die API von Joutes für Riftbound.",
+        "developersCta": "Dokumentation"
+      },
+      "communityEyebrow": "Lokale Community"
     },
     "cards": {
       "metadata": {
@@ -3722,7 +3756,9 @@
     "codeSent": "Ein Bestätigungscode wurde an <strong>{email}</strong> gesendet",
     "OTP": "Bestätigungscode",
     "verifyPending": "Wird überprüft...",
-    "verifyCode": "Code überprüfen"
+    "verifyCode": "Code überprüfen",
+    "sendError": "Der Code konnte nicht gesendet werden. Bitte versuche es erneut.",
+    "codeError": "Ungültiger Code. Bitte versuche es erneut."
   },
   "EventCreate": {
     "page": {
@@ -4810,7 +4846,8 @@
             "banner": "Bild",
             "bannerLabel": "16:9-Bild ablegen"
           }
-        }
+        },
+        "linkType": "Art des Links"
       },
       "backToLair": "Zurück zum Ort",
       "title": "{name} verwalten",
@@ -7032,7 +7069,8 @@
       "addHint": "Organisatoren haben alle Rechte am Turnier; Schiedsrichter können es nicht löschen und den Staff nicht verwalten. Der Benutzer muss bereits ein Konto haben.",
       "addError": "Fehler beim Hinzufügen zum Staff",
       "removeError": "Fehler beim Entfernen aus dem Staff",
-      "removeAria": "{name} aus dem Staff entfernen"
+      "removeAria": "{name} aus dem Staff entfernen",
+      "role": "Rolle"
     },
     "eventLink": {
       "title": "Turnier",
@@ -8884,10 +8922,9 @@
           "Erweiterte Sammlungsverwaltung",
           "Erweiterte Funktionen für deine Spielgruppen",
           "Deine Plakate der Woche als Discord-Direktnachricht, jeden Montag",
-          "Deine Decks simulieren: Dutzende von der KI gespielte Partien gegen ein bestimmtes Deck oder das Meta",
+          "Deine Decks simulieren: Dutzende von der KI gespielte Partien gegen ein bestimmtes Deck",
           "Partien online und auf deinem eigenen Server hosten",
-          "Eine echte, gefilmte Partie leiten: Karten erkannt, Regelabweichungen gemeldet",
-          "Das Meta jedes Spiels und deiner Spielgruppen: gespielte Karten, Staples, Winrates und Turniere"
+          "Eine echte, gefilmte Partie leiten: Karten erkannt, Regelabweichungen gemeldet"
         ]
       },
       "pro": {
@@ -9200,7 +9237,8 @@
         "security": "Sicherheit",
         "showcase": "Mein Schaufenster",
         "integrations": "Integrationen",
-        "contents": "Meine Beiträge"
+        "contents": "Meine Beiträge",
+        "delete": "Mein Konto löschen"
       }
     },
     "games": {
@@ -9596,6 +9634,22 @@
       "findTool": "Zu einem {game}-Werkzeug…",
       "shortcuts": "Schnellzugriffe",
       "allTools": "Alle Werkzeuge…"
+    },
+    "error": {
+      "title": "Auf dieser Seite ist ein Problem aufgetreten",
+      "description": "Der Fehler liegt bei uns. Versuche es gleich noch einmal.",
+      "retry": "Erneut versuchen",
+      "home": "Zur Startseite",
+      "reference": "Referenz: {digest}"
+    },
+    "footer": {
+      "about": "Über uns",
+      "organizers": "Veranstalter",
+      "support": "Unterstützen",
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutz",
+      "developers": "Entwickler",
+      "tagline": "Ligen und Spieletreffs"
     }
   },
   "EventHighlights": {
@@ -10815,6 +10869,7 @@
         "tableColumns": "Spalten",
         "hiddenColumns": "{count, plural, one {# ausgeblendete Spalte} other {# ausgeblendete Spalten}}: Sie dienen dazu, Erfahrungsausgaben rückgängig zu machen.",
         "remove": "Entfernen",
+        "columnType": "Spaltentyp",
         "newColumn": "Spalte",
         "addColumn": "Spalte hinzufügen",
         "columnSuggest": "Vorschläge der Spalte",
@@ -11617,6 +11672,73 @@
       "gmPassed": "{name} ist jetzt SL.",
       "back": "Zurück",
       "confirm": "Bestätigen"
+    }
+  },
+  "DeleteAccount": {
+    "title": "Mein Joutes-Konto löschen",
+    "intro": "Die Löschung erfolgt sofort und endgültig. Sie gilt für die Website und die mobile App.",
+    "loading": "Wird geladen",
+    "erased": {
+      "title": "Was gelöscht wird",
+      "identity": "Dein Benutzername, deine E-Mail-Adresse, dein Bild, dein Standort und deine Anmeldemethoden.",
+      "content": "Deine Decks, deine Sammlung, deine Listen, deine Charaktere, deine geteilten Ressourcen und deine Bilder.",
+      "messages": "Deine Bewertungen, Notizen, Abonnements, Benachrichtigungen und Einstellungen.",
+      "events": "Deine Anmeldungen für kommende Events und Turniere sowie deine privaten Orte ohne weiteren Verwalter."
+    },
+    "kept": {
+      "title": "Was ohne deinen Namen bleibt",
+      "tournaments": "Deine Ergebnisse in Ligen und in begonnenen oder beendeten Turnieren, unter dem Namen „Compte supprimé“ (gelöschtes Konto), damit die Ranglisten der anderen stimmen.",
+      "comments": "Deine Kommentare zu Decks und deine Beiträge zum Katalog und zu den Regeln. Benachrichtigungen, die andere bereits erhalten haben, können deinen Benutzernamen noch enthalten.",
+      "groups": "Deine Gruppen und Kampagnen, die an ein anderes Mitglied übergehen. Ist niemand mehr da, werden sie gelöscht.",
+      "lairs": "Öffentliche Orte, die du verwaltet hast, ohne deinen Namen."
+    },
+    "before": {
+      "title": "Bevor du fortfährst",
+      "patreon": "Ein auf Patreon abgeschlossenes Abo wird weiter abgebucht: Kündige es auf Patreon.",
+      "export": "Exportiere, was du behalten möchtest, zum Beispiel deine Decklisten.",
+      "tournaments": "Deine laufenden Turniere: Gibt es keinen weiteren Veranstalter, übernimmt ein Schiedsrichter. Ohne Schiedsrichter und bei Ligen ernenne zuerst jemanden.",
+      "final": "Wir bewahren keine Kopie für dich auf: Das lässt sich nicht rückgängig machen."
+    },
+    "signedOut": "Melde dich mit dem Konto an, das du löschen möchtest.",
+    "signIn": "Anmelden",
+    "form": {
+      "account": "Angemeldet als {email}",
+      "word": "LÖSCHEN",
+      "label": "Schreibe zur Bestätigung {word}",
+      "submit": "Mein Konto endgültig löschen",
+      "pending": "Wird gelöscht…",
+      "failed": "Die Löschung wurde nicht abgeschlossen. Versuche es gleich noch einmal.",
+      "admin": "Dieses Konto gehört zum Administrationsteam: Entferne zuerst diese Rolle."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Ligen und Spieletreffs in deiner Nähe",
+      "description": "Ligen und Spieletreffs in deiner Nähe für Fans von Sammelkartenspielen und Brettspielen. Finde organisierte Events und lies Regeln und Rulings der Community."
+    },
+    "events": {
+      "title": "Events",
+      "description": "Finde und organisiere Sammelkarten- und Brettspiel-Events in deiner Nähe: Turniere, Organized Play und lokale Treffen."
+    },
+    "leagues": {
+      "title": "Ligen",
+      "description": "Entdecke Ligen und Turniere für Sammelkarten- und Brettspiele in deiner Nähe."
+    },
+    "news": {
+      "title": "Neuigkeiten",
+      "description": "Alle Neuigkeiten der Joutes-Community: Ankündigungen, Erweiterungen, Events und Updates zu den Spielen."
+    },
+    "library": {
+      "title": "Bibliothek",
+      "description": "Eigene Szenarien, Spielhilfen, Anleitungen, Karten und vorgefertigte Charaktere der Joutes-Community für Rollenspiele und Tabletop-Spiele."
+    },
+    "deckLibrary": {
+      "title": "Deck-Bibliothek",
+      "description": "Stöbere in den Decks der Community: Filtere nach Spiel, Format, Legende und Domänen und kopiere die Liste in deine Decks."
+    },
+    "games": {
+      "title": "Spiele",
+      "description": "Entdecke die Sammelkarten- und Brettspiele auf Joutes: Regeln, Karten, Rulings und Community."
     }
   }
 }

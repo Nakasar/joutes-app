@@ -1,3 +1,4 @@
+import { canSeeLair } from "@/lib/lairs/can-see";
 import 'server-only';
 
 import { DateTime } from "luxon";
@@ -225,30 +226,6 @@ async function resolveLairPoster(
     options,
     url: `${siteOrigin()}/lairs/${lair.id}/affiche`,
   };
-}
-
-/**
- * Le droit de voir ce lieu, sans session.
- *
- * Même règle que `visibleLairsAmong` : public pour tous, privé pour ceux qui
- * le suivent et pour son équipe. L'administration y est aussi, par le compte —
- * un administrateur qui poste une affiche depuis Discord est le même que celui
- * qui l'ouvre sur le site.
- */
-function canSeeLair(lair: Lair, user: User | null): boolean {
-  if (!lair.isPrivate) {
-    return true;
-  }
-
-  if (!user) {
-    return false;
-  }
-
-  return (
-    (user.lairs ?? []).includes(lair.id) ||
-    lair.owners.includes(user.id) ||
-    isAdmin(user.email)
-  );
 }
 
 /** Le verrou des quatre styles réservés, lu sur le compte qui demande. */

@@ -56,8 +56,12 @@ export async function registerToEvent(
   }
 
   const registrationStatus: RegistrationStatus = event.preRegistration ? "PRE_REGISTERED" : "REGISTERED";
-  const added = await addParticipantToEvent(event.id, userId, registrationStatus);
+  const added = await addParticipantToEvent(event.id, userId, registrationStatus, { onlyIfSeatFreeAt: now });
   if (!added) {
+    // La dernière place vient de partir entre la lecture et l'écriture.
+    if (event.maxParticipants) {
+      return { success: false, error: "Cet événement est complet", status: 409, full: true };
+    }
     return { success: false, error: "Impossible de s'inscrire à l'événement", status: 500 };
   }
 

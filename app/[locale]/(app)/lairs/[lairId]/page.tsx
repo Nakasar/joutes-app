@@ -61,7 +61,11 @@ export async function generateMetadata({
 
   const lair = await getLairById(lairId);
 
-  if (!lair) {
+  // Le titre ne doit pas dire le nom d'un lieu privé à qui la page le cache.
+  const viewer = lair?.isPrivate ? await readViewer(lairId) : null;
+  const hidden = viewer !== null && !viewer.isFollowing && !viewer.canManageLair;
+
+  if (!lair || hidden) {
     return {
       title: t("detail.notFound"),
     };

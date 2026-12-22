@@ -185,7 +185,7 @@ export default function QuizForm(props: QuizFormProps) {
           value={form.gameId || "none"}
           onValueChange={(value) => changeGame(value === "none" ? "" : value)}
         >
-          <SelectTrigger className="sm:max-w-xs">
+          <SelectTrigger aria-label="Jeu rattaché" className="sm:max-w-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -220,7 +220,7 @@ export default function QuizForm(props: QuizFormProps) {
           value={form.originalLang}
           onValueChange={(value) => setForm((prev) => ({ ...prev, originalLang: value as Locale }))}
         >
-          <SelectTrigger className="sm:max-w-xs">
+          <SelectTrigger aria-label="Langue d&apos;origine" className="sm:max-w-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

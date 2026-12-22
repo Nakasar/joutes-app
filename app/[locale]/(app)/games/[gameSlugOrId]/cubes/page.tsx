@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Metadata } from "next/types";
@@ -28,6 +29,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/cubes`),
     title: t("title", { gameName: game.name }),
     description: t("description", { gameName: game.name }),
   };

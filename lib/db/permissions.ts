@@ -1,3 +1,4 @@
+import { AccessDenied } from '@/lib/errors/access-denied';
 import 'server-only';
 
 import db from "@/lib/mongodb";
@@ -5,6 +6,7 @@ import {ObjectId} from "bson";
 import {auth} from "@/lib/auth";
 import {headers} from "next/headers";
 import {isAdmin} from "@/lib/config/admins";
+import {isAdminSession} from "@/lib/admin/second-factor";
 import {isPlanPermission, type SubscriptionPlanKey} from "@/lib/constants/subscription-plans";
 import {plansForUserId} from "@/lib/subscriptions/access";
 import {getPlansByUserIds} from "@/lib/db/subscriptions";
@@ -32,7 +34,7 @@ export async function requirePermission(permission: string) {
     return true;
   }
 
-  throw new Error('Not authorized.');
+  throw new AccessDenied('Not authorized.');
 }
 
 export async function hasPermission(permission: string) {
@@ -68,7 +70,7 @@ export async function hasPermission(permission: string) {
     return true;
   }
 
-  if (isAdmin(session.user.email)) {
+  if (await isAdminSession(session)) {
     return true;
   }
 
@@ -211,7 +213,7 @@ export async function getMyPermissions(): Promise<{
 
   return {
     permissions: [...granted].sort(),
-    isAdmin: Boolean(user?.isAdmin) || isAdmin(session.user.email),
+    isAdmin: Boolean(user?.isAdmin) || await isAdminSession(session),
     plans,
     entitlements: resolveEntitlements(plans),
   };

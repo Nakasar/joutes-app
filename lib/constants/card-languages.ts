@@ -45,7 +45,8 @@ type LanguagesSource = Pick<Game, "languages"> | null | undefined;
  * les écrans avant que la liste soit réglable.
  */
 export function getGameLanguages(game: LanguagesSource, catalogLanguages: readonly unknown[] = []): string[] {
-  if (game?.languages !== undefined) {
+  // Un jeu créé sans langues a `null` en base, pas un champ absent.
+  if (Array.isArray(game?.languages)) {
     return [...game.languages];
   }
 
@@ -56,6 +57,24 @@ export function getGameLanguages(game: LanguagesSource, catalogLanguages: readon
   ].sort();
 
   return fromCatalog.length > 0 ? fromCatalog : [...FALLBACK_LANGUAGES];
+}
+
+/**
+ * La langue sur laquelle la galerie d'un jeu s'ouvre : celle du visiteur, sinon
+ * l'anglais, et `"all"` quand il n'y a rien à écarter.
+ *
+ * Un catalogue importé en plusieurs langues s'ouvrait sinon sur la première
+ * extension dans l'ordre alphabétique, quelle que soit sa langue : pour
+ * Riftbound, un visiteur français tombait sur des cartes chinoises.
+ */
+export function defaultGalleryLanguage(locale: string, languages: readonly string[]): string {
+  const preferred = [locale, "en"].find((language) => languages.includes(language));
+  if (!preferred) {
+    return "all";
+  }
+  // La recherche rend aussi l'anglais (`catalogLanguagesForSearch`) : filtrer
+  // n'a de sens que si une autre langue encore est au catalogue.
+  return languages.some((language) => language !== preferred && language !== "en") ? preferred : "all";
 }
 
 /**

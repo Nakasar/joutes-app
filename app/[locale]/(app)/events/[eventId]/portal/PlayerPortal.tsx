@@ -428,7 +428,7 @@ export default function PlayerPortal({ event, settings, userId }: PlayerPortalPr
                         <label className="text-sm font-medium">
                           Score {getPlayerName(currentMatch.player1Id)}
                         </label>
-                        <Input
+                        <Input aria-label={`Score ${getPlayerName(currentMatch.player1Id)}`}
                           type="number"
                           min="0"
                           value={reportForm.player1Score}
@@ -442,7 +442,7 @@ export default function PlayerPortal({ event, settings, userId }: PlayerPortalPr
                         <label className="text-sm font-medium">
                           Score {getPlayerName(currentMatch.player2Id)}
                         </label>
-                        <Input
+                        <Input aria-label={`Score ${getPlayerName(currentMatch.player2Id)}`}
                           type="number"
                           min="0"
                           value={reportForm.player2Score}

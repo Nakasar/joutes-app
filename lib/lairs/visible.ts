@@ -4,7 +4,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
-import { isAdmin } from "@/lib/config/admins";
+import { isAdminSession } from "@/lib/admin/second-factor";
 import { getLairsByIds } from "@/lib/db/lairs";
 import { getUserById } from "@/lib/db/users";
 import type { Lair } from "@/lib/types/Lair";
@@ -46,7 +46,7 @@ export const visibleLairsAmong = cache(async (...ids: string[]): Promise<Lair[]>
 
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
-  const admin = session?.user?.email ? isAdmin(session.user.email) : false;
+  const admin = await isAdminSession(session);
   const user = userId ? await getUserById(userId) : null;
   const followed = new Set(user?.lairs ?? []);
 

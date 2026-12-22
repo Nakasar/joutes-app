@@ -23,7 +23,7 @@ export const SHARED_NAMESPACES = ["Header", "LocaleSwitcher", "Navigation", "Rep
 
 /** Par section : ce que ses composants client lisent en plus du commun. */
 export const SECTION_NAMESPACES = {
-  account: ["Account", "AccountSubscription", "Contributions", "DailyQuiz", "Lairs", "Library"],
+  account: ["Account", "AccountSubscription", "Contributions", "DailyQuiz", "DeleteAccount", "Lairs", "Library"],
   admin: ["Contributions", "Games"],
   affiches: ["Lairs", "Posters"],
   b: ["EventDetail"],

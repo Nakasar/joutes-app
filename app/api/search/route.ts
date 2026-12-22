@@ -206,14 +206,27 @@ async function searchEvents(regex: { $regex: string; $options: string }): Promis
   const collection = db.collection("events");
   const projection = { id: 1, name: 1, gameName: 1, startDateTime: 1 };
 
+  // Ni les événements sans lieu, réservés à leurs inscrits, ni ceux d'un lieu
+  // privé, qui s'ouvrent avec le lien mais ne se trouvent pas en cherchant. Les
+  // lieux privés sont peu nombreux : les écarter par leur identifiant évite une
+  // jointure par événement.
+  const privateLairs = await db
+    .collection("lairs")
+    .find({ isPrivate: true }, { projection: { _id: 1 } })
+    .toArray();
+  const findable = {
+    name: regex,
+    lairId: { $exists: true, $nin: [null, "", ...privateLairs.map((lair) => lair._id.toString())] },
+  };
+
   let events = await collection
-    .find({ name: regex, startDateTime: { $gte: nowIso } }, { projection })
+    .find({ ...findable, startDateTime: { $gte: nowIso } }, { projection })
     .sort({ startDateTime: 1 })
     .limit(LIMIT)
     .toArray();
   if (events.length === 0) {
     events = await collection
-      .find({ name: regex }, { projection })
+      .find(findable, { projection })
       .sort({ startDateTime: -1 })
       .limit(LIMIT)
       .toArray();

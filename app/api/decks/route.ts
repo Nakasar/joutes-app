@@ -22,8 +22,8 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search");
     const sortBy = searchParams.get("sortBy") as SearchDecksOptions["sortBy"] | null;
     const sortOrder = searchParams.get("sortOrder") as "asc" | "desc" | null;
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1") || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20") || 20));
     const scope = searchParams.get("scope") as "mine" | "all" | "public" | null;
     const favoritesOnly = searchParams.get("favoritesOnly") === "true";
     const format = searchParams.get("format");
@@ -71,6 +71,9 @@ export async function GET(request: NextRequest) {
       limit,
       scope: scope || undefined,
       viewerId: session?.user?.id,
+      // Garde commune à toutes les combinaisons de filtres : `playerId` seul, ou
+      // `scope=mine` sans session, rendaient les decks privés des autres.
+      readerId: session?.user?.id ?? null,
       favoritesOnly,
       format: format || undefined,
       legendCardId: legendCardId || undefined,

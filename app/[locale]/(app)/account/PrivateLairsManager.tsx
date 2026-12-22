@@ -323,7 +323,7 @@ export default function PrivateLairsManager({ userOwnedLairs }: PrivateLairsMana
                           {lair.invitationCode && (
                             <>
                               <div className="flex gap-2">
-                                <Input
+                                <Input aria-label="Lien d'invitation"
                                   value={getInvitationUrl(lair.invitationCode)}
                                   readOnly
                                   className="font-mono text-sm"

@@ -6,6 +6,7 @@ import { canJoinDirectly, isWaitlistOpen, viewerWaitlistStatus } from "@/lib/eve
 import { getUserById } from "@/lib/db/users";
 import { withHighlights } from "@/lib/events/highlights-service";
 import { viewerCanCheckIn } from "@/lib/events/check-in-service";
+import { eventForViewer } from "@/lib/events/viewer";
 
 type Params = { params: Promise<{ eventId: string }> };
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const viewer = session?.user?.id ? await getUserById(session.user.id) : null;
     const [{ highlights }] = await withHighlights([event], viewer);
 
-    const { waitlist, participantRegisteredAt: _registeredAt, ...publicEvent } = event;
+    const { waitlist, participantRegisteredAt: _registeredAt, ...publicEvent } = eventForViewer(event, session?.user?.id);
     const now = new Date();
 
     return NextResponse.json({

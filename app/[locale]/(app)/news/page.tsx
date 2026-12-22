@@ -1,4 +1,6 @@
 import { auth } from "@/lib/auth.ts";
+import { getTranslations } from "next-intl/server";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { readAllGames } from "@/lib/db/games-cached.ts";
 import { getAllTags } from "@/lib/db/news.ts";
@@ -11,11 +13,15 @@ import { Button } from "@/components/ui/button.tsx";
 import NewsListClient from "./NewsListClient.tsx";
 import { ContentListSkeleton } from "@/components/ContentListSkeleton.tsx";
 
-export const metadata: Metadata = {
-  title: "Actualités",
-  description: "Toutes les actualités de la communauté Joutes : annonces, extensions, événements et mises à jour des jeux.",
-  keywords: ["actualités", "news", "annonces", "extensions", "communauté", "jeux de cartes à collectionner"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("PageMetadata.news");
+  return {
+    alternates: await pageAlternates("/news"),
+    title: t("title"),
+    description: t("description"),
+    keywords: ["actualités", "news", "annonces", "extensions", "communauté", "jeux de cartes à collectionner"],
+  };
+}
 
 /**
  * Le titre et l'accroche ne dépendent de rien : ils restent dans la coquille.

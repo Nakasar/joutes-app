@@ -445,7 +445,7 @@ function PartEditor({
           </Button>
         </div>
       </div>
-      <Textarea value={part.prompt} rows={2} placeholder="La question posée" onChange={(event) => onChange({ ...part, prompt: event.target.value })} />
+      <Textarea aria-label="La question posée" value={part.prompt} rows={2} placeholder="La question posée" onChange={(event) => onChange({ ...part, prompt: event.target.value })} />
 
       {(part.type === "single" || part.type === "multiple") && (
         <div className="flex flex-col gap-2">
@@ -453,7 +453,7 @@ function PartEditor({
           {options.map((option) => (
             <div key={option.id} className="flex items-center gap-2">
               <Checkbox checked={correct.has(option.id)} onCheckedChange={() => toggleCorrect(option.id)} aria-label="Bonne réponse" />
-              <Input value={option.text} onChange={(event) => onChange({ ...part, options: options.map((entry) => (entry.id === option.id ? { ...entry, text: event.target.value } : entry)) })} />
+              <Input aria-label="Texte de la réponse" value={option.text} onChange={(event) => onChange({ ...part, options: options.map((entry) => (entry.id === option.id ? { ...entry, text: event.target.value } : entry)) })} />
               <Button
                 type="button"
                 size="icon"
@@ -582,20 +582,20 @@ function TranslationEditor({
         )}
       </div>
       <Pair original={value.title}>
-        <Input value={current.title} onChange={(event) => set({ title: event.target.value })} />
+        <Input aria-label="Titre traduit" value={current.title} onChange={(event) => set({ title: event.target.value })} />
       </Pair>
       <Pair original={value.situation} long>
-        <Textarea rows={6} value={current.situation} onChange={(event) => set({ situation: event.target.value })} />
+        <Textarea aria-label="Situation traduite" rows={6} value={current.situation} onChange={(event) => set({ situation: event.target.value })} />
       </Pair>
       {value.parts.map((part, index) => (
         <div key={part.id} className="flex flex-col gap-2 rounded-xl border p-3">
           <span className="font-mono text-xs text-muted-foreground">Q{index + 1}</span>
           <Pair original={part.prompt}>
-            <Textarea rows={2} value={current.parts[part.id]?.prompt ?? ""} onChange={(event) => setPart(part.id, { prompt: event.target.value })} />
+            <Textarea aria-label={`Question ${index + 1} traduite`} rows={2} value={current.parts[part.id]?.prompt ?? ""} onChange={(event) => setPart(part.id, { prompt: event.target.value })} />
           </Pair>
           {part.options?.map((option) => (
             <Pair key={option.id} original={option.text}>
-              <Input
+              <Input aria-label={`Traduction de « ${option.text} »`}
                 value={current.parts[part.id]?.options?.[option.id] ?? ""}
                 onChange={(event) => setPart(part.id, { options: { ...current.parts[part.id]?.options, [option.id]: event.target.value } })}
               />
@@ -603,13 +603,13 @@ function TranslationEditor({
           ))}
           {part.type === "text" && (
             <Pair original={part.correctText ?? ""}>
-              <Input value={current.parts[part.id]?.correctText ?? ""} onChange={(event) => setPart(part.id, { correctText: event.target.value })} />
+              <Input aria-label="Réponse attendue traduite" value={current.parts[part.id]?.correctText ?? ""} onChange={(event) => setPart(part.id, { correctText: event.target.value })} />
             </Pair>
           )}
         </div>
       ))}
       <Pair original={value.explanation} long>
-        <Textarea rows={6} value={current.explanation} onChange={(event) => set({ explanation: event.target.value })} />
+        <Textarea aria-label="Explication traduite" rows={6} value={current.explanation} onChange={(event) => set({ explanation: event.target.value })} />
       </Pair>
     </div>
   );

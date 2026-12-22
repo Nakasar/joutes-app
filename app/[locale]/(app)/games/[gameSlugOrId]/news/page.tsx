@@ -1,4 +1,5 @@
 import { readGameBySlugOrId } from "@/lib/db/games-cached.ts";
+import { pagedPath, pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getNews } from "@/lib/db/news.ts";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -43,8 +44,8 @@ interface GameNewsPageProps {
   searchParams: Promise<{ page?: string }>;
 }
 
-export async function generateMetadata({ params }: GameNewsPageProps): Promise<Metadata> {
-  const { gameSlugOrId } = await params;
+export async function generateMetadata({ params, searchParams }: GameNewsPageProps): Promise<Metadata> {
+  const [{ gameSlugOrId }, { page }] = await Promise.all([params, searchParams]);
   const game = await readGameBySlugOrId(gameSlugOrId);
   const t = await getTranslations("Games.news");
 
@@ -55,6 +56,7 @@ export async function generateMetadata({ params }: GameNewsPageProps): Promise<M
   }
 
   return {
+    alternates: await pageAlternates(pagedPath(`/games/${game.slug ?? gameSlugOrId}/news`, page)),
     title: t("metadata.title", { gameName: game.name }),
     description: t("metadata.description", { gameName: game.name }),
   };

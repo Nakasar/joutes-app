@@ -40,7 +40,7 @@ export default function ContestDecision({ questionId, open, answered }: { questi
       <p className="text-sm">
         <strong>{open}</strong> contestation{open > 1 ? "s" : ""} à trancher. Les joueurs sont prévenus de la décision ; une contestation retenue rapporte 5 de Réputation.
       </p>
-      <Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Un mot d'explication pour les joueurs (facultatif)" />
+      <Textarea aria-label="Un mot d'explication pour les joueurs (facultatif)" rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Un mot d'explication pour les joueurs (facultatif)" />
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={pending} onClick={() => decide("maintain", "Maintenir la réponse et rejeter les contestations ouvertes ?")}>
           {pending && <Loader2 className="animate-spin" />}

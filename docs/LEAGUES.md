@@ -239,7 +239,7 @@ le calcul de la clôture qui tranche, avec l'état réel de la ligue sous les ye
 ## Fichiers
 
 - `lib/types/League.ts` - Types TypeScript
-- `lib/db/leagues.ts` - Fonctions d'accès à la base de données
+- `lib/db/leagues.ts` et `lib/db/leagues/` - Fonctions d'accès à la base de données
 - `app/leagues/actions.ts` - Server actions
 - `app/leagues/page.tsx` - Page de liste
 - `app/leagues/new/page.tsx` - Page de création

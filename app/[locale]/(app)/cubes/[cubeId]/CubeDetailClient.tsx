@@ -257,7 +257,7 @@ export default function CubeDetailClient({
                       <div className="space-y-1">
                         <Label>{t("form.visibility")}</Label>
                         <Select value={visibility} onValueChange={(value) => setVisibility(value as CubeVisibility)}>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger aria-label={t("form.visibility")} className="w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

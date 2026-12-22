@@ -24,7 +24,7 @@ export default function HeaderFallback() {
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-2xl">
             <Image
-              src={`/logo/joutes_logo${process.env.NEXT_PUBLIC_THEME === 'default' ? '' : process.env.NEXT_PUBLIC_THEME}.png`}
+              src={`/logo/joutes_logo${!process.env.NEXT_PUBLIC_THEME || process.env.NEXT_PUBLIC_THEME === 'default' ? '' : process.env.NEXT_PUBLIC_THEME}.png`}
               alt=""
               width={120}
               height={120}

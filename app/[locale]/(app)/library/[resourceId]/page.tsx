@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
@@ -6,7 +7,7 @@ import { ObjectId } from "mongodb";
 import { ResourceEditor, type EditorGame } from "@/components/library/ResourceEditor";
 import { ResourceView, type LinkedProduct } from "@/components/library/ResourceView";
 import { auth } from "@/lib/auth";
-import { isAdmin } from "@/lib/config/admins";
+import { isAdminSession } from "@/lib/admin/second-factor";
 import { getAllGames } from "@/lib/db/games";
 import {
   getMyReview,
@@ -36,7 +37,7 @@ function shareKeyFrom(query: Record<string, string | string[] | undefined>): str
 async function sessionAndViewer(shareKey?: string) {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
-  const moderator = isAdmin(session?.user?.email);
+  const moderator = await isAdminSession(session);
   const viewer = await viewerFor(userId, moderator);
   return { userId, moderator, viewer: { ...viewer, ...(shareKey ? { shareKey } : {}) } };
 }
@@ -49,6 +50,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!resource) return { title: "Librairie" };
   const listed = resource.visibility === "public" && resource.status === "published";
   return {
+    alternates: await pageAlternates(`/library/${resourceId}`),
     title: resource.title,
     description: resource.summary ?? undefined,
     robots: listed ? undefined : { index: false },

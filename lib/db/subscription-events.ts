@@ -36,19 +36,6 @@ export type SubscriptionEvent = {
   receivedAt: Date;
 };
 
-const indexesReady = Promise.all([
-  db.collection(COLLECTION_NAME).createIndex({ provider: 1, payloadHash: 1 }, { unique: true }),
-  db.collection(COLLECTION_NAME).createIndex({ providerUserId: 1, receivedAt: -1 }),
-  // Le journal se purge tout seul : il sert à enquêter sur des faits récents,
-  // pas à tenir une comptabilité.
-  db.collection(COLLECTION_NAME).createIndex(
-    { receivedAt: 1 },
-    { expireAfterSeconds: 90 * 24 * 60 * 60 }
-  ),
-]).catch((error) => {
-  console.error("Impossible de créer les index du journal d'abonnements:", error);
-});
-
 /**
  * L'empreinte d'une livraison.
  *
@@ -76,8 +63,6 @@ export async function claimEvent({
   hash: string;
   source: SubscriptionSyncSource;
 }): Promise<boolean> {
-  await indexesReady;
-
   try {
     await db.collection(COLLECTION_NAME).insertOne({
       provider: "patreon",
@@ -119,8 +104,6 @@ export async function completeEvent({
   applied: boolean;
   error?: string;
 }): Promise<void> {
-  await indexesReady;
-
   try {
     await db.collection(COLLECTION_NAME).updateOne(
       { provider: "patreon", payloadHash: hash },

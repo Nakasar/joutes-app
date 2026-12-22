@@ -18,7 +18,7 @@ import {
   youtubeWatchUrl,
 } from "@/lib/streams/youtube-websub";
 import type { StreamLink } from "@/lib/types/StreamLink";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Le filet sous les webhooks.
@@ -44,11 +44,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  */
 export const maxDuration = 300;
 
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronRoute("streams-refresh", async () => {
   const report = {
     twitch: { scanned: 0, started: 0, stopped: 0, resubscribed: 0, orphansRemoved: 0 },
     youtube: { scanned: 0, started: 0, stopped: 0, renewed: 0 },
@@ -63,7 +59,7 @@ export async function GET(req: Request) {
   }
 
   return NextResponse.json({ ok: true, ...report });
-}
+}, { threshold: 3 });
 
 async function reconcileTwitch(report: {
   scanned: number;

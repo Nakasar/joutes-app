@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getTranslations } from "next-intl/server";
 
 import { GameToolsNavBar } from "@/components/games/GameToolsNavBar.tsx";
@@ -26,6 +27,7 @@ export async function CompanionPage({ game, gameName, children }: { game: Compan
 export async function companionMetadata(game: CompanionGame, gameName: string) {
   const t = await getTranslations("Games.Companion");
   return {
+    alternates: await pageAlternates(`/games/${game}/companion`),
     title: `${t("title")} ${gameName}`,
     description: t("description"),
   };

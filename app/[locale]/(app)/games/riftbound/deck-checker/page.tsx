@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import {RiftboundDeckChecker} from "@/app/[locale]/(app)/games/riftbound/deck-checker/deck-checker.tsx";
 import {getTranslations} from "next-intl/server";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
@@ -34,6 +35,7 @@ export async function generateMetadata({
       : `/games/riftbound/deck-checker/opengraph-image`;
 
   return {
+    alternates: await pageAlternates("/games/riftbound/deck-checker"),
     title: t("title"),
     description: t("description"),
     keywords: ["deck checker", "riftbound", "légalité de deck", "vérification de deck"],

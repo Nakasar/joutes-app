@@ -503,7 +503,7 @@ export function OrganizerRoundClient({
         </div>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <Input
+          <Input aria-label={t("roundClient.searchPlayer")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("roundClient.searchPlayer")}

@@ -81,7 +81,7 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
     countReadyQueue(game.id, true),
     countSubscribers("daily-rules-quiz", game.id),
   ]);
-  // Compter les rulings à convertir parcourt tout le catalogue du jeu : seulement dans leur vue.
+  // Compter les rulings à convertir relit tous les rulings du site : seulement dans leur vue.
   const rulingTotal = view === "rulings" ? rulings!.total : null;
   const today = dayOf();
 
@@ -148,7 +148,7 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
       <form className="flex flex-wrap items-center gap-2" action="/admin/quiz-du-jour">
         <input type="hidden" name="jeu" value={game.slug ?? game.id} />
         <input type="hidden" name="vue" value={view} />
-        <input
+        <input aria-label={view === "rulings" ? "Chercher dans les rulings" : "Chercher un titre ou une situation"}
           name="q"
           defaultValue={params.q}
           placeholder={view === "rulings" ? "Chercher dans les rulings" : "Chercher un titre ou une situation"}

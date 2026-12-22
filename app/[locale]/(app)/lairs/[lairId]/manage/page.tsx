@@ -1,7 +1,7 @@
 import { requireAdminOrOwner } from "@/lib/middleware/admin.ts";
 import { getLairById } from "@/lib/db/lairs.ts";
 import { readAllGames } from "@/lib/db/games-cached.ts";
-import { getUserById, getUsersFollowingLair } from "@/lib/db/users.ts";
+import { getUsersByIds, getUsersFollowingLair } from "@/lib/db/users.ts";
 import { User } from "@/lib/types/User.ts";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation.ts";
@@ -122,14 +122,9 @@ async function ManageLairContent({
 
   const games = await readAllGames();
 
-  // Récupérer les détails des owners
-  const ownersDetails = await Promise.all(
-    lair.owners.map(async (ownerId) => {
-      const user = await getUserById(ownerId);
-      return user;
-    })
-  );
-  const owners = ownersDetails.filter((owner): owner is NonNullable<typeof owner> => owner !== null);
+  // Les propriétaires, dans l'ordre où le lieu les cite.
+  const ownersById = new Map((await getUsersByIds(lair.owners)).map((owner) => [owner.id, owner]));
+  const owners = lair.owners.flatMap((ownerId) => ownersById.get(ownerId) ?? []);
 
   // État Pro du lieu : dérivé de l'abonnement qui détient son siège, jamais
   // stocké sur le lieu. C'est ce qui fait qu'un abonnement éteint retire le

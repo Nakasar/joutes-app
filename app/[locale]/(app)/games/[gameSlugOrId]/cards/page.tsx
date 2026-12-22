@@ -1,9 +1,12 @@
 import {CardsComponent} from "@/app/[locale]/(app)/games/[gameSlugOrId]/cards/components.tsx";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import {Metadata} from "next";
 import {readGameBySlugOrId} from "@/lib/db/games-cached.ts";
 import {notFound} from "next/navigation";
 import {Suspense} from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getCatalogLanguages } from "@/lib/db/cards";
+import { defaultGalleryLanguage, getGameLanguages } from "@/lib/constants/card-languages";
 import {GameToolsNavBar} from "@/components/games/GameToolsNavBar.tsx";
 import {
   GameToolGridSkeleton,
@@ -28,6 +31,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/cards`),
     title: t("cards.metadata.title", { gameName: game.name }),
     description: t("cards.metadata.description", { gameName: game.name }),
   };
@@ -80,5 +84,10 @@ async function CardsGallery({ params }: { params: GameParams }) {
   const game = await readGameBySlugOrId(gameSlugOrId);
   if (!game || !game.slug) notFound();
 
-  return <CardsComponent gameSlug={game.slug} />;
+  const [locale, catalogLanguages] = await Promise.all([getLocale(), getCatalogLanguages(game.id)]);
+  // Celles du catalogue, pas celles que le jeu propose : il s'agit de savoir
+  // quelles cartes la galerie peut montrer.
+  const defaultLanguage = defaultGalleryLanguage(locale, getGameLanguages(null, catalogLanguages));
+
+  return <CardsComponent gameSlug={game.slug} defaultLanguage={defaultLanguage} />;
 }

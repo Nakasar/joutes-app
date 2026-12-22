@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { catalogLanguagesForSearch, getGameLanguages, toCollectionLanguage } from "./card-languages";
+import { catalogLanguagesForSearch, defaultGalleryLanguage, getGameLanguages, toCollectionLanguage } from "./card-languages";
 import { gameLanguagesSchema } from "@/lib/schemas/game.schema";
 
 /**
@@ -20,6 +20,26 @@ describe("getGameLanguages", () => {
 
   it("retombe sur français et anglais quand le catalogue est vide", () => {
     assert.deepEqual(getGameLanguages(undefined, []), ["fr", "en"]);
+  });
+});
+
+describe("un jeu créé sans langues", () => {
+  it("a `null` en base et suit le catalogue", () => {
+    assert.deepEqual(getGameLanguages({ languages: null } as never, ["en"]), ["en"]);
+  });
+});
+
+describe("defaultGalleryLanguage", () => {
+  it("ouvre sur la langue du visiteur, sinon sur l'anglais", () => {
+    assert.equal(defaultGalleryLanguage("fr", ["en", "fr", "ko", "zh"]), "fr");
+    assert.equal(defaultGalleryLanguage("fr", ["en", "zh"]), "en");
+    assert.equal(defaultGalleryLanguage("de", ["en", "fr"]), "en");
+  });
+
+  it("ne filtre pas quand il n'y a rien à écarter", () => {
+    assert.equal(defaultGalleryLanguage("fr", ["en", "fr"]), "all");
+    assert.equal(defaultGalleryLanguage("fr", ["en"]), "all");
+    assert.equal(defaultGalleryLanguage("en", ["fr"]), "all");
   });
 });
 

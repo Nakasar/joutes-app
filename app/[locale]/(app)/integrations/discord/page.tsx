@@ -22,6 +22,8 @@ import type {Metadata} from "next";
 
 
 export const metadata: Metadata = {
+  // Page écrite en français seulement : une seule adresse de référence, sans hreflang.
+  alternates: { canonical: "/integrations/discord" },
   title: "Documentation Discord",
   description: "Intégrer Joutes avec Discord : gestion de réservation, publications, notifications en message privé, informations des jeux et règles...",
   keywords: ["discord", "bot discord", "intégration discord", "évènements", "notifications discord", "jeux de cartes à collectionner"],

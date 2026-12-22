@@ -1,3 +1,4 @@
+import { batchOk } from "@/lib/api/cron-outcome";
 import { NextResponse } from "next/server";
 import { DateTime } from "luxon";
 import {
@@ -11,7 +12,7 @@ import {
   notifyOrganizersDeadlineReached,
   notifyRoundDeadlineSoon,
 } from "@/lib/tournaments/interval-notifications";
-import { isCronAuthorized } from "@/lib/api/cron";
+import { cronRoute } from "@/lib/api/cron-route";
 
 /**
  * Relance des intervalles de ligue.
@@ -25,11 +26,7 @@ import { isCronAuthorized } from "@/lib/api/cron";
  * l'organisateur le soin de décider entre double défaite, forfait et délai
  * supplémentaire. Le cron informe, il n'arbitre pas.
  */
-export async function GET(req: Request) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const GET = cronRoute("tournament-deadlines", async () => {
   const now = DateTime.now();
   const horizon = now.plus({ hours: REMINDER_LEAD_HOURS }).toJSDate();
 
@@ -66,9 +63,9 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({ reminded, failed });
+    return NextResponse.json({ ok: batchOk({ done: reminded, failed }), reminded, failed });
   } catch (error) {
     console.error("Cron des échéances de tournoi en échec", error);
     return NextResponse.json({ error: "Erreur lors du traitement des échéances" }, { status: 500 });
   }
-}
+});

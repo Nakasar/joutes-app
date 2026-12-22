@@ -68,6 +68,9 @@ export type User = {
    */
   createdAt?: string;
 
+  /** Compte supprimé par son propriétaire : il n'en reste que ce repère. ISO 8601. */
+  deletedAt?: string;
+
   lairs: Lair['id'][];
   /**
    * Ce que le compte reçoit de chaque lieu suivi, pour ceux qui ne sont pas en

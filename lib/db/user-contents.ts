@@ -245,18 +245,3 @@ export async function deleteUserContentAsModerator(id: string): Promise<boolean>
 
   return result.deletedCount > 0;
 }
-
-export async function createUserContentIndexes(): Promise<void> {
-  await userContentsCollection.createIndex({ authorId: 1, publishedAt: -1 });
-  // Le tri accompagne le filtre : la vitrine d'un groupe cherche les contenus
-  // publics d'une liste d'auteurs, du plus récent au plus ancien.
-  await userContentsCollection.createIndex({ visibility: 1, authorId: 1, publishedAt: -1 });
-  /*
-   * Le fil de l'accueil ne connaît pas d'auteur : il lit « ce qui vient de
-   * paraître ». L'index ci-dessus ne peut pas le servir — son `authorId` au
-   * milieu laisse le tri sans appui dès qu'on ne fixe pas l'auteur. D'où ces
-   * deux-là, un par forme de la question : tous jeux confondus, ou sur un jeu.
-   */
-  await userContentsCollection.createIndex({ visibility: 1, publishedAt: -1 });
-  await userContentsCollection.createIndex({ visibility: 1, gameId: 1, publishedAt: -1 });
-}

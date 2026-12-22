@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompanionHub } from "@/components/companion/CompanionHub.tsx";
@@ -9,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Games.Companion");
-  return { title: t("title"), description: t("description") };
+  return { alternates: await pageAlternates("/companion"), title: t("title"), description: t("description") };
 }
 
 /** Le compagnon de partie, tous jeux confondus : choisir le jeu, ou reprendre. */

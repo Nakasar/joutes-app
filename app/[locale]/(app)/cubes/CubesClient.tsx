@@ -156,7 +156,7 @@ export default function CubesClient({ initialCubes, publicCubes, games }: Props)
               <div className="space-y-1">
                 <Label>{t("form.game")}</Label>
                 <Select value={gameSlug} onValueChange={setGameSlug}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label={t("form.game")} className="w-full">
                     <SelectValue placeholder={t("form.gamePlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -181,7 +181,7 @@ export default function CubesClient({ initialCubes, publicCubes, games }: Props)
               <div className="space-y-1">
                 <Label>{t("form.visibility")}</Label>
                 <Select value={visibility} onValueChange={(value) => setVisibility(value as CubeVisibility)}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label={t("form.visibility")} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

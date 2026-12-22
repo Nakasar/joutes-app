@@ -106,7 +106,7 @@ export function ShareDialog({
           </div>
           {visibility === "link" && link && (
             <div className="flex flex-wrap items-center gap-2">
-              <Input readOnly value={link} className="min-w-0 flex-1 text-xs" onFocus={(event) => event.target.select()} />
+              <Input aria-label={t("visibility.link")} readOnly value={link} className="min-w-0 flex-1 text-xs" onFocus={(event) => event.target.select()} />
               <Button type="button" variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(link).then(() => toast.success(t("copied")))}>
                 <Copy /> {t("copy")}
               </Button>
@@ -195,7 +195,7 @@ export function HistoryPanel({ characterId, onRestored }: { characterId: string;
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
         <Flag className="size-4 text-muted-foreground" />
-        <Input value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t("milestonePlaceholder")} className="h-8 min-w-0 flex-1" maxLength={80} />
+        <Input aria-label={t("milestonePlaceholder")} value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t("milestonePlaceholder")} className="h-8 min-w-0 flex-1" maxLength={80} />
         <Button type="button" size="sm" disabled={busy || !label.trim()} onClick={milestone}>
           {t("milestone")}
         </Button>
@@ -359,7 +359,7 @@ export function AddFieldDialog({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <Input value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t("label")} maxLength={80} />
+          <Input aria-label={t("label")} value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t("label")} maxLength={80} />
           <div className="grid grid-cols-2 gap-2">
             <select value={type} onChange={(event) => setType(event.target.value as SheetField["type"])} className="h-9 rounded-md border bg-background px-2 text-sm" aria-label={t("type")}>
               {FIELD_TYPES.filter((item) => ADDABLE.includes(item)).map((item) => (
@@ -383,7 +383,7 @@ export function AddFieldDialog({
           {(type === "gauge" || type === "dots" || type === "track") && (
             <Input type="number" value={max} onChange={(event) => setMax(event.target.value)} placeholder={t("max")} aria-label={t("max")} />
           )}
-          {type === "select" && <Input value={options} onChange={(event) => setOptions(event.target.value)} placeholder={t("options")} />}
+          {type === "select" && <Input aria-label={t("options")} value={options} onChange={(event) => setOptions(event.target.value)} placeholder={t("options")} />}
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

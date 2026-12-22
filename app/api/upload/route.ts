@@ -2,7 +2,7 @@ import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { admins } from "@/lib/config/admins";
+import { isAdminSession } from "@/lib/admin/second-factor";
 import { readBlobFilename } from "@/lib/media/blob-filename";
 import { IMAGE_KINDS_WITH_GIF, readImageUpload } from "@/lib/media/image-upload";
 
@@ -13,7 +13,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       headers: await headers(),
     });
 
-    if (!session || !admins.includes(session.user.email)) {
+    if (!(await isAdminSession(session))) {
       return NextResponse.json(
         { error: "Non autorisé" },
         { status: 401 }

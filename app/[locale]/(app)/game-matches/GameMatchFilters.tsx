@@ -24,7 +24,7 @@ export default function GameMatchFilters({
     <div className="flex gap-4 items-center">
       <div className="flex-1 max-w-xs">
         <Select value={selectedGameId} onValueChange={onGameChange}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Filtrer par jeu">
             <SelectValue placeholder="Filtrer par jeu" />
           </SelectTrigger>
           <SelectContent>

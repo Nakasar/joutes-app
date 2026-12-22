@@ -452,7 +452,7 @@ export default function CollectionManager({
                       value={shownSecondaryLanguages.some((option) => option.code === language) ? language : ""}
                       onValueChange={(value) => setLanguage(value as LanguageCode)}
                     >
-                      <SelectTrigger className="w-[180px]">
+                      <SelectTrigger aria-label={t("cards.collection.fields.otherLanguages")} className="w-[180px]">
                         <SelectValue placeholder={t("cards.collection.fields.otherLanguages")} />
                       </SelectTrigger>
                       <SelectContent>
@@ -502,7 +502,7 @@ export default function CollectionManager({
                     value={acquisitionCurrency}
                     onValueChange={(value) => setAcquisitionCurrency(value as CurrencyCode)}
                   >
-                    <SelectTrigger className="w-[120px]">
+                    <SelectTrigger aria-label={t("cards.collection.fields.currency")} className="w-[120px]">
                       <SelectValue placeholder={t("cards.collection.fields.currency")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -522,7 +522,7 @@ export default function CollectionManager({
                   value={condition}
                   onValueChange={(v) => setCondition(v as Condition)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label={t("cards.collection.fields.condition")} className="w-full">
                     <SelectValue placeholder={t("cards.collection.fields.conditionPlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -811,7 +811,7 @@ function SellPopover({
         <div className="space-y-3">
           <p className="text-sm font-medium">{t("cards.collection.sell.title")}</p>
           <div className="flex gap-2">
-            <Input
+            <Input aria-label={t("cards.collection.sell.price")}
               type="number"
               min={0}
               step="0.01"
@@ -821,7 +821,7 @@ function SellPopover({
               className="h-8 flex-1"
             />
             <Select value={currency} onValueChange={(v) => setCurrency(v as CurrencyCode)}>
-              <SelectTrigger className="h-8 w-[90px]">
+              <SelectTrigger aria-label={t("cards.collection.fields.currency")} className="h-8 w-[90px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -833,7 +833,7 @@ function SellPopover({
               </SelectContent>
             </Select>
           </div>
-          <Input
+          <Input aria-label={t("cards.collection.sell.note")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t("cards.collection.sell.note")}

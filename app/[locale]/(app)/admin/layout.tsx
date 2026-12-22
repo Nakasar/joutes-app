@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/middleware/admin.ts";
+import { AdminPasskeyRequired, requireAdmin } from "@/lib/middleware/admin.ts";
 import { countDailyQuizAttention } from "@/lib/db/daily-quiz";
 import { countPendingReportedContents } from "@/lib/db/reports.ts";
 import { countLairsNeedingAttention } from "@/lib/db/lairs.ts";
@@ -6,6 +6,7 @@ import { countProposals } from "@/lib/db/contribution-proposals.ts";
 import ClientMessages from "@/components/i18n/ClientMessages";
 import { AdminSidebar } from "./_components/AdminSidebar.tsx";
 import { AdminCommandPalette } from "./_components/AdminCommandPalette.tsx";
+import { PasskeyGate } from "./_components/PasskeyGate.tsx";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -60,7 +61,8 @@ function AdminChromeSkeleton() {
 async function AdminChrome({ children }: { children: React.ReactNode }) {
   try {
     await requireAdmin();
-  } catch {
+  } catch (error) {
+    if (error instanceof AdminPasskeyRequired) return <PasskeyGate />;
     redirect("/");
   }
 

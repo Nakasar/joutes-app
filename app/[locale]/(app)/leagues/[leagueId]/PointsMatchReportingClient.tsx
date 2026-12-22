@@ -394,7 +394,7 @@ export default function PointsMatchReportingClient({
             value={form.gameId}
             onValueChange={(value) => setForm((previous) => ({ ...previous, gameId: value }))}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Jeu">
               <SelectValue placeholder="Selectionner un jeu" />
             </SelectTrigger>
             <SelectContent>

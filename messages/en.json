@@ -354,6 +354,7 @@
       "filterByGame": "Filter by Game",
       "myGames": "My followed games",
       "allGames": "All games",
+      "allLairs": "All venues",
       "myLairs": "My lairs",
       "nearMe": "Near me",
       "ctaLoginCustomize": "Log in to customize",
@@ -3754,8 +3755,10 @@
     "resendCode": "Resend code",
     "codeSent": "A verification code has been sent to <strong>{email}</strong>",
     "OTP": "Verification code",
-    "verifyPending": "Verifying..",
-    "verifyCode": "Verify code"
+    "verifyPending": "Verifying...",
+    "verifyCode": "Verify code",
+    "sendError": "The code could not be sent. Please try again.",
+    "codeError": "Invalid code. Please try again."
   },
   "EventCreate": {
     "page": {
@@ -4849,7 +4852,8 @@
             "banner": "Image",
             "bannerLabel": "drop a 16:9 image"
           }
-        }
+        },
+        "linkType": "Link type"
       },
       "backToLair": "Back to venue",
       "title": "Manage {name}",
@@ -7071,7 +7075,8 @@
       "addHint": "Organizers have full rights on the tournament; judges cannot delete it or manage the staff. The user must already have an account.",
       "addError": "Error while adding to the staff",
       "removeError": "Error while removing from the staff",
-      "removeAria": "Remove {name} from the staff"
+      "removeAria": "Remove {name} from the staff",
+      "role": "Role"
     },
     "eventLink": {
       "title": "Tournament",
@@ -8923,10 +8928,9 @@
           "Advanced collection management",
           "Advanced features for your play groups",
           "Your posters for the week as a Discord direct message, every Monday",
-          "Simulate your decks: dozens of AI-played games against a specific deck or the meta",
+          "Simulate your decks: dozens of AI-played games against a specific deck",
           "Host games online and on your own server",
-          "Judge a real game filmed by camera: cards recognised, departures from the rules flagged",
-          "The meta of every game and of your play groups: played cards, staples, winrates and tournaments"
+          "Judge a real game filmed by camera: cards recognised, departures from the rules flagged"
         ]
       },
       "pro": {
@@ -9239,7 +9243,8 @@
         "security": "Security",
         "showcase": "My showcase",
         "integrations": "Integrations",
-        "contents": "My publications"
+        "contents": "My publications",
+        "delete": "Delete my account"
       }
     },
     "games": {
@@ -9635,6 +9640,22 @@
       "findTool": "Go to a {game} tool…",
       "shortcuts": "Shortcuts",
       "allTools": "All tools…"
+    },
+    "error": {
+      "title": "This page ran into a problem",
+      "description": "The error is on our side. Please try again in a moment.",
+      "retry": "Try again",
+      "home": "Back to home",
+      "reference": "Reference: {digest}"
+    },
+    "footer": {
+      "about": "About",
+      "organizers": "Organizers",
+      "support": "Support us",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "developers": "Developers",
+      "tagline": "Leagues and multi-game meetups"
     }
   },
   "EventHighlights": {
@@ -10854,6 +10875,7 @@
         "tableColumns": "Columns",
         "hiddenColumns": "{count, plural, one {# hidden column} other {# hidden columns}}: they are used to undo experience spending.",
         "remove": "Remove",
+        "columnType": "Column type",
         "newColumn": "Column",
         "addColumn": "Add a column",
         "columnSuggest": "Column suggestions",
@@ -11656,6 +11678,73 @@
       "gmPassed": "{name} is now the GM.",
       "back": "Back",
       "confirm": "Confirm"
+    }
+  },
+  "DeleteAccount": {
+    "title": "Delete my Joutes account",
+    "intro": "Deletion is immediate and permanent. It covers both the website and the mobile app.",
+    "loading": "Loading",
+    "erased": {
+      "title": "What is erased",
+      "identity": "Your username, email address, picture, location and sign-in methods.",
+      "content": "Your decks, collection, lists, characters, shared resources and images.",
+      "messages": "Your reviews, notes, subscriptions, notifications and settings.",
+      "events": "Your registrations for upcoming events and tournaments, and your private places with no other manager."
+    },
+    "kept": {
+      "title": "What stays, without your name",
+      "tournaments": "Your results in leagues and in tournaments that have started or ended, shown as “Compte supprimé” (deleted account), so other players' standings stay correct.",
+      "comments": "Your comments on decks and your contributions to the catalogue and the rules. Notifications others have already received may still mention your username.",
+      "groups": "Your groups and campaigns, handed over to another member. If nobody is left, they are deleted.",
+      "lairs": "Public places you managed, without your name."
+    },
+    "before": {
+      "title": "Before you continue",
+      "patreon": "A subscription taken out on Patreon keeps being charged: cancel it on Patreon.",
+      "export": "Export anything you want to keep, such as your deck lists.",
+      "tournaments": "Your ongoing tournaments: if they have no other organizer, a judge takes your place. With no judge, and for your leagues, appoint someone first.",
+      "final": "We keep no copy for you: this cannot be undone."
+    },
+    "signedOut": "Sign in to the account you want to delete to continue.",
+    "signIn": "Sign in",
+    "form": {
+      "account": "Signed in as {email}",
+      "word": "DELETE",
+      "label": "To confirm, type {word}",
+      "submit": "Permanently delete my account",
+      "pending": "Deleting…",
+      "failed": "The deletion did not complete. Please try again in a moment.",
+      "admin": "This account belongs to the administration team: remove that role first."
+    }
+  },
+  "PageMetadata": {
+    "home": {
+      "title": "Joutes - Local leagues and multi-game meetups",
+      "description": "Local leagues and multi-game meetups for trading card game and board game players. Find organized events and browse community rules and rulings."
+    },
+    "events": {
+      "title": "Events",
+      "description": "Find and organize trading card game and board game events near you: tournaments, organized play and local meetups."
+    },
+    "leagues": {
+      "title": "Leagues",
+      "description": "Discover trading card game and board game leagues and tournaments near you."
+    },
+    "news": {
+      "title": "News",
+      "description": "All the news from the Joutes community: announcements, expansions, events and game updates."
+    },
+    "library": {
+      "title": "Library",
+      "description": "Homebrew scenarios, play aids, guides, maps and pregenerated characters shared by the Joutes community, for role-playing and miniature games."
+    },
+    "deckLibrary": {
+      "title": "Deck library",
+      "description": "Browse decks published by the community: filter by game, format, legend and domains, then copy the list to your own decks."
+    },
+    "games": {
+      "title": "Games",
+      "description": "Explore the trading card games and board games available on Joutes: rules, cards, rulings and community."
     }
   }
 }

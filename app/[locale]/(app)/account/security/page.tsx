@@ -2,12 +2,12 @@ import { AccountPanelSkeleton } from "@/components/AccountPanelSkeleton.tsx";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation.ts";
 import {Button} from "@/components/ui/button.tsx";
-import {ArrowLeft, Key} from "lucide-react";
+import {ArrowLeft, Key, Trash2} from "lucide-react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {auth} from "@/lib/auth.ts";
 import {headers} from "next/headers";
 import {redirect} from "next/navigation";
-import {AddPassKeyButton, LinkProviderButton} from "@/app/[locale]/(app)/account/security/components.tsx";
+import {AddPassKeyButton, DeletePassKeyButton, LinkProviderButton} from "@/app/[locale]/(app)/account/security/components.tsx";
 import StreamAccountCard from "@/app/[locale]/(app)/account/security/StreamAccountCard.tsx";
 import {readStreamAccountViews} from "@/lib/streams/account-view.ts";
 
@@ -139,11 +139,26 @@ async function AccountSecurityContent() {
                       Enregistrée le {new Date(key.createdAt).toLocaleDateString()}
                     </p>
                   </div>
-                  <Button variant="destructive" size="sm">
-                    Supprimer
-                  </Button>
+                  <DeletePassKeyButton id={key.id}/>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card className="border-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Trash2 className="h-5 w-5"/>
+                Supprimer mon compte
+              </CardTitle>
+              <CardDescription>
+                La suppression est immédiate et définitive. La page suivante dit ce qui est effacé et ce qui reste.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="destructive" size="sm" asChild>
+                <Link href="/account/delete">Supprimer mon compte</Link>
+              </Button>
             </CardContent>
           </Card>
         </div>

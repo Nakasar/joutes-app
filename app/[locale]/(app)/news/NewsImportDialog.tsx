@@ -128,7 +128,7 @@ export default function NewsImportDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
-          <Input
+          <Input aria-label="Adresse de l'article"
             type="url"
             inputMode="url"
             value={url}

@@ -109,6 +109,8 @@ export async function getEventsByLairId(lairId: string, {year, month, gameId, us
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
       participantRegistrations: event.participantRegistrations,
       // Ne compter que les REGISTERED (cf. joinEventAction) : un participant
@@ -148,6 +150,8 @@ const AGENDA_PROJECTION = {
   status: 1,
   addedBy: 1,
   creatorId: 1,
+  staff: 1,
+  participantsVisibility: 1,
   participants: 1,
   participantRegistrations: 1,
   maxParticipants: 1,
@@ -252,7 +256,13 @@ export async function getAllEvents({year, month, afterDate, beforeDate}: {
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
+      registeredParticipantsCount: (event.participants ?? []).filter(
+        (userId) => (event.participantRegistrations?.[userId] ?? 'REGISTERED') === 'REGISTERED'
+      ).length,
+      favoritesCount: event.favoritedBy?.length ?? 0,
       maxParticipants: event.maxParticipants,
       lair: {id: event.lairId as string, name: lair.name},
     }];
@@ -327,7 +337,10 @@ export async function getEventsByLairIds(lairIds: string[], {
       status: event.status,
       addedBy: event.addedBy,
       creatorId: event.creatorId,
+      staff: event.staff,
+      participantsVisibility: event.participantsVisibility,
       participants: event.participants,
+      favoritesCount: event.favoritedBy?.length ?? 0,
       maxParticipants: event.maxParticipants,
       lair: event.lairId && lairName !== undefined ? {id: event.lairId, name: lairName} : undefined,
     }];
@@ -587,7 +600,8 @@ export async function getEventsForUser(
     lairs = await getLairIdsNearLocation(
       userLocation.longitude,
       userLocation.latitude,
-      maxDistanceKm * 1000 // Convertir km en mètres
+      maxDistanceKm * 1000, // Convertir km en mètres
+      userId,
     );
   }
 
@@ -859,6 +873,8 @@ export async function getEventsForUser(
     price: event.price,
     status: event.status,
     addedBy: event.addedBy,
+    staff: event.staff,
+    participantsVisibility: event.participantsVisibility,
     participants: event.participants,
     participantRegistrations: event.participantRegistrations,
     preRegistration: event.preRegistration,
@@ -1078,15 +1094,66 @@ export async function countUserAttendanceBetween(
 }
 
 /**
+ * `canJoinDirectly` (`lib/events/waitlist.ts`), écrit pour Mongo.
+ *
+ * Lire l'événement puis écrire l'inscription laisse passer deux personnes sur
+ * la même dernière place : chacune a lu avant que l'autre n'écrive. Vérifiée
+ * par la mise à jour elle-même, la place ne se donne qu'une fois.
+ */
+function seatFreeExpression(now: Date) {
+  const notRegistered = {
+    $map: {
+      input: {
+        $filter: {
+          input: {$objectToArray: {$ifNull: ["$participantRegistrations", {}]}},
+          as: "entry",
+          cond: {$ne: [{$ifNull: ["$$entry.v", "REGISTERED"]}, "REGISTERED"]},
+        },
+      },
+      as: "entry",
+      in: "$$entry.k",
+    },
+  };
+  const countWaitlist = (cond: object) => ({
+    $size: {$filter: {input: {$ifNull: ["$waitlist", []]}, as: "entry", cond}},
+  });
+  const taken = {
+    $add: [
+      {$size: {$setDifference: [{$ifNull: ["$participants", []]}, notRegistered]}},
+      // Une offre en cours tient sa place. Les dates sont des chaînes ISO en UTC.
+      countWaitlist({$gt: [{$ifNull: ["$$entry.offerExpiresAt", ""]}, now.toISOString()]}),
+    ],
+  };
+
+  return {
+    $or: [
+      {$not: [{$ifNull: ["$maxParticipants", 0]}]},
+      {
+        $and: [
+          {$lt: [taken, "$maxParticipants"]},
+          {$eq: [countWaitlist({$not: [{$ifNull: ["$$entry.offeredAt", false]}]}), 0]},
+        ],
+      },
+    ],
+  };
+}
+
+/**
  * Add a participant to an event
  * @param eventId - The event's UUID
  * @param userId - The user's ID
  * @param registrationStatus - The registration status (defaults to REGISTERED)
+ * @param options.onlyIfSeatFreeAt - N'inscrit que s'il reste une place à cet instant
  * @returns True if the participant was added, false otherwise
  */
-export async function addParticipantToEvent(eventId: string, userId: string, registrationStatus: RegistrationStatus = 'REGISTERED'): Promise<boolean> {
+export async function addParticipantToEvent(
+  eventId: string,
+  userId: string,
+  registrationStatus: RegistrationStatus = 'REGISTERED',
+  { onlyIfSeatFreeAt }: { onlyIfSeatFreeAt?: Date } = {},
+): Promise<boolean> {
   const result = await db.collection<EventDocument>(COLLECTION_NAME).updateOne(
-    {id: eventId},
+    {id: eventId, ...(onlyIfSeatFreeAt ? {$expr: seatFreeExpression(onlyIfSeatFreeAt)} : {})},
     {
       $addToSet: {participants: userId},
       $set: {
@@ -1262,6 +1329,8 @@ export type RelatedEventSummary = {
   status: Event['status'];
   lairId?: string;
   lairName?: string;
+  /** Le lieu est privé : son agenda ne se découvre pas depuis un seul lien. */
+  lairIsPrivate?: boolean;
   creatorId?: string;
   participants?: string[];
 };
@@ -1317,7 +1386,7 @@ export async function getRelatedEventCandidates(
   ]);
 
   const lairIds = [...new Set([...linked, ...candidates].map((entry) => entry.lairId).filter(Boolean))] as string[];
-  const lairNames = new Map((await getLairsByIds(lairIds)).map((lair) => [lair.id, lair.name]));
+  const lairs = new Map((await getLairsByIds(lairIds)).map((lair) => [lair.id, lair]));
 
   const toSummary = (entry: EventDocument): RelatedEventSummary => ({
     id: entry.id,
@@ -1327,7 +1396,8 @@ export async function getRelatedEventCandidates(
     gameName: entry.gameName,
     status: entry.status,
     lairId: entry.lairId,
-    lairName: entry.lairId ? lairNames.get(entry.lairId) : undefined,
+    lairName: entry.lairId ? lairs.get(entry.lairId)?.name : undefined,
+    lairIsPrivate: entry.lairId ? lairs.get(entry.lairId)?.isPrivate : undefined,
     creatorId: entry.creatorId,
     participants: entry.participants,
   });

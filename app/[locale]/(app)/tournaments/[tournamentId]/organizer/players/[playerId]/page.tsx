@@ -158,7 +158,7 @@ async function OrganizerPlayerSheetPageSection({ params }: { params: Params }) {
  */
 async function loadDeckCheck(gameId: string | undefined, tournamentId: string, playerId: string) {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!gameId || !canAnalyzeDeckListImages(session?.user.email)) return { href: null, checks: [] };
+  if (!gameId || !(await canAnalyzeDeckListImages(session))) return { href: null, checks: [] };
   const game = await readGameBySlugOrId(gameId);
   if (!game || !isDeckCheckGame(game.slug)) return { href: null, checks: [] };
   const checks = await listDeckChecks(tournamentId, playerId);

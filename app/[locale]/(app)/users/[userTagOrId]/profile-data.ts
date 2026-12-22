@@ -84,7 +84,8 @@ export const requireProfile = cache(async (userTagOrId: string): Promise<Profile
 
   const user = await getUserByTagOrId(key);
 
-  if (!user) {
+  // Un compte supprimé n'a plus de profil, même par son identifiant.
+  if (!user || user.deletedAt) {
     notFound();
   }
 

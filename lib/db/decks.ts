@@ -45,6 +45,13 @@ export type SearchDecksOptions = {
   metaOnly?: boolean;
   /** Seulement les decks méta de cette source (« Regional Lyon »). */
   metaSource?: string;
+  /**
+   * La personne qui lit, ou `null` pour un visiteur : ne sortent alors que ses
+   * decks et les decks publics, quels que soient les autres filtres. À poser dès
+   * que les filtres viennent d'une requête. Sans cette option, c'est l'appelant
+   * qui répond de ce qu'il demande.
+   */
+  readerId?: string | null;
 };
 
 // Type pour le résultat de recherche paginé
@@ -143,6 +150,16 @@ function toDocument(deck: NewDeck): Omit<DeckDocument, "_id" | "createdAt" | "up
 }
 
 // Rechercher des decks avec pagination et filtres
+/**
+ * Un deck tel que le lit quelqu'un d'autre que son auteur : sans ses notes, son
+ * aide-mémoire, et sans la liste de ceux qui l'ont en favori — le nombre reste,
+ * et chacun s'y retrouve lui-même.
+ */
+export function deckForReader(deck: Deck, readerId: string | null | undefined): Deck {
+  if (readerId && deck.playerId === readerId) return deck;
+  return { ...deck, notes: undefined, favoritedBy: (deck.favoritedBy ?? []).filter((id) => id === readerId) };
+}
+
 export async function searchDecks(options: SearchDecksOptions): Promise<PaginatedDecksResult> {
   const {
     playerId,
@@ -161,6 +178,7 @@ export async function searchDecks(options: SearchDecksOptions): Promise<Paginate
     domains,
     metaOnly = false,
     metaSource,
+    readerId,
   } = options;
 
   // `$and` plutôt que d'écraser `query.$or` : la portée et la recherche
@@ -169,6 +187,14 @@ export async function searchDecks(options: SearchDecksOptions): Promise<Paginate
   // alors ressortir sur une recherche par nom.
   const conditions: Record<string, unknown>[] = [];
   const query: Record<string, unknown> = {};
+
+  if (readerId !== undefined) {
+    conditions.push(
+      readerId === null
+        ? { visibility: "public" }
+        : { $or: [{ playerId: readerId }, { visibility: "public" }] }
+    );
+  }
 
   if (scope === "public") {
     // La librairie ne montre que le publié. Un deck accessible par lien
@@ -257,7 +283,7 @@ export async function searchDecks(options: SearchDecksOptions): Promise<Paginate
   const creatorNamesById = new Map(creators.map((user) => [user.id, getUserDisplayName(user)]));
 
   return {
-    decks: decks.map((deck) => toDeck(deck, creatorNamesById.get(deck.playerId))),
+    decks: decks.map((deck) => deckForReader(toDeck(deck, creatorNamesById.get(deck.playerId)), readerId ?? viewerId)),
     total,
     page,
     limit,
@@ -722,6 +748,7 @@ export async function getDeckLegendFacets(gameId?: string): Promise<DeckLegendFa
 export async function getFeaturedDecks(
   gameId?: string | string[],
   limit = 3,
+  viewerId?: string,
 ): Promise<Deck[]> {
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   // Seulement ce que les joueurs ont construit : un deck méta importé est une
@@ -764,7 +791,7 @@ export async function getFeaturedDecks(
   const creators = await getUsersByIds(docs.map((doc) => doc.playerId).filter(Boolean));
   const namesById = new Map(creators.map((user) => [user.id, getUserDisplayName(user)]));
 
-  return docs.map((doc) => toDeck(doc, namesById.get(doc.playerId)));
+  return docs.map((doc) => deckForReader(toDeck(doc, namesById.get(doc.playerId)), viewerId));
 }
 
 export async function toggleDeckFavorite(deckId: string, userId: string, favorite: boolean): Promise<Deck | null> {
@@ -888,23 +915,6 @@ export async function getDeckCardPreviews(
   }
 
   return previews;
-}
-
-// Créer les index nécessaires
-export async function createDeckIndexes() {
-  await db.collection(COLLECTION_NAME).createIndex({ playerId: 1, name: 1 }, { unique: true });
-  await db.collection(COLLECTION_NAME).createIndex({ gameId: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ favoritedBy: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ updatedAt: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ createdAt: -1 });
-  // La librairie : des decks publics d'un jeu, triés par popularité, filtrés
-  // par format, par légende ou par domaine.
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, gameId: 1, favoritesCount: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, gameId: 1, updatedAt: -1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, legendCardId: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, format: 1 });
-  await db.collection(COLLECTION_NAME).createIndex({ visibility: 1, domains: 1 });
 }
 
 /** Suppression d'un deck sans contrôle du propriétaire (modération). */

@@ -291,7 +291,7 @@ export function ProductFilters({
 
       <FilterSection title={t("filters.kind")}>
         <Select value={state.kind} onValueChange={(value) => onChange({ kind: value })}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={t("filters.kind")} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ type SearchParams = Promise<RawSearchParams>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { gameSlugOrId } = await params;
   const [game, t] = await Promise.all([readGameBySlugOrId(gameSlugOrId), getTranslations("Games.detail.library")]);
-  return { title: t("title", { game: game?.name ?? "" }) };
+  return { alternates: await pageAlternates(`/games/${game?.slug ?? gameSlugOrId}/library`), title: t("title", { game: game?.name ?? "" }) };
 }
 
 /**

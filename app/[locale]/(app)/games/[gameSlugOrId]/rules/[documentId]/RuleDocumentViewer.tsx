@@ -497,7 +497,7 @@ export default function RuleDocumentViewer({ sections, lang, document: ruleDocum
       <div className="flex-1 min-w-0">
         {/* Search + Mobile TOC toggle */}
         <div className="flex gap-2 mb-4 sticky top-0 z-10 bg-background pt-1 pb-2 border-b border-border">
-          <Input
+          <Input aria-label={t('rules.viewer.searchPlaceholder')}
             type="search"
             placeholder={t('rules.viewer.searchPlaceholder')}
             value={searchQuery}
@@ -509,7 +509,7 @@ export default function RuleDocumentViewer({ sections, lang, document: ruleDocum
             params.set('lang', v);
             replace(`${pathname}?${params.toString()}`);
           }}>
-            <SelectTrigger className="flex-0">
+            <SelectTrigger aria-label="Langue" className="flex-0">
               <SelectValue placeholder="Langue" />
             </SelectTrigger>
             <SelectContent>

@@ -448,7 +448,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                 <div className="border rounded-lg p-4 space-y-4">
                   <div>
                     <label className="text-sm font-medium">Nom de la phase</label>
-                    <Input
+                    <Input aria-label="Nom de la phase"
                       value={phaseForm.name}
                       onChange={(e) => setPhaseForm({ ...phaseForm, name: e.target.value })}
                       placeholder="Ex: Rondes suisses"
@@ -456,7 +456,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                   </div>
                   <div>
                     <label className="text-sm font-medium">Type</label>
-                    <select
+                    <select aria-label="Type"
                       className="w-full border rounded-md p-2"
                       value={phaseForm.type}
                       onChange={(e) => setPhaseForm({ ...phaseForm, type: e.target.value as "swiss" | "bracket" })}
@@ -468,7 +468,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                   </div>
                   <div>
                     <label className="text-sm font-medium">Format de match</label>
-                    <select
+                    <select aria-label="Format de match"
                       className="w-full border rounded-md p-2"
                       value={phaseForm.matchType}
                       onChange={(e) => setPhaseForm({ ...phaseForm, matchType: e.target.value as MatchType })}
@@ -482,7 +482,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                   {(phaseForm.type === "swiss" || phaseForm.type === "freeform") && (
                     <div>
                       <label className="text-sm font-medium">Nombre de rondes</label>
-                      <Input
+                      <Input aria-label="Nombre de rondes"
                         type="number"
                         min="1"
                         value={phaseForm.rounds}
@@ -493,7 +493,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                   {phaseForm.type === "bracket" && (
                     <div>
                       <label className="text-sm font-medium">Nombre de joueurs (Top Cut)</label>
-                      <Input
+                      <Input aria-label="Nombre de joueurs (Top Cut)"
                         type="number"
                         min="2"
                         step="1"
@@ -528,7 +528,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                         <div className="space-y-4">
                           <div>
                             <label className="text-sm font-medium">Nom de la phase</label>
-                            <Input
+                            <Input aria-label="Nom de la phase"
                               value={phaseForm.name}
                               onChange={(e) => setPhaseForm({ ...phaseForm, name: e.target.value })}
                               placeholder="Ex: Rondes suisses"
@@ -536,7 +536,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                           </div>
                           <div>
                             <label className="text-sm font-medium">Type</label>
-                            <select
+                            <select aria-label="Type"
                               className="w-full border rounded-md p-2"
                               value={phaseForm.type}
                               onChange={(e) => setPhaseForm({ ...phaseForm, type: e.target.value as "swiss" | "bracket" })}
@@ -554,7 +554,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                           </div>
                           <div>
                             <label className="text-sm font-medium">Format de match</label>
-                            <select
+                            <select aria-label="Format de match"
                               className="w-full border rounded-md p-2"
                               value={phaseForm.matchType}
                               onChange={(e) => setPhaseForm({ ...phaseForm, matchType: e.target.value as MatchType })}
@@ -568,7 +568,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                           {phaseForm.type === "swiss" && (
                             <div>
                               <label className="text-sm font-medium">Nombre de rondes</label>
-                              <Input
+                              <Input aria-label="Nombre de rondes"
                                 type="number"
                                 min="1"
                                 value={phaseForm.rounds}
@@ -579,7 +579,7 @@ export default function OrganizerSettings({ event, settings }: OrganizerSettings
                           {phaseForm.type === "bracket" && (
                             <div>
                               <label className="text-sm font-medium">Nombre de joueurs (Top Cut)</label>
-                              <Input
+                              <Input aria-label="Nombre de joueurs (Top Cut)"
                                 type="number"
                                 min="2"
                                 step="1"

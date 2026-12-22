@@ -334,7 +334,7 @@ export default function NewsForm(props: NewsFormProps) {
           ))}
         </div>
         <div className="flex gap-2">
-          <Input
+          <Input aria-label="Ajouter un tag (Entrée pour valider)"
             value={tagInput}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleTagKeyDown}

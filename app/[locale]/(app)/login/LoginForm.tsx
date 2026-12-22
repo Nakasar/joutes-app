@@ -49,13 +49,18 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
     setError("");
 
     try {
-      await authClient.emailOtp.sendVerificationOtp({
+      // Le client ne lève pas d'exception sur un refus : il rend l'erreur.
+      const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "sign-in",
       });
+      if (failure) {
+        setError(t('sendError'));
+        return;
+      }
       setStep("otp");
     } catch (err) {
-      setError("Erreur lors de l'envoi du code. Veuillez réessayer.");
+      setError(t('sendError'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -68,11 +73,15 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
     setError("");
 
     try {
-      await authClient.signIn.emailOtp({
+      const { error: failure } = await authClient.signIn.emailOtp({
         email,
         otp,
       });
-      
+      if (failure) {
+        setError(t('codeError'));
+        return;
+      }
+
       // Rediriger vers l'URL de callback ou vers la page d'accueil
       // Les trois paramètres viennent de l'adresse, donc de n'importe qui :
       // seul un chemin interne est suivi (`lib/navigation/safe-redirect.ts`).
@@ -85,7 +94,7 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
         router.refresh();
       }
     } catch (err) {
-      setError("Code invalide. Veuillez réessayer.");
+      setError(t('codeError'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -96,9 +105,9 @@ function LoginForm({ socialProviders }: { socialProviders: LoginSocialProvider[]
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
             {t('title')}
-          </h2>
+          </h1>
         </div>
 
         {step === "email" ? (
@@ -246,9 +255,9 @@ export default function LoginPanel({ socialProviders }: { socialProviders: Login
       <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8">
           <div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
               {t('title')}
-            </h2>
+            </h1>
           </div>
         </div>
       </div>

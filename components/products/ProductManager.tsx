@@ -465,7 +465,7 @@ export default function ProductManager({
                   <ul className="space-y-1">
                     {detail.contents.map((line) => (
                       <li key={line.productId} className="flex items-center gap-2 text-sm">
-                        <Checkbox
+                        <Checkbox aria-label={line.name}
                           checked={!excluded.has(line.productId)}
                           onCheckedChange={(checked) =>
                             setExcluded((prev) => {
@@ -491,12 +491,12 @@ export default function ProductManager({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="mb-1.5 block text-xs">{t("add.obtainedAt")}</Label>
-              <Input type="date" value={obtainedAt} onChange={(e) => setObtainedAt(e.target.value)} />
+              <Input aria-label={t("add.obtainedAt")} type="date" value={obtainedAt} onChange={(e) => setObtainedAt(e.target.value)} />
             </div>
             <div>
               <Label className="mb-1.5 block text-xs">{t("add.price")}</Label>
               <div className="flex gap-1">
-                <Input
+                <Input aria-label={t("add.price")}
                   type="number"
                   min={0}
                   step="0.01"
@@ -504,7 +504,7 @@ export default function ProductManager({
                   onChange={(e) => setPrice(e.target.value)}
                   className="min-w-0"
                 />
-                <select
+                <select aria-label={tLoans("sell.currency")}
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
                   className="rounded-md border border-input bg-transparent px-2 text-sm"

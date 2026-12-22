@@ -1,7 +1,17 @@
 import { auth } from "@/lib/auth";
 import { isAdmin } from "@/lib/config/admins";
+import { isAdminSession, lacksPasskey } from "@/lib/admin/second-factor";
+import { AccessDenied } from "@/lib/errors/access-denied";
 import { headers } from "next/headers";
 import { getLairById } from "@/lib/db/lairs";
+
+/** Un administrateur connecté sans sa clé, alors qu'elle est exigée. */
+export class AdminPasskeyRequired extends Error {
+  constructor() {
+    super("Connectez-vous avec votre clé de connexion");
+    this.name = "AdminPasskeyRequired";
+  }
+}
 
 export async function requireAdmin() {
   const session = await auth.api.getSession({
@@ -9,7 +19,10 @@ export async function requireAdmin() {
   });
 
   if (!session?.user?.email || !isAdmin(session.user.email)) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
+  }
+  if (await lacksPasskey(session)) {
+    throw new AdminPasskeyRequired();
   }
 
   return session;
@@ -20,7 +33,7 @@ export async function checkAdmin() {
     headers: await headers(),
   });
 
-  return session?.user?.email ? isAdmin(session.user.email) : false;
+  return isAdminSession(session);
 }
 
 /**
@@ -35,11 +48,11 @@ export async function requireAdminOrOwner(lairId: string) {
   });
 
   if (!session?.user?.email && !session?.user?.id) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
   }
 
   // Vérifier si l'utilisateur est admin
-  const userIsAdmin = session.user.email ? isAdmin(session.user.email) : false;
+  const userIsAdmin = await isAdminSession(session);
   if (userIsAdmin) {
     return session;
   }
@@ -52,7 +65,7 @@ export async function requireAdminOrOwner(lairId: string) {
 
   const isOwner = session.user.id && lair.owners.includes(session.user.id);
   if (!isOwner) {
-    throw new Error("Accès non autorisé");
+    throw new AccessDenied();
   }
 
   return session;
@@ -73,7 +86,7 @@ export async function checkAdminOrOwner(lairId: string): Promise<boolean> {
   }
 
   // Vérifier si l'utilisateur est admin
-  const userIsAdmin = session.user.email ? isAdmin(session.user.email) : false;
+  const userIsAdmin = await isAdminSession(session);
   if (userIsAdmin) {
     return true;
   }

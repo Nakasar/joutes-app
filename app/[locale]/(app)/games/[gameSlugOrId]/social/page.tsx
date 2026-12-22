@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { pageAlternates } from "@/lib/seo/page-alternates.ts";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -44,6 +45,7 @@ export async function generateMetadata({ params }: { params: GameParams }): Prom
   }
 
   return {
+    alternates: await pageAlternates(`/games/${game.slug ?? gameSlugOrId}/social`),
     title: t("metadata.title", { gameName: game.name }),
     description: t("metadata.description", { gameName: game.name }),
   };

@@ -314,7 +314,7 @@ export default function OrganizerMatches({
             <div className="border rounded-lg p-4 space-y-4">
               <div>
                 <label className="text-sm font-medium">Phase</label>
-                <select
+                <select aria-label="Phase"
                   className="w-full border rounded-md p-2"
                   value={matchForm.phaseId}
                   onChange={(e) => setMatchForm({ ...matchForm, phaseId: e.target.value })}
@@ -329,7 +329,7 @@ export default function OrganizerMatches({
               </div>
               <div>
                 <label className="text-sm font-medium">Joueur 1</label>
-                <select
+                <select aria-label="Joueur 1"
                   className="w-full border rounded-md p-2"
                   value={matchForm.player1Id}
                   onChange={(e) => setMatchForm({ ...matchForm, player1Id: e.target.value })}
@@ -344,7 +344,7 @@ export default function OrganizerMatches({
               </div>
               <div>
                 <label className="text-sm font-medium">Joueur 2</label>
-                <select
+                <select aria-label="Joueur 2"
                   className="w-full border rounded-md p-2"
                   value={matchForm.player2Id}
                   onChange={(e) => setMatchForm({ ...matchForm, player2Id: e.target.value })}
@@ -360,7 +360,7 @@ export default function OrganizerMatches({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium">Score Joueur 1</label>
-                  <Input
+                  <Input aria-label="Score Joueur 1"
                     type="number"
                     min="0"
                     value={matchForm.player1Score}
@@ -369,7 +369,7 @@ export default function OrganizerMatches({
                 </div>
                 <div>
                   <label className="text-sm font-medium">Score Joueur 2</label>
-                  <Input
+                  <Input aria-label="Score Joueur 2"
                     type="number"
                     min="0"
                     value={matchForm.player2Score}
@@ -379,7 +379,7 @@ export default function OrganizerMatches({
               </div>
               <div>
                 <label className="text-sm font-medium">Ronde</label>
-                <Input
+                <Input aria-label="Ronde"
                   type="number"
                   min="1"
                   value={matchForm.round}
@@ -460,7 +460,7 @@ export default function OrganizerMatches({
                                 <label className="text-sm font-medium">
                                   Score {getParticipantName(match.player1Id)}
                                 </label>
-                                <Input
+                                <Input aria-label={`Score ${getParticipantName(match.player1Id)}`}
                                   type="number"
                                   min="0"
                                   value={editingMatch.player1Score}
@@ -474,7 +474,7 @@ export default function OrganizerMatches({
                                 <label className="text-sm font-medium">
                                   Score {getParticipantName(match.player2Id)}
                                 </label>
-                                <Input
+                                <Input aria-label={`Score ${getParticipantName(match.player2Id)}`}
                                   type="number"
                                   min="0"
                                   value={editingMatch.player2Score}
