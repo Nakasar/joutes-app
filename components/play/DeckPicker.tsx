@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronsUpDown, Loader2, Shuffle, Star } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Shuffle, Star, Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { deckProblemText } from "@/components/play/deck-problems";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 export function choiceKey(choice: BotDeckChoice | null): string {
   if (!choice) return "";
-  if (choice.kind === "random") return "random";
+  if (choice.kind === "random" || choice.kind === "forged") return choice.kind;
   return choice.kind === "deck" ? `deck:${choice.deckId}` : `auto:${choice.legend}`;
 }
 
@@ -65,7 +65,7 @@ type DeckPickerProps<D extends PickerDeck> = {
   texts?: { auto?: string; randomHint?: string; search?: string };
   /** La couleur des pastilles (domaines de Riftbound sans précision). */
   colors?: Record<string, string>;
-  /** Propose « Au hasard » : une légende tirée au sort à chaque partie (pour une IA). */
+  /** Propose les tirages à chaque partie (pour une IA) : un deck optimisé, ou un deck automatique au hasard. */
   allowRandom?: boolean;
   /** Cherche aussi dans les decks publics de Joutes pendant la frappe. */
   searchPublic?: boolean;
@@ -184,6 +184,15 @@ export function DeckPicker<D extends PickerDeck = LobbyDeck>({
   );
 
   const known = decks.map(fromDeck);
+  const forgedOption: Option = {
+    key: "forged",
+    choice: { kind: "forged" },
+    name: t("deck.forged"),
+    hint: t("deck.forgedHint"),
+    legend: null,
+    domains: [],
+    haystack: t("deck.forged").toLowerCase(),
+  };
   const randomOption: Option = {
     key: "random",
     choice: { kind: "random" },
@@ -193,6 +202,8 @@ export function DeckPicker<D extends PickerDeck = LobbyDeck>({
     domains: [],
     haystack: t("deck.random").toLowerCase(),
   };
+
+  const drawn = allowRandom ? [forgedOption, randomOption] : [];
 
   const needle = trimmed.toLowerCase();
   const matches = (option: Option) => !needle || option.haystack.includes(needle);
@@ -207,7 +218,7 @@ export function DeckPicker<D extends PickerDeck = LobbyDeck>({
     foundOptions.filter((_, index) => foundDecks[index].source === source);
 
   const groups: { key: string; title: string; note?: string; options: Option[] }[] = [
-    { key: "random", title: t("deck.randomGroup"), options: allowRandom ? [randomOption].filter(matches) : [] },
+    { key: "random", title: t("deck.randomGroup"), options: drawn.filter(matches) },
     {
       key: "mine",
       title: t("deck.mine"),
@@ -233,7 +244,7 @@ export function DeckPicker<D extends PickerDeck = LobbyDeck>({
     { key: "auto", title: texts.auto ?? t("deck.auto"), options: autoOptions.filter(matches) },
   ].filter((group) => group.options.length > 0);
 
-  const all = [...(allowRandom ? [randomOption] : []), ...known, ...foundOptions, ...autoOptions];
+  const all = [...drawn, ...known, ...foundOptions, ...autoOptions];
   const selectedKey = choiceKey(value);
   // Un deck public trouvé par une recherche passée n'est plus dans la liste : on garde son nom.
   const [remembered, setRemembered] = useState<Option | null>(null);
@@ -341,7 +352,7 @@ function OptionBody({ option, cards, colors }: { option: Option; cards: PickerCa
         aria-hidden
         className={cn(
           "flex h-10 w-7 shrink-0 items-center justify-center overflow-hidden rounded border bg-secondary",
-          option.key === "random" && "bg-[repeating-linear-gradient(135deg,var(--secondary)_0_5px,var(--card)_5px_10px)]",
+          (option.key === "random" || option.key === "forged") && "bg-[repeating-linear-gradient(135deg,var(--secondary)_0_5px,var(--card)_5px_10px)]",
         )}
       >
         {image ? (
@@ -349,6 +360,8 @@ function OptionBody({ option, cards, colors }: { option: Option; cards: PickerCa
           <img src={image} alt="" className="size-full object-cover" loading="lazy" />
         ) : option.key === "random" ? (
           <Shuffle className="size-3.5 text-muted-foreground" />
+        ) : option.key === "forged" ? (
+          <Trophy className="size-3.5 text-muted-foreground" />
         ) : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight">

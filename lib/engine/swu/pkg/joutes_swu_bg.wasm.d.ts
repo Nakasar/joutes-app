@@ -6,6 +6,7 @@ export const __wbg_swutable_free: (a: number, b: number) => void;
 export const swu_auto_deck: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const swu_booster_sets: () => [number, number];
 export const swu_catalog: () => [number, number];
+export const swu_forged_decks: () => [number, number];
 export const swu_judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const swu_judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const swu_random_config: (a: number) => [number, number];

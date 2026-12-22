@@ -1008,6 +1008,8 @@
       },
       "deck": {
         "of": "Mazzo di {name}",
+        "forged": "Mazzo ottimizzato",
+        "forgedHint": "Collaudato dalle IA giocando, estratto a ogni partita",
         "random": "Mazzo automatico a caso",
         "randomHint": "Una leggenda estratta a sorte a ogni partita",
         "randomGroup": "A caso",

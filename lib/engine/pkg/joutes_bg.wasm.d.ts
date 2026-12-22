@@ -6,6 +6,7 @@ export const __wbg_table_free: (a: number, b: number) => void;
 export const auto_deck: (a: number, b: number, c: number) => [number, number];
 export const booster_sets: () => [number, number];
 export const catalog: () => [number, number];
+export const forged_decks: () => [number, number];
 export const judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const limitedevent_act: (a: number, b: number, c: number, d: number) => [number, number];

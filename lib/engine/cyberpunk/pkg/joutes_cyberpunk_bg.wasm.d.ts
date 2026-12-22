@@ -6,6 +6,7 @@ export const __wbg_cyberpunktable_free: (a: number, b: number) => void;
 export const cp_auto_deck: (a: number, b: number, c: number) => [number, number, number, number];
 export const cp_booster_sets: () => [number, number];
 export const cp_catalog: () => [number, number];
+export const cp_forged_decks: () => [number, number];
 export const cp_judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const cp_judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const cp_random_config: (a: number) => [number, number, number, number];

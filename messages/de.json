@@ -1008,6 +1008,8 @@
       },
       "deck": {
         "of": "Deck von {name}",
+        "forged": "Optimiertes Deck",
+        "forgedHint": "Von den KIs im Spiel erprobt, jede Partie neu gezogen",
         "random": "Zufälliges automatisches Deck",
         "randomHint": "Jede Partie eine zufällige Legende",
         "randomGroup": "Zufall",

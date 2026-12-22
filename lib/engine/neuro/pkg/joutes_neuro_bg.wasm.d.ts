@@ -5,6 +5,7 @@ export const version: () => [number, number];
 export const __wbg_neurotable_free: (a: number, b: number) => void;
 export const neuro_auto_deck: (a: number, b: number, c: number) => [number, number, number, number];
 export const neuro_catalog: () => [number, number];
+export const neuro_forged_decks: () => [number, number];
 export const neuro_random_config: (a: number) => [number, number, number, number];
 export const neuro_simulate: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const neuro_validate_deck: (a: number, b: number) => [number, number, number, number];

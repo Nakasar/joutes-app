@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
 import { loadEngine } from "@/lib/engine/browser";
+import { drawForgedDeck } from "@/lib/engine/forged";
 import { LIMITED_KINDS, readLimitedSave, writeLimitedSave, type LimitedKind, type LimitedSave } from "@/lib/engine/limited";
 import type { BotDeckChoice, DeckChoice } from "@/lib/engine/tables";
 import {
@@ -107,7 +108,7 @@ export function PlayLobby() {
 
   const watching = opponent === "watch";
   const seatCount = modePlayers(mode);
-  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "random" };
+  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "forged" };
   const botLevelOf = (seat: number): BotLevel => botLevels[seat] ?? "normal";
   const deckById = (id: string) => lobby.decks.find((deck) => deck.id === id) ?? found[id];
 
@@ -116,6 +117,7 @@ export function PlayLobby() {
     if (!picked) return null;
     if (picked.kind === "deck") return deckById(picked.deckId)?.list ?? null;
     const engine = await loadEngine();
+    if (picked.kind === "forged") return drawForgedDeck<EngineDeckList>(engine.forged_decks());
     const legend = picked.kind === "auto" ? picked.legend : pickRandom(lobby.legends);
     return JSON.parse(engine.auto_deck(legend, randomSeed())) as EngineDeckList | null;
   };
@@ -180,7 +182,7 @@ export function PlayLobby() {
   ];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="flex flex-col gap-4">
         {saved && (
           <section className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-card p-5">
@@ -324,7 +326,7 @@ export function PlayLobby() {
                       cards={cards}
                       value={choice}
                       onChange={(next, deck) => {
-                        if (next.kind === "random") return;
+                        if (next.kind === "random" || next.kind === "forged") return;
                         if (deck) setFound((previous) => ({ ...previous, [deck.id]: deck }));
                         setChoice(next);
                       }}

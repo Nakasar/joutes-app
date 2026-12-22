@@ -1008,6 +1008,8 @@
       },
       "deck": {
         "of": "Deck de {name}",
+        "forged": "Deck optimisé",
+        "forgedHint": "Éprouvé par les IA en jouant, tiré au sort à chaque partie",
         "random": "Deck automatique au hasard",
         "randomHint": "Une légende tirée au sort à chaque partie",
         "randomGroup": "Au hasard",

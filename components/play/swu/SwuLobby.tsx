@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
+import { drawForgedDeck } from "@/lib/engine/forged";
 import { loadSwuEngine } from "@/lib/engine/swu/browser";
 import { LIMITED_KINDS, readLimitedSave, writeLimitedSave, type LimitedKind, type LimitedSave } from "@/lib/engine/limited";
 import { ASPECT_HEX, swuPickerCards } from "@/lib/engine/swu/cards";
@@ -98,7 +99,7 @@ export function SwuLobby() {
     return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("status.loading")}</p>;
   }
 
-  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "random" };
+  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "forged" };
   const botLevelOf = (seat: number): BotLevel => botLevels[seat] ?? "normal";
   const deckById = (id: string) => lobby.decks.find((deck) => deck.id === id) ?? found[id];
 
@@ -107,6 +108,7 @@ export function SwuLobby() {
     if (!picked) return null;
     if (picked.kind === "deck") return deckById(picked.deckId)?.list ?? null;
     const engine = await loadSwuEngine();
+    if (picked.kind === "forged") return drawForgedDeck<SwuDeckList>(engine.swu_forged_decks());
     const leader = picked.kind === "auto" ? picked.legend : pickRandom(lobby.leaders);
     // La base : une de celles qui partagent un aspect avec le leader, pour un deck sans pénalité.
     const aspects = cards[leader]?.aspects ?? [];
@@ -186,7 +188,7 @@ export function SwuLobby() {
       onChange={(next, deck) => {
         if (deck) setFound((previous) => ({ ...previous, [deck.id]: deck }));
         if (!bot) {
-          if (next.kind !== "random") setChoice(next);
+          if (next.kind !== "random" && next.kind !== "forged") setChoice(next);
           return;
         }
         setBotDecks((previous) => {
@@ -200,7 +202,7 @@ export function SwuLobby() {
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="flex flex-col gap-4">
         {saved && (
           <section className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-card p-5">

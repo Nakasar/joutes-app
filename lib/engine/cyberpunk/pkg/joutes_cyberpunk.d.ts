@@ -14,6 +14,11 @@ export function cp_validate_deck(deck_json: string): string;
  */
 export function cp_auto_deck(legends_json: string, seed: number): string;
 /**
+ * Les decks forgés par les robots (`joutes forge`) : une liste JSON de `{name, deck}`,
+ * à donner à un robot plutôt qu'un deck au hasard.
+ */
+export function cp_forged_decks(): string;
+/**
  * Une configuration complète avec deux decks au hasard.
  */
 export function cp_random_config(seed: number): string;
@@ -153,6 +158,7 @@ export interface InitOutput {
   readonly cp_auto_deck: (a: number, b: number, c: number) => [number, number, number, number];
   readonly cp_booster_sets: () => [number, number];
   readonly cp_catalog: () => [number, number];
+  readonly cp_forged_decks: () => [number, number];
   readonly cp_judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly cp_judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly cp_random_config: (a: number) => [number, number, number, number];

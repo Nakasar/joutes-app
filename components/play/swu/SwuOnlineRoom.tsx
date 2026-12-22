@@ -78,7 +78,7 @@ function JoinPicker({ value, onChange }: { value: DeckChoice | null; onChange: (
       search={searchDecks}
       value={value}
       onChange={(next) => {
-        if (next.kind !== "random") onChange(next);
+        if (next.kind !== "random" && next.kind !== "forged") onChange(next);
       }}
     />
   );

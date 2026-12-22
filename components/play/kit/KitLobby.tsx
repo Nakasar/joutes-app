@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { DeckPicker, type PickerDeck } from "@/components/play/DeckPicker";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
+import { drawForgedDeck } from "@/lib/engine/forged";
 import { readKitSave, writeKitSave, type KitRecord, type KitSave } from "@/lib/engine/kit/solo";
 import type { BotDeckChoice, DeckChoice } from "@/lib/engine/tables";
 import { BOT_LEVELS, type BotLevel } from "@/lib/engine/types";
@@ -49,6 +50,8 @@ type KitLobbyProps<D extends PickerDeck, L> = {
   listOf: (deck: D) => L | null;
   /** Un deck automatique autour de `anchor` (une Esbroufe, un Mainframe). */
   autoDeck: (anchor: string, seed: number) => Promise<L | null>;
+  /** Les decks optimisés livrés avec le moteur, en JSON. */
+  forgedDecks: () => Promise<string>;
   /** Fait vérifier la configuration par le moteur et rend le journal d'une partie neuve. */
   begin: (players: { name: string; deck: L }[], seed: number, bots: (BotLevel | null)[]) => Promise<KitRecord>;
   /** Ce que la colonne de droite dit du jeu. */
@@ -66,6 +69,7 @@ export function KitLobby<D extends PickerDeck, L>({
   colors,
   listOf,
   autoDeck,
+  forgedDecks,
   begin,
   about,
 }: KitLobbyProps<D, L>) {
@@ -105,7 +109,7 @@ export function KitLobby<D extends PickerDeck, L>({
     return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("status.loading")}</p>;
   }
 
-  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "random" };
+  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "forged" };
   const botLevelOf = (seat: number): BotLevel => botLevels[seat] ?? "normal";
   const deckById = (id: string) => lobby.decks.find((deck) => deck.id === id) ?? found[id];
 
@@ -116,6 +120,7 @@ export function KitLobby<D extends PickerDeck, L>({
       const deck = deckById(picked.deckId);
       return deck ? listOf(deck) : null;
     }
+    if (picked.kind === "forged") return drawForgedDeck<L>(await forgedDecks());
     const anchor = picked.kind === "auto" ? picked.legend : pickRandom(lobby.anchors);
     return autoDeck(anchor, randomSeed());
   };
@@ -168,7 +173,7 @@ export function KitLobby<D extends PickerDeck, L>({
       onChange={(next, deck) => {
         if (deck) setFound((previous) => ({ ...previous, [deck.id]: deck }));
         if (!bot) {
-          if (next.kind !== "random") setChoice(next);
+          if (next.kind !== "random" && next.kind !== "forged") setChoice(next);
           return;
         }
         setBotDecks((previous) => {
@@ -182,7 +187,7 @@ export function KitLobby<D extends PickerDeck, L>({
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="flex flex-col gap-4">
         {saved && (
           <section className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-card p-5">
