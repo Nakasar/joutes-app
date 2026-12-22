@@ -19,6 +19,11 @@ export function dnp_validate_deck(deck_json: string, format: string): string;
  */
 export function dnp_auto_deck(seed: number): string;
 /**
+ * Les decks forgés par les robots (`joutes forge`) : une liste JSON de `{name, deck}`,
+ * à donner à un robot plutôt qu'un deck au hasard.
+ */
+export function dnp_forged_decks(): string;
+/**
  * Une configuration complète à `players` joueurs (2 à 4), decks au hasard.
  */
 export function dnp_random_config(seed: number, players: number): string;
@@ -79,6 +84,7 @@ export interface InitOutput {
   readonly __wbg_dnptable_free: (a: number, b: number) => void;
   readonly dnp_auto_deck: (a: number) => [number, number, number, number];
   readonly dnp_catalog: () => [number, number];
+  readonly dnp_forged_decks: () => [number, number];
   readonly dnp_random_config: (a: number, b: number) => [number, number, number, number];
   readonly dnp_simulate: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
   readonly dnp_validate_deck: (a: number, b: number, c: number, d: number) => [number, number, number, number];

@@ -13,6 +13,11 @@ export function validate_deck(deck_json: string): string;
  */
 export function auto_deck(legend: string, seed: number): string;
 /**
+ * Les decks forgés par les robots (`joutes forge`) : une liste JSON de `{name, deck}`,
+ * à donner à un robot plutôt qu'un deck au hasard.
+ */
+export function forged_decks(): string;
+/**
  * Une configuration complète avec des decks au hasard.
  */
 export function random_config(mode_name: string, seed: number): string;
@@ -154,6 +159,7 @@ export interface InitOutput {
   readonly auto_deck: (a: number, b: number, c: number) => [number, number];
   readonly booster_sets: () => [number, number];
   readonly catalog: () => [number, number];
+  readonly forged_decks: () => [number, number];
   readonly judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly limitedevent_act: (a: number, b: number, c: number, d: number) => [number, number];

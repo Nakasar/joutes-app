@@ -43,6 +43,7 @@ export function NeuroLobby() {
         // Cinquante cartes tirées autour des factions du Mainframe choisi.
         return JSON.parse(engine.neuro_auto_deck(seed, mainframe)) as NeuroDeckList | null;
       }}
+      forgedDecks={async () => (await loadNeuroEngine()).neuro_forged_decks()}
       begin={async (players, seed, bots) => {
         const engine = await loadNeuroEngine();
         const config: NeuroConfig = { players };

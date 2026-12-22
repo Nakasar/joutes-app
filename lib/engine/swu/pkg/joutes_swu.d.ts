@@ -15,6 +15,11 @@ export function swu_validate_deck(deck_json: string): string;
  */
 export function swu_auto_deck(leader: string, base: string, seed: number): string;
 /**
+ * Les decks forgés par les robots (`joutes forge`) : une liste JSON de `{name, deck}`,
+ * à donner à un robot plutôt qu'un deck au hasard.
+ */
+export function swu_forged_decks(): string;
+/**
  * Une configuration SWU complète avec deux decks au hasard.
  */
 export function swu_random_config(seed: number): string;
@@ -153,6 +158,7 @@ export interface InitOutput {
   readonly swu_auto_deck: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly swu_booster_sets: () => [number, number];
   readonly swu_catalog: () => [number, number];
+  readonly swu_forged_decks: () => [number, number];
   readonly swu_judge_review: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly swu_judge_simulate: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly swu_random_config: (a: number) => [number, number];

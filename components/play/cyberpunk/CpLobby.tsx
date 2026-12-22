@@ -21,6 +21,7 @@ import { loadCpEngine } from "@/lib/engine/cyberpunk/browser";
 import { autoLegends, COLOR_HEX, cpPickerCards, type LegendInfo } from "@/lib/engine/cyberpunk/cards";
 import { CP_LIMITED_STORAGE_KEY, cpLimited } from "@/lib/engine/cyberpunk/limited-profile";
 import type { CpDeckList, CpEngineCard } from "@/lib/engine/cyberpunk/types";
+import { drawForgedDeck } from "@/lib/engine/forged";
 import { readLimitedSave, writeLimitedSave, type LimitedSave } from "@/lib/engine/limited";
 import type { BotDeckChoice, DeckChoice } from "@/lib/engine/tables";
 import { BOT_LEVELS, type BotLevel } from "@/lib/engine/types";
@@ -89,7 +90,7 @@ export function CpLobby() {
     return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("status.loading")}</p>;
   }
 
-  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "random" };
+  const botDeckOf = (seat: number): BotDeckChoice => botDecks[seat] ?? { kind: "forged" };
   const botLevelOf = (seat: number): BotLevel => botLevels[seat] ?? "normal";
   const deckById = (id: string) => lobby.decks.find((deck) => deck.id === id) ?? found[id];
 
@@ -98,6 +99,7 @@ export function CpLobby() {
     if (!picked) return null;
     if (picked.kind === "deck") return deckById(picked.deckId)?.list ?? null;
     const engine = await loadCpEngine();
+    if (picked.kind === "forged") return drawForgedDeck<CpDeckList>(engine.cp_forged_decks());
     // Les Légendes jouables, lues dans le moteur : les cartes de la table peuvent ne pas être arrivées.
     const playable = new Set(lobby.legends);
     const legends: LegendInfo[] = (JSON.parse(engine.cp_catalog()) as CpEngineCard[])
@@ -165,7 +167,7 @@ export function CpLobby() {
       onChange={(next, deck) => {
         if (deck) setFound((previous) => ({ ...previous, [deck.id]: deck }));
         if (!bot) {
-          if (next.kind !== "random") setChoice(next);
+          if (next.kind !== "random" && next.kind !== "forged") setChoice(next);
           return;
         }
         setBotDecks((previous) => {
@@ -179,7 +181,7 @@ export function CpLobby() {
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="flex flex-col gap-4">
         {saved && (
           <section className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-card p-5">

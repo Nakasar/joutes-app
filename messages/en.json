@@ -1008,6 +1008,8 @@
       },
       "deck": {
         "of": "{name} deck",
+        "forged": "Optimised deck",
+        "forgedHint": "Proven by the AIs through play, drawn at random each game",
         "random": "Random automatic deck",
         "randomHint": "A legend drawn at random each game",
         "randomGroup": "Random",

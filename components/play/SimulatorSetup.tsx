@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 type OpponentKind = "fixed" | "pool";
 
 /** Les choix du deck évalué et d'un adversaire fixe : un deck Joutes ou un deck automatique. */
-type DeckRef = Exclude<BotDeckChoice, { kind: "random" }>;
+type DeckRef = Exclude<BotDeckChoice, { kind: "random" | "forged" }>;
 
 /** Une durée lisible : « environ 25 s », « environ 3 min ». */
 export function durationLabel(t: ReturnType<typeof useTranslations>, seconds: number): string {
@@ -156,7 +156,7 @@ export function SimulatorSetup<D extends SimulatorPickerDeck>({ kit, cards }: Si
             search={kit.picker?.search}
             texts={kit.picker?.texts}
             value={deck}
-            onChange={(choice) => setDeck(choice.kind === "random" ? null : choice)}
+            onChange={(choice) => setDeck(choice.kind === "random" || choice.kind === "forged" ? null : choice)}
           />
         </section>
 
@@ -182,7 +182,7 @@ export function SimulatorSetup<D extends SimulatorPickerDeck>({ kit, cards }: Si
               search={kit.picker?.search}
               texts={kit.picker?.texts}
               value={opponent}
-              onChange={(choice) => setOpponent(choice.kind === "random" ? null : choice)}
+              onChange={(choice) => setOpponent(choice.kind === "random" || choice.kind === "forged" ? null : choice)}
             />
           ) : (
             <div className="flex flex-col gap-1">

@@ -5,6 +5,7 @@ export const version: () => [number, number];
 export const __wbg_dnptable_free: (a: number, b: number) => void;
 export const dnp_auto_deck: (a: number) => [number, number, number, number];
 export const dnp_catalog: () => [number, number];
+export const dnp_forged_decks: () => [number, number];
 export const dnp_random_config: (a: number, b: number) => [number, number, number, number];
 export const dnp_simulate: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const dnp_validate_deck: (a: number, b: number, c: number, d: number) => [number, number, number, number];

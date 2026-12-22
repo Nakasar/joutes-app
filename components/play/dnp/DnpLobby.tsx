@@ -44,6 +44,7 @@ export function DnpLobby() {
         const deck = JSON.parse(engine.dnp_auto_deck(seed)) as DnpDeckList | null;
         return deck ? { ...deck, esbroufe } : null;
       }}
+      forgedDecks={async () => (await loadDnpEngine()).dnp_forged_decks()}
       begin={async (players, seed, bots) => {
         const engine = await loadDnpEngine();
         const config: DnpConfig = { players, format: "constructed" };

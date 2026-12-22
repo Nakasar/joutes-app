@@ -18,6 +18,11 @@ export function neuro_validate_deck(deck_json: string): string;
  */
 export function neuro_auto_deck(seed: number, mainframe: string): string;
 /**
+ * Les decks forgés par les robots (`joutes forge`) : une liste JSON de `{name, deck}`,
+ * à donner à un robot plutôt qu'un deck au hasard.
+ */
+export function neuro_forged_decks(): string;
+/**
  * Une configuration complète à deux joueurs, decks au hasard.
  */
 export function neuro_random_config(seed: number): string;
@@ -78,6 +83,7 @@ export interface InitOutput {
   readonly __wbg_neurotable_free: (a: number, b: number) => void;
   readonly neuro_auto_deck: (a: number, b: number, c: number) => [number, number, number, number];
   readonly neuro_catalog: () => [number, number];
+  readonly neuro_forged_decks: () => [number, number];
   readonly neuro_random_config: (a: number) => [number, number, number, number];
   readonly neuro_simulate: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
   readonly neuro_validate_deck: (a: number, b: number) => [number, number, number, number];

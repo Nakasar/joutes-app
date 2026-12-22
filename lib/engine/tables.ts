@@ -61,8 +61,8 @@ export class TableFailure extends Error {
 
 export type DeckChoice = { kind: "deck"; deckId: string } | { kind: "auto"; legend: string };
 
-/** Le deck d'une IA : un choix de joueur, ou une légende tirée au sort à chaque partie. */
-export type BotDeckChoice = DeckChoice | { kind: "random" };
+/** Le deck d'une IA : un choix de joueur, ou un tirage à chaque partie : légende au hasard, ou deck optimisé par les robots (`forged`). */
+export type BotDeckChoice = DeckChoice | { kind: "random" } | { kind: "forged" };
 
 export type Seated = { userId: string; name: string };
 
