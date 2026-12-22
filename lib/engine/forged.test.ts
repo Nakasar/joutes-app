@@ -34,6 +34,8 @@ test("chaque jeu livre des decks optimisés que son moteur accepte", () => {
   for (const [game, json, validate] of games) {
     const decks = JSON.parse(json) as { name: string; deck: unknown }[];
     assert.ok(decks.length >= 4, game);
+    // Le simulateur range un deck optimisé sous son nom : deux homonymes n'en feraient qu'un.
+    assert.equal(new Set(decks.map((deck) => deck.name)).size, decks.length, game);
     for (const { name, deck } of decks) {
       assert.deepEqual(JSON.parse(validate(JSON.stringify(deck))), [], `${game} : ${name}`);
     }

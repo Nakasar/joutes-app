@@ -14,6 +14,7 @@ import {
   setDeckSimulationTarget,
 } from "@/lib/db/deck-simulations";
 import { readGameBySlugOrId } from "@/lib/db/games-cached";
+import type { ForgedDeck } from "@/lib/engine/forged";
 import type { LobbyDeckSource } from "@/lib/engine/lobby-decks";
 import {
   MAX_POOL_DECKS,
@@ -68,6 +69,8 @@ export type SimulatorGame<D extends SimulatorDeck> = {
   /** Les légendes (ou leaders) autour desquelles le moteur construit un deck. */
   autoLegends: () => string[];
   autoList: (legend: string, seed: number) => SimulationList | null;
+  /** Les decks optimisés du moteur, et leur légende (ou leader). */
+  forgedDecks: () => (ForgedDeck<SimulationList> & { legend: string })[];
   cardName: (legend: string) => string;
   /** Un deck Joutes lu avec les droits de la personne et vérifié par le moteur. */
   resolve: (deckId: string, userId: string, gameId: string) => Promise<{ list: SimulationList; name: string; legend: string }>;
@@ -136,6 +139,7 @@ export function loadSimulatorFor<D extends SimulatorDeck>(game: SimulatorGame<D>
           mine: playable(decks.filter((deck) => deck.source === "mine")),
           shared: playable(decks.filter((deck) => deck.source === "shared")),
           public: playable(decks.filter((deck) => deck.source === "public")),
+          forged: game.forgedDecks().length,
           auto: distinctAutoLegends(game).length,
         },
         legends: game.autoLegends(),
@@ -162,6 +166,13 @@ function fromLobby(deck: SimulatorDeck, source: SimulationDeck["source"]): Simul
 function autoDeck(game: SimulatorGame<SimulatorDeck>, legend: string, seed: number): SimulationDeck | null {
   const list = game.autoList(legend, seed);
   return list ? { key: `auto:${legend}`, name: game.cardName(legend), source: "auto", legend, list } : null;
+}
+
+/** Les decks optimisés du moteur : leurs noms sont tous différents. */
+function forgedDecks(game: SimulatorGame<SimulatorDeck>): SimulationDeck[] {
+  return game
+    .forgedDecks()
+    .map(({ name, deck, legend }) => ({ key: `forged:${name}`, name, source: "forged", legend, list: deck }));
 }
 
 /** Une légende par nom : les éditions alternatives d'une même légende ne comptent qu'une fois. */
@@ -225,13 +236,15 @@ async function poolOf(
   gameId: string,
   exclude: string,
 ): Promise<SimulationDeck[]> {
-  const decks = sources.some((source) => source !== "meta" && source !== "auto") ? await game.decks(userId, gameId) : [];
+  const decks = sources.some((source) => source !== "meta" && source !== "forged" && source !== "auto") ? await game.decks(userId, gameId) : [];
   // Chaque source donne sa liste ; le plafond se partage ensuite à tour de
   // rôle, pour qu'une grande source (la méta) n'évince pas les autres.
   const lists: SimulationDeck[][] = [];
   for (const source of sources) {
     if (source === "meta") {
       lists.push((await game.metaDecks(gameId, MAX_POOL_DECKS)).map((deck) => fromLobby(deck, "meta")).filter(isDeck));
+    } else if (source === "forged") {
+      lists.push(forgedDecks(game));
     } else if (source === "auto") {
       // Un deck automatique par légende, tiré une fois pour toute la série.
       lists.push(distinctAutoLegends(game).map((legend) => autoDeck(game, legend, randomSeed())).filter(isDeck));

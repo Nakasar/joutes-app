@@ -1154,6 +1154,7 @@
           "mine": "My decks",
           "shared": "Shared in my groups",
           "public": "Most liked public decks",
+          "forged": "Optimised decks",
           "auto": "Automatic decks"
         },
         "sourceHint": {
@@ -1161,6 +1162,7 @@
           "mine": "The ones the engine can play",
           "shared": "Decks from my play groups",
           "public": "The 50 public decks with the most stars",
+          "forged": "Proven by the AIs through play",
           "auto": "A random deck built around each legend"
         },
         "sourceShort": {
@@ -1168,6 +1170,7 @@
           "mine": "my decks",
           "shared": "my groups",
           "public": "public decks",
+          "forged": "optimised decks",
           "auto": "automatic decks"
         },
         "weighted": "Draw meta decks by how often they appear in tournaments (a legend played twice as much comes up twice as often)",
@@ -1196,6 +1199,7 @@
         "about2": "It favors straightforward aggressive decks and underrates control and combo. Compare two versions of the same deck with each other rather than with meta winrates.",
         "back": "Simulate a deck",
         "autoDeck": "{legend} (automatic deck)",
+        "forgedDeck": "{name} (optimised deck)",
         "resultTitle": "{deck} against {against}",
         "resultHint": "{target} games · {level} AI · {pool, plural, one {# possible opposing deck} other {# possible opposing decks}}",
         "pause": "Pause",

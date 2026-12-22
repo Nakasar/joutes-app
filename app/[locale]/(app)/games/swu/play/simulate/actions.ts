@@ -14,7 +14,7 @@ import {
   type SimulatorGame,
 } from "@/lib/engine/simulation-actions.ts";
 import { toSwuLobbyDeck, type SwuLobbyDeck } from "@/lib/engine/swu/lobby-decks.ts";
-import { autoSwuDeck, swuAutoLeaders, swuEngineCards, validateSwuDeck } from "@/lib/engine/swu/server.ts";
+import { autoSwuDeck, forgedSwuDecks, swuAutoLeaders, swuEngineCards, validateSwuDeck } from "@/lib/engine/swu/server.ts";
 import type { SwuDeckList } from "@/lib/engine/swu/types.ts";
 import { SWU_ENGINE_VERSION } from "@/lib/engine/swu/version.ts";
 import { resolveSwuDeck } from "@/lib/engine/tables.ts";
@@ -55,6 +55,7 @@ const SWU: SimulatorGame<SwuLobbyDeck> = {
   metaDecks: async () => [],
   autoLegends: swuAutoLeaders,
   autoList: autoSwuDeck,
+  forgedDecks: () => forgedSwuDecks().map((forged) => ({ ...forged, legend: forged.deck.leader })),
   cardName: leaderName,
   resolve: async (deckId, userId, gameId) => {
     const { deck, deckName } = await resolveSwuDeck({ kind: "deck", deckId }, userId, gameId);

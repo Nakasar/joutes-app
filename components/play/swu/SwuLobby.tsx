@@ -435,6 +435,7 @@ export function SwuLobby() {
                   game: "swu",
                   config: (players) => ({ players }),
                   auto: () => listOf({ kind: "random" }),
+                  forged: () => listOf({ kind: "forged" }),
                   resolve: resolveSwuDeckAction,
                   needDeck: ts("lobby.hostNeedDeck"),
                 }}
