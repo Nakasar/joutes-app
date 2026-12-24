@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   keywords: ["decks", "deck building", "jeux de cartes à collectionner", "courbe de coûts", "légalité de deck"],
 };
 
-async function DecksPageContent({ searchParams }: { searchParams: Promise<{ gameId?: string; favoritesOnly?: string }> }) {
+async function DecksPageContent({ searchParams }: { searchParams: Promise<{ gameId?: string; favoritesOnly?: string; new?: string }> }) {
   // Récupérer l'utilisateur connecté
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -26,7 +26,7 @@ async function DecksPageContent({ searchParams }: { searchParams: Promise<{ game
     redirect("/login");
   }
 
-  const { gameId, favoritesOnly } = await searchParams;
+  const { gameId, favoritesOnly, new: creating } = await searchParams;
 
   // Fetch initial data with pagination
   const [initialDecksData, games] = await Promise.all([
@@ -61,6 +61,7 @@ async function DecksPageContent({ searchParams }: { searchParams: Promise<{ game
           currentUserId={session.user.id}
           initialData={initialDecksData}
           games={games}
+          initialCreating={creating === "1"}
           initialFilters={{ gameId, favoritesOnly: favoritesOnly === "true" }}
         />
       </div>

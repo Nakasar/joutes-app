@@ -160,7 +160,7 @@ export function PublicDeckSheet({
         )}
       </div>
 
-      <aside className="flex flex-col gap-3 lg:sticky lg:top-4">
+      <aside className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--nav-top)+1rem)]">
         <SheetCard title="Courbe de coûts" className="gap-3 p-4">
           <CostCurve cards={deck.cards} zones={zones} cardsById={cardsById} />
         </SheetCard>

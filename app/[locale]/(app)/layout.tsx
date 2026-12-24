@@ -155,7 +155,7 @@ export default function RootLayout({
 /** La silhouette du cadre, le temps que la langue soit connue. */
 function AppFrameFallback() {
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col pb-(--nav-bottom)">
       <HeaderFallback />
       <main className="flex-1" />
       <FooterFallback />
@@ -230,7 +230,7 @@ async function LocalizedFrame({ children }: { children: React.ReactNode }) {
       </Suspense>
       {isWinterTheme && <WinterDecorations />}
       {isHalloweenTheme && <HalloweenDecorations />}
-      <div className="relative min-h-screen flex flex-col">
+      <div className="relative min-h-screen flex flex-col pb-(--nav-bottom)">
         {/* L'en-tête lit le chemin courant à travers ses liens localisés,
             inconnu au prérendu d'une route à segment dynamique : sans cette
             frontière il bloquait toutes ces routes, soit la majorité du

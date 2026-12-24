@@ -265,7 +265,7 @@ export default function QuestionEditor({
         )}
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--nav-top)+1rem)] lg:self-start">
         <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">{gameName}</span>

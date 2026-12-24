@@ -197,7 +197,7 @@ export function PlayerShell({
         {loading ? <p className="text-muted-foreground">{t("common.loading")}</p> : children}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-2xl border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur">
+      <nav data-own-tabs className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-2xl border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur">
         {/* L'onglet du formulaire n'apparaît que si l'organisateur en a posé
             un : sans question, il n'y a rien à y répondre. */}
         {SECTIONS.filter(

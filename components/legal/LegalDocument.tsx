@@ -144,7 +144,7 @@ function LegalArticles({ articles }: { articles: LegalArticle[] }) {
   return (
     <div className="space-y-6">
       {articles.map((article, index) => (
-        <Card key={article.id} id={article.id} className="scroll-mt-24">
+        <Card key={article.id} id={article.id} className="scroll-mt-6">
           <CardHeader>
             <CardTitle className="text-xl">
               <span className="mr-2 tabular-nums text-muted-foreground">{index + 1}.</span>

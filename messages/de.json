@@ -139,8 +139,6 @@
       "Calendrier": "Kalender",
       "Affiches": "Plakate",
       "Tournois": "Turniere",
-      "OrganizeTournament": "Turnier organisieren",
-      "OrganizeEvent": "Veranstaltung organisieren",
       "Administration": "Verwaltung",
       "Mon Profil": "Mein Profil",
       "Succès": "Erfolge",
@@ -151,29 +149,53 @@
       "Wishlists": "Wunschlisten",
       "Social": "Social",
       "PlayGroups": "Meine Spielgruppen",
-      "Fonctionnalités": "Funktionen",
       "SellLists": "Meine Verkaufsliste",
       "Cubes": "Meine Cubes",
       "MyDecks": "Meine Decks",
       "Amis": "Freunde",
-      "CustomizeGames": "Anpassen",
-      "tools": {
-        "cards": "Karten",
-        "products": "Produkte",
-        "battleReports": "Schlachtbericht",
-        "rules": "Spielregeln",
-        "policies": "Richtlinien",
-        "cubes": "Cubes",
-        "deckChecker": "Deck-Checker",
-        "decks": "Decks",
-        "meta": "Meta",
-        "news": "Neuigkeiten",
-        "quizz": "Quiz"
-      },
       "ForOrganizers": "Für Veranstalter",
       "Characters": "Meine Charaktere",
       "Campaigns": "Meine Kampagnen",
       "Library": "Bibliothek"
+    },
+    "nav": {
+      "main": "Hauptnavigation",
+      "home": "Start",
+      "homeLink": "Joutes, Startseite",
+      "space": "Mein Bereich",
+      "discover": "Joutes entdecken",
+      "discoverShort": "Entdecken",
+      "lairs": "Spielorte",
+      "myGames": "Meine Spiele",
+      "popularGames": "Beliebte Spiele",
+      "chooseGames": "Meine Spiele auswählen",
+      "gameHome": "Spielseite",
+      "find": "Finden",
+      "organize": "Organisieren",
+      "createEvent": "Event erstellen",
+      "createTournament": "Turnier erstellen",
+      "own": "Ich besitze",
+      "make": "Ich erstelle",
+      "swap": "Ich tausche",
+      "playTogether": "Zusammen spielen",
+      "community": "Spieler",
+      "allPlayGroups": "Alle meine Gruppen",
+      "create": "Erstellen",
+      "toPlay": "Zum Spielen",
+      "forMe": "Für mich",
+      "anEvent": "Ein Event",
+      "aTournament": "Ein Turnier",
+      "aLeague": "Eine Liga",
+      "aMatch": "Eine gespielte Partie",
+      "aDeck": "Ein Deck",
+      "aCharacter": "Ein Charakter",
+      "aPlayGroup": "Eine Spielgruppe",
+      "theme": "Design",
+      "themes": {
+        "light": "Hell",
+        "dark": "Dunkel",
+        "system": "Automatisch"
+      }
     }
   },
   "LocaleSwitcher": {
@@ -9012,12 +9034,6 @@
     "emptyBody": "Selbst die Gespenster sind fort. Probier einen anderen Monat, oder richte selbst etwas aus."
   },
   "Users": {
-    "bottomNav": {
-      "label": "Navigation der Gemeinschaft",
-      "registry": "Gemeinschaft",
-      "profile": "Mein Profil",
-      "settings": "Einstellungen"
-    },
     "registry": {
       "metadata": {
         "title": "Gemeinschaft",

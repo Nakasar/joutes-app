@@ -99,6 +99,7 @@ export type GameSummary = {
   name: string;
   slug: string | null;
   icon?: string;
+  accentColor?: string;
   features?: Game["features"];
 };
 
@@ -127,7 +128,7 @@ export async function getGameSummariesByIds(ids: string[]): Promise<GameSummary[
 
   const found = await db
     .collection(COLLECTION_NAME)
-    .find({ _id: { $in: objectIds } }, { projection: { name: 1, slug: 1, icon: 1, features: 1 } })
+    .find({ _id: { $in: objectIds } }, { projection: { name: 1, slug: 1, icon: 1, accentColor: 1, features: 1 } })
     .toArray();
 
   const byId = new Map<string, GameSummary>(
@@ -138,6 +139,7 @@ export async function getGameSummariesByIds(ids: string[]): Promise<GameSummary[
         name: doc.name,
         slug: doc.slug ?? null,
         ...(doc.icon ? { icon: doc.icon } : {}),
+        ...(doc.accentColor ? { accentColor: doc.accentColor } : {}),
         ...(doc.features ? { features: doc.features } : {}),
       },
     ])

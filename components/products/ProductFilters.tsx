@@ -250,7 +250,7 @@ export function ProductFilters({
   const books = profile === "books";
 
   return (
-    <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-[calc(var(--nav-top)+1.5rem)] lg:max-h-[calc(100vh-var(--nav-top)-3rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">{t("filters.title")}</span>
         {resettable ? (

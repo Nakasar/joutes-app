@@ -112,7 +112,7 @@ export function TableSectionSkeleton({
 function RoundChrome() {
   return (
     <>
-      <div className="sticky top-0 z-20 flex h-[71px] items-center justify-between gap-4 border-b bg-card/95 px-6">
+      <div className="sticky top-(--nav-top) z-20 flex h-[71px] items-center justify-between gap-4 border-b bg-card/95 px-6">
         <div className="space-y-2">
           <div className="h-5 w-40 rounded bg-muted" />
           <div className="h-3.5 w-52 rounded bg-muted" />

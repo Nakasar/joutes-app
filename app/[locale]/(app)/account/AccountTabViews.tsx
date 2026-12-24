@@ -62,7 +62,7 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card id={id} className="scroll-mt-20 border-2 shadow-lg">
+    <Card id={id} className="scroll-mt-4 border-2 shadow-lg">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">

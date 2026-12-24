@@ -488,7 +488,7 @@ export default function RuleDocumentViewer({ sections, lang, document: ruleDocum
     <div className="flex gap-6 relative">
       {/* Sidebar TOC - Desktop */}
       <aside className="hidden lg:block w-64 shrink-0">
-        <div className="sticky top-4 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 scrollbar-thin">
+        <div className="sticky top-[calc(var(--nav-top)+1rem)] max-h-[calc(100vh-var(--nav-top)-2rem)] overflow-y-auto pr-2 scrollbar-thin">
           <TableOfContents sections={sections} activeSection={activeSection} />
         </div>
       </aside>
@@ -496,7 +496,7 @@ export default function RuleDocumentViewer({ sections, lang, document: ruleDocum
       {/* Main content */}
       <div className="flex-1 min-w-0">
         {/* Search + Mobile TOC toggle */}
-        <div className="flex gap-2 mb-4 sticky top-0 z-10 bg-background pt-1 pb-2 border-b border-border">
+        <div className="flex gap-2 mb-4 sticky top-(--nav-top) z-10 bg-background pt-1 pb-2 border-b border-border">
           <Input aria-label={t('rules.viewer.searchPlaceholder')}
             type="search"
             placeholder={t('rules.viewer.searchPlaceholder')}

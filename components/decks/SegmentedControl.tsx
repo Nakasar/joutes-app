@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md border p-0.5",
+        "inline-flex max-w-full shrink-0 items-center overflow-x-auto rounded-md border p-0.5",
         size === "sm" ? "h-9" : "h-10",
         className
       )}

@@ -95,7 +95,7 @@ export default function ErrataList({
 
       <div className="flex flex-col gap-4">
         {visible.map((entry) => (
-          <div key={entry.id} id={`errata-${entry.id}`} className="scroll-mt-20">{entry.node}</div>
+          <div key={entry.id} id={`errata-${entry.id}`} className="scroll-mt-4">{entry.node}</div>
         ))}
       </div>
 
@@ -116,7 +116,7 @@ export default function ErrataList({
           {showMuted ? (
             <div className="flex flex-col gap-3 px-4 pb-4">
               {muted.map((entry) => (
-                <div key={entry.id} id={`errata-${entry.id}`} className="scroll-mt-20">{entry.node}</div>
+                <div key={entry.id} id={`errata-${entry.id}`} className="scroll-mt-4">{entry.node}</div>
               ))}
             </div>
           ) : null}

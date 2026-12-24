@@ -98,7 +98,7 @@ export function GameToolsBento({
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--game-accent-text)]">
             {eyebrow}
           </p>
-          <h2 id="outils" className="scroll-mt-24 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h2 id="outils" className="scroll-mt-6 text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {heading}
           </h2>
         </div>

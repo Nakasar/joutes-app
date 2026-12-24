@@ -784,7 +784,7 @@ export function FilmedTable() {
           />
         )}
 
-        <div className={cn("flex min-w-0 flex-col gap-4", phase === "setup" && "lg:sticky lg:top-4")}>
+        <div className={cn("flex min-w-0 flex-col gap-4", phase === "setup" && "lg:sticky lg:top-[calc(var(--nav-top)+1rem)]")}>
           <FilmedStage
             video={video}
             size={size}

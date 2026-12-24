@@ -24,7 +24,46 @@
 */
 @custom-variant sheet-wide (@media (orientation: landscape) and (min-width: 44rem));
 
+/*
+  La place que prend la barre du site, pour tout ce qui se colle en haut ou en
+  bas de l'écran : `top-(--nav-top)`, `bottom-(--nav-bottom)`. L'en-tête reste
+  en haut au défilement ; sur téléphone, ses rubriques sont des onglets en bas.
+  Là où la barre n'est pas rendue (affiches, impression, fiche en plein écran),
+  les deux valent zéro et rien ne laisse de vide.
+*/
+:root {
+  --nav-top: 0px;
+  --nav-bottom: 0px;
+}
+
+html:has([data-site-header]) {
+  --nav-top: calc(4rem + 1px);
+  scroll-padding-top: var(--nav-top);
+}
+
+@media (width < 48rem) {
+  html:has([data-site-tabs]) {
+    --nav-bottom: calc(4rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--nav-bottom);
+  }
+}
+
+/* L'espace joueur d'un tournoi a ses propres onglets : deux barres au même endroit se recouvriraient. */
+html:has([data-own-tabs]) {
+  --nav-bottom: 0px;
+}
+
+html:has([data-own-tabs]) [data-site-tabs] {
+  display: none;
+}
+
+html[data-sheet-fullscreen] {
+  --nav-top: 0px;
+  --nav-bottom: 0px;
+}
+
 /* Derrière la fiche en plein écran, la barre et le pied de page du site sortent de la mise en page. */
+html[data-sheet-fullscreen] [data-site-tabs],
 html[data-sheet-fullscreen] header:not([data-sheet-bar]),
 html[data-sheet-fullscreen] footer {
   display: none;
@@ -546,6 +585,11 @@ html[data-sheet-fullscreen] footer {
   @page {
     size: A4;
     margin: 12mm;
+  }
+
+  html:has([data-site-header]) {
+    --nav-top: 0px;
+    --nav-bottom: 0px;
   }
 
   html,

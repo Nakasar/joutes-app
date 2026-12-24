@@ -1,7 +1,7 @@
 "use server";
 
 import {cookies, headers} from "next/headers";
-import {Locale, defaultLocale, locales} from "@/i18n/config";
+import {defaultLocale, locales} from "@/i18n/config";
 import Negotiator from "negotiator";
 import {match} from "@formatjs/intl-localematcher";
 
@@ -34,8 +34,4 @@ export async function getUserLocale(): Promise<string> {
   }
 
   return match(languages, locales, defaultLocale);
-}
-
-export async function setUserLocale(locale: Locale) {
-  (await cookies()).set(COOKIE_NAME, locale);
 }

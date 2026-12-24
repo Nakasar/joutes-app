@@ -659,7 +659,7 @@ export default function CardForm({ gameId, gameName, gameSlug, attributeFields, 
         le bouton comme le compte rendu de l'enregistrement doivent rester
         atteignables sans remonter en haut de page.
       */}
-      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t bg-card/95 px-6 py-4 backdrop-blur">
+      <div className="sticky bottom-(--nav-bottom) -mx-6 -mb-6 flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t bg-card/95 px-6 py-4 backdrop-blur">
         <div className="min-w-0 flex-1 space-y-1 text-sm">
           {error && <p className="text-destructive">{error}</p>}
           {success && <p className="text-emerald-600 dark:text-emerald-400">{success}</p>}

@@ -1,4 +1,27 @@
-# Menu « Jeux » de la barre de navigation
+# La barre de navigation et son menu « Jeux »
+
+## La barre
+
+Cinq rubriques : Jeux, Évènements, Lieux, Mon espace, Social. Un visiteur a « Découvrir
+Joutes » à la place des deux dernières. À droite : la recherche, « Créer », les
+notifications et le compte (langue, thème et administration compris).
+
+- `components/Header.tsx` assemble la barre ; ses morceaux sont dans
+  `components/navigation/bar/`.
+- `components/navigation/bar/entries.ts` est la seule liste des liens. Ordinateur,
+  tablette et téléphone la lisent : ajouter une entrée, c'est l'ajouter là.
+- `lib/navigation/sections.ts` dit à quelle rubrique appartient une adresse. Une
+  nouvelle section du site s'y déclare, sans quoi le fanion ne s'accroche nulle part.
+- Le fanion prend l'accent du jeu sur ses pages (`HeaderWithGames` passe les accents).
+- Sous 768 px, les rubriques sont des onglets en bas (`PhoneTabs`) et leurs panneaux des
+  volets.
+
+La barre reste en haut au défilement. Tout ce qui se colle à un bord de l'écran se place
+donc avec `--nav-top` et `--nav-bottom` (`app/globals.css`) : `top-(--nav-top)`,
+`bottom-(--nav-bottom)`, jamais `top-0`. Une page qui a ses propres onglets en bas les
+marque `data-own-tabs` : ceux du site s'effacent.
+
+# Le menu « Jeux »
 
 ## Le problème
 
@@ -14,55 +37,35 @@ entrées — plus long à parcourir que la page « Tous les jeux ».
 Trois sources, de la plus personnelle à la plus générique. La règle vit dans
 `lib/games/nav-menu.ts`, module pur testé par `lib/games/nav-menu.test.ts`.
 
-| Situation | Ce que le menu montre | Accès au réglage |
-| --- | --- | --- |
-| Des favoris | Les favoris | Un engrenage dans le coin |
-| Pas de favori, des jeux suivis | Les jeux suivis | Une entrée « Personnaliser » |
-| Ni l'un ni l'autre (visiteur compris) | Les jeux par défaut de la plateforme | Une entrée « Personnaliser » |
+| Situation | Ce que le menu montre |
+| --- | --- |
+| Des favoris | Les favoris |
+| Pas de favori, des jeux suivis | Les jeux suivis |
+| Ni l'un ni l'autre (visiteur compris) | Les jeux par défaut de la plateforme |
 
 Un **favori** est un jeu mis en avant **parmi les jeux suivis** — le seul choix
 explicite de l'utilisateur, il passe donc devant. Il se pose de deux endroits :
 l'étoile de la fiche du jeu, à côté du bouton « Suivre » (elle n'y apparaît que
 pour un jeu suivi), et la section « Mes jeux suivis » de `/account`.
 
-L'accès au réglage change de forme selon le cas, et ce n'est pas cosmétique :
-qui n'a pas encore de favori a besoin qu'on lui montre où les poser, d'où une
-entrée en toutes lettres ; qui en a déjà connaît le chemin, et l'engrenage du
-coin lui laisse la place pour ses jeux. Les deux mènent à `/account#jeux`.
+L'engrenage du coin mène au choix des favoris (`/account?tab=games`). Un visiteur ne
+le voit pas : il n'a pas de jeux à choisir.
 
 Le plafond de cinq entrées s'applique **après** le choix de la source, jamais à
 la lecture des jeux suivis : un favori posé sur le huitième jeu suivi
 disparaîtrait sinon du menu qu'il est censé commander.
 
-## Les outils en sous-menu
+## Les outils du jeu désigné
 
-En liste, chaque jeu ouvre ses outils en sous-menu (`Jeux → Magic → Cartes`).
-La galerie de cartes d'un jeu était jusqu'ici à deux pages de la barre de
-navigation, et se trouvait par hasard — en passant par sa collection, puis en
-cliquant sur le jeu. L'entrée du jeu reste cliquable et mène à sa fiche : le
-sous-menu ajoute des chemins, il n'en retire aucun. Un jeu qui n'active aucun
-outil n'a pas de sous-menu, celui-ci ne contiendrait que sa fiche.
-
-Le menu mobile déplié n'en a pas : il est déjà long, et cinq jeux multipliés par
-leurs outils en feraient une page à part entière. Sur téléphone, les outils se
-trouvent sur la fiche du jeu.
-
-## Un seul jeu : ses outils
-
-Quand la sélection se réduit à **un seul jeu** — un favori unique, ou un unique
-jeu suivi sans favori —, la liste n'a plus d'intérêt : elle ne proposerait qu'un
-clic de plus vers ce jeu. Le menu montre alors directement ses outils (cartes,
-règles, produits, collection, cubes, vérificateur de deck, tournois, rapport de
-bataille), sous les mêmes conditions que sa fiche : un outil désactivé pour le
-jeu n'apparaît pas, un menu qui y mènerait promettrait ce que le jeu n'a pas.
-
-Les jeux **par défaut** en sont exclus, même seuls : ils ne sont le choix de
-personne, et réduire la navigation d'un visiteur aux outils d'un jeu qu'il n'a
-pas demandé l'enfermerait dans un jeu au hasard.
+Le panneau tient en deux colonnes : les jeux à gauche, à droite les outils les plus
+utilisés de celui qu'on désigne (`menuToolLinks`), puis « Tous les outils… ». Aucun
+sous-menu en cascade. À la souris, survoler un jeu le désigne et cliquer ouvre sa
+fiche ; au clavier et au doigt, le premier geste ne fait que le désigner. Sur les
+pages d'un jeu, le panneau s'ouvre sur lui.
 
 ## Structure technique
 
-- `lib/games/nav-menu.ts` — `selectMenuGames`, `showsGameTools`, `gameToolLinks`.
+- `lib/games/nav-menu.ts` — `selectMenuGames`, `gameToolLinks`, `menuToolLinks`.
   Sans accès à la base ni à React, donc testable.
 - `lib/types/User.ts` — `favoriteGames`, toujours un sous-ensemble de `games`.
 - `lib/users/document.ts` — la conversion d'un document `user`. Elle est
@@ -80,10 +83,7 @@ pas demandé l'enfermerait dans un jeu au hasard.
   optimiste : le serveur peut refuser, l'étoile revient alors en arrière. La
   fiche du jeu ne la rend que pour un jeu suivi, une action vouée à échouer
   n'ayant pas à être proposée.
-- `components/Header.tsx` — les trois rendus du menu (large, intermédiaire,
-  mobile) parcourent la même liste d'entrées. L'engrenage est un
-  `DropdownMenuItem` malgré son allure d'en-tête : dans un menu Radix, seuls les
-  items entrent dans la navigation au clavier.
+- `components/navigation/bar/GamesPanel.tsx` — le panneau, et son volet de téléphone.
 - `lib/games/games-changed.ts` — le signal `joutes:games-changed`. L'en-tête est
   un composant client : `router.refresh()` rejoue les composants serveur mais lui
   laisse son état, et le menu resterait en retard d'un suivi ou d'un favori

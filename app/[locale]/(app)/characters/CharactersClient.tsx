@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Archive, LayoutTemplate, Plus, Users, UsersRound, Wand2 } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { CharacterSummary, SheetTemplateInfo } from "@/lib/types/Character";
@@ -43,7 +43,13 @@ export default function CharactersClient({
 }) {
   const t = useTranslations("Characters.list");
   const tc = useTranslations("Campaigns");
+  const router = useRouter();
+  const pathname = usePathname();
   const [creating, setCreating] = useState(initialCreating);
+  // Déjà sur la page, le lien de la barre ne remonte pas le composant.
+  useEffect(() => {
+    if (initialCreating) setCreating(true);
+  }, [initialCreating]);
   const [showArchived, setShowArchived] = useState(false);
   const list = showArchived ? archived : characters;
   return (
@@ -135,7 +141,11 @@ export default function CharactersClient({
 
       <CreateCharacterDialog
         open={creating}
-        onOpenChange={setCreating}
+        onOpenChange={(open) => {
+          setCreating(open);
+          // Refermée, la demande quitte l'adresse : le même lien peut la rouvrir.
+          if (!open && initialCreating) router.replace(pathname, { scroll: false });
+        }}
         userId={userId}
         templates={templates}
         campaigns={campaigns}

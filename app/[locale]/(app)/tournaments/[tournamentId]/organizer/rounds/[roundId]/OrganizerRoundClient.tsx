@@ -763,7 +763,7 @@ export function OrganizerRoundClient({
           ronde suivante quand tout est rendu. */}
       <div
         data-print-hidden
-        className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-6 py-3 backdrop-blur xl:right-[300px]"
+        className="fixed inset-x-0 bottom-(--nav-bottom) z-30 border-t bg-card/95 px-6 py-3 backdrop-blur xl:right-[300px]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

@@ -6,7 +6,6 @@ import {
   menuToolLinks,
   selectMenuGames,
   shortcutToolLinks,
-  showsGameTools,
 } from "./nav-menu";
 
 /**
@@ -72,45 +71,6 @@ describe("selectMenuGames", () => {
 
     assert.equal(selection.source, "defaults");
     assert.deepEqual(selection.games, defaults);
-  });
-});
-
-describe("showsGameTools", () => {
-  it("montre les outils d'un favori unique", () => {
-    const selection = selectMenuGames({
-      followed: [shatterpoint, magic],
-      favoriteIds: [shatterpoint.id],
-      defaults,
-    });
-
-    assert.equal(showsGameTools(selection), true);
-  });
-
-  it("montre les outils d'un jeu suivi unique, sans favori", () => {
-    const selection = selectMenuGames({ followed: [magic], favoriteIds: [], defaults });
-
-    assert.equal(showsGameTools(selection), true);
-  });
-
-  it("garde la liste dès qu'il y a deux jeux", () => {
-    const selection = selectMenuGames({
-      followed: [shatterpoint, magic],
-      favoriteIds: [],
-      defaults,
-    });
-
-    assert.equal(showsGameTools(selection), false);
-  });
-
-  it("ne réduit jamais un visiteur aux outils d'un jeu par défaut", () => {
-    const selection = selectMenuGames({
-      followed: [],
-      favoriteIds: [],
-      defaults: [defaults[0]],
-    });
-
-    assert.equal(selection.source, "defaults");
-    assert.equal(showsGameTools(selection), false);
   });
 });
 
@@ -200,8 +160,16 @@ describe("menuToolLinks", () => {
 
     assert.deepEqual(
       menuToolLinks(game).map((tool) => tool.key),
-      ["cards", "decks", "meta", "play", "rules"],
+      ["cards", "decks", "meta", "play", "rules", "collection"],
     );
+  });
+
+  it("ne montre les produits que pour un jeu sans cartes", () => {
+    const keys = (features: NavGame["features"]) =>
+      menuToolLinks({ id: "x", name: "X", slug: "x", features }).map((tool) => tool.key);
+
+    assert.deepEqual(keys({ characters: true, products: true }), ["characters", "products"]);
+    assert.deepEqual(keys({ cards: true, products: true }), ["cards", "collection"]);
   });
 });
 

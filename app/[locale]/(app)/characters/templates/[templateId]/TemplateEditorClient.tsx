@@ -162,7 +162,7 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
 
       <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* Palette et structure */}
-        <aside className="space-y-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
+        <aside className="space-y-3 lg:sticky lg:top-[calc(var(--nav-top)+0.75rem)] lg:max-h-[calc(100vh-var(--nav-top)-1.5rem)] lg:overflow-y-auto">
           <div className="rounded-xl border bg-card p-3">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("palette")}</p>
             <div className="grid grid-cols-2 gap-1.5">
@@ -333,7 +333,7 @@ export default function TemplateEditorClient({ initial, games, initialIssues }: 
         </main>
 
         {/* Inspecteur */}
-        <aside className="rounded-xl border bg-card p-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
+        <aside className="rounded-xl border bg-card p-3 lg:sticky lg:top-[calc(var(--nav-top)+0.75rem)] lg:max-h-[calc(100vh-var(--nav-top)-1.5rem)] lg:overflow-y-auto">
           {selectedField ? (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1">

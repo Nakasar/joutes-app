@@ -77,7 +77,7 @@ export function AdminSidebar({ badges }: { badges: AdminBadges }) {
       </div>
 
       <aside className="hidden w-60 shrink-0 border-r border-border bg-card lg:block">
-        <div className="sticky top-0 max-h-dvh overflow-y-auto px-3 py-5">
+        <div className="sticky top-(--nav-top) max-h-[calc(100dvh-var(--nav-top))] overflow-y-auto px-3 py-5">
           <AdminNavList pathname={pathname} badges={badges} />
         </div>
       </aside>
