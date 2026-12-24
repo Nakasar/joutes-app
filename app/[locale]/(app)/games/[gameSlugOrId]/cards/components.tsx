@@ -617,7 +617,7 @@ export function CardsComponent({ gameSlug, defaultLanguage }: { gameSlug: string
     ) : null;
 
   const sidebar = (
-    <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-[calc(var(--nav-top)+1.5rem)] lg:max-h-[calc(100vh-var(--nav-top)-3rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">{t("cards.search.filters.title")}</span>
         {activeChips.length > 0 || searchQuery.trim() ? (

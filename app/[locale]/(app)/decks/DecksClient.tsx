@@ -42,6 +42,8 @@ type DecksClientProps = {
   initialData: PaginatedDecksResult;
   games: Game[];
   currentUserId: string;
+  /** Ouvre la création d'emblée (« Créer › Un deck » dans la barre du site). */
+  initialCreating?: boolean;
   initialFilters: {
     gameId?: string;
     favoritesOnly?: boolean;
@@ -55,7 +57,7 @@ type DecksClientProps = {
  * brouillons, ses listes publiées ou ses favoris sont trois gestes distincts,
  * pas trois cases à cocher qui se combinent.
  */
-export default function DecksClient({ initialData, games, currentUserId, initialFilters }: DecksClientProps) {
+export default function DecksClient({ initialData, games, currentUserId, initialCreating = false, initialFilters }: DecksClientProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -65,8 +67,13 @@ export default function DecksClient({ initialData, games, currentUserId, initial
   const [gameId, setGameId] = useState(initialFilters.gameId ?? "all");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(initialCreating);
   const [sharing, setSharing] = useState<Deck | null>(null);
+
+  // Déjà sur la page, le lien de la barre ne remonte pas le composant.
+  useEffect(() => {
+    if (initialCreating) setCreateOpen(true);
+  }, [initialCreating]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);

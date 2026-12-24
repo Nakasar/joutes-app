@@ -14,9 +14,8 @@ import { isCompanionGame } from "@/lib/companion/state";
  *  3. à défaut encore, les jeux **par défaut** de la plateforme, pour que le
  *     menu ne soit jamais vide, y compris pour un visiteur non connecté.
  *
- * Quand la sélection se réduit à **un seul jeu**, la liste n'a plus d'intérêt :
- * elle ne proposerait qu'un clic de plus vers ce jeu. Le menu montre alors
- * directement ses outils.
+ * Le panneau montre ces jeux d'un côté, et de l'autre les outils de celui qu'on
+ * désigne (`menuToolLinks`).
  *
  * Module pur, sans accès à la base ni à React : c'est ce qui le rend testable.
  */
@@ -25,6 +24,9 @@ export type NavGame = {
   id: string;
   name: string;
   slug?: string | null;
+  /** L'icône du jeu et son accent, quand l'appelant les connaît : ils illustrent le menu. */
+  icon?: string | null;
+  accentColor?: string | null;
   features?: Partial<Record<GameFeatureKey, boolean>>;
 };
 
@@ -54,17 +56,6 @@ export function selectMenuGames({
   if (favorites.length > 0) return { source: "favorites", games: favorites };
   if (followed.length > 0) return { source: "followed", games: followed };
   return { source: "defaults", games: defaults };
-}
-
-/**
- * Vrai quand le menu doit montrer les outils d'un jeu plutôt qu'une liste.
- *
- * Les jeux par défaut en sont exclus : ils ne sont le choix de personne, et
- * réduire la navigation d'un visiteur aux outils d'un jeu qu'il n'a pas
- * demandé l'enfermerait dans un jeu au hasard.
- */
-export function showsGameTools(selection: GamesMenuSelection): boolean {
-  return selection.source !== "defaults" && selection.games.length === 1;
 }
 
 /**
@@ -121,9 +112,10 @@ export type GameToolLink = {
 /**
  * Les outils que le menu « Jeux » de la barre montre pour un jeu : les plus
  * utilisés. Le reste est à un clic, sur la fiche du jeu et dans le sélecteur
- * d'outil de ses pages.
+ * d'outil de ses pages. Les produits n'y sont que pour un jeu sans cartes : un
+ * jeu de cartes a mieux à montrer.
  */
-export const MENU_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "meta", "play", "tournaments", "characters", "campaigns", "library", "rules"];
+export const MENU_TOOL_KEYS: readonly GameToolKey[] = ["cards", "decks", "meta", "play", "tournaments", "characters", "campaigns", "library", "products", "rules", "collection"];
 
 /**
  * Les raccourcis à droite du fil d'Ariane, dans cet ordre : les trois premiers
@@ -185,7 +177,7 @@ export function gameToolLinks(game: NavGame): GameToolLink[] {
 
 /** Les outils du menu « Jeux » de la barre, dans l'ordre de `MENU_TOOL_KEYS`. */
 export function menuToolLinks(game: NavGame): GameToolLink[] {
-  const all = gameToolLinks(game);
+  const all = gameToolLinks(game).filter((tool) => tool.key !== "products" || !game.features?.cards);
   return MENU_TOOL_KEYS.flatMap((key) => all.filter((tool) => tool.key === key));
 }
 

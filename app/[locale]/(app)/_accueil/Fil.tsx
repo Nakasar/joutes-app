@@ -56,11 +56,13 @@ export default async function Fil({
   });
 
   return (
-    <section>
+    // `min-w-0` : posé dans une grille, le fil prendrait sinon la largeur de ses
+    // onglets et ferait déborder l'accueil sur téléphone.
+    <section className="min-w-0">
       <EtiquetteSection
         icone={<Newspaper className="size-[18px]" aria-hidden />}
         action={
-          <span className="bg-card inline-flex overflow-hidden rounded-lg border shadow-xs">
+          <span className="bg-card inline-flex max-w-full overflow-x-auto rounded-lg border shadow-xs">
             <Bascule href={lien(undefined)} actif={typeChoisi === null} nombre={tout.length}>
               {t("tout")}
             </Bascule>

@@ -462,7 +462,7 @@ export function DeckEditor({
       </header>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(220px,340px)_minmax(300px,1fr)_minmax(220px,304px)] xl:items-start">
-        <div className="xl:sticky xl:top-4 xl:order-1">
+        <div className="xl:sticky xl:top-[calc(var(--nav-top)+1rem)] xl:order-1">
           <DeckCatalog
             gameSlug={gameSlug}
             zones={zones}
@@ -540,7 +540,7 @@ export function DeckEditor({
           )}
         </div>
 
-        <div className="xl:sticky xl:top-4 xl:order-3">
+        <div className="xl:sticky xl:top-[calc(var(--nav-top)+1rem)] xl:order-3">
           <DeckPanels
             cards={cards}
             zones={zones}
@@ -561,7 +561,7 @@ export function DeckEditor({
 
       {/* Barre d'action basse : sur téléphone, « Enregistrer » ne doit pas être
           à deux écrans de défilement de la carte que l'on vient d'ajouter. */}
-      <div className="sticky bottom-0 z-40 -mx-4 flex items-center gap-2 border-t bg-muted/50 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-muted/70 xl:hidden">
+      <div className="sticky bottom-(--nav-bottom) z-40 -mx-4 flex items-center gap-2 border-t bg-muted/50 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-muted/70 xl:hidden">
         <span className={cn("min-w-0 flex-1 truncate text-xs text-muted-foreground")}>
           {activeZone ? `Ajouts vers « ${activeZone.label} »` : "Ajouts rangés selon le type de carte"}
         </span>

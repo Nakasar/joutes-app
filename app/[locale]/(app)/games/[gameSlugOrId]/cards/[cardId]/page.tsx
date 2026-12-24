@@ -419,7 +419,7 @@ async function CardDetail({
         `[&>*]:shrink-0` : sous le plafond, les enfants se laisseraient écraser
         plutôt que déborder, et l'illustration — dans un cadre
         `overflow-hidden` — s'en trouverait rognée. */}
-    <div className="flex flex-col gap-4 desktop-tall:sticky desktop-tall:top-6 desktop-tall:max-h-[calc(100dvh-3rem)] desktop-tall:overflow-y-auto [&>*]:shrink-0">
+    <div className="flex flex-col gap-4 desktop-tall:sticky desktop-tall:top-[calc(var(--nav-top)+1.5rem)] desktop-tall:max-h-[calc(100dvh-var(--nav-top)-3rem)] desktop-tall:overflow-y-auto [&>*]:shrink-0">
       {/* Une carte toujours foil est présentée comme telle : voile irisé sur
           l'illustration, comme dans la collection. */}
       <div className={`relative overflow-hidden rounded-xl shadow-lg ${card.foil ? "foil-shine" : ""}`}>

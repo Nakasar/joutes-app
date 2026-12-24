@@ -116,7 +116,7 @@ async function MemberPreviewBanner({ playGroupId }: { playGroupId: string }) {
   }
 
   return (
-    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:px-10">
+    <div className="sticky top-(--nav-top) z-20 flex flex-wrap items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:px-10">
       <Eye className="size-4 shrink-0 text-cyan-300" aria-hidden />
       <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">{t("previewNotice")}</p>
       <Button variant="outline" size="sm" asChild>

@@ -379,10 +379,10 @@ export function DeckSheet({
           {guideCard}
           {matchupsCard}
           {/* L'ancre de `?tab=comments#comments` sur grand écran, où tout est affiché. */}
-          {commentsCard && <div id="comments" className="scroll-mt-20">{commentsCard}</div>}
+          {commentsCard && <div id="comments" className="scroll-mt-4">{commentsCard}</div>}
         </div>
 
-        <aside className="sticky top-4 flex flex-col gap-3">
+        <aside className="sticky top-[calc(var(--nav-top)+1rem)] flex flex-col gap-3">
           <SheetCard
             title="Contenu du deck"
             className="gap-3 p-4"
@@ -475,7 +475,7 @@ export function DeckSheet({
           et, sur un écran de 320 px, la somme de leurs largeurs minimales
           dépasse la rangée de quelques pixels : sans lui, ce n'est pas la barre
           qui déborde, c'est toute la page qui se décale. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t bg-muted/50 p-3 backdrop-blur supports-[backdrop-filter]:bg-muted/70 lg:hidden">
+      <div className="fixed inset-x-0 bottom-(--nav-bottom) z-40 flex flex-wrap items-center gap-2 border-t bg-muted/50 p-3 backdrop-blur supports-[backdrop-filter]:bg-muted/70 lg:hidden">
         <Button
           type="button"
           variant={favorited ? "default" : "outline"}

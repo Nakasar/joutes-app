@@ -147,7 +147,7 @@ export function CommandBox() {
       <Button
         variant="outline"
         onClick={() => setOpen(true)}
-        className="hidden h-9 w-44 justify-between gap-2 px-3 text-muted-foreground xl:flex"
+        className="hidden h-11 w-52 justify-between gap-2 px-3 text-muted-foreground xl:flex"
         aria-label={t("search.open")}
       >
         <span className="flex items-center gap-2 truncate text-sm font-normal">
@@ -161,12 +161,11 @@ export function CommandBox() {
       {/* Déclencheur compact (mobile / tablette). */}
       <Button
         variant="ghost"
-        size="icon"
         onClick={() => setOpen(true)}
-        className="xl:hidden"
+        className="size-11 xl:hidden"
         aria-label={t("search.open")}
       >
-        <Search className="h-5 w-5" />
+        <Search className="size-5" />
       </Button>
 
       <CommandDialog

@@ -140,7 +140,7 @@ export function RoundHeaderBar({
   return (
     <div
       data-print-hidden
-      className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80"
+      className="sticky top-(--nav-top) z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
         <div>

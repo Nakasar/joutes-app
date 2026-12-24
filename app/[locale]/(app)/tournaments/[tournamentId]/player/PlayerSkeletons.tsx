@@ -43,7 +43,7 @@ function PlayerHeader() {
 /** Barre d'onglets au pouce. Quatre entrées, comme `SECTIONS` sans le formulaire. */
 function PlayerTabs() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-2xl border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur">
+    <nav data-own-tabs className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-2xl border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur">
       {Array.from({ length: 4 }, (_, i) => (
         <div
           key={i}

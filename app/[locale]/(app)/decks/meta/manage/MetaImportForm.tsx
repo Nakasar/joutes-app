@@ -273,7 +273,7 @@ export function MetaImportForm({
             ))}
           </ul>
 
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-3 sm:px-5">
+          <div className="sticky bottom-(--nav-bottom) flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-3 sm:px-5">
             <p className="text-sm text-muted-foreground">
               Publiés en decks publics, étiquetés « Méta · {source.trim()} ». Doublons et erreurs sont laissés de côté.
             </p>

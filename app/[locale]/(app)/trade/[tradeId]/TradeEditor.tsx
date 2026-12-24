@@ -684,7 +684,7 @@ export default function TradeEditor({
       ) : null}
 
       {isOpen ? (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 p-4 shadow-lg backdrop-blur">
+        <div className="sticky bottom-[calc(var(--nav-bottom)+1rem)] flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 p-4 shadow-lg backdrop-blur">
           <div className="text-sm text-muted-foreground">
             <p>{t("summary", { offered: myCopies, received: receivedCopies })}</p>
             {awaitingFinalization ? (

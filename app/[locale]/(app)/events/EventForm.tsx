@@ -430,7 +430,7 @@ export default function EventForm({ ownedLairs, games, linkTournament = null, ev
         </aside>
       </div>
 
-      <div className="sticky bottom-3 z-30 mt-6 rounded-xl border bg-background/95 shadow-lg backdrop-blur">
+      <div className="sticky bottom-[calc(var(--nav-bottom)+0.75rem)] z-30 mt-6 rounded-xl border bg-background/95 shadow-lg backdrop-blur">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <p className="mr-auto text-sm text-muted-foreground">
             {isEdit ? t("form.edit.hint") : t("form.hint")}

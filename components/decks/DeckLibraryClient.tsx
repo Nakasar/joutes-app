@@ -205,7 +205,7 @@ export function DeckLibraryClient({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[272px_1fr] lg:items-start">
-      <aside className="flex flex-col gap-4.5 rounded-xl border bg-card p-4 lg:sticky lg:top-4">
+      <aside className="flex flex-col gap-4.5 rounded-xl border bg-card p-4 lg:sticky lg:top-[calc(var(--nav-top)+1rem)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 text-sm font-semibold">
             <SlidersHorizontal className="size-4" />

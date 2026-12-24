@@ -56,7 +56,8 @@ export default function LairTabsBar({
 
     const observer = new IntersectionObserver(
       ([entry]) => setIsStuck(!entry.isIntersecting),
-      { threshold: 0 },
+      // La barre du site reste en haut : on est « collé » dès qu'on passe sous elle.
+      { threshold: 0, rootMargin: "-65px 0px 0px" },
     );
 
     observer.observe(sentinel);
@@ -66,7 +67,7 @@ export default function LairTabsBar({
   return (
     <>
       <div ref={sentinelRef} aria-hidden />
-      <div className="sticky top-0 z-40 border-b border-[var(--lair-accent-22)] bg-card/95 shadow-[0_6px_18px_rgba(0,0,0,.35)] backdrop-blur">
+      <div className="sticky top-(--nav-top) z-40 border-b border-[var(--lair-accent-22)] bg-card/95 shadow-[0_6px_18px_rgba(0,0,0,.35)] backdrop-blur">
         <div className="container mx-auto flex max-w-7xl items-center gap-4 px-4 lg:px-10">
           <div
             aria-hidden={!isStuck}
