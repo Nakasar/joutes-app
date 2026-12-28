@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
 import { templateBodySchema, validateTemplate, keyFromLabel, embeddedKeys, templateFields, type TemplateBody } from "./template.ts";
-import { computeSheet, defaultValues, displayValue, groupSkillRows } from "./compute.ts";
+import { computeSheet, defaultValues, displayValue, groupSkillRows, skillTotal } from "./compute.ts";
 import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
 import { spiralPoints, spiralStages } from "./spiral.ts";
@@ -358,6 +358,38 @@ describe("fiches façon papier", () => {
         (issue) => issue.path === "armes.v",
       ),
     );
+  });
+});
+
+describe("Alien 1re édition : attributs en losange et dés à lancer", () => {
+  const alien = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:alien-1")!, "fr"));
+  const skills = templateFields(alien).find((field) => field.key === "competences")!;
+  it("la Santé suit la Force et le talent, le stress part de zéro", () => {
+    const sheet = computeSheet(alien, { force: 4, bonus_sante: 2 });
+    assert.deepEqual(sheet.gauge("sante"), { current: 6, max: 6, temp: 0 });
+    assert.deepEqual(sheet.gauge("stress"), { current: 0, max: 10, temp: 0 });
+  });
+  it("une compétence annonce les dés à lancer, attribut et niveau", () => {
+    const { total } = computeSheet(alien, { agilite: 5, competences: { ranks: { pilotage: 3 } } }).skill("competences", "pilotage");
+    assert.ok(skills.type === "skills");
+    assert.equal(skillTotal(skills, total), "8D");
+    assert.equal(skillTotal({ ...skills, dice: false }, total), "+8");
+  });
+  it("l'encombrement vaut deux fois la Force et compte aussi les armes", () => {
+    const sheet = computeSheet(alien, {
+      force: 3,
+      equipement: [{ id: "a", nom: "Lampe", poids: 1 }, { id: "b", nom: "Corde", poids: 0.5 }],
+      armes: [{ id: "c", nom: "Fusil à impulsion", poids: 1 }],
+    });
+    assert.equal(sheet.value("encombrement"), 6);
+    assert.equal(sheet.value("charge"), 2.5);
+  });
+  it("le losange porte quatre attributs, trois compétences chacun", () => {
+    const section = alien.tabs[0].sections.find((item) => item.arrange === "compass")!;
+    const stats = section.fields.filter((field) => field.type === "stat");
+    assert.equal(stats.length, 4);
+    assert.ok(skills.type === "skills");
+    for (const stat of stats) assert.equal(skills.rows.filter((row) => row.stat === stat.key).length, 3);
   });
 });
 

@@ -10859,7 +10859,10 @@
           "checks": "Cases",
           "silhouette": "Silhouette",
           "pips": "Rangs en ronds",
-          "spiral": "Spirale"
+          "spiral": "Spirale",
+          "octagon": "Octogone",
+          "boxes": "Cases carrées",
+          "square": "Carrés"
         },
         "spiralMajor": "Une étoile toutes les … cases",
         "spiralStages": "Effets des étoiles (un par ligne)",

@@ -1,3 +1,4 @@
+import { ALIEN } from "./alien.ts";
 import { CTHULHU_7 } from "./cthulhu7.ts";
 import { DND_2024 } from "./dnd2024.ts";
 import { localize, type OfficialBody, type OfficialLocale } from "./helpers.ts";
@@ -104,6 +105,17 @@ export const OFFICIAL_TEMPLATES: OfficialTemplate[] = [
     },
     gameSlugs: ["7mer", "7e-mer", "7th-sea"],
     body: SEPT_MER,
+  },
+  {
+    id: "official:alien-1",
+    version: 1,
+    name: { fr: "Alien (1re édition)", en: "Alien RPG (1st edition)" },
+    description: {
+      fr: "Attributs et réserves de dés calculées, stress, santé, radiations, consommables, encombrement et fiche de vaisseau.",
+      en: "Attributes and computed dice pools, stress, health, radiation, consumables, encumbrance and a ship sheet.",
+    },
+    gameSlugs: ["alien-rpg", "alien"],
+    body: ALIEN,
   },
 ];
 

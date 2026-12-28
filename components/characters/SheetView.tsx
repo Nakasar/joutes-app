@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { computeSheet, fieldsShownIn, type ExtraField, type SheetOverrides, type SheetValues } from "@/lib/sheets/compute";
 import type { SheetOp } from "@/lib/sheets/ops";
 import { embeddedKeys, templateFields, type SheetField, type SheetSection, type SheetTab, type TemplateBody } from "@/lib/sheets/template";
-import { PentagonStats, SectionTitleContext, SheetFieldView } from "./SheetFields";
+import { CompassStats, PentagonStats, SectionTitleContext, SheetFieldView } from "./SheetFields";
 import { sheetThemeProps } from "./sheet-theme";
 import { ExperienceContext, ExperiencePanel } from "./ExperienceMode";
 
@@ -125,8 +125,10 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
     const added = extraFields.filter((extra) => extra.section === section.key).map((extra) => extra.field);
     let fields = [...section.fields, ...added].filter((field) => !isNested(field) && !embedded.has(field.key));
     if (fields.length === 0) return null;
-    // Les anneaux de L5A : les cinq premières caractéristiques en pentagone, le reste en grille dessous.
-    const ring = section.arrange === "pentagon" ? fields.filter((field): field is Extract<SheetField, { type: "stat" }> => field.type === "stat").slice(0, 5) : [];
+    // Les cinq anneaux de L5A en pentagone, les quatre attributs d'Alien en losange ; le reste en grille dessous.
+    const shaped = section.arrange === "pentagon" ? 5 : section.arrange === "compass" ? 4 : 0;
+    const ring = fields.filter((field): field is Extract<SheetField, { type: "stat" }> => field.type === "stat").slice(0, shaped);
+    const Shaped = section.arrange === "compass" ? CompassStats : PentagonStats;
     if (ring.length) fields = fields.filter((field) => !ring.some((item) => item.key === field.key));
     const wide = fields.some((field) => WIDE.includes(field.type)) || (section.columns ?? 2) >= 3;
     // Une caractéristique qui porte ses compétences prend toute la largeur du téléphone.
@@ -136,7 +138,7 @@ export function SheetView({ body, values, overrides, extraFields = [], editable,
         {section.title && <h3 className="sheet-title mb-3 text-sm font-semibold">{section.title}</h3>}
         <SectionTitleContext.Provider value={section.title || null}>
           {ring.length > 0 && (
-            <PentagonStats
+            <Shaped
               fields={ring}
               computed={computed}
               values={values}
