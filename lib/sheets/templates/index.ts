@@ -3,6 +3,7 @@ import { DND_2024 } from "./dnd2024.ts";
 import { localize, type OfficialBody, type OfficialLocale } from "./helpers.ts";
 import { L5R } from "./l5r.ts";
 import { ONE_RING } from "./onering.ts";
+import { SEPT_MER } from "./septmer.ts";
 import { STARWARS_EDGE } from "./starwars-edge.ts";
 import { TE_DEUM } from "./tedeum.ts";
 import type { TemplateBody } from "../template.ts";
@@ -92,6 +93,17 @@ export const OFFICIAL_TEMPLATES: OfficialTemplate[] = [
     },
     gameSlugs: ["l5r", "l5a", "legende-des-5-anneaux"],
     body: L5R,
+  },
+  {
+    id: "official:7th-sea-2",
+    version: 1,
+    name: { fr: "7e Mer (2e édition)", en: "7th Sea (2nd edition)" },
+    description: {
+      fr: "Traits, compétences, Arcanes, Avantages, Histoires et Spirale de la mort à remplir case par case.",
+      en: "Traits, skills, Arcana, Advantages, Stories and a Death Spiral you fill box by box.",
+    },
+    gameSlugs: ["7mer", "7e-mer", "7th-sea"],
+    body: SEPT_MER,
   },
 ];
 

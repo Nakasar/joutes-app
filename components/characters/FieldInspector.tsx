@@ -157,6 +157,25 @@ export function FieldInspector({
           )}
         </>
       )}
+      {field.type === "gauge" && field.look === "spiral" && (
+        <>
+          <Row label={t("spiralMajor")}>
+            <Input type="number" min={2} max={20} value={field.major ?? 5} onChange={(event) => set("major", Math.min(20, Math.max(2, Math.round(Number(event.target.value)) || 5)))} className="h-8" />
+          </Row>
+          <Row label={t("spiralStages")}>
+            <textarea
+              // Une ligne vide ne s'enregistre pas : le texte ne se range qu'en quittant la case.
+              key={field.key}
+              defaultValue={(field.stages ?? []).join("\n")}
+              onBlur={(event) => {
+                const stages = event.target.value.split("\n").map((line) => line.trim().slice(0, 120)).filter(Boolean).slice(0, 10);
+                set("stages", stages.length ? stages : undefined);
+              }}
+              className="min-h-24 w-full rounded-md border bg-background p-2 text-sm"
+            />
+          </Row>
+        </>
+      )}
       {field.type === "note" && (
         <Row label={t("noteText")}>
           <textarea value={field.text} onChange={(event) => set("text", event.target.value)} className="min-h-24 w-full rounded-md border bg-background p-2 text-sm" />

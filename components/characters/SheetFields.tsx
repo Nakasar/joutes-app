@@ -23,6 +23,7 @@ import {
   type ZonesValue,
 } from "@/lib/sheets/compute";
 import { formulaNumber } from "@/lib/sheets/formula";
+import { SPIRAL_STAR, spiralPoints, spiralStages } from "@/lib/sheets/spiral";
 import type { SheetOp } from "@/lib/sheets/ops";
 import type { FieldOf, SheetField } from "@/lib/sheets/template";
 import { colorClasses, uploadSheetImage } from "./api";
@@ -181,7 +182,7 @@ function TextField({ field, computed, values, editable, onOps }: FieldProps<Fiel
       {editable && !field.formula ? (
         <CommitInput value={value} multiline={field.multiline} ariaLabel={field.label} onCommit={(next) => onOps([{ op: "set", key: field.key, value: next }])} />
       ) : (
-        <p className={cn("text-sm", field.multiline && "whitespace-pre-wrap", !value && "text-muted-foreground")}>{value || "—"}</p>
+        <p className={cn("text-sm", field.multiline ? "whitespace-pre-wrap" : "sheet-line", !value && "text-muted-foreground")}>{value || "—"}</p>
       )}
     </div>
   );
@@ -481,7 +482,38 @@ function StatField(props: FieldProps<FieldOf<"stat">>) {
   if (props.field.look === "diamond") return <StatDiamond {...props} />;
   if (props.field.look === "ring") return <StatRing {...props} />;
   if (props.field.look === "band") return <StatBand {...props} />;
+  if (props.field.look === "pips") return <StatPips {...props} />;
   return <StatCard {...props} />;
+}
+
+/** Rangs en ronds (7e Mer) : le nom, puis une case par rang ; toucher le dernier rang coché l'enlève. */
+function StatPips({ field, computed, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
+  const experience = useExperience();
+  const { value, mod } = computed.stat(field.key);
+  const max = Math.min(field.max ?? 5, 10);
+  const paid = Boolean(experience?.rules.pools[field.key]);
+  return (
+    <div className="sheet-pips group/field flex items-center gap-3 text-sm" title={field.help}>
+      <span className="min-w-0 flex-1 truncate font-semibold">
+        {field.label}
+        {mod !== null && <span className="ml-1 text-muted-foreground">({signed(mod)})</span>}
+      </span>
+      <span className={cn("flex shrink-0", big ? "gap-1.5" : "gap-1")}>
+        {Array.from({ length: max }, (_, index) => (
+          <button
+            key={index}
+            type="button"
+            disabled={!editable || paid}
+            aria-label={`${field.label} ${index + 1}`}
+            aria-pressed={index < value}
+            onClick={() => onOps([{ op: "set", key: field.key, value: value === index + 1 ? Math.max(field.min ?? 0, index) : index + 1 }])}
+            className={cn("rounded-full border-2", big ? "size-6" : "size-4", index < value ? "border-primary bg-primary" : "border-muted-foreground/60 bg-background")}
+          />
+        ))}
+      </span>
+      {editable && paid && <StatRaise field={field} value={value} />}
+    </div>
+  );
 }
 
 function StatCard({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"stat">>) {
@@ -623,10 +655,70 @@ function GaugeTrack({ field, computed, editable, onOps, big }: FieldProps<FieldO
   );
 }
 
+/** Spirale (7e Mer) : les cases vont du bord au centre, chaque étoile porte un effet. */
+function GaugeSpiral(props: FieldProps<FieldOf<"gauge">>) {
+  const { field, computed, editable, onOps, big } = props;
+  const { current, max } = computed.gauge(field.key);
+  if (max === null || max < 1 || max > 60) return <GaugeBar {...props} />;
+  const major = field.major ?? 5;
+  const { points, size, ratio } = spiralPoints(max, major);
+  const stages = spiralStages(field.stages ?? [], max, major);
+  const reached = Math.floor(current / major);
+  return (
+    <div className="sheet-spiral @container" title={field.help}>
+      <div className="mb-1.5 flex items-baseline gap-2">
+        <span className="text-sm font-semibold">{field.label}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {current} / {max}
+        </span>
+      </div>
+      <div className="flex flex-col items-center gap-3 @sm:flex-row">
+        <div className={cn("relative w-full shrink-0 @sm:w-[56%]", big ? "max-w-80" : "max-w-64")} style={{ aspectRatio: ratio }}>
+          {points.map((point, index) => {
+            const on = index < current;
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={!editable}
+                aria-label={`${field.label} ${index + 1}`}
+                aria-pressed={on}
+                onClick={() => onOps([{ op: "part", key: field.key, part: "current", value: current === index + 1 ? index : index + 1 }])}
+                className={cn("sheet-spiral-step absolute -translate-x-1/2 -translate-y-1/2 rounded-full", point.star && "is-star", on && "is-on")}
+                style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%`, width: `${size * (point.star ? 135 : 100)}%`, aspectRatio: 1 }}
+              >
+                <svg viewBox="-6 -6 112 112" className="block size-full" aria-hidden>
+                  {point.star ? <polygon points={SPIRAL_STAR} /> : <circle cx="50" cy="50" r="42" />}
+                  {point.star && (
+                    <text x="50" y="52" textAnchor="middle" dominantBaseline="middle">
+                      {(index + 1) / major}
+                    </text>
+                  )}
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+        {stages.length > 0 && (
+          <ol className="sheet-spiral-stages w-full min-w-0 flex-1 space-y-1.5 text-sm">
+            {stages.map((stage, index) => (
+              <li key={index} className={cn("flex gap-1.5 leading-tight", index < reached ? "is-reached font-semibold" : "text-muted-foreground")}>
+                <span className="font-bold">{index + 1}.</span>
+                <span>{stage}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function GaugeField(props: FieldProps<FieldOf<"gauge">>) {
   if (props.field.look === "threshold") return <GaugeThreshold {...props} />;
   if (props.field.look === "diamond") return <GaugeDiamond {...props} />;
   if (props.field.look === "track") return <GaugeTrack {...props} />;
+  if (props.field.look === "spiral") return <GaugeSpiral {...props} />;
   return <GaugeBar {...props} />;
 }
 
@@ -1276,11 +1368,11 @@ function CardsField({ field, values, editable, onOps }: FieldProps<FieldOf<"card
   const write = (next: CardValue[]) => onOps([{ op: "set", key: field.key, value: next }]);
   const update = (id: string, patch: Partial<CardValue>) => write(cards.map((card) => (card.id === id ? { ...card, ...patch } : card)));
   return (
-    <div>
+    <div className="@container">
       <Label field={field}>
         <span>{cards.length}</span>
       </Label>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @md:grid-cols-2">
         {cards.map((card) => (
           <div key={card.id} className={cn("rounded-lg border bg-background/60 p-2.5", card.active === false && "opacity-60")}>
             {open === card.id && editable ? (

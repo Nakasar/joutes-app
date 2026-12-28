@@ -10857,8 +10857,12 @@
           "band": "Band with skills",
           "menu": "Drop-down",
           "checks": "Checkboxes",
-          "silhouette": "Silhouette"
+          "silhouette": "Silhouette",
+          "pips": "Ranks as dots",
+          "spiral": "Spiral"
         },
+        "spiralMajor": "A star every … boxes",
+        "spiralStages": "Star effects (one per line)",
         "label": "Label",
         "key": "Key",
         "keyHint": "What formulas refer to; changing the key of a published template makes it another field.",

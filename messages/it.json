@@ -10851,8 +10851,12 @@
           "band": "Fascia con abilità",
           "menu": "Menu a tendina",
           "checks": "Caselle",
-          "silhouette": "Sagoma"
+          "silhouette": "Sagoma",
+          "pips": "Gradi a pallini",
+          "spiral": "Spirale"
         },
+        "spiralMajor": "Una stella ogni … caselle",
+        "spiralStages": "Effetti delle stelle (uno per riga)",
         "label": "Etichetta",
         "key": "Chiave",
         "keyHint": "Ciò a cui rimandano le formule; cambiare la chiave di un modello pubblicato ne fa un altro campo.",
