@@ -5,6 +5,7 @@ import { templateBodySchema, validateTemplate, keyFromLabel, embeddedKeys, templ
 import { computeSheet, defaultValues, displayValue, groupSkillRows } from "./compute.ts";
 import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
+import { spiralPoints, spiralStages } from "./spiral.ts";
 import { OFFICIAL_TEMPLATES, officialBody } from "./templates/index.ts";
 
 const run = (source: string, refs: Record<string, unknown> = {}) =>
@@ -357,6 +358,39 @@ describe("fiches façon papier", () => {
         (issue) => issue.path === "armes.v",
       ),
     );
+  });
+});
+
+describe("7e Mer : traits en ronds et Spirale de la mort", () => {
+  const sea = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:7th-sea-2")!, "fr"));
+  const wounds = templateFields(sea).find((field) => field.key === "blessures")!;
+  it("les Traits commencent à 2 et la spirale vide compte 20 cases", () => {
+    const sheet = computeSheet(sea, {});
+    assert.equal(sheet.stat("panache").value, 2);
+    assert.deepEqual(sheet.gauge("blessures"), { current: 0, max: 20, temp: 0 });
+  });
+  it("Dur à cuir ajoute cinq cases et un effet avant « sans défense »", () => {
+    assert.equal(computeSheet(sea, { dur_a_cuir: true }).gauge("blessures").max, 25);
+    assert.ok(wounds.type === "gauge" && wounds.stages);
+    assert.deepEqual(spiralStages(wounds.stages, 20, 5).slice(2), ["Vos 10 explosent (+1 dé)", "Vous êtes sans défense"]);
+    assert.deepEqual(spiralStages(wounds.stages, 25, 5).slice(3), ["Les Scélérats gagnent +3 dés bonus", "Vous êtes sans défense"]);
+  });
+  it("les blessures ne dépassent pas la spirale", () => {
+    const next = applySheetOps(sea, { values: {}, overrides: {} }, [{ op: "inc", key: "blessures", by: 30 }]);
+    assert.deepEqual(next.values.blessures, { current: 20 });
+  });
+  it("les cases tiennent dans le cadre et ne se chevauchent pas", () => {
+    for (const count of [5, 20, 25, 40]) {
+      const { points, size, ratio } = spiralPoints(count, 5);
+      assert.equal(points.length, count);
+      assert.equal(points.filter((point) => point.star).length, count / 5);
+      for (const [index, a] of points.entries()) {
+        assert.ok(a.x > 0 && a.x < 1 && a.y > 0 && a.y < 1);
+        for (const b of points.slice(index + 1)) {
+          assert.ok(Math.hypot(a.x - b.x, (a.y - b.y) / ratio) >= size, `${count} cases`);
+        }
+      }
+    }
   });
 });
 

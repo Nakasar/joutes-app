@@ -10851,8 +10851,12 @@
           "band": "Band mit Fertigkeiten",
           "menu": "Auswahlliste",
           "checks": "Kästchen",
-          "silhouette": "Silhouette"
+          "silhouette": "Silhouette",
+          "pips": "Ränge als Punkte",
+          "spiral": "Spirale"
         },
+        "spiralMajor": "Ein Stern alle … Felder",
+        "spiralStages": "Effekte der Sterne (einer pro Zeile)",
         "label": "Bezeichnung",
         "key": "Schlüssel",
         "keyHint": "Worauf Formeln verweisen; den Schlüssel einer veröffentlichten Vorlage zu ändern, macht daraus ein anderes Feld.",

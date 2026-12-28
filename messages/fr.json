@@ -10857,8 +10857,12 @@
           "band": "Bandeau avec compétences",
           "menu": "Liste déroulante",
           "checks": "Cases",
-          "silhouette": "Silhouette"
+          "silhouette": "Silhouette",
+          "pips": "Rangs en ronds",
+          "spiral": "Spirale"
         },
+        "spiralMajor": "Une étoile toutes les … cases",
+        "spiralStages": "Effets des étoiles (un par ligne)",
         "label": "Libellé",
         "key": "Clé",
         "keyHint": "Ce que citent les formules ; changer la clé d'un modèle publié en fait un autre champ.",
