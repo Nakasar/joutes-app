@@ -10859,7 +10859,10 @@
           "checks": "Checkboxes",
           "silhouette": "Silhouette",
           "pips": "Ranks as dots",
-          "spiral": "Spiral"
+          "spiral": "Spiral",
+          "octagon": "Octagon",
+          "boxes": "Square boxes",
+          "square": "Squares"
         },
         "spiralMajor": "A star every … boxes",
         "spiralStages": "Star effects (one per line)",

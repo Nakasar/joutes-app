@@ -10853,7 +10853,10 @@
           "checks": "Kästchen",
           "silhouette": "Silhouette",
           "pips": "Ränge als Punkte",
-          "spiral": "Spirale"
+          "spiral": "Spirale",
+          "octagon": "Achteck",
+          "boxes": "Quadratische Kästchen",
+          "square": "Quadrate"
         },
         "spiralMajor": "Ein Stern alle … Felder",
         "spiralStages": "Effekte der Sterne (einer pro Zeile)",

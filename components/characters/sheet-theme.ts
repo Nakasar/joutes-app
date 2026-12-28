@@ -1,4 +1,4 @@
-import { Alegreya, Alegreya_Sans_SC, Alegreya_SC, Cinzel, Cormorant_Garamond, Courier_Prime, EB_Garamond, Fira_Sans_Condensed, IM_Fell_English, IM_Fell_English_SC, Rajdhani, Special_Elite, Uncial_Antiqua } from "next/font/google";
+import { Alegreya, Alegreya_Sans_SC, Alegreya_SC, Cinzel, Cormorant_Garamond, Courier_Prime, EB_Garamond, Fira_Sans_Condensed, IM_Fell_English, IM_Fell_English_SC, Montserrat, Rajdhani, Share_Tech_Mono, Special_Elite, Uncial_Antiqua } from "next/font/google";
 import type { TemplateBody } from "@/lib/sheets/template";
 import "./sheet-themes.css";
 
@@ -6,7 +6,7 @@ import "./sheet-themes.css";
  * L'habillage d'une fiche. Les modèles officiels portent celui de leur jeu
  * (cadres métalliques de Star Wars, parchemin de D&D, vieux dossier de
  * Cthulhu, encre rouge de L'Anneau Unique, gravure de Te Deum, papier de riz
- * de L5A, carte marine de 7e Mer), écrit en CSS dans `sheet-themes.css` : pas d'illustration ni de
+ * de L5A, carte marine de 7e Mer, console de bord d'Alien), écrit en CSS dans `sheet-themes.css` : pas d'illustration ni de
  * logo d'éditeur. Un modèle de joueur garde Joutes, avec son accent et son
  * style de titres.
  */
@@ -24,12 +24,15 @@ const fellSc = IM_Fell_English_SC({ subsets: ["latin"], weight: "400", variable:
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-sheet-l5r", display: "swap" });
 const firaCondensed = Fira_Sans_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-sheet-l5r-band", display: "swap" });
 const alegreyaSansSc = Alegreya_Sans_SC({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-sheet-7m-title", display: "swap" });
+const shareTechMono = Share_Tech_Mono({ subsets: ["latin"], weight: "400", variable: "--font-sheet-alien-title", display: "swap" });
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-sheet-alien", display: "swap" });
 
 export const FONTS: Record<string, string> = {
   onering: `${uncial.variable} ${alegreya.variable} ${alegreyaSc.variable}`,
   tedeum: `${fell.variable} ${fellSc.variable}`,
   l5r: `${cormorant.variable} ${firaCondensed.variable}`,
   septmer: `${garamond.variable} ${alegreyaSansSc.variable}`,
+  alien: `${shareTechMono.variable} ${montserrat.variable}`,
   starwars: rajdhani.variable,
   dnd: `${cinzel.variable} ${garamond.variable}`,
   cthulhu: `${specialElite.variable} ${courier.variable}`,

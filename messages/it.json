@@ -10853,7 +10853,10 @@
           "checks": "Caselle",
           "silhouette": "Sagoma",
           "pips": "Gradi a pallini",
-          "spiral": "Spirale"
+          "spiral": "Spirale",
+          "octagon": "Ottagono",
+          "boxes": "Caselle quadrate",
+          "square": "Quadrati"
         },
         "spiralMajor": "Una stella ogni … caselle",
         "spiralStages": "Effetti delle stelle (uno per riga)",

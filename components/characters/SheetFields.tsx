@@ -12,6 +12,7 @@ import {
   groupSkillRows,
   signed,
   skillRows,
+  skillTotal,
   type CardValue,
   type ComputedSheet,
   type FileValue,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/sheets/compute";
 import { formulaNumber } from "@/lib/sheets/formula";
 import { SPIRAL_STAR, spiralPoints, spiralStages } from "@/lib/sheets/spiral";
+import { COMPASS_SIDES, OCTAGON_EDGE, OCTAGON_FILL } from "@/lib/sheets/octagon";
 import type { SheetOp } from "@/lib/sheets/ops";
 import type { FieldOf, SheetField } from "@/lib/sheets/template";
 import { colorClasses, uploadSheetImage } from "./api";
@@ -191,6 +193,27 @@ function TextField({ field, computed, values, editable, onOps }: FieldProps<Fiel
 function NumberField({ field, computed, values, editable, onOps, big }: FieldProps<FieldOf<"number">>) {
   const value = formulaNumber(computed.value(field.key));
   const display = `${field.signed ? signed(value) : value}${field.unit ? ` ${field.unit}` : ""}`;
+  if (field.look === "octagon") {
+    return (
+      <div className="sheet-plate group/field" title={field.help}>
+        <span className="sheet-plate-label">{field.label}</span>
+        <Octagon size={big ? "md" : "sm"}>
+          {field.formula ? (
+            <ComputedNumber node={field.key} value={value} display={display} editable={editable} overridden={computed.overridden(field.key)} onOps={onOps} />
+          ) : (
+            <OctagonInput
+              label={field.label}
+              value={values[field.key] === undefined ? "" : String(value)}
+              display={display}
+              placeholder={String(field.default ?? 0)}
+              editable={editable}
+              onCommit={(next) => onOps([{ op: "set", key: field.key, value: next }])}
+            />
+          )}
+        </Octagon>
+      </div>
+    );
+  }
   if (field.look === "diamond" || field.look === "ring") {
     const Shape = field.look === "diamond" ? Diamond : Enso;
     return (
@@ -410,7 +433,7 @@ function SkillLine({ skills, row, label, computed, values, editable, onOps, big 
   return (
     <div className={cn("flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
       <RankDots skills={skills} row={row} label={label} result={result} rankMax={rankMax} editable={editable} onOps={onOps} big={big} />
-      <span className="w-8 shrink-0 text-right font-semibold tabular-nums">{signed(result.total ?? 0)}</span>
+      <span className="w-8 shrink-0 text-right font-semibold tabular-nums">{skillTotal(skills, result.total)}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </div>
   );
@@ -483,6 +506,7 @@ function StatField(props: FieldProps<FieldOf<"stat">>) {
   if (props.field.look === "ring") return <StatRing {...props} />;
   if (props.field.look === "band") return <StatBand {...props} />;
   if (props.field.look === "pips") return <StatPips {...props} />;
+  if (props.field.look === "octagon") return <StatOctagon {...props} />;
   return <StatCard {...props} />;
 }
 
@@ -719,7 +743,47 @@ function GaugeField(props: FieldProps<FieldOf<"gauge">>) {
   if (props.field.look === "diamond") return <GaugeDiamond {...props} />;
   if (props.field.look === "track") return <GaugeTrack {...props} />;
   if (props.field.look === "spiral") return <GaugeSpiral {...props} />;
+  if (props.field.look === "boxes") return <GaugeBoxes {...props} />;
   return <GaugeBar {...props} />;
+}
+
+/** Une rangée de cases carrées (Alien) ; toucher la dernière case cochée la vide. */
+function BoxRow({ label, count, filled, editable, onPick, big }: { label: string; count: number; filled: number; editable: boolean; onPick: (value: number) => void; big?: boolean }) {
+  return (
+    <div className="sheet-boxes flex flex-wrap gap-1.5">
+      {Array.from({ length: count }, (_, index) => {
+        const on = index < filled;
+        return (
+          <button
+            key={index}
+            type="button"
+            disabled={!editable}
+            aria-label={`${label} ${index + 1}`}
+            aria-pressed={on}
+            onClick={() => onPick(filled === index + 1 ? index : index + 1)}
+            className={cn("sheet-box", big ? "size-8" : "size-5", on && "is-on")}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Jauge en cases (Alien) : une case par point, jusqu'au maximum. */
+function GaugeBoxes(props: FieldProps<FieldOf<"gauge">>) {
+  const { field, computed, editable, onOps, big } = props;
+  const { current, max } = computed.gauge(field.key);
+  if (max === null || max < 1 || max > 40) return <GaugeBar {...props} />;
+  return (
+    <div title={field.help}>
+      <Label field={field}>
+        <span className="tabular-nums">
+          {current} / {max}
+        </span>
+      </Label>
+      <BoxRow label={field.label} count={max} filled={current} editable={editable} big={big} onPick={(value) => onOps([{ op: "part", key: field.key, part: "current", value }])} />
+    </div>
+  );
 }
 
 function GaugeBar({ field, computed, editable, onOps, big }: FieldProps<FieldOf<"gauge">>) {
@@ -797,6 +861,18 @@ function GaugeBar({ field, computed, editable, onOps, big }: FieldProps<FieldOf<
 function DotsField({ field, computed, editable, onOps, big }: FieldProps<FieldOf<"dots">>) {
   const { checked, max } = computed.dots(field.key);
   const colors = colorClasses(field.color);
+  if (field.look === "square") {
+    return (
+      <div title={field.help}>
+        <Label field={field}>
+          <span className="tabular-nums">
+            {checked} / {max}
+          </span>
+        </Label>
+        <BoxRow label={field.label} count={max} filled={checked} editable={editable} big={big} onPick={(value) => onOps([{ op: "set", key: field.key, value }])} />
+      </div>
+    );
+  }
   return (
     <div title={field.help}>
       <Label field={field}>
@@ -1175,7 +1251,7 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
                 <ComputedNumber
                   node={`${field.key}.${row.key}`}
                   value={result.total ?? 0}
-                  display={signed(result.total ?? 0)}
+                  display={skillTotal(field, result.total)}
                   editable={editable}
                   overridden={computed.overridden(`${field.key}.${row.key}`)}
                   onOps={onOps}
@@ -1293,7 +1369,7 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
                           {result.pool ? (
                             <PoolDice pool={result.pool} title={t("pool", { proficiency: result.pool.proficiency, ability: result.pool.ability })} />
                           ) : (
-                            <span className="font-semibold tabular-nums">{field.mode === "percent" ? result.rank : signed(result.total ?? 0)}</span>
+                            <span className="font-semibold tabular-nums">{field.mode === "percent" ? result.rank : skillTotal(field, result.total)}</span>
                           )}
                         </td>}
                       </tr>
@@ -1686,6 +1762,137 @@ function StatRing({ field, computed, editable, onOps, big }: FieldProps<FieldOf<
           </Button>
         </span>
       )}
+    </div>
+  );
+}
+
+/** Un cadran octogonal entre deux crochets (Alien). */
+function Octagon({ children, size = "md" }: { children: React.ReactNode; size?: "sm" | "md" | "lg" }) {
+  return (
+    <span className={cn("sheet-octagon", `is-${size}`)}>
+      <svg viewBox="0 0 64 64" aria-hidden>
+        <polygon points={OCTAGON_FILL} />
+        <path d={OCTAGON_EDGE} />
+      </svg>
+      <span className="sheet-octagon-value">{children}</span>
+    </span>
+  );
+}
+
+/** Le nombre d'un cadran, saisi sur place. */
+function OctagonInput({ label, value, display, placeholder, editable, onCommit }: { label: string; value: string; display?: string; placeholder?: string; editable: boolean; onCommit: (value: number | null) => void }) {
+  if (!editable) return <>{display ?? value}</>;
+  return (
+    <CommitInput
+      type="number"
+      ariaLabel={label}
+      value={value}
+      placeholder={placeholder}
+      className="sheet-octagon-input"
+      onCommit={(next) => {
+        const number = Number(next.replace(",", "."));
+        if (next.trim() === "") onCommit(null);
+        else if (Number.isFinite(number)) onCommit(number);
+      }}
+    />
+  );
+}
+
+/** L'attribut dans son cadran, son nom dessous. */
+function OctagonStat({ field, computed, editable, onOps }: FieldProps<FieldOf<"stat">>) {
+  const { value } = computed.stat(field.key);
+  return (
+    <div className="sheet-octagon-stat" title={field.help}>
+      <Octagon size="lg">
+        <OctagonInput label={field.label} value={String(value)} editable={editable} onCommit={(next) => onOps([{ op: "set", key: field.key, value: next }])} />
+      </Octagon>
+      <span className="sheet-octagon-label">{field.label}</span>
+    </div>
+  );
+}
+
+/** Les compétences d'un attribut, chacune sur sa plaque : le niveau dans le cadran, les dés à lancer sous le nom. */
+function OctagonSkills({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"stat">>) {
+  return (field.with ?? [])
+    .map((key) => computed.fields.get(key))
+    .filter((item): item is FieldOf<"skills"> => item?.type === "skills")
+    .flatMap((skills) =>
+      skillRows(skills, values[skills.key])
+        .filter((row) => row.stat === field.key)
+        .map((row) => {
+          const { rank, total } = computed.skill(skills.key, row.key);
+          return (
+            <div key={`${skills.key}.${row.key}`} className="sheet-plate is-skill">
+              <span className="sheet-plate-label">
+                {row.label}
+                {skills.mode !== "rank" && <small className="sheet-plate-dice">{skillTotal(skills, total)}</small>}
+              </span>
+              <Octagon size="sm">
+                <OctagonInput label={row.label} value={String(rank)} editable={editable} onCommit={(next) => onOps([{ op: "rank", key: skills.key, row: row.key, value: next }])} />
+              </Octagon>
+            </div>
+          );
+        }),
+    );
+}
+
+/** Cadran (Alien) : l'attribut, puis ses compétences. */
+function StatOctagon(props: FieldProps<FieldOf<"stat">>) {
+  return (
+    <div className="sheet-octagon-block">
+      <OctagonStat {...props} />
+      {props.field.with?.length ? (
+        <div className="sheet-compass-group">
+          <OctagonSkills {...props} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Les quatre attributs en losange, chacun bordé de ses compétences (Alien) ; sur une place étroite, les compétences passent dessous. */
+export function CompassStats({ fields, computed, values, editable, onOps, onSelect, selectedKey }: {
+  fields: FieldOf<"stat">[];
+  computed: ComputedSheet;
+  values: SheetValues;
+  editable: (key: string) => boolean;
+  onOps: (ops: SheetOp[]) => void;
+  onSelect?: (key: string) => void;
+  selectedKey?: string | null;
+}) {
+  const props = (field: FieldOf<"stat">) => ({ field, computed, values, onOps });
+  // Les compétences suivent leur propre droit de modification, pas celui de l'attribut.
+  const canRank = (field: FieldOf<"stat">) => (field.with ?? []).every((key) => editable(key));
+  return (
+    <div className="sheet-compass">
+      <div className="sheet-compass-grid">
+        <div className="sheet-compass-core">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            <path d="M50 20L20 50L50 80L80 50Z" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {fields.map((field, index) => (
+            <div
+              key={field.key}
+              className={cn(`is-${COMPASS_SIDES[index]}`, selectedKey === field.key && "outline outline-2 outline-primary", onSelect && "cursor-pointer")}
+              onClickCapture={onSelect ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                onSelect(field.key);
+              } : undefined}
+            >
+              <OctagonStat {...props(field)} editable={editable(field.key)} />
+            </div>
+          ))}
+        </div>
+        {fields.map((field, index) => (
+          <div key={field.key} className={`sheet-compass-side is-${COMPASS_SIDES[index]}`}>
+            <span className="sheet-compass-title">{field.label}</span>
+            <div className="sheet-compass-group">
+              <OctagonSkills {...props(field)} editable={!onSelect && canRank(field)} />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
