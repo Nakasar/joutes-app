@@ -7,6 +7,7 @@ import { ONE_RING } from "./onering.ts";
 import { SEPT_MER } from "./septmer.ts";
 import { STARWARS_EDGE } from "./starwars-edge.ts";
 import { TE_DEUM } from "./tedeum.ts";
+import { VAMPIRE } from "./vampire.ts";
 import type { TemplateBody } from "../template.ts";
 
 /**
@@ -116,6 +117,17 @@ export const OFFICIAL_TEMPLATES: OfficialTemplate[] = [
     },
     gameSlugs: ["alien-rpg", "alien"],
     body: ALIEN,
+  },
+  {
+    id: "official:vampire-5",
+    version: 1,
+    name: { fr: "Vampire : La Mascarade (5e édition)", en: "Vampire: The Masquerade (5th edition)" },
+    description: {
+      fr: "Attributs, compétences et spécialités, Disciplines, dégâts superficiels et aggravés, Soif, Humanité, Puissance du sang calculée et fiche de coterie.",
+      en: "Attributes, skills and specialties, Disciplines, superficial and aggravated damage, Hunger, Humanity, computed Blood Potency and a coterie sheet.",
+    },
+    gameSlugs: ["vampire-mascarade", "vampire", "vtm"],
+    body: VAMPIRE,
   },
 ];
 

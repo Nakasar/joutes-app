@@ -12,6 +12,7 @@ import { GameToolsNavBar } from "@/components/games/GameToolsNavBar";
 import { GameToolsNavBarSkeleton } from "@/components/games/GameToolSkeletons";
 import { CollectionSkeleton } from "@/components/CollectionSkeleton";
 import { TeDeumWizard } from "@/components/characters/wizard/TeDeumWizard";
+import { VampireWizard } from "@/components/characters/wizard/VampireWizard";
 
 type Params = Promise<{ gameSlugOrId: string }>;
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * L'assistant de création d'un jeu qui en a un (Te Deum : les questionnaires
- * du livre). Il aboutit à une fiche du modèle officiel, sous le fil d'Ariane
+ * du livre ; Vampire : le tutoriel « Crée ton vampire »). Il aboutit à une fiche du modèle officiel, sous le fil d'Ariane
  * des personnages du jeu.
  */
 export default function GameCharacterWizardPage({ params }: { params: Params }) {
@@ -47,15 +48,17 @@ async function NavBar({ params }: { params: Params }) {
 async function Content({ params }: { params: Params }) {
   const { gameSlugOrId } = await params;
   const game = await readGameBySlugOrId(gameSlugOrId);
-  if (!game || !game.features?.characters || !wizardForGame(game.slug)) notFound();
+  const wizard = wizardForGame(game?.slug);
+  if (!game || !game.features?.characters || !wizard) notFound();
 
   await connection();
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) redirect(`/login?redirect=${encodeURIComponent(`/games/${game.slug ?? game.id}/characters/wizard`)}`);
 
   const [campaigns, tc] = await Promise.all([listCampaignsForUser(session.user.id), getTranslations("Campaigns")]);
+  const Wizard = wizard === "vampire" ? VampireWizard : TeDeumWizard;
   return (
-    <TeDeumWizard
+    <Wizard
       userId={session.user.id}
       gameId={game.id}
       charactersHref={`/games/${game.slug ?? game.id}/characters`}

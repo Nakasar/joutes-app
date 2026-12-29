@@ -4,7 +4,7 @@ import type { Character, CharacterSummary } from "@/lib/types/Character";
 
 /** Un champ montré sur la tablée (PV, états, ressources) : ce que le modèle marque « tablée ». */
 export type TableField =
-  | { key: string; label: string; kind: "gauge"; current: number; max: number | null; temp: number; inverted: boolean; color?: string }
+  | { key: string; label: string; kind: "gauge"; current: number; max: number | null; temp: number; aggravated?: number; inverted: boolean; color?: string }
   | { key: string; label: string; kind: "dots"; current: number; max: number; color?: string }
   | { key: string; label: string; kind: "text"; text: string };
 
@@ -19,7 +19,7 @@ export function toTableCharacter({ character, body, ...summary }: CharacterSumma
     .map((field): TableField => {
       if (field.type === "gauge") {
         const gauge = computed.gauge(field.key);
-        return { key: field.key, label: field.label, kind: "gauge", current: gauge.current, max: gauge.max, temp: gauge.temp, inverted: Boolean(field.inverted), color: field.color };
+        return { key: field.key, label: field.label, kind: "gauge", current: gauge.current, max: gauge.max, temp: gauge.temp, ...(gauge.aggravated ? { aggravated: gauge.aggravated } : {}), inverted: Boolean(field.inverted), color: field.color };
       }
       if (field.type === "dots") {
         const dots = computed.dots(field.key);

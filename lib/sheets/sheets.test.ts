@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { evaluateFormula, FormulaError, formulaRefs, parseFormula } from "./formula.ts";
 import { templateBodySchema, validateTemplate, keyFromLabel, embeddedKeys, templateFields, type TemplateBody } from "./template.ts";
-import { computeSheet, defaultValues, displayValue, groupSkillRows, skillTotal } from "./compute.ts";
-import { applySheetOps, publicOverrides, publicValues, SheetOpError, type SheetState } from "./ops.ts";
+import { computeSheet, defaultValues, displayValue, groupSkillRows, skillTotal, type SheetValues } from "./compute.ts";
+import { applySheetOps, cleanFieldValue, publicOverrides, publicValues, SheetOpError, type SheetOp, type SheetState } from "./ops.ts";
 import { diffTemplates, migrateValues } from "./migrate.ts";
 import { spiralPoints, spiralStages } from "./spiral.ts";
 import { OFFICIAL_TEMPLATES, officialBody } from "./templates/index.ts";
@@ -512,5 +512,61 @@ describe("losanges, bandeaux, localisations (L'Anneau Unique, Te Deum, L5A)", ()
     assert.ok(validateTemplate(body({ skills: { groups: [{ group: "G", approaches: [{ label: "Ruse", stat: "nope" }] }] } })).length > 0);
     assert.ok(validateTemplate(body({ stat: { extras: ["comp"] } })).length > 0);
     assert.ok(validateTemplate(body({ zones: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).length > 0);
+  });
+});
+
+describe("Vampire 5e : dégâts, Puissance du sang, spécialités et coterie", () => {
+  const vampire = templateBodySchema.parse(officialBody(OFFICIAL_TEMPLATES.find((t) => t.id === "official:vampire-5")!, "fr"));
+  const start = { vigueur: 2, sang_froid: 2, resolution: 2 };
+  const play = (ops: SheetOp[], values: SheetValues = start) => applySheetOps(vampire, { values, overrides: {} }, ops).values;
+
+  it("Santé et Volonté suivent les attributs, Humanité 7 et Soif 1 au départ", () => {
+    const sheet = computeSheet(vampire, { vigueur: 3, sang_froid: 2, resolution: 4, bonus_sante: 1 });
+    assert.deepEqual(sheet.gauge("sante"), { current: 0, max: 7, temp: 0, aggravated: 0 });
+    assert.equal(sheet.gauge("volonte").max, 6);
+    assert.deepEqual(sheet.dots("humanite"), { checked: 7, max: 10 });
+    assert.deepEqual(sheet.dots("fletrissures"), { checked: 0, max: 3 });
+    assert.equal(defaultValues(vampire).soif, 1);
+    assert.equal(play([{ op: "inc", key: "soif", by: 1 }]).soif, 2);
+  });
+
+  it("une jauge pleine change un dégât superficiel en aggravé", () => {
+    assert.deepEqual(play([{ op: "inc", key: "sante", by: 3 }]).sante, { current: 3 });
+    assert.deepEqual(play([{ op: "inc", key: "sante", by: 7 }]).sante, { current: 5, aggravated: 2 });
+    assert.deepEqual(play([{ op: "inc", key: "sante", by: 50 }]).sante, { current: 5, aggravated: 5 });
+    assert.deepEqual(play([{ op: "inc", key: "sante", by: 4 }, { op: "inc", key: "sante", part: "aggravated", by: 2 }]).sante, { current: 5, aggravated: 2 });
+  });
+
+  it("soigner n'ôte que la sorte de dégâts demandée", () => {
+    const hurt = { ...start, sante: { current: 4, aggravated: 1 } };
+    assert.deepEqual(play([{ op: "inc", key: "sante", by: -9 }], hurt).sante, { current: 1, aggravated: 1 });
+    assert.deepEqual(play([{ op: "inc", key: "sante", part: "aggravated", by: -1 }], hurt).sante, { current: 3 });
+    assert.deepEqual(play([{ op: "part", key: "sante", part: "aggravated", value: 9 }], hurt).sante, { current: 4, aggravated: 4 });
+    assert.throws(() => applySheetOps(tiny([{ key: "pv", label: "PV", type: "gauge", max: 5 }]), { values: {}, overrides: {} }, [{ op: "inc", key: "pv", part: "aggravated", by: 1 }]), SheetOpError);
+  });
+
+  it("suit le tableau de la Puissance du sang, errata compris", () => {
+    const table = Array.from({ length: 11 }, (_, puissance_sang) => {
+      const sheet = computeSheet(vampire, { puissance_sang });
+      return ["coup_de_sang", "degats_regeneres", "bonus_pouvoirs", "score_fleau"].map((key) => sheet.value(key));
+    });
+    assert.deepEqual(table, [[1, 1, 0, 0], [2, 1, 0, 2], [2, 2, 1, 2], [3, 2, 1, 3], [3, 3, 2, 3], [4, 3, 2, 4], [4, 3, 3, 4], [5, 3, 3, 5], [5, 4, 4, 5], [6, 4, 4, 6], [6, 5, 5, 6]]);
+    assert.equal(computeSheet(vampire, { puissance_sang: 0 }).value("relance_exaltation"), "Aucune");
+    assert.equal(computeSheet(vampire, { puissance_sang: 4 }).value("relance_exaltation"), "Niveau 2 et moins");
+    assert.match(String(computeSheet(vampire, { puissance_sang: 10 }).value("penalite_nourrir")), /3 de moins ; sous Soif 3/);
+  });
+
+  it("écrit et efface une spécialité sans toucher aux rangs", () => {
+    const values = play([{ op: "rank", key: "competences", row: "larcin", value: 2 }, { op: "note", key: "competences", row: "larcin", value: " Crochetage " }]);
+    assert.deepEqual(values.competences, { ranks: { larcin: 2 }, notes: { larcin: "Crochetage" } });
+    assert.deepEqual(play([{ op: "note", key: "competences", row: "larcin", value: null }], values).competences, { ranks: { larcin: 2 } });
+    assert.throws(() => play([{ op: "note", key: "competences", row: "inconnue", value: "x" }]), SheetOpError);
+    const field = templateFields(vampire).find((item) => item.key === "competences")!;
+    assert.deepEqual(cleanFieldValue(field, { ranks: {}, notes: { larcin: "Crochetage", inconnue: "x", survie: "" } }), { ranks: {}, notes: { larcin: "Crochetage" } });
+  });
+
+  it("borne les ronds d'un tableau", () => {
+    const field = templateFields(vampire).find((item) => item.key === "disciplines")!;
+    assert.deepEqual(cleanFieldValue(field, [{ id: "a", nom: "Présence", niveau: 9 }, { id: "b", nom: "Auspex", niveau: 0 }]), [{ id: "a", nom: "Présence", niveau: 5 }, { id: "b", nom: "Auspex" }]);
   });
 });

@@ -309,7 +309,7 @@ export function FieldInspector({
               />
               <select aria-label={t("columnType")}
                 value={column.type}
-                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number], multiline: undefined, suggest: undefined } : item)))}
+                onChange={(event) => set("columns", field.columns.map((item, at) => (at === index ? { ...item, type: event.target.value as (typeof COLUMN_TYPES)[number], multiline: undefined, suggest: undefined, max: undefined } : item)))}
                 className="h-8 rounded-md border bg-background px-1 text-xs"
               >
                 {COLUMN_TYPES.map((type) => (
