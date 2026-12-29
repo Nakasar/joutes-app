@@ -2304,6 +2304,10 @@
         "title": "Meta",
         "description": "The decks that win tournaments: legends, staple cards and the results of each event"
       },
+      "toolsTimers": {
+        "title": "Timers",
+        "description": "Time a draft phase by phase, a round or deck construction"
+      },
       "toolsQuizz": {
         "title": "Quizzes",
         "description": "Test your knowledge of the game's rules, rulings and policies"
@@ -2784,6 +2788,55 @@
       "play": "Take the quiz",
       "questionsCount": "{count, plural, one {# question} other {# questions}}",
       "pageLabel": "Page {currentPage} of {totalPages}"
+    },
+    "Timers": {
+      "title": "{gameName} timers",
+      "description": "Put the screen in the middle of the table or project it full screen: it stays on and picks up where it was after a reload.",
+      "choose": "Choose a timer",
+      "phasesTitle": "Phases",
+      "pickOf": "Pick {pick} of {picks}",
+      "cardsInHand": "{count, plural, one {# card in hand} other {# cards in hand}}",
+      "passLeft": "Pass to the left",
+      "passRight": "Pass to the right",
+      "next": "Next: {step}",
+      "finished": "Finished.",
+      "start": "Start",
+      "resume": "Resume",
+      "pause": "Pause",
+      "reset": "Restart",
+      "previousStep": "Previous step",
+      "nextStep": "Next step",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "minutes": "Duration (minutes)",
+      "minutesShort": "{minutes} min",
+      "sound": "Sounds",
+      "autoAdvance": "Chain steps automatically",
+      "swuSource": "Competitive play times, Star Wars: Unlimited Tournament Regulations v1.4 (2.3.2.1).",
+      "presets": {
+        "swuDraft": "Draft",
+        "free": "Free timer"
+      },
+      "phases": {
+        "leaders": "Leaders",
+        "booster1": "Pack 1",
+        "booster2": "Pack 2",
+        "booster3": "Pack 3",
+        "deckBuilding": "Deck construction",
+        "free": "Free timer"
+      },
+      "steps": {
+        "lastCard": "Last card",
+        "review": "Review",
+        "setAside": "Wrap-up"
+      },
+      "hint": {
+        "ready": "Start when the table is ready.",
+        "openBooster": "Open the pack, then start when the table is ready.",
+        "review": "Review the cards you have drafted.",
+        "setAside": "Set your cards aside and take the next pack.",
+        "deckBuilding": "Start when everyone is seated."
+      }
     },
     "Companion": {
       "ongoing": "Game in progress",
@@ -9642,6 +9695,7 @@
       "policies": "Policies",
       "quizz": "Quizzes",
       "loop": "Magnifier",
+      "timers": "Timers",
       "scanner": "Scanner",
       "characters": "Characters",
       "campaigns": "Campaigns",

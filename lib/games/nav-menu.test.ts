@@ -102,6 +102,14 @@ describe("gameToolLinks", () => {
     );
   });
 
+  it("ouvre les minuteurs sous leur seul fanion, « À la table »", () => {
+    const timers = (features: NavGame["features"]) =>
+      gameToolLinks({ id: "x", name: "SWU", slug: "swu", features }).find((tool) => tool.key === "timers");
+
+    assert.deepEqual(timers({ timers: true }), { key: "timers", href: "/games/swu/timers", group: "table" });
+    assert.equal(timers({ cards: true }), undefined);
+  });
+
   it("mène le rapport de bataille au formulaire, par identifiant", () => {
     const battleReports = gameToolLinks(shatterpoint).find((tool) => tool.key === "battleReports");
 

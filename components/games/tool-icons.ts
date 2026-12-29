@@ -1,4 +1,5 @@
 import {
+  AlarmClock,
   BookOpen,
   Boxes,
   ChartLine,
@@ -47,6 +48,7 @@ export const TOOL_ICONS: Record<GameToolKey, LucideIcon> = {
   quizz: HelpCircle,
   loop: Eye,
   scanner: ScanLine,
+  timers: AlarmClock,
   characters: UserRound,
   campaigns: ScrollText,
   library: LibraryBig,

@@ -4111,9 +4111,9 @@
         "tags": [
           "Games"
         ],
-        "summary": "Export a game's cards, erratas, policies and rules as a single JSON file",
+        "summary": "Export a game's profile, cards, erratas, policies and rules as a single JSON file",
         "security": [],
-        "description": "Generates (or reuses, if one was generated less than 24h ago) a JSON export of the game's cards, erratas, policies and rules (in every available language), uploaded to blob storage. Returns the export's URL rather than the export content itself.\n",
+        "description": "Generates (or reuses, if one was generated less than 24h ago) a JSON export of the game's profile (name, type, description, color, icon, banner, links and enabled features), cards, erratas, policies and rules (in every available language), uploaded to blob storage. Returns the export's URL rather than the export content itself.\n",
         "responses": {
           "200": {
             "description": "Export metadata.",

@@ -58,6 +58,7 @@ const GAME_TOOLS: { segment: string; feature: GameFeatureKey; priority: number }
   // Deux outils de manipulation des cartes : ils s'ouvrent avec elles.
   { segment: "loop", feature: "cards", priority: 0.3 },
   { segment: "scanner", feature: "cards", priority: 0.3 },
+  { segment: "timers", feature: "timers", priority: 0.3 },
   { segment: "products", feature: "products", priority: 0.5 },
   { segment: "decks", feature: "decks", priority: 0.5 },
   { segment: "meta", feature: "meta", priority: 0.5 },

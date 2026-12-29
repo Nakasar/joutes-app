@@ -281,6 +281,13 @@ function describePortalTool(
         subtitle: t("detail.toolsTracker.description"),
         shortLabel: t("detail.quickDock.companion"),
       };
+    case "timers":
+      return {
+        href: `/games/${slug}/timers`,
+        title: t("detail.toolsTimers.title"),
+        subtitle: t("detail.toolsTimers.description"),
+        shortLabel: t("detail.toolsTimers.title"),
+      };
     case "cubes":
       return {
         href: `/games/${slug}/cubes`,
@@ -759,6 +766,18 @@ async function GameTools({ params }: GameDetailPageProps) {
       category: "play",
       tone: "orange",
       spotlight: spotlights.has("companion"),
+    });
+  }
+
+  if (f.timers) {
+    items.push({
+      key: "timers",
+      href: `/games/${slug}/timers`,
+      title: t("detail.toolsTimers.title"),
+      description: t("detail.toolsTimers.description"),
+      category: "play",
+      tone: "cyan",
+      spotlight: spotlights.has("timers"),
     });
   }
 

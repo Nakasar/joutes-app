@@ -2304,6 +2304,10 @@
         "title": "Meta",
         "description": "I mazzi che vincono i tornei: leggende, carte imprescindibili e risultati di ogni torneo"
       },
+      "toolsTimers": {
+        "title": "Timer",
+        "description": "Cronometra un draft fase per fase, un turno o la costruzione del mazzo"
+      },
       "toolsQuizz": {
         "title": "Quiz",
         "description": "Metti alla prova le tue conoscenze su regole, ruling e politiche del gioco"
@@ -2784,6 +2788,55 @@
       "play": "Fai il quiz",
       "questionsCount": "{count, plural, one {# domanda} other {# domande}}",
       "pageLabel": "Pagina {currentPage} di {totalPages}"
+    },
+    "Timers": {
+      "title": "Timer di {gameName}",
+      "description": "Metti lo schermo al centro del tavolo o proiettalo a schermo intero: resta acceso e riprende da dov'era dopo un ricaricamento.",
+      "choose": "Scegli un timer",
+      "phasesTitle": "Fasi",
+      "pickOf": "Scelta {pick} di {picks}",
+      "cardsInHand": "{count, plural, one {# carta in mano} other {# carte in mano}}",
+      "passLeft": "Passate a sinistra",
+      "passRight": "Passate a destra",
+      "next": "Poi: {step}",
+      "finished": "Finito.",
+      "start": "Avvia",
+      "resume": "Riprendi",
+      "pause": "Pausa",
+      "reset": "Ricomincia",
+      "previousStep": "Passo precedente",
+      "nextStep": "Passo successivo",
+      "fullscreen": "Schermo intero",
+      "exitFullscreen": "Esci da schermo intero",
+      "minutes": "Durata (minuti)",
+      "minutesShort": "{minutes} min",
+      "sound": "Suoni",
+      "autoAdvance": "Concatena i passi automaticamente",
+      "swuSource": "Tempi del gioco competitivo, regolamento dei tornei di Star Wars: Unlimited v1.4 (2.3.2.1).",
+      "presets": {
+        "swuDraft": "Draft",
+        "free": "Timer libero"
+      },
+      "phases": {
+        "leaders": "Leader",
+        "booster1": "Busta 1",
+        "booster2": "Busta 2",
+        "booster3": "Busta 3",
+        "deckBuilding": "Costruzione del mazzo",
+        "free": "Timer libero"
+      },
+      "steps": {
+        "lastCard": "Ultima carta",
+        "review": "Revisione",
+        "setAside": "Chiusura"
+      },
+      "hint": {
+        "ready": "Avviate quando il tavolo è pronto.",
+        "openBooster": "Aprite la busta, poi avviate quando il tavolo è pronto.",
+        "review": "Rivedete le carte già scelte.",
+        "setAside": "Mettete da parte le carte e prendete la busta successiva.",
+        "deckBuilding": "Avviate quando tutti sono seduti."
+      }
     },
     "Companion": {
       "ongoing": "Partita in corso",
@@ -9636,6 +9689,7 @@
       "policies": "Politiche",
       "quizz": "Quiz",
       "loop": "Lente",
+      "timers": "Timer",
       "scanner": "Scanner",
       "characters": "Personaggi",
       "campaigns": "Campagne",
