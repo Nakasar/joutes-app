@@ -30,12 +30,12 @@ export function valueShape(field: SheetField): string | null {
         ? `liste parmi ${JSON.stringify(field.options)}`
         : `une valeur parmi ${JSON.stringify(field.options)}`;
     case "gauge":
-      return `{"current": nombre${field.temp ? ', "temp": nombre' : ""}${field.max === undefined ? ', "max": nombre' : ""}}`;
+      return `{"current": nombre${field.temp ? ', "temp": nombre' : ""}${field.max === undefined ? ', "max": nombre' : ""}${field.aggravated ? ', "aggravated": nombre' : ""}}${field.aggravated ? " (current : toutes les cases marquées, dont aggravated)" : ""}`;
     case "table":
-      return `liste de lignes {${field.columns.filter((column) => !column.hidden).map((column) => `"${column.key}": ${column.type === "number" ? "nombre" : column.type === "checkbox" ? "booléen" : "texte"}`).join(", ")}}`;
+      return `liste de lignes {${field.columns.filter((column) => !column.hidden).map((column) => `"${column.key}": ${column.type === "number" ? "nombre" : column.type === "dots" ? `nombre de 0 à ${column.max ?? 5}` : column.type === "checkbox" ? "booléen" : "texte"}`).join(", ")}}`;
     case "skills": {
       const ranks = field.mode === "percent" ? "pourcentage total" : field.mode === "pool" ? "rang" : "rang (0 = non maîtrisée, 1 = maîtrise, 2 = expertise)";
-      return `{"ranks": {clé de compétence: ${ranks}}${field.custom ? ', "extra": [{"label": texte, "rank": nombre}]' : ""}} — compétences : ${field.rows.map((row) => row.key).join(", ")}`;
+      return `{"ranks": {clé de compétence: ${ranks}}${field.custom ? ', "extra": [{"label": texte, "rank": nombre}]' : ""}${field.notes ? `, "notes": {clé de compétence: texte (${field.notesLabel ?? "précision"})}` : ""}} — compétences : ${field.rows.map((row) => row.key).join(", ")}`;
     }
     case "cards":
       return 'liste de {"title": texte, "text": texte, "tags": [texte]}';

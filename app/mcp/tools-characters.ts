@@ -135,8 +135,9 @@ async function handleCloseSession(args: { campaignId: string; xp?: number; label
 
 const OPS_HELP =
     "Opérations, appliquées dans l'ordre : {op:'set', key, value} remplace une valeur (forme donnée par get_character) ; " +
-    "{op:'inc', key, by, part?:'current'|'temp'} ajoute à un nombre ou à une jauge (dégâts négatifs : les PV temporaires partent d'abord) ; " +
-    "{op:'part', key, part:'current'|'temp'|'max', value} fixe une partie de jauge ; {op:'rank', key, row, value} fixe le rang d'une compétence ; " +
+    "{op:'inc', key, by, part?:'current'|'temp'|'aggravated'} ajoute à un nombre ou à une jauge (dégâts négatifs : les PV temporaires partent d'abord ; sur une jauge à dégâts aggravés, +1 marque un dégât superficiel, ou aggravé avec part) ; " +
+    "{op:'part', key, part:'current'|'temp'|'max'|'aggravated', value} fixe une partie de jauge ; {op:'rank', key, row, value} fixe le rang d'une compétence ; " +
+    "{op:'note', key, row, value|null} écrit la précision d'une compétence (spécialité) quand la liste en prend ; " +
     "{op:'rest', rest} applique un repos ; {op:'override', node, value|null} force (ou rend au calcul) une valeur calculée.";
 
 export function registerCharacterTools(server: McpServer) {

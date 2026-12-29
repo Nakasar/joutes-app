@@ -10594,6 +10594,12 @@
       "addTemp": "+ temporanei",
       "max": "max",
       "removeRow": "Rimuovi",
+      "damage": {
+        "healthy": "{label}, casella {box}: integra",
+        "superficial": "{label}, casella {box}: danno superficiale",
+        "aggravated": "{label}, casella {box}: danno aggravato",
+        "hint": "Tocca una casella: superficiale, poi aggravato, poi vuota."
+      },
       "emptyTable": "Nessuna riga.",
       "addRow": "Aggiungi una riga",
         "xp": {
@@ -10856,7 +10862,10 @@
           "spiral": "Spirale",
           "octagon": "Ottagono",
           "boxes": "Caselle quadrate",
-          "square": "Quadrati"
+          "square": "Quadrati",
+          "columns": "In colonne",
+          "rows": "Righe",
+          "blocks": "Blocchi"
         },
         "spiralMajor": "Una stella ogni … caselle",
         "spiralStages": "Effetti delle stelle (uno per riga)",
@@ -10963,6 +10972,7 @@
       "emptyTable": "Nessun personaggio in questa campagna: collegane uno dalla sua scheda (Condividi).",
       "gmHelp": "Sei il master: apri una scheda per modificare PF, condizioni e risorse che il giocatore ti ha aperto.",
       "playerHelp": "Il tavolo mostra i campi che ogni modello segna per il tavolo.",
+      "aggravated": "{count, plural, one {# aggravato} other {# aggravati}}",
       "noTableFields": "Niente da mostrare sul tavolo.",
       "unnamed": "Senza nome",
       "others": "Altri personaggi del gruppo",

@@ -10592,7 +10592,12 @@
       "overridden": "Valeur forcée",
       "computed": "Calculé",
       "resetOverride": "Revenir au calcul",
-      "damage": "Dégâts",
+      "damage": {
+        "healthy": "{label}, case {box} : intacte",
+        "superficial": "{label}, case {box} : dégât superficiel",
+        "aggravated": "{label}, case {box} : dégât aggravé",
+        "hint": "Touchez une case : superficiel, puis aggravé, puis vide."
+      },
       "heal": "Soins",
       "lower": "Baisser",
       "raise": "Monter",
@@ -10862,7 +10867,10 @@
           "spiral": "Spirale",
           "octagon": "Octogone",
           "boxes": "Cases carrées",
-          "square": "Carrés"
+          "square": "Carrés",
+          "columns": "En colonnes",
+          "rows": "Lignes",
+          "blocks": "Blocs"
         },
         "spiralMajor": "Une étoile toutes les … cases",
         "spiralStages": "Effets des étoiles (un par ligne)",
@@ -10969,6 +10977,7 @@
       "emptyTable": "Aucun personnage dans cette campagne : rattachez-en un depuis sa fiche (Partager).",
       "gmHelp": "Vous êtes MJ : ouvrez une fiche pour modifier les PV, états et ressources que son joueur vous a ouverts.",
       "playerHelp": "La tablée montre les champs que chaque modèle marque « tablée ».",
+      "aggravated": "{count, plural, one {# aggravé} other {# aggravés}}",
       "noTableFields": "Rien à montrer sur la tablée.",
       "unnamed": "Sans nom",
       "others": "Autres personnages du groupe",

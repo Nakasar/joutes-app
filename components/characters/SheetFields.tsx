@@ -743,6 +743,7 @@ function GaugeField(props: FieldProps<FieldOf<"gauge">>) {
   if (props.field.look === "diamond") return <GaugeDiamond {...props} />;
   if (props.field.look === "track") return <GaugeTrack {...props} />;
   if (props.field.look === "spiral") return <GaugeSpiral {...props} />;
+  if (props.field.aggravated) return <GaugeDamage {...props} />;
   if (props.field.look === "boxes") return <GaugeBoxes {...props} />;
   return <GaugeBar {...props} />;
 }
@@ -765,6 +766,48 @@ function BoxRow({ label, count, filled, editable, onPick, big }: { label: string
           />
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Jauge de dégâts (Vampire) : une croix par dégât aggravé, puis une barre par
+ * dégât superficiel. Toucher une case vide marque un superficiel, une barre le
+ * change en aggravé, une croix l'efface.
+ */
+function GaugeDamage(props: FieldProps<FieldOf<"gauge">>) {
+  const t = useTranslations("Characters.sheet");
+  const { field, computed, editable, onOps, big } = props;
+  const { current, max, aggravated = 0 } = computed.gauge(field.key);
+  if (max === null || max < 1 || max > 40) return <GaugeBar {...props} />;
+  const pick = (index: number): SheetOp => {
+    if (index < aggravated) return { op: "inc", key: field.key, part: "aggravated", by: -1 };
+    if (index < current) return { op: "part", key: field.key, part: "aggravated", value: aggravated + 1 };
+    return { op: "inc", key: field.key, by: 1 };
+  };
+  return (
+    <div title={field.help}>
+      <Label field={field}>
+        <span className="tabular-nums">
+          {Math.max(0, max - current)} / {max}
+        </span>
+      </Label>
+      <div className="sheet-boxes sheet-damage flex flex-wrap gap-1.5">
+        {Array.from({ length: max }, (_, index) => {
+          const state = index < aggravated ? "aggravated" : index < current ? "superficial" : "healthy";
+          return (
+            <button
+              key={index}
+              type="button"
+              disabled={!editable}
+              aria-label={t(`damage.${state}`, { label: field.label, box: index + 1 })}
+              onClick={() => onOps([pick(index)])}
+              className={cn("sheet-box", big ? "size-8" : "size-5", state === "aggravated" && "is-aggravated", state === "superficial" && "is-superficial")}
+            />
+          );
+        })}
+      </div>
+      {editable && <p className="sheet-damage-hint mt-1 text-[11px] text-muted-foreground">{t("damage.hint")}</p>}
     </div>
   );
 }
@@ -1029,7 +1072,100 @@ function ComputedCell({ table, column, row, computed }: { table: FieldOf<"table"
   return <span className="px-1 font-semibold tabular-nums">{value ?? "—"}</span>;
 }
 
-function TableField({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"table">>) {
+/** Une colonne de tableau en ronds ; toucher le dernier rond coché l'enlève. */
+function DotsCell({ label, value, max, editable, onPick }: { label: string; value: number; max: number; editable: boolean; onPick: (value: number) => void }) {
+  return (
+    <span className="sheet-dots-cell flex shrink-0 gap-0.5" role="group" aria-label={`${label} : ${value} / ${max}`}>
+      {Array.from({ length: max }, (_, index) => (
+        <button
+          key={index}
+          type="button"
+          disabled={!editable}
+          aria-label={`${label} ${index + 1}`}
+          aria-pressed={index < value}
+          onClick={() => onPick(value === index + 1 ? index : index + 1)}
+          className={cn("size-3 rounded-full border-[1.5px]", index < value ? "border-primary bg-primary" : "border-muted-foreground/60 bg-background")}
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Un tableau en blocs (Disciplines de Vampire) : dans l'en-tête, la première
+ * colonne et les ronds ; dessous, les autres colonnes puis le détail.
+ */
+function TableBlocks({ field, values, editable, onOps }: FieldProps<FieldOf<"table">>) {
+  const t = useTranslations("Characters.sheet");
+  const rows = Array.isArray(values[field.key]) ? (values[field.key] as TableRow[]) : [];
+  const write = (next: TableRow[]) => onOps([{ op: "set", key: field.key, value: next }]);
+  const shown = field.columns.filter((column) => !column.hidden && !column.from);
+  const title = shown.find((column) => column.type === "text" && column.key !== field.detail) ?? shown[0];
+  const dots = shown.filter((column) => column.type === "dots");
+  const rest = shown.filter((column) => column !== title && column.type !== "dots");
+  return (
+    <div>
+      <Label field={field} />
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">{t("emptyTable")}</p>}
+      <ul className="sheet-table-blocks grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((row, rowIndex) => {
+          const text = (key: string) => (row[key] === undefined ? "" : String(row[key]));
+          const update = (key: string, value: string | number | null) =>
+            write(rows.map((item, index) => {
+              if (index !== rowIndex) return item;
+              const { [key]: _before, ...others } = item;
+              return (value === null || value === "" ? others : { ...item, [key]: value }) as TableRow;
+            }));
+          return (
+            <li key={row.id} className="sheet-table-block min-w-0 rounded-lg border">
+              <div className="sheet-table-block-head flex items-center gap-2 border-b px-2 py-1">
+                {editable ? (
+                  <CommitInput ariaLabel={title.label} placeholder={title.label} value={text(title.key)} className="h-8 min-w-0 flex-1 border-transparent bg-transparent px-1 font-semibold shadow-none" onCommit={(next) => update(title.key, next)} />
+                ) : (
+                  <span className="min-w-0 flex-1 truncate py-1 font-semibold">{text(title.key) || "—"}</span>
+                )}
+                {dots.map((column) => (
+                  <DotsCell key={column.key} label={`${text(title.key) || title.label}, ${column.label}`} value={typeof row[column.key] === "number" ? (row[column.key] as number) : 0} max={column.max ?? 5} editable={editable} onPick={(value) => update(column.key, value || null)} />
+                ))}
+                {editable && (
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("removeRow")} onClick={() => write(rows.filter((_, index) => index !== rowIndex))}>
+                    <X />
+                  </Button>
+                )}
+              </div>
+              {rest.map((column) =>
+                editable ? (
+                  <CommitInput
+                    key={column.key}
+                    multiline={column.multiline}
+                    ariaLabel={column.label}
+                    placeholder={column.label}
+                    value={text(column.key)}
+                    className={cn("rounded-none border-transparent bg-transparent px-3 shadow-none", column.multiline ? "field-sizing-content min-h-16 resize-none py-2" : "h-8")}
+                    onCommit={(next) => update(column.key, next)}
+                  />
+                ) : text(column.key) ? (
+                  <p key={column.key} className="whitespace-pre-wrap px-3 py-2 text-sm">{text(column.key)}</p>
+                ) : null,
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {editable && (
+        <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => write([...rows, { id: newRowId() }])}>
+          <Plus /> {t("addRow")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function TableField(props: FieldProps<FieldOf<"table">>) {
+  return props.field.look === "blocks" ? <TableBlocks {...props} /> : <TableRows {...props} />;
+}
+
+function TableRows({ field, computed, values, editable, onOps }: FieldProps<FieldOf<"table">>) {
   const t = useTranslations("Characters.sheet");
   const locale = useLocale();
   const rows = Array.isArray(values[field.key]) ? (values[field.key] as TableRow[]) : [];
@@ -1074,7 +1210,11 @@ function TableField({ field, computed, values, editable, onOps }: FieldProps<Fie
                   }
                   return (
                     <td key={column.key} className="px-1 py-1 align-top">
-                      {!editable ? (
+                      {column.type === "dots" ? (
+                        <span className="flex h-8 items-center px-1">
+                          <DotsCell label={column.label} value={typeof cell === "number" ? cell : 0} max={column.max ?? 5} editable={editable} onPick={(value) => update(column.key, value || null)} />
+                        </span>
+                      ) : !editable ? (
                         <span className={cn("px-1", column.type === "dice" && "font-mono", column.multiline && "whitespace-pre-wrap")}>{cell === true ? "✓" : cell === false || cell === undefined ? "" : String(cell)}</span>
                       ) : column.type === "checkbox" ? (
                         <input type="checkbox" className="size-4" checked={cell === true} onChange={() => update(column.key, cell === true ? null : true)} aria-label={column.label} />
@@ -1321,6 +1461,24 @@ function SkillsField({ field, computed, values, editable, onOps, big }: FieldPro
         )
       )
   );
+
+  if (field.look === "columns") {
+    // Une colonne par groupe (Vampire), dans l'ordre du modèle.
+    return (
+      <div>
+        <Label field={field} />
+        <div className="sheet-skill-columns grid gap-x-8 gap-y-4 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+          {groups.map(({ group, rows: groupRows }) => (
+            <div key={group ?? "_"} className="min-w-0">
+              {group && <div className="sheet-skill-group-title mb-1 border-b text-xs font-bold uppercase tracking-wide text-muted-foreground">{group}</div>}
+              <ul>{groupRows.map(line)}</ul>
+            </div>
+          ))}
+        </div>
+        {adder}
+      </div>
+    );
+  }
 
   if (field.look === "table") {
     // Tableau (Star Wars) : compétence, rangs, réserve ; une rangée de titre par groupe.
@@ -1618,6 +1776,19 @@ function RankNumber({ skills, row, label, rank, editable, onOps }: { skills: Fie
   );
 }
 
+/** La précision d'une compétence (spécialité de Vampire), écrite sur la ligne pointillée. */
+function SkillNote({ skills, row, label, note, editable, onOps }: { skills: FieldOf<"skills">; row: SkillRowValue; label: string; note: string; editable: boolean; onOps: (ops: SheetOp[]) => void }) {
+  if (!editable) return <span className="sheet-skill-note min-w-0 flex-1 truncate border-b border-dotted" title={note || undefined}>{note}</span>;
+  return (
+    <CommitInput
+      ariaLabel={skills.notesLabel ? `${skills.notesLabel} : ${label}` : label}
+      value={note}
+      className="sheet-skill-note h-6 min-w-0 flex-1 rounded-none border-0 border-b border-dotted bg-transparent px-1 py-0 text-xs shadow-none md:text-xs dark:bg-transparent"
+      onCommit={(next) => onOps([{ op: "note", key: skills.key, row: row.key, value: next.trim() || null }])}
+    />
+  );
+}
+
 /** Une compétence au rang seul : case, nom, puis rangs en points (jusqu'à 6) ou en nombre. */
 function SkillRankLine({ skills, row, label, computed, values, editable, onOps, big, extra }: {
   skills: FieldOf<"skills">;
@@ -1643,7 +1814,8 @@ function SkillRankLine({ skills, row, label, computed, values, editable, onOps, 
   return (
     <div className={cn("sheet-skill-line flex items-center gap-2 text-sm", big ? "py-0.5" : "py-px")}>
       <SkillMark skills={skills} row={row} value={value} editable={editable} onOps={onOps} />
-      <span className={cn("min-w-0 truncate", rankMax > 6 ? "sheet-skill-dotted flex-1" : "flex-1", strong && "font-semibold underline underline-offset-2")}>{label}</span>
+      <span className={cn("min-w-0 truncate", rankMax > 6 ? "sheet-skill-dotted flex-1" : skills.notes ? "shrink-0" : "flex-1", strong && "font-semibold underline underline-offset-2")}>{label}</span>
+      {skills.notes && <SkillNote skills={skills} row={row} label={label} note={value.notes?.[row.key] ?? ""} editable={editable} onOps={onOps} />}
       {rankMax > 6 ? (
         <RankNumber skills={skills} row={row} label={label} rank={result.rank} editable={rankEditable} onOps={onOps} />
       ) : (

@@ -44,6 +44,7 @@ export function TableCard({ entry }: { entry: TableCharacter }) {
                   {field.current}
                   {field.max !== null && ` / ${field.max}`}
                   {field.temp > 0 && <span className="text-sky-300"> +{field.temp}</span>}
+                  {field.aggravated ? <span title={t("aggravated", { count: field.aggravated })}> ({t("aggravated", { count: field.aggravated })})</span> : null}
                 </span>
               </div>
               {field.max ? (

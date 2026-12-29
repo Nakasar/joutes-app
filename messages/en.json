@@ -10592,7 +10592,12 @@
       "overridden": "Overridden value",
       "computed": "Computed",
       "resetOverride": "Back to the computed value",
-      "damage": "Damage",
+      "damage": {
+        "healthy": "{label}, box {box}: healthy",
+        "superficial": "{label}, box {box}: superficial damage",
+        "aggravated": "{label}, box {box}: aggravated damage",
+        "hint": "Tap a box: superficial, then aggravated, then empty."
+      },
       "heal": "Heal",
       "lower": "Lower",
       "raise": "Raise",
@@ -10862,7 +10867,10 @@
           "spiral": "Spiral",
           "octagon": "Octagon",
           "boxes": "Square boxes",
-          "square": "Squares"
+          "square": "Squares",
+          "columns": "In columns",
+          "rows": "Rows",
+          "blocks": "Blocks"
         },
         "spiralMajor": "A star every … boxes",
         "spiralStages": "Star effects (one per line)",
@@ -10969,6 +10977,7 @@
       "emptyTable": "No characters in this campaign: attach one from its sheet (Share).",
       "gmHelp": "You are the GM: open a sheet to edit the HP, conditions and resources its player opened to you.",
       "playerHelp": "The table view shows the fields each template marks for the table.",
+      "aggravated": "{count, plural, other {# aggravated}}",
       "noTableFields": "Nothing to show on the table view.",
       "unnamed": "Unnamed",
       "others": "Other characters in the group",

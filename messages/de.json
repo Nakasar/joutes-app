@@ -10594,6 +10594,12 @@
       "addTemp": "+ temporär",
       "max": "max.",
       "removeRow": "Entfernen",
+      "damage": {
+        "healthy": "{label}, Feld {box}: unversehrt",
+        "superficial": "{label}, Feld {box}: oberflächlicher Schaden",
+        "aggravated": "{label}, Feld {box}: schwerer Schaden",
+        "hint": "Feld antippen: oberflächlich, dann schwer, dann leer."
+      },
       "emptyTable": "Keine Zeilen.",
       "addRow": "Zeile hinzufügen",
         "xp": {
@@ -10856,7 +10862,10 @@
           "spiral": "Spirale",
           "octagon": "Achteck",
           "boxes": "Quadratische Kästchen",
-          "square": "Quadrate"
+          "square": "Quadrate",
+          "columns": "In Spalten",
+          "rows": "Zeilen",
+          "blocks": "Blöcke"
         },
         "spiralMajor": "Ein Stern alle … Felder",
         "spiralStages": "Effekte der Sterne (einer pro Zeile)",
@@ -10963,6 +10972,7 @@
       "emptyTable": "Keine Charaktere in dieser Kampagne: Ordne einen über seinen Bogen zu (Teilen).",
       "gmHelp": "Du bist SL: Öffne einen Bogen, um TP, Zustände und Ressourcen zu ändern, die dir sein Spieler freigegeben hat.",
       "playerHelp": "Die Übersicht zeigt die Felder, die jede Vorlage für den Tisch markiert.",
+      "aggravated": "{count, plural, other {# schwer}}",
       "noTableFields": "Nichts für die Übersicht.",
       "unnamed": "Ohne Namen",
       "others": "Weitere Charaktere der Gruppe",

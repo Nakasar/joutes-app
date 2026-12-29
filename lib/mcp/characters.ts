@@ -1,4 +1,4 @@
-import { computeSheet, displayValue, skillRows, skillTotal, type CardValue, type ExtraField, type SheetOverrides, type SheetValues, type TableRow } from "@/lib/sheets/compute";
+import { computeSheet, displayValue, skillRows, skillTotal, type CardValue, type ExtraField, type SheetOverrides, type SheetValues, type SkillsValue, type TableRow } from "@/lib/sheets/compute";
 import { valueShape } from "@/lib/sheets/describe";
 import type { SheetField, TemplateBody } from "@/lib/sheets/template";
 import type { CharacterSummary } from "@/lib/types/Character";
@@ -19,8 +19,10 @@ export function describeCharacterLine(summary: CharacterSummary): string {
 function fieldText(field: SheetField, values: SheetValues, computed: ReturnType<typeof computeSheet>): string {
   switch (field.type) {
     case "skills": {
+      const notes = (values[field.key] as SkillsValue | undefined)?.notes ?? {};
       const rows = skillRows(field, values[field.key]).map((row) => {
         const result = computed.skill(field.key, row.key);
+        if (field.notes) return `${row.label} ${result.rank}${notes[row.key] ? ` (${notes[row.key]})` : ""}`;
         if (result.pool) return `${row.label} ${result.pool.proficiency}J+${result.pool.ability}V`;
         if (field.mode === "percent") return `${row.label} ${result.total ?? result.rank} %`;
         return `${row.label} ${result.total === null ? result.rank : skillTotal(field, result.total)}${result.rank ? "*".repeat(Math.min(result.rank, 3)) : ""}`;
