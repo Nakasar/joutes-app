@@ -107,8 +107,8 @@ describe("gameFeatureGroups", () => {
     assert.deepEqual(GAME_FEATURE_KEYS.filter((key) => !listed.has(key)), []);
   });
 
-  it("met Jouer hors groupe", () => {
-    assert.deepEqual(group("other").features, ["play"]);
+  it("met Jouer et Minuteurs hors groupe", () => {
+    assert.deepEqual(group("other").features, ["play", "timers"]);
   });
 
   it("ne nomme que des fonctionnalités connues", () => {

@@ -2304,6 +2304,10 @@
         "title": "Meta",
         "description": "Die Decks, die Turniere gewinnen: Legenden, Pflichtkarten und die Ergebnisse jedes Turniers"
       },
+      "toolsTimers": {
+        "title": "Timer",
+        "description": "Stoppe einen Draft Phase für Phase, eine Runde oder den Deckbau"
+      },
       "toolsQuizz": {
         "title": "Quiz",
         "description": "Teste dein Wissen über Regeln, Rulings und Richtlinien des Spiels"
@@ -2784,6 +2788,55 @@
       "play": "Quiz starten",
       "questionsCount": "{count, plural, one {# Frage} other {# Fragen}}",
       "pageLabel": "Seite {currentPage} von {totalPages}"
+    },
+    "Timers": {
+      "title": "{gameName}-Timer",
+      "description": "Stell den Bildschirm in die Tischmitte oder projiziere ihn im Vollbild: Er bleibt an und läuft nach dem Neuladen dort weiter, wo er war.",
+      "choose": "Timer wählen",
+      "phasesTitle": "Phasen",
+      "pickOf": "Wahl {pick} von {picks}",
+      "cardsInHand": "{count, plural, one {# Karte auf der Hand} other {# Karten auf der Hand}}",
+      "passLeft": "Nach links weitergeben",
+      "passRight": "Nach rechts weitergeben",
+      "next": "Danach: {step}",
+      "finished": "Beendet.",
+      "start": "Starten",
+      "resume": "Fortsetzen",
+      "pause": "Pause",
+      "reset": "Neu beginnen",
+      "previousStep": "Vorheriger Schritt",
+      "nextStep": "Nächster Schritt",
+      "fullscreen": "Vollbild",
+      "exitFullscreen": "Vollbild beenden",
+      "minutes": "Dauer (Minuten)",
+      "minutesShort": "{minutes} Min.",
+      "sound": "Töne",
+      "autoAdvance": "Schritte automatisch aneinanderreihen",
+      "swuSource": "Zeiten für das Turnierspiel nach den Star Wars: Unlimited-Turnierregeln v1.4 (2.3.2.1).",
+      "presets": {
+        "swuDraft": "Draft",
+        "free": "Freier Timer"
+      },
+      "phases": {
+        "leaders": "Anführer",
+        "booster1": "Booster 1",
+        "booster2": "Booster 2",
+        "booster3": "Booster 3",
+        "deckBuilding": "Deckbau",
+        "free": "Freier Timer"
+      },
+      "steps": {
+        "lastCard": "Letzte Karte",
+        "review": "Durchsicht",
+        "setAside": "Abschluss"
+      },
+      "hint": {
+        "ready": "Startet, sobald der Tisch bereit ist.",
+        "openBooster": "Öffnet den Booster und startet, sobald der Tisch bereit ist.",
+        "review": "Seht eure bereits gewählten Karten durch.",
+        "setAside": "Legt eure Karten beiseite und nehmt den nächsten Booster.",
+        "deckBuilding": "Startet, sobald alle sitzen."
+      }
     },
     "Companion": {
       "ongoing": "Laufende Partie",
@@ -9636,6 +9689,7 @@
       "policies": "Richtlinien",
       "quizz": "Quiz",
       "loop": "Lupe",
+      "timers": "Timer",
       "scanner": "Scanner",
       "characters": "Charaktere",
       "campaigns": "Kampagnen",

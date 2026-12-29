@@ -79,6 +79,11 @@ export const GAME_FEATURES = {
     label: "Cubes",
     description: "Création et draft de cubes.",
   },
+  timers: {
+    label: "Minuteurs",
+    description:
+      "Page de minuteurs du jeu (/games/<jeu>/timers) : un minuteur libre pour tous, et ceux propres au jeu quand le code en prévoit (draft de Star Wars: Unlimited, phase par phase).",
+  },
   battleReports: {
     label: "Rapports de bataille",
     description:
@@ -192,7 +197,7 @@ export type GameFeatureGroup = {
   features: readonly GameFeatureKey[];
 };
 
-/** Les groupes, suivis de « Hors groupe » pour ce qu'aucun ne nomme (Jouer). */
+/** Les groupes, suivis de « Hors groupe » pour ce qu'aucun ne nomme (Jouer, Minuteurs). */
 export function gameFeatureGroups(): GameFeatureGroup[] {
   const grouped = new Set<GameFeatureKey>(GAME_FEATURE_GROUPS.flatMap((group) => group.features));
   const others = GAME_FEATURE_KEYS.filter((key) => !grouped.has(key));

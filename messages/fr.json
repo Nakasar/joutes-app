@@ -2304,6 +2304,10 @@
         "title": "Méta",
         "description": "Les decks qui gagnent en tournoi : légendes, cartes incontournables et résultats de chaque tournoi"
       },
+      "toolsTimers": {
+        "title": "Minuteurs",
+        "description": "Chronométrez un draft phase par phase, une ronde ou une construction de deck"
+      },
       "toolsQuizz": {
         "title": "Quizz",
         "description": "Testez vos connaissances des règles, des rulings et des politiques du jeu"
@@ -2784,6 +2788,55 @@
       "play": "Faire le quizz",
       "questionsCount": "{count, plural, one {# question} other {# questions}}",
       "pageLabel": "Page {currentPage} sur {totalPages}"
+    },
+    "Timers": {
+      "title": "Minuteurs {gameName}",
+      "description": "Posez l'écran au milieu de la table ou projetez-le en plein écran : il reste allumé et reprend où il en était après un rechargement.",
+      "choose": "Choisir un minuteur",
+      "phasesTitle": "Phases",
+      "pickOf": "Choix {pick} sur {picks}",
+      "cardsInHand": "{count, plural, one {# carte en main} other {# cartes en main}}",
+      "passLeft": "Passez à gauche",
+      "passRight": "Passez à droite",
+      "next": "Ensuite : {step}",
+      "finished": "Terminé.",
+      "start": "Démarrer",
+      "resume": "Reprendre",
+      "pause": "Pause",
+      "reset": "Recommencer",
+      "previousStep": "Étape précédente",
+      "nextStep": "Étape suivante",
+      "fullscreen": "Plein écran",
+      "exitFullscreen": "Quitter le plein écran",
+      "minutes": "Durée (minutes)",
+      "minutesShort": "{minutes} min",
+      "sound": "Sons",
+      "autoAdvance": "Enchaîner les étapes automatiquement",
+      "swuSource": "Temps du jeu compétitif, règlement des tournois Star Wars: Unlimited v1.4 (2.3.2.1).",
+      "presets": {
+        "swuDraft": "Draft",
+        "free": "Minuteur libre"
+      },
+      "phases": {
+        "leaders": "Leaders",
+        "booster1": "Booster 1",
+        "booster2": "Booster 2",
+        "booster3": "Booster 3",
+        "deckBuilding": "Construction du deck",
+        "free": "Minuteur libre"
+      },
+      "steps": {
+        "lastCard": "Dernière carte",
+        "review": "Révision",
+        "setAside": "Finalisation"
+      },
+      "hint": {
+        "ready": "Lancez quand la table est prête.",
+        "openBooster": "Ouvrez le booster, puis lancez quand la table est prête.",
+        "review": "Relisez vos cartes déjà choisies.",
+        "setAside": "Mettez vos cartes de côté et prenez le booster suivant.",
+        "deckBuilding": "Lancez quand tout le monde est installé."
+      }
     },
     "Companion": {
       "ongoing": "Partie en cours",
@@ -9642,6 +9695,7 @@
       "policies": "Politiques",
       "quizz": "Quiz",
       "loop": "Loupe",
+      "timers": "Minuteurs",
       "scanner": "Scanner",
       "characters": "Personnages",
       "campaigns": "Campagnes",

@@ -84,6 +84,7 @@ export type GameToolKey =
   | "quizz"
   | "loop"
   | "scanner"
+  | "timers"
   | "characters"
   | "campaigns"
   | "library"
@@ -169,6 +170,7 @@ export function gameToolLinks(game: NavGame): GameToolLink[] {
 
   add(f.cards, "loop", `/games/${path}/loop`, "table");
   add(f.cards, "scanner", `/games/${path}/scanner`, "table");
+  add(f.timers, "timers", `/games/${path}/timers`, "table");
 
   add(f.cards || f.collection, "collection", `/collection/${path}`, "mine");
 
