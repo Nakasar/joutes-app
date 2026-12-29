@@ -22,6 +22,7 @@ export const ADVERTISED_PATHS = {
   // enregistrée ne décrit « le mode d'emploi pour obtenir un accès ». Il est
   // tenu ici pour que le test des routes existantes le couvre aussi.
   authMd: "/auth.md",
+  llmsTxt: "/llms.txt",
   agentSkills: "/.well-known/agent-skills/index.json",
   mcp: "/mcp",
   mcpDoc: "/integrations/mcp",
@@ -41,6 +42,7 @@ export const HOMEPAGE_LINK_HEADER = [
   `<${ADVERTISED_PATHS.catalog}>; rel="api-catalog"; type="application/linkset+json"`,
   `<${ADVERTISED_PATHS.openapi}>; rel="service-desc"; type="application/json"; title="Joutes API (OpenAPI 3.1)"`,
   `<${ADVERTISED_PATHS.apiDoc}>; rel="service-doc"; type="text/html"; title="Joutes API documentation"`,
+  `<${ADVERTISED_PATHS.llmsTxt}>; rel="help"; type="text/plain"; title="Instructions for AI agents"`,
   `<${ADVERTISED_PATHS.terms}>; rel="terms-of-service"`,
   `<${ADVERTISED_PATHS.privacy}>; rel="privacy-policy"`,
 ].join(", ");

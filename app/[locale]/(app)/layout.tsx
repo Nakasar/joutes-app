@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next";
+import { DATA_ACCESS_SUMMARY, DATA_ACCESS_TITLE, LLMS_TXT_PATH } from "@/lib/well-known/data-access.ts";
 import { OG_DEFAULTS } from "@/lib/seo/open-graph.ts";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../../globals.css";
@@ -129,6 +130,10 @@ export default function RootLayout({
             celle que son vérificateur lit. `value` n'étant pas un attribut
             typé de `<meta>`, il passe par une décomposition. */}
         <meta name="impact-site-verification" {...{ value: "8d3423f5-8f0a-4f83-8952-3496a9f547c6" }} />
+        {/* Pour l'agent IA qui lit le HTML avant d'écrire un scraper : les
+            mêmes données existent en JSON (lib/well-known/data-access.ts). */}
+        <meta name="data-access" content={DATA_ACCESS_SUMMARY} />
+        <link rel="help" type="text/plain" href={LLMS_TXT_PATH} title={DATA_ACCESS_TITLE} />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen${isWinterTheme ? ' winter-theme' : ''}${isHalloweenTheme ? ' halloween-theme' : ''}`}

@@ -4,7 +4,9 @@ import {
   isNegotiablePath,
   MARKDOWN_CONTENT_TYPE,
   MARKDOWN_SOURCE_HEADER,
+  MARKDOWN_USER_AGENT,
 } from "@/lib/well-known/markdown-negotiation";
+import { markdownNotice } from "@/lib/well-known/data-access";
 import { isOwnHost } from "@/lib/net/own-origins";
 
 /**
@@ -68,6 +70,7 @@ export async function GET(
       // Ce qu'on veut convertir, et ce qui interdit à la réécriture de se
       // redéclencher sur notre propre requête.
       Accept: "text/html",
+      "User-Agent": MARKDOWN_USER_AGENT,
       [MARKDOWN_SOURCE_HEADER]: "1",
       "Accept-Language": request.headers.get("accept-language") ?? "fr",
     },
@@ -112,7 +115,8 @@ export async function GET(
     });
   }
 
-  const markdown = htmlToMarkdown(await upstream.text());
+  // En tête : un agent coupe souvent la fin d'une page longue.
+  const markdown = markdownNotice(pathname) + htmlToMarkdown(await upstream.text());
 
   return new Response(markdown, {
     headers: {
