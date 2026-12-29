@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useLockedScroll, useWakeLock } from "@/lib/screen";
-import { freeSteps, MAX_FREE_MINUTES, SWU_DRAFT_STEPS, type GameTimers as GameTimersConfig, type TimerPresetId } from "@/lib/timers/presets";
+import { DRAFT_BOOSTER_CARDS, freeSteps, MAX_FREE_MINUTES, presetSteps, type GameTimers as GameTimersConfig, type TimerPresetId } from "@/lib/timers/presets";
 import {
   advanceTimer,
   formatCountdown,
@@ -31,7 +31,7 @@ import { playStepEnd, playTick, unlockSound } from "./sound";
 const URGENT_MS = 5000;
 
 type Settings = { sound: boolean; autoAdvance: boolean };
-type Saved = { state?: unknown; settings?: Partial<Settings>; minutes?: number };
+type Saved = { state?: unknown; settings?: Partial<Settings>; minutes?: number; cards?: number };
 
 const storageKey = (gameSlug: string, preset: TimerPresetId) => `joutes.timers.${gameSlug}.${preset}`;
 
@@ -67,18 +67,29 @@ export function GameTimers({ gameSlug, config }: { gameSlug: string; config: Gam
       )}
       {config.presets.map((preset) => (
         <div key={preset} hidden={preset !== selected}>
-          <TimerPanel gameSlug={gameSlug} preset={preset} freeMinutes={config.freeMinutes} />
+          <TimerPanel gameSlug={gameSlug} preset={preset} freeMinutes={config.freeMinutes} boosterCards={config.boosterCards} />
         </div>
       ))}
     </div>
   );
 }
 
-function TimerPanel({ gameSlug, preset, freeMinutes }: { gameSlug: string; preset: TimerPresetId; freeMinutes: number[] }) {
+function TimerPanel({
+  gameSlug,
+  preset,
+  freeMinutes,
+  boosterCards,
+}: {
+  gameSlug: string;
+  preset: TimerPresetId;
+  freeMinutes: number[];
+  boosterCards: number;
+}) {
   const t = useTranslations("Games.Timers");
   const key = storageKey(gameSlug, preset);
   const [minutes, setMinutes] = useState(freeMinutes[0]);
-  const steps: readonly TimerStep[] = useMemo(() => (preset === "swuDraft" ? SWU_DRAFT_STEPS : freeSteps(minutes)), [preset, minutes]);
+  const [cards, setCards] = useState(boosterCards);
+  const steps = useMemo(() => presetSteps(preset, { minutes, cards }), [preset, minutes, cards]);
 
   const [state, setState] = useState<TimerState>(() => initialTimer(steps));
   const [settings, setSettings] = useState<Settings>({ sound: true, autoAdvance: false });
@@ -95,27 +106,27 @@ function TimerPanel({ gameSlug, preset, freeMinutes }: { gameSlug: string; prese
       sound: saved.settings?.sound !== false,
       autoAdvance: saved.settings?.autoAdvance === true,
     };
-    let savedSteps: readonly TimerStep[] = SWU_DRAFT_STEPS;
-    if (preset === "free") {
-      savedSteps = freeSteps(typeof saved.minutes === "number" ? saved.minutes : freeMinutes[0]);
-      setMinutes(savedSteps[0].seconds / 60);
-    }
+    const savedMinutes = freeSteps(typeof saved.minutes === "number" ? saved.minutes : freeMinutes[0])[0].seconds / 60;
+    const savedCards = saved.cards && DRAFT_BOOSTER_CARDS.includes(saved.cards) ? saved.cards : boosterCards;
+    const savedSteps = presetSteps(preset, { minutes: savedMinutes, cards: savedCards });
+    setMinutes(savedMinutes);
+    setCards(savedCards);
     const restored = parseTimerState(savedSteps, saved.state) ?? initialTimer(savedSteps);
     const present = Date.now();
     setNow(present);
     setSettings(savedSettings);
     setState(advanceTimer(savedSteps, restored, present, savedSettings.autoAdvance));
     setHydrated(true);
-  }, [key, preset, freeMinutes]);
+  }, [key, preset, freeMinutes, boosterCards]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ state, settings, minutes }));
+      localStorage.setItem(key, JSON.stringify({ state, settings, minutes, cards }));
     } catch {
       // Navigation privée : le minuteur vit le temps de la page.
     }
-  }, [hydrated, key, minutes, settings, state]);
+  }, [cards, hydrated, key, minutes, settings, state]);
 
   const running = state.endsAt !== null;
 
@@ -183,6 +194,11 @@ function TimerPanel({ gameSlug, preset, freeMinutes }: { gameSlug: string; prese
     const next = freeSteps(value);
     setMinutes(next[0].seconds / 60);
     setState(initialTimer(next));
+  };
+
+  const chooseCards = (value: number) => {
+    setCards(value);
+    setState(initialTimer(presetSteps(preset, { minutes, cards: value })));
   };
 
   const step = steps[state.index];
@@ -335,6 +351,26 @@ function TimerPanel({ gameSlug, preset, freeMinutes }: { gameSlug: string; prese
         </div>
       )}
 
+      {/* Réglage de départ : en cours de draft, il ferait tout recommencer. */}
+      {preset === "draft" && (
+        <div className="space-y-1.5" role="group" aria-label={t("cardsPerBooster")}>
+          <p className="text-sm font-medium">{t("cardsPerBooster")}</p>
+          <div className="flex flex-wrap gap-2">
+            {DRAFT_BOOSTER_CARDS.map((value) => (
+              <Button
+                key={value}
+                variant={value === cards ? "default" : "outline"}
+                aria-pressed={value === cards}
+                disabled={!untouched}
+                onClick={() => chooseCards(value)}
+              >
+                {value}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-x-8 gap-y-3">
         <div className="flex items-center gap-2">
           <Switch id={`${key}-sound`} checked={settings.sound} onCheckedChange={(sound) => setSettings((s) => ({ ...s, sound }))} />
@@ -385,7 +421,7 @@ function TimerPanel({ gameSlug, preset, freeMinutes }: { gameSlug: string; prese
               );
             })}
           </ol>
-          <p className="text-xs text-muted-foreground">{t("swuSource")}</p>
+          <p className="text-xs text-muted-foreground">{t(preset === "swuDraft" ? "swuSource" : "draftSource")}</p>
         </section>
       )}
     </div>
