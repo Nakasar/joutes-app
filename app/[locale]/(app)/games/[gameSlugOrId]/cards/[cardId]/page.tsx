@@ -10,6 +10,7 @@ import {Metadata} from "next/types";
 import {getErratasByCardId} from "@/lib/db/erratas.ts";
 import {Button} from "@/components/ui/button.tsx";
 import { Link } from "@/i18n/navigation.ts";
+import { QuietLink } from "@/components/navigation/QuietLink.tsx";
 import BanCardButton from "@/app/[locale]/(app)/games/[gameSlugOrId]/cards/[cardId]/BanCardButton.tsx";
 import EditErrataDialog from "@/components/EditErrataDialog.tsx";
 import DeleteErrataButton from "@/components/DeleteErrataButton.tsx";
@@ -511,7 +512,7 @@ async function CardDetail({
           <ul className="grid grid-cols-3 gap-2">
             {otherPrintings.map((printing) => (
               <li key={printing.id}>
-                <Link
+                <QuietLink
                   href={`/games/${game.slug ?? gameSlugOrId}/cards/${encodeURIComponent(printing.id)}`}
                   className="group flex flex-col gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -534,7 +535,7 @@ async function CardDetail({
                       {printing.variant && printing.variant !== "Standard" ? printing.variant : printing.rarity}
                     </span>
                   )}
-                </Link>
+                </QuietLink>
               </li>
             ))}
           </ul>

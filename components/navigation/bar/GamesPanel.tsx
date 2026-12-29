@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Dices, LayoutGrid, LibraryBig, Settings2 } from "lucide-react";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { TOOL_ICONS } from "@/components/games/tool-icons";
 import { type GamesMenuSelection, type NavGame, gameToolLinks, menuToolLinks } from "@/lib/games/nav-menu";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,7 @@ export function GamesPanel({ selection, currentGame, signedIn, sheet = false, on
 
   const title = selection.source === "defaults" ? t("nav.popularGames") : t("nav.myGames");
   const customize = signedIn ? (
-    <Link
+    <QuietLink
       href="/account?tab=games"
       onClick={onNavigate}
       aria-label={t("nav.chooseGames")}
@@ -56,7 +57,7 @@ export function GamesPanel({ selection, currentGame, signedIn, sheet = false, on
       className="grid size-9 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-primary/10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <Settings2 className="size-4" aria-hidden />
-    </Link>
+    </QuietLink>
   ) : null;
 
   const catalog = (
@@ -154,14 +155,14 @@ function GameTools({ game, signedIn, onNavigate }: { game: NavGame; signedIn: bo
 
   return (
     <section aria-label={game.name}>
-      <Link href={hub.href} onClick={onNavigate} className={cn(panelRowStyle, "min-h-[52px] font-bold")}>
+      <QuietLink href={hub.href} onClick={onNavigate} className={cn(panelRowStyle, "min-h-[52px] font-bold")}>
         <GameTile game={game} className="size-8" />
         <span className="min-w-0 flex-1 truncate">{game.name}</span>
         <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-muted-foreground">
           {t("nav.gameHome")}
           <ChevronRight className="size-3.5" aria-hidden />
         </span>
-      </Link>
+      </QuietLink>
       <ul className="grid grid-cols-2">
         {tools.map((tool) => (
           <li key={tool.key}>

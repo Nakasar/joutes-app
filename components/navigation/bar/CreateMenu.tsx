@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,10 +42,10 @@ export function CreateMenu() {
               </DropdownMenuLabel>
               {column.links.map((link) => (
                 <DropdownMenuItem asChild key={link.href}>
-                  <Link href={link.href} className={menuRowStyle}>
+                  <QuietLink href={link.href} className={menuRowStyle}>
                     <link.icon className="size-[18px]" aria-hidden />
                     {t(link.label)}
-                  </Link>
+                  </QuietLink>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

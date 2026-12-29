@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { Globe, LogOut, Moon, Shield, Trophy, User } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { signOut, type useSession } from "@/lib/auth-client";
 import { UserBadges } from "@/components/UserBadges";
 import { ProfileAvatar } from "@/components/users/ProfileAvatar.tsx";
@@ -57,16 +57,16 @@ export function AccountMenu({ user }: { user: SessionUser }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/account" className={menuRowStyle}>
+          <QuietLink href="/account" className={menuRowStyle}>
             <User className="size-[18px]" aria-hidden />
             {t("menu.Mon Profil")}
-          </Link>
+          </QuietLink>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/account/achievements" className={menuRowStyle}>
+          <QuietLink href="/account/achievements" className={menuRowStyle}>
             <Trophy className="size-[18px]" aria-hidden />
             {t("menu.Succès")}
-          </Link>
+          </QuietLink>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuSub>
@@ -98,10 +98,10 @@ export function AccountMenu({ user }: { user: SessionUser }) {
         <DropdownMenuSeparator />
         {user.isAdmin && (
           <DropdownMenuItem asChild>
-            <Link href="/admin" className={menuRowStyle}>
+            <QuietLink href="/admin" className={menuRowStyle}>
               <Shield className="size-[18px]" aria-hidden />
               {t("menu.Administration")}
-            </Link>
+            </QuietLink>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => void signOut()} className={menuRowStyle}>

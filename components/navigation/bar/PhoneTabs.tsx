@@ -5,7 +5,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useTranslations } from "next-intl";
 import { Calendar, Dices, House, Library, MapPin, Sparkles, Users, type LucideIcon } from "lucide-react";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import type { NavSection } from "@/lib/navigation/sections";
 import { cn } from "@/lib/utils";
 import { Pennant } from "./pieces";
@@ -140,14 +141,14 @@ export function PhoneTabs({
             return (
               <li key={tab.section} className="min-w-0 flex-1">
                 {tab.href ? (
-                  <Link
+                  <QuietLink
                     href={tab.href}
                     onClick={close}
                     aria-current={section === tab.section ? "page" : undefined}
                     className={style}
                   >
                     {content}
-                  </Link>
+                  </QuietLink>
                 ) : (
                   <button
                     type="button"

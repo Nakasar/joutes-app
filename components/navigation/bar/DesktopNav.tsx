@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { NavSection } from "@/lib/navigation/sections";
 import { cn } from "@/lib/utils";
@@ -51,13 +52,13 @@ export function DesktopNav({
           return (
             <li key={entry.section} className="relative flex h-16 items-center">
               {"href" in entry ? (
-                <Link
+                <QuietLink
                   href={entry.href}
                   aria-current={isCurrent ? "page" : undefined}
                   className={cn(entryStyle, isCurrent && "bg-primary/10")}
                 >
                   {label}
-                </Link>
+                </QuietLink>
               ) : (
                 <Popover
                   open={open === entry.section}
