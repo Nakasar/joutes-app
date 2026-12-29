@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addressValue, isCloudAddress, isCloudScraper, requestAddress } from "./cloud-clients.ts";
+import { addressValue, isCloudAddress, isCloudScraper, isGttAddress, requestAddress, requestCountry } from "./cloud-clients.ts";
 
 /**
  * Faux navigateurs hébergés dans le cloud (`cloud-clients.ts`).
@@ -86,4 +86,27 @@ test("l'adresse est la première de la chaîne transmise par Vercel", () => {
   assert.equal(requestAddress(new Headers({ "x-forwarded-for": "90.12.34.56" })), "90.12.34.56");
   assert.equal(requestAddress(new Headers({ "x-real-ip": "3.120.0.5" })), "3.120.0.5");
   assert.equal(requestAddress(new Headers()), null);
+});
+
+/** GTT : deux plages annoncées par l'AS3257 (IPv4, IPv6). */
+const GTT = ["8.35.16.10", "2001:668::1"];
+
+test("les adresses américaines de GTT sont refusées sur les pages, pas les autres", () => {
+  const page = "/en/games/swu/cards/SEC-786";
+  for (const address of GTT) {
+    assert.equal(isGttAddress(address, "US"), true, address);
+    assert.equal(isCloudScraper(page, CHROME, address, "US"), true, address);
+    // Un abonné européen, ou un pays inconnu, passe.
+    for (const country of ["FR", "GB", "", null]) {
+      assert.equal(isCloudScraper(page, CHROME, address, country), false, `${address} ${country}`);
+    }
+    assert.equal(isCloudScraper("/api/games/swu/cards", CHROME, address, "US"), false, address);
+    assert.equal(isCloudScraper(page, "Mozilla/5.0 (compatible; Discordbot/2.0)", address, "US"), false, address);
+  }
+  for (const address of OUTSIDE) assert.equal(isCloudScraper(page, CHROME, address, "US"), false, address);
+});
+
+test("le pays est celui transmis par Vercel", () => {
+  assert.equal(requestCountry(new Headers({ "x-vercel-ip-country": "US" })), "US");
+  assert.equal(requestCountry(new Headers()), null);
 });

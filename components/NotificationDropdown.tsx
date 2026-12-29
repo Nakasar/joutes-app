@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Notification } from "@/lib/types/Notification";
 import { DateTime } from "luxon";
-import { Link } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { markNotificationAsReadAction, getRecentNotificationsAction } from "@/app/[locale]/(app)/notifications/actions";
 import { useState, useEffect } from "react";
 import { NotificationTemplate } from "@/components/notifications/NotificationTemplate";
@@ -115,14 +115,14 @@ export function NotificationDropdown({ userId }: NotificationDropdownProps) {
                         {notification.title}
                       </p>
                       {contextLink && (
-                        <Link 
+                        <QuietLink 
                           href={contextLink.href}
                           className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <contextLink.icon className="w-3 h-3" />
                           {contextLink.label}
-                        </Link>
+                        </QuietLink>
                       )}
                       {notification.template ? (
                         <div className="mt-2">
@@ -146,9 +146,9 @@ export function NotificationDropdown({ userId }: NotificationDropdownProps) {
         
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/notifications" className="w-full text-center cursor-pointer text-primary font-medium">
+          <QuietLink href="/notifications" className="w-full text-center cursor-pointer text-primary font-medium">
             Tout voir
-          </Link>
+          </QuietLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

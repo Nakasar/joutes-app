@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Users } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { readPlayGroupAccent } from "@/lib/play-groups/theme";
 import { PLAY_TOGETHER } from "./entries";
 import { PanelColumn, PanelLink, PanelTitle, panelRowStyle } from "./pieces";
@@ -39,10 +39,10 @@ export function SocialPanel({
         <ul>
           {groups.map((group) => (
             <li key={group.id}>
-              <Link href={`/play-groups/${group.id}`} onClick={onNavigate} className={panelRowStyle}>
+              <QuietLink href={`/play-groups/${group.id}`} onClick={onNavigate} className={panelRowStyle}>
                 <GroupShield group={group} />
                 <span className="min-w-0 truncate">{group.name}</span>
-              </Link>
+              </QuietLink>
             </li>
           ))}
           <li>

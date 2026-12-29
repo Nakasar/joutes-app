@@ -41,6 +41,26 @@ test("un visiteur découvre Joutes, sans espace personnel", async ({ page }) => 
   await page.waitForURL((url) => url.pathname === "/lairs");
 });
 
+test("la barre, le fil d'Ariane et le pied de page ne préchargent rien avant le survol", async ({ page, db }) => {
+  const game = await seedGame(db);
+  const prefetched: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetched.push(new URL(request.url()).pathname);
+  });
+  await page.goto(`/games/${game.slug}/cards`);
+
+  const footer = page.getByRole("contentinfo");
+  const pricing = footer.locator('a[href="/pricing"]');
+  await pricing.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  expect(prefetched).toEqual([]);
+
+  await pricing.hover();
+  await expect.poll(() => prefetched).toContain("/pricing");
+  await pricing.click();
+  await page.waitForURL("**/pricing");
+});
+
 test.describe("sur téléphone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

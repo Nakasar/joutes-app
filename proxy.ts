@@ -8,7 +8,7 @@ import { isBlockedMetaBot, isMetaPath } from '@/lib/net/meta-bots'
 import { META_PAUSED, metaPausedPage } from '@/lib/meta/paused'
 import { isBlockedBot } from '@/lib/net/blocked-bots'
 import { isProbePath } from '@/lib/net/probe-paths'
-import { cloudScraperResponseBody, isCloudScraper, requestAddress } from '@/lib/net/cloud-clients'
+import { cloudScraperResponseBody, isCloudScraper, requestAddress, requestCountry } from '@/lib/net/cloud-clients'
 
 const intlProxy = createIntlProxy(routing);
 
@@ -43,13 +43,14 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  // Faux navigateurs hébergés chez Google Cloud ou AWS (`lib/net/cloud-clients.ts`) :
+  // Faux navigateurs venus d'un centre de données ou du réseau GTT (`lib/net/cloud-clients.ts`) :
   // refus avant tout rendu, avec l'adresse de l'API et de l'export d'un jeu.
   if (
     isCloudScraper(
       request.nextUrl.pathname,
       request.headers.get("user-agent"),
       requestAddress(request.headers),
+      requestCountry(request.headers),
     )
   ) {
     return new NextResponse(cloudScraperResponseBody(), {

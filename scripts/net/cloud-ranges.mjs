@@ -14,6 +14,11 @@
 // - Oracle Cloud : les plages marquées `OCI` (les machines louées). Celles du
 //   stockage d'objets et du réseau de services d'Oracle n'en font pas partie.
 //
+// Refait aussi `lib/net/gtt-ranges.json` : les plages annoncées par l'opérateur
+// GTT (AS3257, relevé de RIPEstat), dont le proxy ne refuse que les adresses
+// américaines (`isGttAddress`). Elles sont à part parce que GTT n'est pas un
+// centre de données : il a aussi de vrais abonnés.
+//
 // Les plages contiguës sont fusionnées : le fichier reste petit et la recherche
 // rapide.
 
@@ -26,7 +31,9 @@ const SOURCES = {
   oci: "https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json",
 };
 
-const OUT = path.join(import.meta.dirname, "..", "..", "lib", "net", "cloud-ranges.json");
+const GTT_SOURCE = "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS3257";
+
+const NET = path.join(import.meta.dirname, "..", "..", "lib", "net");
 
 async function json(url) {
   const response = await fetch(url);
@@ -70,28 +77,36 @@ function merge(ranges) {
   return out;
 }
 
-const [gcp, aws, oci] = await Promise.all([json(SOURCES.gcp), json(SOURCES.aws), json(SOURCES.oci)]);
+/** Écrit un fichier de plages, en bornes hexadécimales lisibles par `BigInt("0x…")`. */
+function write(name, sources, cidrs) {
+  const all = cidrs.map(bounds);
+  const hex = (ranges) => ranges.map((r) => [r.start.toString(16), r.end.toString(16)]);
+  const document = {
+    generatedAt: new Date().toISOString().slice(0, 10),
+    sources,
+    v4: hex(merge(all.filter((r) => !r.v6))),
+    v6: hex(merge(all.filter((r) => r.v6))),
+  };
+  const out = path.join(NET, name);
+  fs.writeFileSync(out, JSON.stringify(document) + "\n");
+  console.log(`${path.relative(process.cwd(), out)} : ${document.v4.length} plages IPv4, ${document.v6.length} plages IPv6.`);
+}
 
-const cidrs = [
+const [gcp, aws, oci, gtt] = await Promise.all([
+  json(SOURCES.gcp),
+  json(SOURCES.aws),
+  json(SOURCES.oci),
+  json(GTT_SOURCE),
+]);
+
+write("cloud-ranges.json", Object.values(SOURCES), [
   ...gcp.prefixes.flatMap((p) => [p.ipv4Prefix, p.ipv6Prefix].filter(Boolean)),
   ...aws.prefixes.filter((p) => p.service === "EC2").map((p) => p.ip_prefix),
   ...aws.ipv6_prefixes.filter((p) => p.service === "EC2").map((p) => p.ipv6_prefix),
   ...oci.regions.flatMap((r) => r.cidrs.filter((c) => c.tags.includes("OCI")).map((c) => c.cidr)),
-];
+]);
 
-const all = cidrs.map(bounds);
-const v4 = merge(all.filter((r) => !r.v6));
-const v6 = merge(all.filter((r) => r.v6));
-
-// Bornes en hexadécimal : lisibles par `BigInt("0x…")` comme par `parseInt`.
-const hex = (ranges) => ranges.map((r) => [r.start.toString(16), r.end.toString(16)]);
-
-const document = {
-  generatedAt: new Date().toISOString().slice(0, 10),
-  sources: Object.values(SOURCES),
-  v4: hex(v4),
-  v6: hex(v6),
-};
-
-fs.writeFileSync(OUT, JSON.stringify(document) + "\n");
-console.log(`${path.relative(process.cwd(), OUT)} : ${v4.length} plages IPv4, ${v6.length} plages IPv6.`);
+// Une réponse vide de RIPEstat effacerait la règle sans bruit.
+const gttPrefixes = gtt.data.prefixes.map((p) => p.prefix);
+if (gttPrefixes.length === 0) throw new Error(`${GTT_SOURCE} : aucune plage`);
+write("gtt-ranges.json", [GTT_SOURCE], gttPrefixes);

@@ -2,7 +2,8 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { ChevronDown, Dices, Search } from "lucide-react";
 import { TOOL_ICONS } from "@/components/games/tool-icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -113,9 +114,9 @@ export function GameBreadcrumb({ game, games, current, admin }: Props) {
       data-print-hidden
       className="mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-2 border-b pb-3 text-sm"
     >
-      <Link href="/games" className="rounded-md px-1.5 py-2 text-muted-foreground hover:text-foreground">
+      <QuietLink href="/games" className="rounded-md px-1.5 py-2 text-muted-foreground hover:text-foreground">
         {t("games")}
-      </Link>
+      </QuietLink>
       <span className="text-muted-foreground/60" aria-hidden>/</span>
 
       <Popover open={gamesOpen} onOpenChange={setGamesOpen}>
@@ -144,7 +145,7 @@ export function GameBreadcrumb({ game, games, current, admin }: Props) {
           <ul className="mt-2 max-h-80 overflow-y-auto">
             {sortedGames.map((other) => (
               <li key={other.id}>
-                <Link
+                <QuietLink
                   href={hrefFor(other)}
                   onClick={() => setGamesOpen(false)}
                   aria-current={other.id === game.id ? "true" : undefined}
@@ -155,17 +156,17 @@ export function GameBreadcrumb({ game, games, current, admin }: Props) {
                 >
                   <GameIcon game={other} />
                   <span className="truncate">{other.name}</span>
-                </Link>
+                </QuietLink>
               </li>
             ))}
           </ul>
-          <Link
+          <QuietLink
             href="/games"
             onClick={() => setGamesOpen(false)}
             className="mt-1 flex h-9 items-center border-t px-2.5 pt-1 text-muted-foreground hover:text-foreground"
           >
             {t("allGames")}
-          </Link>
+          </QuietLink>
         </PopoverContent>
       </Popover>
 
@@ -245,13 +246,13 @@ export function GameBreadcrumb({ game, games, current, admin }: Props) {
             const Icon = TOOL_ICONS[tool.key];
             return (
               <li key={tool.key}>
-                <Link
+                <QuietLink
                   href={tool.href}
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Icon className="size-3.5" aria-hidden />
                   {label(tool.key)}
-                </Link>
+                </QuietLink>
               </li>
             );
           })}
@@ -274,7 +275,7 @@ function ToolItem({
 }) {
   const Icon = TOOL_ICONS[tool.key];
   return (
-    <Link
+    <QuietLink
       href={tool.href}
       onClick={onPick}
       aria-current={active ? "page" : undefined}
@@ -285,6 +286,6 @@ function ToolItem({
     >
       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       {label}
-    </Link>
+    </QuietLink>
   );
 }

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import type { NavGame } from "@/lib/games/nav-menu";
 import { readGameAccent } from "@/lib/games/theme";
 import { cn } from "@/lib/utils";
@@ -51,10 +51,10 @@ export function PanelLink({
   onNavigate: () => void;
 }) {
   return (
-    <Link href={href} onClick={onNavigate} className={panelRowStyle}>
+    <QuietLink href={href} onClick={onNavigate} className={panelRowStyle}>
       <Icon className="size-[18px] text-muted-foreground" aria-hidden />
       <span className="min-w-0">{children}</span>
-    </Link>
+    </QuietLink>
   );
 }
 

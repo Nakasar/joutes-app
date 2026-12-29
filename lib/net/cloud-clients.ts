@@ -17,12 +17,19 @@
  * de liens (Discord, Slack…), robots admis ou refusés par `blocked-bots.ts` —
  * ne sont pas concernés : on sait qui ils sont, d'autres règles les traitent.
  *
+ * Le 29 déc. 2026, un robot qui pilote de vrais navigateurs a ouvert ~28 000
+ * fiches en dix heures, derrière des adresses de l'opérateur GTT (AS3257) : plus
+ * de 900 000 requêtes, toutes américaines. GTT n'est pas un centre de données,
+ * il a aussi de vrais abonnés ; on n'en refuse donc que les adresses situées aux
+ * États-Unis (`isGttAddress`, plages dans `gtt-ranges.json`).
+ *
  * Le refus renvoie vers l'API publique et l'export complet d'un jeu, faits pour
  * être lus par une machine. L'API, le MCP et les fichiers de découverte restent
  * ouverts (`MACHINE_PATH`).
  */
 
 import ranges from "./cloud-ranges.json" with { type: "json" };
+import gttRanges from "./gtt-ranges.json" with { type: "json" };
 
 type Table = { starts: bigint[]; ends: bigint[] };
 
@@ -33,8 +40,8 @@ function table(rows: string[][]): Table {
   };
 }
 
-const V4 = table(ranges.v4);
-const V6 = table(ranges.v6);
+const CLOUD = { v4: table(ranges.v4), v6: table(ranges.v6) };
+const GTT = { v4: table(gttRanges.v4), v6: table(gttRanges.v6) };
 
 /** L'adresse en entier, ou `null` si elle ne se lit pas. */
 export function addressValue(address: string): { v6: boolean; value: bigint } | null {
@@ -74,12 +81,23 @@ function within({ starts, ends }: Table, value: bigint): boolean {
   return high >= 0 && value <= ends[high];
 }
 
+function belongs(tables: { v4: Table; v6: Table }, address: string | null | undefined): boolean {
+  const parsed = address ? addressValue(address) : null;
+  if (!parsed) return false;
+  return within(parsed.v6 ? tables.v6 : tables.v4, parsed.value);
+}
+
 /** Vrai si l'adresse appartient à un centre de données cloud (Google Cloud, AWS EC2, Oracle Cloud). */
 export function isCloudAddress(address: string | null | undefined): boolean {
-  if (!address) return false;
-  const parsed = addressValue(address);
-  if (!parsed) return false;
-  return within(parsed.v6 ? V6 : V4, parsed.value);
+  return belongs(CLOUD, address);
+}
+
+/**
+ * Vrai pour une adresse de l'opérateur GTT située aux États-Unis. Sans pays
+ * connu, l'adresse passe : le doute profite au lecteur.
+ */
+export function isGttAddress(address: string | null | undefined, country: string | null | undefined): boolean {
+  return country === "US" && belongs(GTT, address);
 }
 
 /**
@@ -97,14 +115,24 @@ export function requestAddress(headers: Headers): string | null {
   return forwarded?.split(",")[0]?.trim() || headers.get("x-real-ip")?.trim() || null;
 }
 
+/** Le pays de l'adresse du client (code à deux lettres), tel que Vercel le transmet. */
+export function requestCountry(headers: Headers): string | null {
+  return headers.get("x-vercel-ip-country");
+}
+
 /**
- * Vrai pour une page (pas l'API) demandée depuis un centre de données cloud par
- * un agent qui ne se nomme pas.
+ * Vrai pour une page (pas l'API) demandée depuis un centre de données cloud, ou
+ * depuis le réseau américain de GTT, par un agent qui ne se nomme pas.
  */
-export function isCloudScraper(pathname: string, userAgent: string | null, address: string | null): boolean {
+export function isCloudScraper(
+  pathname: string,
+  userAgent: string | null,
+  address: string | null,
+  country: string | null = null,
+): boolean {
   if (MACHINE_PATH.test(pathname)) return false;
   if (userAgent && NAMED_AGENT.test(userAgent)) return false;
-  return isCloudAddress(address);
+  return isCloudAddress(address) || isGttAddress(address, country);
 }
 
 /** Ce qui reste ouvert aux machines : l'API, le MCP, la découverte, les fichiers faits pour elles. */

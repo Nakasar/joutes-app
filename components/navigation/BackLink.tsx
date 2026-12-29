@@ -2,10 +2,11 @@
 
 import { useSyncExternalStore, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation.ts";
+import { useRouter } from "@/i18n/navigation.ts";
+import { QuietLink } from "@/components/navigation/QuietLink.tsx";
 import { canGoBackInApp, subscribeInAppHistory } from "@/lib/navigation/in-app-history.ts";
 
-type BackLinkProps = Omit<ComponentProps<typeof Link>, "href" | "children"> & {
+type BackLinkProps = Omit<ComponentProps<typeof QuietLink>, "href" | "children"> & {
   /** La page parente : la destination quand il n'y a pas de page de l'app où revenir. */
   href: string;
   /** Le libellé qui nomme cette page parente (« Retour aux lieux »). */
@@ -42,9 +43,9 @@ export function BackLink({ href, label, children, onClick, ...props }: BackLinkP
   };
 
   return (
-    <Link href={href} onClick={handleClick} {...props}>
+    <QuietLink href={href} onClick={handleClick} {...props}>
       {children}
       {label !== undefined && (canGoBack ? t("back") : label)}
-    </Link>
+    </QuietLink>
   );
 }

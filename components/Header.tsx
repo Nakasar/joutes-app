@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
+import { QuietLink } from "@/components/navigation/QuietLink";
 import { useSession } from "@/lib/auth-client";
 import { type NavGame, selectMenuGames } from "@/lib/games/nav-menu";
 import { gameOfPath, sectionOfPath } from "@/lib/navigation/sections";
@@ -125,13 +126,13 @@ export default function Header({ defaultGames = DEFAULT_GAMES, gameAccents = {} 
         className="sticky top-0 z-[45] w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
       >
         <div className="container mx-auto flex h-16 items-center gap-1 px-4 sm:px-6 lg:gap-3 lg:px-8">
-          <Link
+          <QuietLink
             href="/"
             aria-label={t("nav.homeLink")}
             className="flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <BarLogo />
-          </Link>
+          </QuietLink>
 
           <DesktopNav entries={entries} section={section} accent={accent} />
 
@@ -149,7 +150,7 @@ export default function Header({ defaultGames = DEFAULT_GAMES, gameAccents = {} 
               <>
                 <LanguageMenu />
                 <Button asChild className="h-11 px-4">
-                  <Link href="/login">{t("menu.Se connecter")}</Link>
+                  <QuietLink href="/login">{t("menu.Se connecter")}</QuietLink>
                 </Button>
               </>
             )}
