@@ -137,6 +137,15 @@ export function isScriptOnPage(pathname: string, userAgent: string | null): bool
  */
 const MCP_PATH = /^\/(?:mcp|\.well-known|api\/auth)(?:\/|$)/;
 
+/**
+ * L'adresse de la page que vise un appel direct à la route de conversion, ou
+ * l'adresse elle-même. Le proxy contrôle celle-ci : `/api/markdown/games/x`
+ * rend la page, il ne doit pas échapper à ses règles en passant pour de l'API.
+ */
+export function pagePathBehind(pathname: string): string {
+  return pathname.replace(/^\/api\/markdown(?=\/|$)/, "") || "/";
+}
+
 function tokens(list: string[]): RegExp {
   return new RegExp(list.map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i");
 }

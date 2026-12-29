@@ -114,6 +114,7 @@ describe("buildSkillDocument", () => {
       "/api/docs",
       "/api/health",
       "/auth.md",
+      "/llms.txt",
       "/mcp",
       "/cgu",
       "/account/integrations",

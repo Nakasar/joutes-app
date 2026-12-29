@@ -88,6 +88,7 @@ describe("isNegotiablePath", () => {
       "/.well-known/agent-skills/index.json",
       "/auth.md",
       "/robots.txt",
+      "/llms.txt",
       "/sitemap.xml",
       "/_next/static/chunk.js",
       "/logo/joutes.png",
@@ -138,6 +139,7 @@ describe("MARKDOWN_NEGOTIATION_EXCLUDED", () => {
       ".well-known/api-catalog",
       "auth.md",
       "robots.txt",
+      "llms.txt",
       "sitemap.xml",
     ]) {
       assert.equal(excluded.test(path), false, `la réécriture happe : /${path}`);

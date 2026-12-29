@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isBlockedBot } from "./blocked-bots";
+import { MARKDOWN_USER_AGENT } from "../well-known/markdown-negotiation";
+import { isBlockedBot, pagePathBehind } from "./blocked-bots";
+import { isCloudScraper } from "./cloud-clients";
+import { isBotUserAgent } from "./meta-bots";
 
 /**
  * Robots refusés par le proxy : les robots d'IA hors MCP, et SE Ranking.
@@ -93,5 +96,20 @@ describe("isBlockedBot", () => {
         assert.ok(!isBlockedBot(path, agent), `${agent} refusé sur ${path}`);
       }
     }
+  });
+
+  it("contrôle la page visée derrière la conversion en markdown", () => {
+    assert.equal(pagePathBehind("/api/markdown/games/swu"), "/games/swu");
+    assert.equal(pagePathBehind("/api/markdown"), "/");
+    assert.equal(pagePathBehind("/api/markdownx/a"), "/api/markdownx/a");
+    assert.equal(pagePathBehind("/api/games/swu/exports"), "/api/games/swu/exports");
+    assert.ok(isBlockedBot(pagePathBehind("/api/markdown/games/swu"), "python-requests/2.32.3"));
+  });
+
+  it("laisse passer la requête interne de la conversion, sauf sur la méta", () => {
+    assert.equal(isBlockedBot("/en/games/swu", MARKDOWN_USER_AGENT), false);
+    // Nos fonctions tournent chez AWS.
+    assert.equal(isCloudScraper("/en/games/swu", MARKDOWN_USER_AGENT, "3.120.0.5"), false);
+    assert.ok(isBotUserAgent(MARKDOWN_USER_AGENT));
   });
 });

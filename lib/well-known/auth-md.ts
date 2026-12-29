@@ -334,6 +334,7 @@ export function buildAuthMd(metadata: AuthServerMetadata, origin: string): strin
     ``,
     `## See also`,
     ``,
+    `- Export of a whole game, and why not to scrape: ${url("/llms.txt")}`,
     `- API catalogue: ${url("/.well-known/api-catalog")}`,
     `- OpenAPI description: ${url(OPENAPI_PATH)}`,
     `- Agent skills index: ${url("/.well-known/agent-skills/index.json")}`,

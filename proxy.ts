@@ -6,9 +6,10 @@ import { routing } from '@/i18n/routing'
 import { isCredentialedOrigin } from '@/lib/net/own-origins'
 import { isBlockedMetaBot, isMetaPath } from '@/lib/net/meta-bots'
 import { META_PAUSED, metaPausedPage } from '@/lib/meta/paused'
-import { isBlockedBot } from '@/lib/net/blocked-bots'
+import { isBlockedBot, pagePathBehind } from '@/lib/net/blocked-bots'
 import { isProbePath } from '@/lib/net/probe-paths'
-import { cloudScraperResponseBody, isCloudScraper, requestAddress, requestCountry } from '@/lib/net/cloud-clients'
+import { isCloudScraper, requestAddress, requestCountry } from '@/lib/net/cloud-clients'
+import { refusalBody } from '@/lib/well-known/data-access'
 
 const intlProxy = createIntlProxy(routing);
 
@@ -21,6 +22,9 @@ const intlProxy = createIntlProxy(routing);
  * d'avoir deux proxys, que Next ne permet de toute façon pas.
  */
 export function proxy(request: NextRequest) {
+  // La page visée, même demandée par la route de conversion en markdown.
+  const pagePath = pagePathBehind(request.nextUrl.pathname);
+
   // Sondes de scanners (`lib/net/probe-paths.ts`) : rien de tel n'existe ici,
   // et la réponse part sans rendu ni base.
   if (isProbePath(request.nextUrl.pathname)) {
@@ -35,9 +39,10 @@ export function proxy(request: NextRequest) {
   }
 
   // Robots d'IA et robots indésirables (`lib/net/blocked-bots.ts`), API
-  // comprise : refus avant tout rendu, sauf le serveur MCP et son OAuth.
-  if (isBlockedBot(request.nextUrl.pathname, request.headers.get("user-agent"))) {
-    return new NextResponse("Robot non admis.", {
+  // comprise : refus avant tout rendu, sauf le serveur MCP et son OAuth. Le
+  // corps dit où lire les mêmes données (`lib/well-known/data-access.ts`).
+  if (isBlockedBot(pagePath, request.headers.get("user-agent"))) {
+    return new NextResponse(refusalBody("Robot non admis. / Automated access to this address is not allowed.", pagePath), {
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" },
     });
@@ -47,18 +52,25 @@ export function proxy(request: NextRequest) {
   // refus avant tout rendu, avec l'adresse de l'API et de l'export d'un jeu.
   if (
     isCloudScraper(
-      request.nextUrl.pathname,
+      pagePath,
       request.headers.get("user-agent"),
       requestAddress(request.headers),
       requestCountry(request.headers),
     )
   ) {
-    return new NextResponse(cloudScraperResponseBody(), {
+    return new NextResponse(refusalBody(
+      `Lecture automatisée non admise depuis un centre de données.
+Automated access to pages from a data center is not allowed.
+
+Vous êtes une personne et vous voyez ce message ? Écrivez-nous : https://discord.gg/dZEGkZwJGB
+If you are a person seeing this message, please contact us: https://discord.gg/dZEGkZwJGB`,
+      pagePath,
+    ), {
       status: 403,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "X-Robots-Tag": "noindex, nofollow",
-        Link: '</api/docs>; rel="service-desc", </en/integrations/api>; rel="service-doc"',
+        Link: '</api/docs>; rel="service-desc", </en/integrations/api>; rel="service-doc", </llms.txt>; rel="help"',
       },
     });
   }

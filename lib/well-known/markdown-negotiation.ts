@@ -30,6 +30,15 @@ export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 export const MARKDOWN_SOURCE_HEADER = "x-markdown-source";
 
 /**
+ * L'agent de cette même requête. Sans lui, Node s'annonce « node », que le
+ * proxy refuse sur les pages comme tout script (`lib/net/blocked-bots.ts`) :
+ * la version markdown répondait 403 partout. Le mot « Bot » le fait tenir pour
+ * un robot qui se nomme : admis depuis un centre de données, où tournent nos
+ * fonctions, et refusé sur la méta. L'appelant, lui, a déjà été contrôlé.
+ */
+export const MARKDOWN_USER_AGENT = "JoutesMarkdownBot/1.0 (+https://www.joutes.app/llms.txt)";
+
+/**
  * Chemins que la conversion ne doit pas toucher.
  *
  * Les documents `.well-known`, `/auth.md` et l'API servent déjà ce qu'un agent
@@ -45,6 +54,7 @@ export const MARKDOWN_NEGOTIATION_EXCLUDED = [
   "_next/",
   "\\.well-known/",
   "auth\\.md",
+  "llms\\.txt",
   "robots\\.txt",
   "sitemap",
 ].join("|");
@@ -53,7 +63,7 @@ export function isNegotiablePath(pathname: string): boolean {
   if (pathname.startsWith("/api/") || pathname === "/api") return false;
   if (pathname.startsWith("/_next/")) return false;
   if (pathname.startsWith("/.well-known/")) return false;
-  if (pathname === "/auth.md" || pathname === "/robots.txt") return false;
+  if (pathname === "/auth.md" || pathname === "/robots.txt" || pathname === "/llms.txt") return false;
   if (pathname.startsWith("/sitemap")) return false;
   // Une extension de fichier désigne un asset, pas une page.
   return !/\.[a-z0-9]{2,5}$/i.test(pathname);

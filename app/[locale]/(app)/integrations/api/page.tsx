@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button.tsx";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "@/i18n/navigation.ts";
 import { setRequestLocale } from "next-intl/server";
@@ -43,6 +44,24 @@ export default async function IntegrationsAPIPage({
                             </p>
                         </div>
                     </div>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Récupérer toutes les cartes d&apos;un jeu</CardTitle>
+                            <CardDescription>
+                                Inutile de parcourir les pages du site : l&apos;export réunit tout dans un seul fichier.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3 text-sm">
+                            <pre className="overflow-x-auto rounded bg-muted p-3 font-mono">GET https://www.joutes.app/api/games/riftbound/exports</pre>
+                            <p>
+                                La réponse donne l&apos;adresse (<code>url</code>) d&apos;un fichier JSON avec les cartes, leurs prix, les erratas, les policies et les règles du jeu. Il est refait au plus une fois par jour, et aucune clé n&apos;est demandée.
+                            </p>
+                            <p>
+                                Vous faites écrire votre programme par une IA ? Donnez-lui <a href="/llms.txt" className="underline">notre mode d&apos;emploi pour agents</a>.
+                            </p>
+                        </CardContent>
+                    </Card>
 
                     <ApiDocsViewer />
                 </div>

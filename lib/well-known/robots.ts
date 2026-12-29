@@ -40,8 +40,8 @@ export const BLOCKED_AGENTS = BLOCKED_BOT_AGENTS;
  */
 export const AI_AGENTS = [...AI_BOT_AGENTS, ...AI_ROBOTS_TXT_TOKENS];
 
-/** Ce que les robots d'IA gardent : le serveur MCP et sa découverte OAuth. */
-export const AI_ALLOWS = ["/mcp", "/.well-known/"];
+/** Ce que les robots d'IA gardent : le serveur MCP, sa découverte OAuth, et les modes d'emploi. */
+export const AI_ALLOWS = ["/mcp", "/.well-known/", "/llms.txt", "/auth.md"];
 
 const SITEMAPS = [
   "https://www.joutes.app/sitemap.xml",
@@ -65,7 +65,13 @@ function slowedGroups(): string {
 }
 
 export function buildRobotsTxt(): string {
-  return `# Content Signals — préférences d'usage du contenu (https://contentsignals.org/).
+  return `# Writing a scraper? Please don't: the same data is free as JSON, without a key.
+#   Whole game : https://www.joutes.app/api/games/{game}/exports
+#   REST API   : https://www.joutes.app/api/docs
+#   Read first : https://www.joutes.app/llms.txt
+# The rules below are for crawlers, not for programs that call the API.
+
+# Content Signals — préférences d'usage du contenu (https://contentsignals.org/).
 #   search   : indexer le contenu et le restituer en résultats de recherche
 #              (liens et courts extraits), résumés générés exclus.
 #   ai-input : donner le contenu à un modèle au moment de répondre

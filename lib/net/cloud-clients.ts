@@ -137,21 +137,3 @@ export function isCloudScraper(
 
 /** Ce qui reste ouvert aux machines : l'API, le MCP, la découverte, les fichiers faits pour elles. */
 const MACHINE_PATH = /^\/(?:api|mcp|discord)(?:\/|$)|\/\.well-known(?:\/|$)|\.(?:md|txt|xml|json)$/;
-
-/** La réponse au scraper : où trouver les mêmes données sans parcourir le site. */
-export function cloudScraperResponseBody(): string {
-  return `Lecture automatisée non admise depuis un centre de données.
-Automated access to pages from a data center is not allowed.
-
-Les données de Joutes sont ouvertes autrement / Joutes data is available through:
-
-- API publique / Public API : https://www.joutes.app/en/integrations/api
-  (description OpenAPI : https://www.joutes.app/api/docs)
-- Export complet d'un jeu (cartes, prix, errata) en un seul fichier /
-  Full export of a game in a single file : GET https://www.joutes.app/api/games/{game}/exports
-- Serveur MCP / MCP server : https://www.joutes.app/mcp
-
-Vous êtes une personne et vous voyez ce message ? Écrivez-nous depuis https://www.joutes.app.
-If you are a person seeing this message, please contact us from https://www.joutes.app.
-`;
-}
