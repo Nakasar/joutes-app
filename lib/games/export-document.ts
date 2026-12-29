@@ -12,10 +12,24 @@
  * transport. Un JSON malformé ici casserait silencieusement le téléchargement
  * de tous les clients, d'où les tests.
  */
+import type { Game } from "@/lib/types/Game";
+
+/**
+ * Version de la forme du document. À monter quand il gagne un champ que les
+ * clients attendent : un document déjà en cache sous une autre version est
+ * régénéré à la demande suivante, sans attendre ses 24 h.
+ *
+ * 2 : la fiche du jeu et ses fonctionnalités (`game`).
+ */
+export const GAME_EXPORT_VERSION = 2;
+
+/** Ce que l'export retient d'un jeu : de quoi afficher sa fiche sans réseau. */
+export type GameExportGame = Pick<Game, "id" | "slug" | "name"> &
+  Partial<Pick<Game, "type" | "description" | "color" | "icon" | "banner" | "links" | "features">>;
 
 /** Sources du document. Les cartes sont asynchrones : elles viennent d'un curseur. */
 export type GameExportSource = {
-  game: { id: string; slug?: string; name: string };
+  game: GameExportGame;
   generatedAt: Date;
   cards: AsyncIterable<unknown>;
   erratas: Iterable<unknown>;
@@ -30,10 +44,20 @@ export type GameExportSource = {
  * les pousser dans un flux au fil de leur production.
  */
 export async function* gameExportChunks(source: GameExportSource): AsyncGenerator<string> {
+  // Champ par champ : `source.game` est le jeu entier, et le document est public.
   const header = {
     id: source.game.id,
     slug: source.game.slug,
     name: source.game.name,
+    type: source.game.type,
+    description: source.game.description,
+    color: source.game.color,
+    icon: source.game.icon,
+    banner: source.game.banner,
+    links: source.game.links,
+    // Toujours présent, même vide : c'est à lui qu'un client reconnaît un
+    // document qui porte la fiche du jeu.
+    features: source.game.features ?? {},
   };
 
   yield `{"game":${JSON.stringify(header)}`;

@@ -14,7 +14,7 @@ import {
   getRecentGameExport,
   releaseGameExportLock,
 } from "@/lib/db/game-exports";
-import {gameExportChunks} from "@/lib/games/export-document";
+import {GAME_EXPORT_VERSION, gameExportChunks} from "@/lib/games/export-document";
 import {withMarketPricesStream} from "@/lib/db/card-prices";
 import {CARD_PRICE_SOURCES} from "@/lib/types/card-price";
 
@@ -69,7 +69,7 @@ export async function GET(request: Request, {params}: { params: Promise<{ gameId
     return NextResponse.json({error: "Game not found"}, {status: 404});
   }
 
-  const existingExport = await getRecentGameExport(game.id, EXPORT_MAX_AGE_MS);
+  const existingExport = await getRecentGameExport(game.id, EXPORT_MAX_AGE_MS, GAME_EXPORT_VERSION);
   if (existingExport) {
     return NextResponse.json({
       status: 'ready',
@@ -99,7 +99,7 @@ export async function GET(request: Request, {params}: { params: Promise<{ gameId
   try {
     // Une autre instance a pu terminer sa génération pendant qu'on attendait le
     // verrou : le document est alors tout frais, inutile de le refaire.
-    const justGenerated = await getRecentGameExport(game.id, EXPORT_MAX_AGE_MS);
+    const justGenerated = await getRecentGameExport(game.id, EXPORT_MAX_AGE_MS, GAME_EXPORT_VERSION);
     if (justGenerated) {
       return NextResponse.json({
         status: 'ready',
@@ -154,7 +154,7 @@ export async function GET(request: Request, {params}: { params: Promise<{ gameId
     const writer = new CountingWriter(stream);
     try {
       for await (const chunk of gameExportChunks({
-        game: {id: game.id, slug: game.slug, name: game.name},
+        game,
         generatedAt,
         cards,
         erratas,
@@ -181,6 +181,7 @@ export async function GET(request: Request, {params}: { params: Promise<{ gameId
       pathname: blob.pathname,
       size: writer.bytes,
       generatedAt,
+      version: GAME_EXPORT_VERSION,
     });
 
     return NextResponse.json({

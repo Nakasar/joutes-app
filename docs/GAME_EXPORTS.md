@@ -1,7 +1,7 @@
 # Documents d'export d'un jeu
 
 `GET /api/games/{idOuSlug}/exports` sert le document hors ligne d'un jeu :
-cartes, erratas, policies et règles réunis dans un JSON hébergé sur Vercel
+fiche du jeu, cartes, erratas, policies et règles réunis dans un JSON hébergé sur Vercel
 Blob. La route ne renvoie jamais le document lui-même, seulement un pointeur
 (`url`, `size`, `generatedAt`) ; c'est le client qui le télécharge, hors de
 l'API. Le document est régénéré au plus une fois par 24 h.
@@ -33,6 +33,20 @@ le plafond de longueur de chaîne de V8 (~512 M caractères).
 
 La taille enregistrée (`size`) est le compte des octets réellement écrits, et
 non plus un `Buffer.byteLength` sur le document entier.
+
+## La fiche du jeu
+
+`game` porte l'identité du jeu (`id`, `slug`, `name`), ce que montre sa fiche
+(`type`, `description`, `color`, `icon`, `banner`, `links`) et ses
+fonctionnalités activées (`features`, toujours présent, même vide). L'application
+affiche ainsi la fiche d'un jeu téléchargé et ses entrées sans réseau. Le reste du
+jeu (réglages de tournoi, de méta…) n'y est pas : le document est public.
+
+`GAME_EXPORT_VERSION` (`lib/games/export-document.ts`) est enregistrée avec
+chaque document. La monter fait régénérer chaque export à la demande suivante,
+sans attendre ses 24 h. Une fonctionnalité cochée après coup, elle, n'arrive
+qu'au document suivant ; pour l'avoir tout de suite, supprimer l'export dans
+`/admin/exports`.
 
 ## Les prix suivent les cartes
 

@@ -58,6 +58,8 @@ type GameExportDb = {
   pathname: string;
   size: number;
   generatedAt: Date;
+  /** Forme du document (`GAME_EXPORT_VERSION`) ; absente avant la version 2. */
+  version?: number;
 };
 
 function toGameExport(doc: WithId<GameExportDb>): GameExport {
@@ -146,11 +148,12 @@ export async function releaseGameExportLock(gameId: string, token: string): Prom
     .deleteOne({gameId: new ObjectId(gameId), token});
 }
 
-export async function getRecentGameExport(gameId: string, maxAgeMs: number): Promise<GameExport | null> {
+/** Le dernier document assez récent, dans la forme demandée ; `null` s'il faut le (re)générer. */
+export async function getRecentGameExport(gameId: string, maxAgeMs: number, version: number): Promise<GameExport | null> {
   const doc = await db
     .collection<GameExportDb>(COLLECTION_NAME)
     .findOne(
-      {gameId: new ObjectId(gameId), generatedAt: {$gte: new Date(Date.now() - maxAgeMs)}},
+      {gameId: new ObjectId(gameId), generatedAt: {$gte: new Date(Date.now() - maxAgeMs)}, version},
       {sort: {generatedAt: -1}}
     );
 
@@ -192,6 +195,7 @@ export async function createGameExport(data: {
   pathname: string;
   size: number;
   generatedAt: Date;
+  version: number;
 }): Promise<GameExport> {
   const doc: GameExportDb = {
     gameId: new ObjectId(data.gameId),
@@ -199,6 +203,7 @@ export async function createGameExport(data: {
     pathname: data.pathname,
     size: data.size,
     generatedAt: data.generatedAt,
+    version: data.version,
   };
 
   const result = await db.collection<GameExportDb>(COLLECTION_NAME).insertOne(doc);

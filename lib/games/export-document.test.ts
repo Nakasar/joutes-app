@@ -50,12 +50,29 @@ describe("gameExportChunks", () => {
       })
     );
 
-    assert.deepEqual(document.game, { id: "g1", slug: "riftbound", name: "Riftbound" });
+    assert.deepEqual(document.game, { id: "g1", slug: "riftbound", name: "Riftbound", features: {} });
     assert.equal(document.generatedAt, GENERATED_AT.toISOString());
     assert.deepEqual(document.cards, cards);
     assert.deepEqual(document.erratas, [{ id: "e1", details: "texte" }]);
     assert.deepEqual(document.policies, [{ id: "p1", title: "Politique" }]);
     assert.deepEqual(document.rules, { en: { cr: [{ id: "1.1", content: "règle" }] } });
+  });
+
+  it("porte la fiche du jeu et ses fonctionnalités, et rien d'autre du jeu", async () => {
+    const game = {
+      id: "g2",
+      slug: "swu",
+      name: "Star Wars: Unlimited",
+      type: "TCG" as const,
+      description: "Un jeu de cartes.",
+      color: "#e0a92b",
+      icon: "https://exemple.test/icone.png",
+      banner: "https://exemple.test/banniere.png",
+      links: { website: "https://exemple.test" },
+      features: { cards: true, timers: true, play: false },
+    };
+    const document = await build(source({ game: { ...game, metaSettings: { secret: true } } as GameExportSource["game"] }));
+    assert.deepEqual(document.game, game);
   });
 
   it("reste un JSON valide sans aucune donnée", async () => {
