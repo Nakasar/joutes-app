@@ -48,7 +48,7 @@ async function Timers({ params }: Props) {
         <h1 className="text-3xl font-bold tracking-tight">{t("title", { gameName: game.name })}</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>
       </div>
-      <GameTimers gameSlug={slug} config={timersForGame(game.slug)} />
+      <GameTimers gameSlug={slug} config={timersForGame(game.slug, game.type)} />
     </>
   );
 }
