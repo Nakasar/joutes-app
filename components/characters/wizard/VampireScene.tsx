@@ -185,7 +185,7 @@ export function VampireScene(props: VampireSceneProps) {
             {t("previous")}
           </button>
         )}
-        <p aria-live="polite">{step === "sheet" ? VAMPIRE_CREDIT : footText(step, draft, result, t)}</p>
+        <p aria-live="polite">{step === "sheet" ? VAMPIRE_CREDIT : footText(step, result, t)}</p>
         <button type="button" className="vw-btn vw-btn--main" disabled={!ready} onClick={next}>
           {step === "sheet" ? t(busy ? "creating" : "create") : step === "clan" ? t("joinClan") : step === "traits" ? t("seeSheet") : t("continue")}
         </button>
@@ -195,7 +195,7 @@ export function VampireScene(props: VampireSceneProps) {
 }
 
 /** Ce qui reste à faire à cette étape, ou ce qu'elle vient de décider. */
-function footText(step: VampireStep, draft: VampireDraft, result: VampireResult, t: VampireText): string {
+function footText(step: VampireStep, result: VampireResult, t: VampireText): string {
   const left = (quotas: Quota[]) =>
     quotas
       .filter((quota) => quota.used < quota.total)
@@ -664,7 +664,7 @@ function IdentityScreen({ draft, setDraft, t }: StepProps) {
   );
 }
 
-function PowerList({ item, draft, setDraft, levels, t }: { item: SheetDiscipline; draft: VampireDraft; setDraft: SetDraft; levels: ReadonlyMap<string, number>; t: VampireText }) {
+function PowerList({ item, setDraft, levels, t }: { item: SheetDiscipline; setDraft: SetDraft; levels: ReadonlyMap<string, number>; t: VampireText }) {
   const [custom, setCustom] = useState("");
   const known = powersOf(item.name);
   const others = item.powers.filter((name) => !known.some((power) => power.name === name));
@@ -766,7 +766,7 @@ function DisciplinesScreen({ draft, setDraft, result, t }: StepProps) {
               )}
               {item?.from.includes("predation") && <p className="vw-note">{t("disciplines.predation")}</p>}
               {item ? (
-                <PowerList item={item} draft={draft} setDraft={setDraft} levels={levels} t={t} />
+                <PowerList item={item} setDraft={setDraft} levels={levels} t={t} />
               ) : (
                 <ul className="vw-powers">
                   {VAMPIRE_DISCIPLINES.find((entry) => entry.name === name)?.powers.map((power) => (
