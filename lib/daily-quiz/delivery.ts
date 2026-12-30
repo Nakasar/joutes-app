@@ -172,6 +172,15 @@ export async function answerFromDiscord(customId: string, discordUserId: string 
   if (!question) return { content: messages.questionGone, flags: 64 };
   const game = await getGameById(question.gameId);
   const url = `${baseUrl}/games/${game?.slug ?? question.gameId}/quizz/du-jour/${question.id}`;
+  // Retirée depuis l'envoi : on renvoie vers la question qui l'a remplacée.
+  if (question.status === "retired") {
+    const todayUrl = `${baseUrl}/games/${game?.slug ?? question.gameId}/quizz/du-jour`;
+    return {
+      content: messages.questionGone,
+      flags: 64,
+      components: [{ type: 1, components: [{ type: 2, style: 5, label: messages.openOnJoutes, url: todayUrl }] }],
+    };
+  }
   // La question a pu changer depuis l'envoi (sous-question ajoutée, proposition
   // retirée) : un bouton périmé enregistrerait une réponse fausse et définitive.
   const choices = discordChoices(question);

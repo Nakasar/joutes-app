@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/middleware/admin.ts";
 import type { DailyQuestionInput } from "@/lib/daily-quiz/schema";
-import { clearFillAttempts, deleteQuestion, getQuestion, nextFreeDay, setQuestionStatus } from "@/lib/db/daily-quiz";
+import { deleteQuestion, getQuestion, nextFreeDay } from "@/lib/db/daily-quiz";
 import { translateQuestion } from "@/lib/daily-quiz/ai";
 import { decideContests, type ContestDecision } from "@/lib/daily-quiz/service";
-import { convertRulingAs, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
+import { convertRulingAs, retireDailyQuestionAs, retireSummary, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
 import { addDays, dayOf } from "@/lib/daily-quiz/days";
 import { getGameById } from "@/lib/db/games";
 import type { DailyQuestion, DailyTranslation } from "@/lib/daily-quiz/types";
@@ -71,18 +71,15 @@ export async function translateAction(
   }
 }
 
-export async function setStatusAction(id: string, status: DailyQuestion["status"]): Promise<ActionResult> {
+/** Retire une question ; celle du jour est remplacée et ses réponses sont annulées. Rend la phrase à montrer. */
+export async function retireQuestionAction(id: string): Promise<ActionResult<string>> {
   try {
-    await adminId();
-    if (!(await setQuestionStatus(id, status))) return { success: false, error: "Question introuvable" };
-    if (status === "ready") {
-      const question = await getQuestion(id);
-      if (question) await clearFillAttempts(question.gameId);
-    }
+    const result = await retireDailyQuestionAs(id, await adminId());
+    if (!result.success) return result;
     refresh(id);
-    return { success: true, value: undefined };
+    return { success: true, value: retireSummary(result.value) };
   } catch (error) {
-    return failure(error, "Changement de statut impossible");
+    return failure(error, "Retrait impossible");
   }
 }
 
@@ -107,7 +104,7 @@ export async function nextFreeDayAction(gameId: string): Promise<ActionResult<st
   }
 }
 
-export async function decideContestsAction(id: string, decision: ContestDecision, note: string): Promise<ActionResult<{ closed: number; regraded: number }>> {
+export async function decideContestsAction(id: string, decision: ContestDecision, note: string): Promise<ActionResult<{ closed: number; regraded: number; summary?: string }>> {
   try {
     const by = await adminId();
     const question = await getQuestion(id);
@@ -115,7 +112,10 @@ export async function decideContestsAction(id: string, decision: ContestDecision
     const game = await getGameById(question.gameId);
     const value = await decideContests(id, decision, { adminId: by, note: note.trim() || undefined, gameSlug: game?.slug ?? question.gameId });
     refresh(id);
-    return { success: true, value };
+    return {
+      success: true,
+      value: { closed: value.closed, regraded: value.regraded, ...(value.retired ? { summary: retireSummary(value.retired) } : {}) },
+    };
   } catch (error) {
     return failure(error, "Décision impossible");
   }

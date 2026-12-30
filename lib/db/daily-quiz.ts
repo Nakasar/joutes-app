@@ -342,7 +342,7 @@ export async function countReadyQueue(gameId: string, expertOnly: boolean): Prom
 /* Tirage du jour                                                      */
 /* ------------------------------------------------------------------ */
 
-type Slot = "questionId" | "expertQuestionId";
+export type DaySlot = "questionId" | "expertQuestionId";
 
 /**
  * Réserve la prochaine question pour `day` : d'abord celle programmée ce
@@ -365,7 +365,7 @@ async function reserveQuestion(gameId: string, day: string, expertOnly: boolean)
   );
 }
 
-async function fillSlot(doc: DayDoc, slot: Slot): Promise<DayDoc> {
+async function fillSlot(doc: DayDoc, slot: DaySlot): Promise<DayDoc> {
   if (doc[slot]) return doc;
   const reserved = await reserveQuestion(doc.gameId, doc.day, slot === "expertQuestionId");
   if (!reserved) return doc;
@@ -491,18 +491,62 @@ export async function listStreaks(userId: string): Promise<DailyStreak[]> {
   return docs.map(({ _id: _ignored, updatedAt: _updated, ...streak }) => streak);
 }
 
+/**
+ * Vide la case du jour encore occupée par `questionId` et tire aussitôt la
+ * suivante. Si un autre appel l'a déjà remplacée, rien ne bouge. Rend la
+ * question désormais posée dans cette case, ou `null` si la réserve est vide.
+ */
+export async function replaceInDay(gameId: string, day: string, questionId: string, slot: DaySlot): Promise<string | null> {
+  await days().updateOne({ gameId, day, [slot]: questionId }, { $set: { [slot]: null }, $unset: { triedAt: "" } });
+  return (await getDay(gameId, day, day))[slot];
+}
+
+/**
+ * Efface toutes les réponses à une question et remet ses statistiques à zéro.
+ * Les compteurs des joueurs (réponses, bonnes réponses) reculent d'autant ;
+ * leur série de jours, elle, ne bouge pas : ils ont bien joué ce jour-là. Rend
+ * les joueurs concernés.
+ */
+export async function cancelAnswers(question: Pick<DailyQuestion, "id" | "gameId">): Promise<string[]> {
+  const BATCH = 200;
+  const cancelled: string[] = [];
+  for (;;) {
+    const batch = await answers().find({ questionId: question.id }, { projection: { _id: 1 } }).limit(BATCH).toArray();
+    if (!batch.length) break;
+    // Une à une : deux retraits simultanés ne décomptent pas deux fois la même réponse.
+    const removed = (
+      await Promise.all(batch.map((doc) => answers().findOneAndDelete({ _id: doc._id }, { projection: { userId: 1, found: 1 } })))
+    ).filter((doc): doc is NonNullable<typeof doc> => doc !== null);
+    if (removed.length) {
+      await streaks().bulkWrite(
+        removed.map((doc) => ({
+          updateOne: {
+            filter: { userId: doc.userId, gameId: question.gameId },
+            update: { $inc: { answered: -1, found: doc.found ? -1 : 0 }, $set: { updatedAt: new Date() } },
+          },
+        })),
+        { ordered: false }
+      );
+    }
+    cancelled.push(...removed.map((doc) => doc.userId));
+  }
+  await questions().updateOne({ _id: new ObjectId(question.id) }, { $set: { stats: { answered: 0, found: 0 } } });
+  return cancelled;
+}
+
 export type RecordedAnswer = { answer: DailyAnswer; streak: DailyStreak | null; already: boolean };
 
 /**
  * Enregistre la réponse d'un joueur. Une seule par question : la seconde
- * renvoie la première (`already`), sans rien recompter.
+ * renvoie la première (`already`), sans rien recompter. Rend `null` si la
+ * question a été retirée entre-temps : la réponse n'est pas gardée.
  */
 export async function recordAnswer(
   question: DailyQuestion,
   userId: string,
   given: DailyAnswers,
   { day, counted }: { day: string; counted: boolean }
-): Promise<RecordedAnswer> {
+): Promise<RecordedAnswer | null> {
   const grade = gradeDailyQuestion(question, given);
   const doc: AnswerDoc = {
     _id: new ObjectId(),
@@ -525,10 +569,15 @@ export async function recordAnswer(
     return { answer: existing, streak: await getStreak(userId, question.gameId), already: true };
   }
 
-  await questions().updateOne(
-    { _id: new ObjectId(question.id) },
+  const counting = await questions().updateOne(
+    { _id: new ObjectId(question.id), status: { $ne: "retired" } },
     { $inc: { "stats.answered": 1, "stats.found": grade.found ? 1 : 0 } }
   );
+  if (!counting.matchedCount) {
+    // Retirée pendant la réponse, peut-être après l'effacement des autres réponses.
+    await answers().deleteOne({ _id: doc._id });
+    return null;
+  }
 
   const previous = await getStreak(userId, question.gameId);
   const posted = counted && streakGapToCheck(previous, day) ? await questionPostedBetween(question.gameId, previous!.lastDay, day) : true;

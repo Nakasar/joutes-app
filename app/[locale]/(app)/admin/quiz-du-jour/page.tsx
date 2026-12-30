@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/contributions/ProposalPager.tsx";
 import CursorPager from "@/components/daily-quiz/CursorPager";
 import { getAllGames } from "@/lib/db/games";
-import { BANK_VIEWS, countBank, countReadyQueue, listBank, type BankView } from "@/lib/db/daily-quiz";
+import { BANK_VIEWS, countBank, countReadyQueue, getDay, getQuestionsByIds, listBank, type BankView } from "@/lib/db/daily-quiz";
 import { listRulingsToConvert } from "@/lib/db/daily-quiz-rulings";
 import { countSubscribers } from "@/lib/db/content-subscriptions";
 import { decodeCursor, readOffset } from "@/lib/daily-quiz/cursor";
@@ -16,6 +16,7 @@ import { dayOf } from "@/lib/daily-quiz/days";
 import { successRate } from "@/lib/daily-quiz/view";
 import type { DailyQuestion } from "@/lib/daily-quiz/types";
 import ConvertRulingButton from "./ConvertRulingButton";
+import RetireTodayButton from "./RetireTodayButton";
 
 const PAGE_SIZE = 30;
 
@@ -73,17 +74,20 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
     );
   }
 
-  const [counts, rulings, bank, readyFree, readyExpert, subscribers] = await Promise.all([
+  const today = dayOf();
+  const [counts, rulings, bank, readyFree, readyExpert, subscribers, posted] = await Promise.all([
     countBank(game.id),
     view === "rulings" ? listRulingsToConvert(game.id, { search }, page) : null,
     view !== "rulings" ? listBank({ view, gameId: game.id, search, openOnly }, page) : null,
     countReadyQueue(game.id, false),
     countReadyQueue(game.id, true),
     countSubscribers("daily-rules-quiz", game.id),
+    // Lecture seule : ouvrir l'admin ne tire pas la question du jour.
+    getDay(game.id, today, "").then((day) => getQuestionsByIds([day.questionId, day.expertQuestionId].filter((id): id is string => !!id))),
   ]);
+  posted.sort((a, b) => Number(a.expertOnly) - Number(b.expertOnly));
   // Compter les rulings à convertir relit tous les rulings du site : seulement dans leur vue.
   const rulingTotal = view === "rulings" ? rulings!.total : null;
-  const today = dayOf();
 
   return (
     <AdminPage
@@ -124,6 +128,26 @@ export default async function AdminDailyQuizPage({ searchParams }: { searchParam
         <Stat label="Abonnés" value={subscribers} />
         <Stat label="Contestations ouvertes" value={counts.contestsOpen} warn={counts.contestsOpen > 0} />
       </div>
+
+      {posted.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="quiz-aujourdhui">
+          <h2 id="quiz-aujourdhui" className="font-semibold">
+            Posée{posted.length > 1 ? "s" : ""} aujourd&apos;hui
+          </h2>
+          <AdminPanel>
+            <ul className="divide-y">
+              {posted.map((question) => (
+                <QuestionRow
+                  key={question.id}
+                  question={question}
+                  today={today}
+                  action={<RetireTodayButton questionId={question.id} answered={question.stats.answered} />}
+                />
+              ))}
+            </ul>
+          </AdminPanel>
+        </section>
+      )}
 
       <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Vues de la banque">
         {(["rulings", ...BANK_VIEWS] as View[]).map((value) => {
@@ -226,12 +250,12 @@ function Stat({ label, value, hint, warn }: { label: string; value: number; hint
   );
 }
 
-function QuestionRow({ question, today }: { question: DailyQuestion; today: string }) {
+function QuestionRow({ question, today, action }: { question: DailyQuestion; today: string; action?: React.ReactNode }) {
   const rate = successRate(question.stats);
   const aiTranslations = question.translations.filter((translation) => translation.status === "ai").map((translation) => translation.lang);
   return (
-    <li>
-      <Link href={`/admin/quiz-du-jour/${question.id}${question.contests.total ? "#contestations" : ""}`} className="flex flex-col gap-1.5 p-4 hover:bg-accent/40">
+    <li className={action ? "flex flex-col sm:flex-row sm:items-center" : undefined}>
+      <Link href={`/admin/quiz-du-jour/${question.id}${question.contests.total ? "#contestations" : ""}`} className="flex min-w-0 flex-1 flex-col gap-1.5 p-4 hover:bg-accent/40">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{question.title}</span>
           <Badge variant="outline">{STATUS_LABELS[question.status]}</Badge>
@@ -269,6 +293,7 @@ function QuestionRow({ question, today }: { question: DailyQuestion; today: stri
           )}
         </div>
       </Link>
+      {action && <div className="px-4 pb-4 sm:py-4">{action}</div>}
     </li>
   );
 }

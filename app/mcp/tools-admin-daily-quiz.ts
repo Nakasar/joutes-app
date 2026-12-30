@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 
 import { locales, type Locale } from "@/i18n/config";
-import { convertRulingAs, questionToInput, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
+import { convertRulingAs, questionToInput, retireDailyQuestionAs, retireSummary, saveDailyQuestionAs } from "@/lib/admin/daily-quiz";
 import { translateQuestion } from "@/lib/daily-quiz/ai";
 import { decodeCursor } from "@/lib/daily-quiz/cursor";
 import { addDays, dayOf } from "@/lib/daily-quiz/days";
@@ -372,11 +372,17 @@ async function handleUpdate(args: {
       ...(args.difficulty !== undefined ? { difficulty: args.difficulty } : {}),
       ...(args.expertOnly !== undefined ? { expertOnly: args.expertOnly } : {}),
       ...(scheduled !== undefined ? { scheduledFor: scheduled } : {}),
-      ...(args.status !== undefined ? { status: args.status } : {}),
+      // Le retrait passe après, par `retireDailyQuestionAs` : la question du jour se remplace.
+      ...(args.status !== undefined && args.status !== "retired" ? { status: args.status } : {}),
     },
     adminIdFrom(ctx)
   );
   if (!result.success) return errorResult(`Modification refusée — ${result.error}`);
+  if (args.status === "retired") {
+    const retired = await retireDailyQuestionAs(question.id, adminIdFrom(ctx));
+    if (!retired.success) return errorResult(`Retrait refusé — ${retired.error}`);
+    return textResult(`${retireSummary(retired.value)}.` + linkLine(mcpLinks.adminDailyQuestion(question.id)));
+  }
   return textResult(`Question modifiée : ${questionLine(result.value).slice(2)}` + linkLine(mcpLinks.adminDailyQuestion(result.value.id)));
 }
 
@@ -449,7 +455,7 @@ export function registerAdminDailyQuizTools(server: McpServer) {
   registerJoutesTool(server, "admin_update_daily_question", {
     title: "Modifier une question du quiz du jour",
     description:
-      "Modifier une question : seuls les champs donnés changent. Passer status à « ready » la rend posable, « retired » la retire. Les sous-questions d'une question déjà posée ne se modifient pas ici.",
+      "Modifier une question : seuls les champs donnés changent. Passer status à « ready » la rend posable, « retired » la retire ; si c'est la question posée aujourd'hui, les réponses des joueurs sont annulées et une autre question prend sa place. Les sous-questions d'une question déjà posée ne se modifient pas ici.",
     inputSchema: {
       id: questionRef,
       title: questionFields.title.optional(),

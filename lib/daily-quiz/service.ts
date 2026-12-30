@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { queueAchievementCheck } from "@/lib/achievements/queue";
 import { getCardsByIds, getCardsByNames } from "@/lib/db/cards";
 import {
+  cancelAnswers,
   closeContests,
   confirmQuestion,
   currentStreak,
@@ -19,7 +20,9 @@ import {
   listStreaks,
   recordAnswer,
   regradeQuestion,
+  replaceInDay,
   setQuestionStatus,
+  type DaySlot,
 } from "@/lib/db/daily-quiz";
 import { getUserSubscription, listUserSubscriptions, subscriptionLangs } from "@/lib/db/content-subscriptions";
 import { getGameSummariesByIds } from "@/lib/db/games";
@@ -195,10 +198,15 @@ export async function getPendingToday(userId: string, lang: Locale, now = new Da
   };
 }
 
+function withdrawnError(): DailyQuizError {
+  return new DailyQuizError("Cette question a été retirée : rechargez la page pour voir celle du jour.", 404, "retired");
+}
+
 /** Une question, si le joueur peut la voir : déjà posée, et pas réservée à Expert pour qui ne l'est pas. */
 export async function getVisibleQuestion(questionId: string, userId: string | null, now = new Date()): Promise<DailyQuestion> {
   const question = await getQuestion(questionId);
   const today = dayOf(now);
+  if (question?.status === "retired" && question.usedOn) throw withdrawnError();
   if (!question || question.status === "retired" || !question.usedOn || question.usedOn > today) {
     throw new DailyQuizError("Question introuvable", 404, "not-found");
   }
@@ -226,6 +234,7 @@ export async function answerQuestion(questionId: string, userId: string, rawAnsw
   const today = dayOf(now);
   const counted = question.usedOn === today;
   const recorded = await recordAnswer(question, userId, given, { day: today, counted });
+  if (!recorded) throw withdrawnError();
   if (!recorded.already) queueAchievementCheck(userId, "quiz");
   const fresh = (await getQuestion(question.id)) ?? question;
   const view = await viewFor(fresh, userId, lang);
@@ -305,19 +314,92 @@ export async function regradeAndNotify(
   return changed.length;
 }
 
+/** La case du jour qu'occupe en ce moment une question, ou `null` si elle n'est pas posée aujourd'hui. */
+export async function todaySlot(question: Pick<DailyQuestion, "id" | "gameId" | "usedOn">, now = new Date()): Promise<DaySlot | null> {
+  const today = dayOf(now);
+  if (question.usedOn !== today) return null;
+  // Lecture seule : un « aujourd'hui » vide ne déclenche aucun tirage.
+  const day = await getDay(question.gameId, today, "");
+  if (day.questionId === question.id) return "questionId";
+  return day.expertQuestionId === question.id ? "expertQuestionId" : null;
+}
+
+export type RetireOutcome = {
+  /** La question était celle du jour : ses réponses sont annulées et une autre a pris sa place. */
+  live: boolean;
+  /** Joueurs dont la réponse est annulée. */
+  cancelled: number;
+  /** Contestations retenues. */
+  closed: number;
+  /** La question posée à la place ; `null` si la réserve est vide. */
+  replacement: { id: string; title: string } | null;
+};
+
+/** Clôt les contestations ouvertes en les retenant, et récompense leurs auteurs. */
+async function upholdContests(question: DailyQuestion, { adminId, note, now }: { adminId: string; note?: string; now: Date }): Promise<string[]> {
+  const authors = await closeContests(question.id, "upheld", { by: adminId, note });
+  for (const userId of authors) {
+    await grantReputation(userId, CONTEST_REWARD, { type: "quiz-contest", byId: adminId, note: question.title }, now).catch(() => undefined);
+  }
+  return authors;
+}
+
+/**
+ * Retire une question.
+ *
+ * Si c'est celle du jour, les réponses déjà données sont annulées, les
+ * contestations ouvertes retenues, la prochaine question prête prend sa place
+ * et les joueurs concernés sont prévenus. La case du jour n'est libérée qu'à la
+ * fin : un retrait interrompu se relance. Sinon la question change seulement de
+ * statut, et les réponses passées restent.
+ */
+export async function retireQuestion(
+  question: DailyQuestion,
+  { adminId, note, gameSlug, now = new Date() }: { adminId: string; note?: string; gameSlug: string; now?: Date }
+): Promise<RetireOutcome> {
+  // D'abord le statut : plus aucune réponse n'entre à partir d'ici.
+  if (question.status !== "retired") await setQuestionStatus(question.id, "retired");
+  const slot = await todaySlot(question, now);
+  if (!slot) return { live: false, cancelled: 0, closed: 0, replacement: null };
+
+  const players = await cancelAnswers(question);
+  const contesters = await upholdContests(question, { adminId, note, now });
+  const nextId = await replaceInDay(question.gameId, question.usedOn!, question.id, slot);
+  const next = nextId ? await getQuestion(nextId) : null;
+
+  const contesterSet = new Set(contesters);
+  const recipients = [...new Set([...players, ...contesters])];
+  const langs = await subscriptionLangs(recipients, question.gameId);
+  await Promise.all(
+    recipients.map((userId) => {
+      const messages = dailyQuizMessages(langs.get(userId));
+      const description = [
+        contesterSet.has(userId) ? messages.contestUpheld(CONTEST_REWARD) : null,
+        next ? messages.withdrawnReplaced : messages.withdrawnEmpty,
+        note,
+      ];
+      return notifyUser(userId, messages.retiredTitle(localizeQuestion(question, langs.get(userId) ?? "fr").title), description.filter(Boolean).join(" "), {
+        link: `/games/${gameSlug}/quizz/du-jour`,
+      }).catch(() => undefined);
+    })
+  );
+  return { live: true, cancelled: players.length, closed: contesters.length, replacement: next ? { id: next.id, title: next.title } : null };
+}
+
 /**
  * Tranche les contestations ouvertes d'une question.
  *  - `maintain` : la réponse est bonne, les contestations sont rejetées ;
  *  - `correct` : la réponse a été corrigée (dans l'éditeur, avant) ; toutes les
  *    réponses sont recorrigées, les contestations retenues rapportent de la
  *    Réputation, et chacun est prévenu ;
- *  - `retire` : la question est retirée ; les contestations sont retenues.
+ *  - `retire` : la question est retirée ; les contestations sont retenues. Si
+ *    c'est la question du jour, une autre la remplace (voir `retireQuestion`).
  */
 export async function decideContests(
   questionId: string,
   decision: ContestDecision,
   { adminId, note, gameSlug }: { adminId: string; note?: string; gameSlug: string }
-) {
+): Promise<{ closed: number; regraded: number; retired?: RetireOutcome }> {
   const question = await getQuestion(questionId);
   if (!question) throw new DailyQuizError("Question introuvable", 404, "not-found");
   // Une question retirée n'a plus de page : on renvoie vers le quiz du jour du jeu.
@@ -336,11 +418,11 @@ export async function decideContests(
     return { closed: authors.length, regraded: 0 };
   }
 
-  if (decision === "retire") await setQuestionStatus(question.id, "retired");
-  const authors = await closeContests(question.id, "upheld", { by: adminId, note });
-  for (const userId of authors) {
-    await grantReputation(userId, CONTEST_REWARD, { type: "quiz-contest", byId: adminId, note: question.title }, now).catch(() => undefined);
+  if (decision === "retire") {
+    const outcome = await retireQuestion(question, { adminId, note, gameSlug, now });
+    if (outcome.live) return { closed: outcome.closed, regraded: 0, retired: outcome };
   }
+  const authors = await upholdContests(question, { adminId, note, now });
 
   let regraded = 0;
   if (decision === "correct") {

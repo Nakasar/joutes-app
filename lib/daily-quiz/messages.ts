@@ -31,6 +31,10 @@ export type DailyQuizMessages = {
   nowRight: string;
   nowWrong: string;
   retiredTitle: (title: string) => string;
+  /** La question du jour est retirée, une autre la remplace. */
+  withdrawnReplaced: string;
+  /** La question du jour est retirée, sans remplaçante. */
+  withdrawnEmpty: string;
 };
 
 const plural = (n: number, one: string, other: string) => (n > 1 ? other : one);
@@ -61,6 +65,8 @@ const MESSAGES: Record<Locale, DailyQuizMessages> = {
     nowRight: "Votre réponse est désormais juste.",
     nowWrong: "Votre réponse n'est plus juste avec la correction.",
     retiredTitle: (title) => `Question retirée : ${title}`,
+    withdrawnReplaced: "Votre réponse est annulée et votre série est gardée. Une autre question vous attend aujourd'hui.",
+    withdrawnEmpty: "Votre réponse est annulée et votre série est gardée. Pas d'autre question aujourd'hui.",
   },
   en: {
     yes: "Yes",
@@ -87,6 +93,8 @@ const MESSAGES: Record<Locale, DailyQuizMessages> = {
     nowRight: "Your answer is now correct.",
     nowWrong: "Your answer is no longer correct after the fix.",
     retiredTitle: (title) => `Question withdrawn: ${title}`,
+    withdrawnReplaced: "Your answer is cancelled and your streak is kept. Another question is waiting for you today.",
+    withdrawnEmpty: "Your answer is cancelled and your streak is kept. There is no other question today.",
   },
   de: {
     yes: "Ja",
@@ -113,6 +121,8 @@ const MESSAGES: Record<Locale, DailyQuizMessages> = {
     nowRight: "Deine Antwort ist jetzt richtig.",
     nowWrong: "Deine Antwort ist nach der Korrektur nicht mehr richtig.",
     retiredTitle: (title) => `Frage zurückgezogen: ${title}`,
+    withdrawnReplaced: "Deine Antwort wurde gestrichen, deine Serie bleibt erhalten. Heute wartet eine andere Frage auf dich.",
+    withdrawnEmpty: "Deine Antwort wurde gestrichen, deine Serie bleibt erhalten. Heute gibt es keine andere Frage.",
   },
   it: {
     yes: "Sì",
@@ -139,6 +149,8 @@ const MESSAGES: Record<Locale, DailyQuizMessages> = {
     nowRight: "La tua risposta ora è giusta.",
     nowWrong: "La tua risposta non è più giusta dopo la correzione.",
     retiredTitle: (title) => `Domanda ritirata: ${title}`,
+    withdrawnReplaced: "La tua risposta è annullata e la tua serie è mantenuta. Oggi ti aspetta un'altra domanda.",
+    withdrawnEmpty: "La tua risposta è annullata e la tua serie è mantenuta. Oggi non ci sono altre domande.",
   },
 };
 

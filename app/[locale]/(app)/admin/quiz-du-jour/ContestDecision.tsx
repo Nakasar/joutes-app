@@ -13,7 +13,7 @@ import { decideContestsAction } from "./actions";
  * la réponse vient d'être corrigée et enregistrée dans l'éditeur au-dessus :
  * toutes les réponses des joueurs sont alors recorrigées.
  */
-export default function ContestDecision({ questionId, open, answered }: { questionId: string; open: number; answered: number }) {
+export default function ContestDecision({ questionId, open, answered, live = false }: { questionId: string; open: number; answered: number; live?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
@@ -27,9 +27,9 @@ export default function ContestDecision({ questionId, open, answered }: { questi
         return;
       }
       toast.success(
-        decision === "correct"
+        result.value.summary ?? (decision === "correct"
           ? `${result.value.closed} contestation(s) retenue(s), ${result.value.regraded} réponse(s) recorrigée(s)`
-          : `${result.value.closed} contestation(s) close(s)`
+          : `${result.value.closed} contestation(s) close(s)`)
       );
       setNote("");
       router.refresh();
@@ -49,7 +49,7 @@ export default function ContestDecision({ questionId, open, answered }: { questi
         <Button disabled={pending} onClick={() => decide("correct", `La réponse a bien été corrigée et enregistrée ? Les ${answered} réponses des joueurs vont être recorrigées.`)}>
           Réponse corrigée : recorriger et clore
         </Button>
-        <Button variant="destructive" disabled={pending} onClick={() => decide("retire", "Retirer la question et retenir les contestations ?")}>
+        <Button variant="destructive" disabled={pending} onClick={() => decide("retire", live ? `Retirer cette question du jour, retenir les contestations, annuler les réponses (${answered}) et passer à une autre question ?` : "Retirer la question et retenir les contestations ?")}>
           Retirer la question
         </Button>
       </div>
