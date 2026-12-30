@@ -15,6 +15,7 @@ import { getPeople } from "@/lib/contributions/view.ts";
 import { RANK_LABELS_FR } from "@/lib/contributions/reputation";
 import { decodeCursor, readOffset } from "@/lib/daily-quiz/cursor";
 import { successRate } from "@/lib/daily-quiz/view";
+import { todaySlot } from "@/lib/daily-quiz/service";
 import type { DailyContestStatus } from "@/lib/daily-quiz/types";
 import QuestionEditor from "../QuestionEditor";
 import ContestDecision from "../ContestDecision";
@@ -49,11 +50,12 @@ export default async function AdminDailyQuestionPage({
   const offset = readOffset(query.n);
   const cardIds = [...new Set(question.parts.flatMap((part) => [...(part.cardIds ?? []), ...(part.correctCardIds ?? []).slice(0, 1)]))];
 
-  const [cards, ruling, contests, contestCounts] = await Promise.all([
+  const [cards, ruling, contests, contestCounts, slot] = await Promise.all([
     cardIds.length && ObjectId.isValid(question.gameId) ? getCardsByIds(new ObjectId(question.gameId), cardIds) : [],
     question.source.kind === "ruling" ? getRuling(question.source.errataId) : null,
     listContests(question.id, status, { limit: CONTEST_PAGE, after: decodeCursor(query.after), before: decodeCursor(query.before) }),
     countContestsByStatus(question.id),
+    todaySlot(question),
   ]);
   const people = await getPeople(contests.items.map((contest) => contest.userId));
   const href = (next: Partial<Params>) => {
@@ -71,7 +73,7 @@ export default async function AdminDailyQuestionPage({
       width="wide"
       description={
         <span className="flex flex-wrap items-center gap-2">
-          {question.usedOn ? <span>Posée le {question.usedOn}</span> : null}
+          {question.usedOn ? <span>{slot ? "Posée aujourd'hui" : `Posée le ${question.usedOn}`}</span> : null}
           {question.stats.answered > 0 && (
             <span>
               {question.stats.answered} réponses · {rate} % trouvées · {question.confirmations} confirmations
@@ -111,6 +113,8 @@ export default async function AdminDailyQuestionPage({
         gameSlug={gameSlug}
         gameName={game?.name ?? ""}
         usedOn={question.usedOn}
+        live={slot !== null}
+        answered={question.stats.answered}
         cards={Object.fromEntries(cards.map((card) => [card.id, { id: card.id, name: card.name, image: card.image }]))}
         initial={{
           gameId: question.gameId,
@@ -148,7 +152,7 @@ export default async function AdminDailyQuestionPage({
             />
           ))}
         </div>
-        {contestCounts.open > 0 && <ContestDecision questionId={question.id} open={contestCounts.open} answered={question.stats.answered} />}
+        {contestCounts.open > 0 && <ContestDecision questionId={question.id} open={contestCounts.open} answered={question.stats.answered} live={slot !== null} />}
         <AdminPanel>
           {contests.items.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">Aucune contestation ici.</p>

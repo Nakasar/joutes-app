@@ -5,7 +5,7 @@ import { clearFillAttempts, convertedErrataIds, createQuestion, getQuestion, upd
 import { getGameById } from "@/lib/db/games";
 import { getRuling, rulingConcernsGame } from "@/lib/db/daily-quiz-rulings";
 import { convertRuling, otherLocales, translateQuestion } from "@/lib/daily-quiz/ai";
-import { expandCardAnswers, regradeAndNotify } from "@/lib/daily-quiz/service";
+import { expandCardAnswers, regradeAndNotify, retireQuestion, type RetireOutcome } from "@/lib/daily-quiz/service";
 import type { DailyPart, DailyQuestion } from "@/lib/daily-quiz/types";
 
 /*
@@ -49,6 +49,25 @@ export async function saveDailyQuestionAs(
     await regradeAndNotify(saved, game?.slug ?? saved.gameId);
   }
   return { success: true, value: saved };
+}
+
+/**
+ * Retire une question. Celle du jour est remplacée aussitôt, et les réponses
+ * déjà données sont annulées (voir `retireQuestion`).
+ */
+export async function retireDailyQuestionAs(id: string, adminId: string, note?: string): Promise<AdminResult<RetireOutcome>> {
+  const question = await getQuestion(id);
+  if (!question) return { success: false, error: "Question introuvable" };
+  const game = await getGameById(question.gameId);
+  return { success: true, value: await retireQuestion(question, { adminId, note, gameSlug: game?.slug ?? question.gameId }) };
+}
+
+/** Le résultat d'un retrait, en une phrase pour l'admin. */
+export function retireSummary(outcome: RetireOutcome): string {
+  if (!outcome.live) return "Question retirée";
+  const cancelled = outcome.cancelled === 0 ? "aucune réponse à annuler" : `${outcome.cancelled} réponse${outcome.cancelled > 1 ? "s annulées" : " annulée"}`;
+  const next = outcome.replacement ? `remplacée par « ${outcome.replacement.title} »` : "aucune question prête pour la remplacer aujourd'hui";
+  return `Question du jour retirée : ${cancelled}, ${next}`;
 }
 
 /** Ce qui change d'une question déjà posée sans qu'on puisse le recorriger, ou null. */

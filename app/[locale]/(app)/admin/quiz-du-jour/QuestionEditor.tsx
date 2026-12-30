@@ -17,7 +17,8 @@ import CardsPicker from "@/components/CardsPicker";
 import type { BoosterCard } from "@/lib/types/booster";
 import type { DailyPart, DailyPartType, DailyQuestion, DailyTranslation } from "@/lib/daily-quiz/types";
 import type { DailyQuestionInput } from "@/lib/daily-quiz/schema";
-import { deleteQuestionAction, nextFreeDayAction, saveQuestionAction, setStatusAction, translateAction } from "./actions";
+import { deleteQuestionAction, nextFreeDayAction, retireQuestionAction, saveQuestionAction, translateAction } from "./actions";
+import RetireTodayButton from "./RetireTodayButton";
 
 /**
  * L'éditeur d'une question du jour : la situation, ses sous-questions (six
@@ -83,6 +84,8 @@ export default function QuestionEditor({
   gameName,
   cards: initialCards,
   usedOn,
+  live = false,
+  answered = 0,
 }: {
   questionId: string | null;
   initial: EditorValue;
@@ -90,6 +93,9 @@ export default function QuestionEditor({
   gameName: string;
   cards: Record<string, EditorCard>;
   usedOn?: string;
+  /** Posée en ce moment comme question du jour. */
+  live?: boolean;
+  answered?: number;
 }) {
   const router = useRouter();
   const [value, setValue] = useState<EditorValue>(initial);
@@ -335,16 +341,22 @@ export default function QuestionEditor({
               Repasser à relire
             </Button>
           )}
-          {questionId && value.status !== "retired" && (
+          {questionId && live && (
+            <>
+              <RetireTodayButton questionId={questionId} answered={answered} onRetired={() => setValue((current) => ({ ...current, status: "retired" }))} />
+              <p className="text-xs text-muted-foreground">C&apos;est la question du jour : la retirer annule les réponses et en pose une autre.</p>
+            </>
+          )}
+          {questionId && !live && value.status !== "retired" && (
             <Button
               variant="ghost"
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const result = await setStatusAction(questionId, "retired");
+                  const result = await retireQuestionAction(questionId);
                   if (result.success) {
                     setValue((current) => ({ ...current, status: "retired" }));
-                    toast.success("Question retirée");
+                    toast.success(result.value);
                   } else toast.error(result.error);
                 })
               }
